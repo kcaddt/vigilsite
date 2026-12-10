@@ -160,7 +160,7 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "Intégrer les actes structurés dans votre flux de travail." in normalized_html
     assert "Recherche par SIRET et monitoring de portefeuille" in normalized_html
     assert (
-        "Testez la carte, la recherche SIRET et les exports sur 50 arrêtés récents."
+        "Consultez les arrêtés en ligne, exportez vos lots (Excel, Power BI, QGIS)"
         in normalized_html
     )
     assert "(source MTE)" not in html
