@@ -39,7 +39,7 @@
     },
     "parent_group_name": {
       "type": ["string", "null"],
-      "description": "Resolved corporate parent or holding name when applicable."
+      "description": "Resolved corporate parent or holding name when explicitly stated in the act (note: not natively exposed by recherche-entreprises.api.gouv.fr)."
     },
     "establishment_name": {
       "type": "string"
@@ -118,7 +118,12 @@
           "summary": { "type": "string" },
           "compliance_deadline_date": { "type": ["string", "null"], "format": "date" },
           "compliance_deadline_months": { "type": ["number", "null"] },
-          "referenced_article": { "type": ["string", "null"] }
+          "referenced_article": { "type": ["string", "null"] },
+          "source_pdf_page": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "description": "1-based PDF page number supporting this non-conformity."
+          }
         }
       }
     },
@@ -137,6 +142,14 @@
     },
     "source_pdf_pages": {
       "type": ["integer", "null"]
+    },
+    "source_pdf_is_scanned": {
+      "type": ["boolean", "null"],
+      "description": "True when the source PDF lacks an embedded text layer (< 100 chars/page via pdftotext)."
+    },
+    "georisques_date_maj": {
+      "type": ["string", "null"],
+      "description": "Establishment last-updated timestamp reported by API Georisques (YYYY-MM-DD or raw date_maj string)."
     },
     "verbatim_excerpt": {
       "type": ["string", "null"],
