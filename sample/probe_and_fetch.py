@@ -51,6 +51,7 @@ _ACT_PRIORITY: dict[str, int] = {
     "AUTHORIZATION_ORDER": 5,
     "LIFTING_ORDER": 6,
 }
+ENFORCEMENT_ACT_TYPES = frozenset({"APMD_FORMAL_NOTICE", "SANCTION_FINE_OR_SUSPENSION"})
 
 
 class UpstreamApiError(Exception):
@@ -327,7 +328,33 @@ def _extract_site_documents(site: dict[str, Any]) -> list[SelectedDocument]:
     return candidates
 
 
-def select_priority_document(site: dict[str, Any], min_year: int = 2025) -> SelectedDocument | None:
+def parse_target_counts(raw: str, expected_len: int) -> tuple[int, ...]:
+    """Parse a comma-separated list of positive per-sector sample counts.
+
+    Args:
+        raw: Comma-separated integers (e.g., "17,17,16").
+        expected_len: Expected number of sector counts.
+
+    Returns:
+        Tuple of positive integer targets matching DEFAULT_SECTORS order.
+
+    Raises:
+        ValueError: If count length mismatches or any entry is <= 0.
+    """
+    parts = [part.strip() for part in raw.split(",") if part.strip()]
+    if len(parts) != expected_len:
+        raise ValueError(f"Expected {expected_len} target counts, got {len(parts)} from {raw!r}.")
+    counts = tuple(int(part) for part in parts)
+    if any(count <= 0 for count in counts):
+        raise ValueError(f"All target counts must be > 0, got {counts}.")
+    return counts
+
+
+def select_priority_document(
+    site: dict[str, Any],
+    min_year: int = 2025,
+    only_enforcement: bool = False,
+) -> SelectedDocument | None:
     """Pick the highest-value regulatory PDF for discovery sampling.
 
     Prefers documents dated >= min_year, ranking APMD and sanction orders
@@ -336,11 +363,20 @@ def select_priority_document(site: dict[str, Any], min_year: int = 2025) -> Sele
     Args:
         site: Raw establishment dictionary from API Georisques v1.
         min_year: Preferred minimum act year (default 2025).
+        only_enforcement: When True, keep only APMD and sanction orders from
+            documentsHorsInspection (excluding routine inspection reports).
 
     Returns:
-        Highest-priority SelectedDocument, or None if the site has no PDFs.
+        Highest-priority SelectedDocument, or None if no eligible PDF exists.
     """
     candidates = _extract_site_documents(site)
+    if only_enforcement:
+        candidates = [
+            doc
+            for doc in candidates
+            if doc.source_kind == "document_hors_inspection"
+            and doc.act_type in ENFORCEMENT_ACT_TYPES
+        ]
     if not candidates:
         return None
 
@@ -521,6 +557,7 @@ def download_pdf(
     safe_stem: str,
     timeout: float = 30.0,
     max_retries: int = 3,
+    overwrite: bool = False,
 ) -> Path:
     """Download a PDF from an allow-listed Georisques host with size & header guards.
 
@@ -530,6 +567,7 @@ def download_pdf(
         safe_stem: Raw stem sanitized before constructing the leaf filename.
         timeout: Socket timeout in seconds.
         max_retries: Maximum retry attempts on transient network/chunked errors.
+        overwrite: When False, reuse an existing valid cached PDF on disk.
 
     Returns:
         Path to the verified downloaded PDF.
@@ -542,6 +580,10 @@ def download_pdf(
     dest_dir.mkdir(parents=True, exist_ok=True)
     leaf_name = f"{sanitize_identifier(safe_stem)}.pdf"
     target = safe_resolve_under(dest_dir, leaf_name)
+    if not overwrite and target.is_file() and 0 < target.stat().st_size <= MAX_PDF_BYTES:
+        with target.open("rb") as handle:
+            if handle.read(5) == b"%PDF-":
+                return target
 
     req = urllib.request.Request(
         validated_url,
@@ -814,6 +856,7 @@ def _rank_sector_candidates(
     sector_sites: list[dict[str, Any]],
     global_seen_aiot: set[str],
     min_year: int = 2025,
+    only_enforcement: bool = False,
 ) -> list[tuple[dict[str, Any], SelectedDocument]]:
     """Rank sector sites so 2025+ APMD and sanction PDFs are selected first."""
     scored: list[tuple[tuple[int, int, str], dict[str, Any], SelectedDocument]] = []
@@ -821,7 +864,7 @@ def _rank_sector_candidates(
         aiot = str(site.get("codeAIOT") or "")
         if not aiot or aiot in global_seen_aiot:
             continue
-        doc = select_priority_document(site, min_year=min_year)
+        doc = select_priority_document(site, min_year=min_year, only_enforcement=only_enforcement)
         if doc is None:
             continue
         year = int(doc.act_date[:4]) if doc.act_date and len(doc.act_date) >= 4 else 0
@@ -838,10 +881,14 @@ def run_probe(
     output_dir: Path,
     debut_inspection: str = "2025-01-01",
     pages_per_rubrique: int = 3,
-    page_size: int = 25,
+    page_size: int = 10,
     delay_seconds: float = 0.35,
+    target_counts: tuple[int, ...] | None = None,
+    only_enforcement: bool = False,
+    manifest_name: str = "manifest_30.json",
+    metrics_name: str = "probe_metrics.json",
 ) -> ProbeSummary:
-    """Execute the full Georisques v1 probe, enrichment, and 30-PDF inspection.
+    """Execute the full Georisques v1 probe, enrichment, and PDF inspection.
 
     Args:
         output_dir: Gitignored directory (e.g., data/01-vigilsite-icpe).
@@ -849,20 +896,35 @@ def run_probe(
         pages_per_rubrique: Pages fetched per rubrique to build the pool.
         page_size: Records requested per API page.
         delay_seconds: Delay between HTTP calls (keeps throughput < 3 req/s).
+        target_counts: Optional per-sector targets overriding DEFAULT_SECTORS.
+        only_enforcement: Restrict selected PDFs to APMD and sanction orders.
+        manifest_name: Output manifest JSON filename inside output_dir.
+        metrics_name: Output metrics JSON filename inside output_dir.
 
     Returns:
-        Aggregated ProbeSummary written to probe_metrics.json.
+        Aggregated ProbeSummary written to metrics_name.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
     pdf_dir = output_dir / "pdfs"
 
+    counts = target_counts or tuple(s.target_count for s in DEFAULT_SECTORS)
+    sectors = tuple(
+        SectorSpec(name=spec.name, rubriques=spec.rubriques, target_count=count)
+        for spec, count in zip(DEFAULT_SECTORS, counts, strict=True)
+    )
+
     all_pool_by_aiot: dict[str, dict[str, Any]] = {}
     sector_pools: dict[str, list[dict[str, Any]]] = {}
-    for sector in DEFAULT_SECTORS:
+    for sector in sectors:
+        # Single-rubrique sectors (like 1510) fetch 3x pages so their pool
+        # holds enough recent APMD candidates without starving the quota.
+        rubrique_pages = (
+            pages_per_rubrique * 3 if len(sector.rubriques) == 1 else pages_per_rubrique
+        )
         sites = _collect_sector_pool(
             sector=sector,
             debut_inspection=debut_inspection,
-            pages_per_rubrique=pages_per_rubrique,
+            pages_per_rubrique=rubrique_pages,
             page_size=page_size,
             delay_seconds=delay_seconds,
         )
@@ -877,8 +939,12 @@ def run_probe(
     selected_aiots: set[str] = set()
     download_errors: list[dict[str, str]] = []
 
-    for sector in DEFAULT_SECTORS:
-        ranked = _rank_sector_candidates(sector_pools[sector.name], selected_aiots)
+    for sector in sectors:
+        ranked = _rank_sector_candidates(
+            sector_pools[sector.name],
+            selected_aiots,
+            only_enforcement=only_enforcement,
+        )
         collected = 0
         for site, doc in ranked:
             if collected >= sector.target_count:
@@ -886,7 +952,7 @@ def run_probe(
             aiot = str(site.get("codeAIOT") or "")
             stem = f"{sector.name}_{aiot}_{doc.identifiant}"
             try:
-                pdf_path = download_pdf(doc.url, pdf_dir, stem)
+                pdf_path = download_pdf(doc.url, pdf_dir, stem, overwrite=False)
                 metrics = inspect_pdf(pdf_path)
             except (UpstreamApiError, PdfInspectionError) as exc:
                 download_errors.append(
@@ -912,17 +978,17 @@ def run_probe(
         "summary": summary.to_dict(),
         "sector_pool_sizes": {name: len(sites) for name, sites in sector_pools.items()},
         "selected_by_sector": {
-            s.name: sum(1 for item in manifest if item["sector"] == s.name) for s in DEFAULT_SECTORS
+            s.name: sum(1 for item in manifest if item["sector"] == s.name) for s in sectors
         },
         "selected_act_types": _count_manifest_act_types(manifest),
         "download_errors_count": len(download_errors),
         "download_errors": download_errors[:20],
     }
 
-    (output_dir / "probe_metrics.json").write_text(
+    (output_dir / metrics_name).write_text(
         json.dumps(metrics_payload, indent=2, ensure_ascii=False), encoding="utf-8"
     )
-    (output_dir / "manifest_30.json").write_text(
+    (output_dir / manifest_name).write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     return summary
@@ -965,17 +1031,42 @@ def _parse_args() -> argparse.Namespace:
         default=10,
         help="Establishments requested per Georisques API page.",
     )
+    parser.add_argument(
+        "--target-counts",
+        default="10,10,10",
+        help="Comma-separated per-sector target counts (logistics,waste,chemicals_agro).",
+    )
+    parser.add_argument(
+        "--only-enforcement",
+        action="store_true",
+        help="Restrict selection strictly to APMD and sanction orders.",
+    )
+    parser.add_argument(
+        "--manifest-name",
+        default="manifest_30.json",
+        help="Manifest output filename inside --output-dir.",
+    )
+    parser.add_argument(
+        "--metrics-name",
+        default="probe_metrics.json",
+        help="Metrics output filename inside --output-dir.",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     """CLI entrypoint."""
     args = _parse_args()
+    counts = parse_target_counts(args.target_counts, expected_len=len(DEFAULT_SECTORS))
     summary = run_probe(
         output_dir=args.output_dir,
         debut_inspection=args.debut_inspection,
         pages_per_rubrique=args.pages_per_rubrique,
         page_size=args.page_size,
+        target_counts=counts,
+        only_enforcement=args.only_enforcement,
+        manifest_name=args.manifest_name,
+        metrics_name=args.metrics_name,
     )
     print(json.dumps(summary.to_dict(), indent=2))
 

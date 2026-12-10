@@ -1,0 +1,233 @@
+# VigilSite V0 — Design System & Landing Page Specification
+
+**Status:** Locked Specification (Ready for Phase 3 V0 Sandbox Refactor)  
+**Scope:** Visual architecture, CSS token system, component specifications, and adaptation plan for the static V0 discovery landing page + embedded live sandbox (`niches/01-vigilsite-icpe/sample/sandbox/`).  
+**Locked Choices:**
+- **Accent:** Forest Green (`#143D2B`) — Cortea-inspired institutional audit/environmental register (`12.6:1` WCAG AAA contrast on `#FFFFFF`).
+- **Typography:** Self-hosted **Plus Jakarta Sans Variable** (distinctive geometric sans-serif for `H1`/`H2` display & wordmark) + **Inter Variable** (body/UI) + **JetBrains Mono Variable** (technical IDs, dates, page citations, and JSON/Webhook/MCP blocks only).
+- **Hard Constraints:** Static HTML/CSS/Vanilla JS only · Zero backend · Zero external CDNs (`default-src 'self'`, `font-src 'self'`) · Zero unsafe DOM sinks ([test_sandbox_security.py](../../tests/test_sandbox_security.py) compliant) · Zero personal PII.
+
+---
+
+## 1. Reference Synthesis & Trade-Off Reconciliation
+
+The six source references (`Linear`, `Resend`, `Cortea`, `Symmetry`, `Replay`, `Harvey`) span three distinct visual families (dark-mode developer tools, serif institutional prestige, and soft pastel workspace UI). Merging them uncritically creates visual dissonance. Every element below is explicitly extracted or rejected.
+
+| Reference | Core Visual Signal | Extract for VigilSite V0 | Explicitly Reject |
+|---|---|---|---|
+| **Linear** | Precision hairline architecture | `1px` exposed grids, tight headline tracking (`-0.03em`), `tabular-nums`, extreme layout restraint | Dark-mode `#08090A` canvas, radial glows, cinematic scroll effects |
+| **Resend** | Data/code as primary visual | Live structured JSON / API payload directly visible above the fold as concrete proof | Pitch-black chrome, neon syntax accents |
+| **Harvey** | Institutional legal authority | High whitespace ratio, monochrome discipline, calm declarative copy with zero startup hype | Editorial serif display font (excluded by single sans-serif lock), glossy dark hero photography |
+| **Cortea** | Audit & compliance credibility | Forest-green institutional anchor, "Principles of Traceability" structured band, regulated-industry vocabulary (articles, deadlines, citations) | Serif headlines, sweeping decorative curves, pastel greens |
+| **Replay** | Financial / asset-grade data framing | Modular comparative blocks framing unstructured regulatory records as quantified risk capital | Multi-page marketing complexity |
+| **Symmetry** | Workflow clarity (`input -> output`) | Clean visual progression from raw source to structured output, generous vertical breathing room | Warm cream canvas (`#F5F3F2`), multi-color pastel badges, floating isometric cards, soft shadows |
+
+### Compensating for Single Sans-Serif on White Canvas
+Dropping Harvey/Cortea's serif headlines in favor of a single sans-serif on `#FFFFFF` removes the easiest shortcut to institutional gravitas. To prevent degradation into generic SaaS boilerplate, V0 enforces four strict mechanisms:
+1. **Exposed `1px` architectural rails** (continuous hairline dividers instead of floating shadowed cards).
+2. **Self-hosted variable sans-serif + monospace pairing** (real `Inter` bundled locally under `font-src 'self'`, never silently falling back to OS system fonts).
+3. **Audit-grade proof density above the fold** (real APMD record with SIRET, L.171-8 signal, verbatim excerpt, and PDF page number).
+4. **Strict "badge budget"** (maximum 2 compact rectangular tags per list row; zero `999px` rounded pills).
+
+---
+
+## 2. Audit of Current V0 Sandbox vs. Locked Spec
+
+Five concrete gaps exist between the current [index.html](index.html) / [styles.css](styles.css) and this locked specification:
+
+1. **Warm Beige Canvas (`#f5f4ef` / `#efede6`)**: Current palette reads as warm paper rather than crisp architectural white (`#FFFFFF` / `#F9F9FB`).
+2. **Card Drop Shadows & Soft Radii**: `--shadow-card` and `10px` radii wrap KPI boxes, search panel, workspace panes, and CTA box. Must be replaced by flat `1px solid #E5E7EB` hairlines and `0px`–`6px` radii.
+3. **Unbundled Fonts Under Strict CSP**: [styles.css](styles.css) declares `"Inter"`, but `font-src 'self'` blocks Google Fonts and no `.woff2` is bundled locally — visitors silently see `Segoe UI` / system sans.
+4. **Pill & Badge Overload**: 7 `border-radius: 999px` filter pills + 5 preset buttons + multi-colored row badges create visual clutter before the user inspects a single record.
+5. **Above-the-Fold Proof Buried**: On a `1440×900` laptop viewport, header + hero + 4 KPI cards + full search/filter/preset/tab box push the actual Before/After dossier and JSON payload below the fold.
+
+---
+
+## 3. Design Tokens (`:root` CSS Specification)
+
+### 3.1 Color System (90% Neutrals / 8% Hairlines & Subtle Surfaces / 2% Accent)
+
+> **Forest Green vs. Positive Status Disambiguation:** Because the brand accent is Forest Green (`#143D2B`), filled green status pills would visually collide with active brand controls. Interactive brand states own `--accent` / `--accent-tint`; positive/verified status signals (`--signal-ok`) MUST use a neutral `#FFFFFF` background with `#E5E7EB` hairline border and a `6px` status dot (`#15803D`) — never a filled green pill.
+
+```css
+:root {
+  /* === Surfaces (Strict Light Mode) === */
+  --bg-canvas: #ffffff;          /* Primary page canvas & main surfaces */
+  --bg-subtle: #f9f9fb;          /* Secondary architectural bands, table headers */
+  --bg-hover: #f3f4f6;           /* Interactive row / neutral button hover */
+  --bg-code: #0d1117;            /* Strictly scoped to <pre> JSON/Webhook/MCP blocks */
+
+  /* === Ink Hierarchy === */
+  --ink-primary: #111111;        /* Headlines, primary values, strong labels */
+  --ink-secondary: #4b5563;      /* Body prose, summaries, secondary table values */
+  --ink-muted: #6b7280;          /* Metadata labels, table headers, disclaimers */
+  --ink-subtle: #9ca3af;         /* Input placeholders, disabled states */
+  --ink-on-accent: #ffffff;      /* Text on solid Forest Green CTAs */
+  --ink-on-code: #e6edf3;        /* Primary monospace text inside <pre> */
+
+  /* === Hairline Borders (1px Architecture) === */
+  --border-hairline: #e5e7eb;    /* Default structural grid rails & dividers */
+  --border-strong: #d1d5db;      /* Inputs, secondary buttons, framed proof shell */
+  --border-dark: #111111;        /* High-contrast active tab underline / anchor */
+
+  /* === Locked Single Brand Accent — Forest Green (WCAG AAA 12.6:1 on #FFF) === */
+  --accent: #143d2b;             /* Primary CTAs, active links, selected indicator */
+  --accent-hover: #0d2b1e;       /* Primary CTA hover */
+  --accent-tint: #eef5f1;        /* Selected list row & active segmented filter fill */
+  --accent-border: #c5ddd0;      /* Subtle hairline for active accent-tinted states */
+  --accent-ring: rgba(20, 61, 43, 0.16); /* Accessible keyboard focus ring */
+
+  /* === Desaturated Semantic Signals (Strictly Data-Only) === */
+  --signal-critical-ink: #991b1b;
+  --signal-critical-bg: #fef2f2;
+  --signal-critical-border: #fecaca;
+
+  --signal-warn-ink: #92400e;
+  --signal-warn-bg: #fffbeb;
+  --signal-warn-border: #fde68a;
+
+  /* Neutral-surface OK signal to avoid collision with Forest Green brand accent */
+  --signal-ok-dot: #15803d;
+  --signal-ok-ink: #111111;
+  --signal-ok-bg: #ffffff;
+  --signal-ok-border: #e5e7eb;
+
+  /* === Geometry & Elevation (Zero Shadows, Zero Pills) === */
+  --radius-none: 0px;            /* Grid cells, hairline metric strips, full-bleed bands */
+  --radius-xs: 3px;              /* Inline data tags & status badges */
+  --radius-sm: 4px;              /* Buttons, inputs, segmented controls */
+  --radius-md: 6px;              /* Maximum radius: Hero proof frame & workspace shell */
+  --shadow-none: none;
+
+  /* === Typography === */
+  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* === Spacing & Layout === */
+  --container-max: 1200px;
+  --gutter-x: 24px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+}
+```
+
+### 3.2 Typography Scale & Self-Hosted Font Rule
+
+- **Primary Sans-Serif:** **Inter Variable** (`assets/fonts/InterVariable.woff2`, SIL OFL). Enable `font-feature-settings: "cv05" 1;` globally and `font-variant-numeric: tabular-nums;` on all tables, dates, and KPIs.
+- **Technical Monospace (Data & Code Only):** **JetBrains Mono Variable** (`assets/fonts/JetBrainsMono-Variable.woff2`, SIL OFL). Strictly limited to `SIRET`, `AIOT`, ISO dates, page citations (`p. 2`), KPI metrics, eyebrows, and `<pre>` payloads. Never use monospace for prose paragraphs.
+- **CSP Rule:** Load exclusively via local `@font-face` rules (`url("./assets/fonts/...") format("woff2")`) with `font-display: swap;`. Zero third-party font CDNs.
+
+| Token / Role | Font Family | Size | Weight | Line Height | Letter Spacing | Usage |
+|---|---|---|---|---|---|---|
+| `display-h1` | Inter | `clamp(28px, 3.2vw, 40px)` | `600` | `1.12` | `-0.03em` | Single page H1 (max 2–3 lines) |
+| `section-h2` | Inter | `22px` | `600` | `1.25` | `-0.02em` | Section titles & detail dossier heading |
+| `block-h3` | Inter | `15px` | `600` | `1.35` | `-0.01em` | Subsection headers, traceability columns |
+| `lead` | Inter | `16px` | `400` | `1.55` | `-0.005em` | Hero subtitle (max `58ch`) |
+| `body` | Inter | `14px` | `400` | `1.55` | `0` | Summaries, prose, non-conformity text |
+| `ui-control` | Inter | `13px` | `500` | `1.2` | `0` | Buttons, tabs, filter items, table cells |
+| `eyebrow` | JetBrains Mono | `11px` | `500` | `1.2` | `+0.08em` | Uppercase metadata tags above headings |
+| `data-kpi` | JetBrains Mono | `24px` | `600` | `1.1` | `-0.02em` | Metric bar values (`tabular-nums`) |
+| `data-meta` | JetBrains Mono | `12px` | `400` | `1.4` | `0` | SIRET, dates, rubriques, `p. X`, code |
+
+---
+
+## 4. Architectural Layout & Streamlined Single-Page Wireframe
+
+To stay strictly aligned with `daas-labs` Lab Mode and keep reading friction minimal, V0 is a **single-page static experience** prioritizing immediate comprehension, low text density, and real OCR proof directly above the fold. Localized French UI copy is marked `[FR UI Copy]`.
+
+```text
++-----------------------------------------------------------------------------+
+| HEADER · MINIMAL TOPBAR (56px, #FFFFFF, 1px bottom hairline #E5E7EB)        |
+| VIGILSITE  ·  Portail de données Géorisques                                 |
++-----------------------------------------------------------------------------+
+| BAND 1 · HERO + PDF -> DATA DIAGRAM (Spacious 76–84px vertical rhythm)        |
+| +-------------------------------+  +--------------------------------------+ |
+| | NUMÉRISATION D'ARRÊTÉS PRÉF.  |  | [PDF] Arrêté Géorisques · 4p  [Scan] | |
+| |                               |  |  ░░░░░░░░░░  (unstructured wireframe)| |
+| | Veille des arrêtés ICPE,      |  +--------------------------------------+ |
+| | indexés par SIRET.            |        | ↓ Extraction & indexation SIRET  |
+| |                               |  +--------------------------------------+ |
+| | Les arrêtés Géorisques sont   |  | DONNÉES STRUCTURÉES    PDF source →  | |
+| | au format non structuré. Nous |  | SIRET    31963279000733              | |
+| | monitorons motifs et délais.  |  | Site     ARKEMA Lacq (64)            | |
+| | [Explorer 50 ↓] [Testez ...]  |  | Motif    [Incendie / APSAD]          | |
+| +-------------------------------+  | Échéance Avant le 2026-12-31 · p. 3  | |
+|                                    +--------------------------------------+ |
++-----------------------------------------------------------------------------+
+| BAND 2 · USE CASES BY PROFESSION (#use-cases · 4-col 1px hairline strip)    |
+| Bureaux SSP     | Assureurs/Court. | Foncières/Invest. | Avocats & SaaS EHS |
+| Passif en 30s   | Incendie APSAD   | Audit par SIRET   | CSV / API / Webhook|
++-----------------------------------------------------------------------------+
+| BAND 3 · STREAMLINED SANDBOX (#sandbox · 50 APMD 2025–2026)                 |
+| Recherche par SIRET & monitoring de portefeuille                            |
+| [ Rechercher un SIRET, une entreprise ou une ville… ]            [Effacer]  |
+| [Tous | Incendie | Sols / Eau | Risque suspension]    Ex. : ARKEMA · ...    |
+| [Recherche par SIRET] [Suivi multi-SIRET (CSV)] [Monitoring & Alerting API] |
+| +-------------------+-----------------------------------------------------+ |
+| | Liste (1px rows)  | Motifs extraits (FR), lien PDF officiel, tiroir     | |
+| | Max 2 tags / row  | natif <details> (verbatim & métadonnées ICPE)       | |
+| +-------------------+-----------------------------------------------------+ |
++-----------------------------------------------------------------------------+
+| BAND 4 · TESTEZ SUR VOS DONNÉES (#audit-request-box · #F9F9FB) + FOOTER     |
+| Tester sur votre cas d'usage | [Prénom|Nom] [Entreprise|Email] [Profil|Besoin]    |
+| Données MTE/DREAL/DINUM (Etalab v2.0) · Seul l'arrêté PDF officiel fait foi |
++-----------------------------------------------------------------------------+
+```
+
+### Section-by-Section Rules
+- **Header (Minimal Topbar):** Height `56px`, `#FFFFFF`, `border-bottom: 1px solid var(--border-hairline)`. Uppercase tracked wordmark `VIGILSITE` + middle dot `·` + muted light-grey tagline `Portail de données Géorisques`; zero nav links, zero header CTA, zero badge clutter.
+- **Band 1 (Hero + PDF-to-Data Diagram):** Generous spacing (`76px 0 84px`), grid `minmax(0, 1.05fr) minmax(0, 0.95fr)`, gap `56px`.
+  - **Left column:** Mono eyebrow (`NUMÉRISATION D'ARRÊTÉS PRÉFECTORAUX`), locked H1 in `Plus Jakarta Sans` (`Veille des arrêtés ICPE, indexés par SIRET.`), 2-sentence lead (*« Nous monitorons et répertorions les motifs, délais et risques de suspension pour chaque établissement. »*), primary CTA (`Explorer les 50 exemples ↓` -> `#sandbox`) + secondary CTA (`Tester sur votre cas d'usage` -> `#audit-request-box`).
+  - **Right column (`#hero-proof-frame`):** Clean 2-node transformation diagram with zero prose walls — top scanned-PDF wireframe node (with subtle CSS OCR hairline scan beam) -> `1px` hairline connector (`↓ Extraction & indexation par SIRET` with synchronized downward pulse) -> bottom 5-row structured key-value card (`SIRET`, `Site`, `Acte`, `Motif clé`, `Échéance` + `PDF source →`) cycling gently every `5.5s` across 3 verified flagship records (`ARKEMA Lacq`, `LUBRIZOL FRANCE`, `ROQUETTE FRERES`, pause on hover/focus, manual 3-step switcher, `prefers-reduced-motion` compliant). Complements the full interactive sandbox below without duplicating it.
+- **Band 2 (Use Cases by Profession `#use-cases`):** Full-bleed `#F9F9FB` band bounded top/bottom by `1px solid var(--border-hairline)`, 4 equal columns separated by `1px` vertical dividers (`Bureaux d'études SSP`, `Assureurs & Courtiers`, `Foncières & Investisseurs`, `Avocats & SaaS EHS`) with 1 short concrete sentence per role (~45 words total).
+- **Band 3 (Streamlined Sandbox `#sandbox`):** Unified `1px` frame (`radius: 6px`), titled `Recherche par SIRET et monitoring de portefeuille` with an MTE-sourced scale subtitle (`Plus de 3 800 mises en demeure et 25 000 inspections ICPE publiées chaque année en France — explorez ici un exemple sur 50 arrêtés récents.`).
+  - **Controls:** Single search input + 4 plain-French segmented filters (`Tous | Incendie | Sols / Eau | Risque suspension`) + 3 mono inline examples (`ARKEMA · LUBRIZOL · ROQUETTE`).
+  - **Workflow Tabs:** Framed explicitly around the 4 buyer views with **`Carte` as the default initial tab**: `Carte` (zero-JS-dependency Web Mercator slippy map rendering CARTO Positron Retina `light_all` tiles scoped strictly in CSP `img-src`, pan/zoom/reset controls, offline France polygon underlay, and click-to-inspect side summary), `Recherche par SIRET`, `Suivi multi-SIRET (CSV)`, and `Monitoring & Alerting (API)` (defaulting to `Webhook (Alerte)`).
+  - **Detail View (`Recherche par SIRET`):** Strictly French UI labels (`Mise en demeure`, `Critique`, `Majeur`, `Seveso Seuil Haut`), max 3 header tags, zero repetitive Avant/Après boilerplate boxes, direct list of extracted findings, and a collapsed native `<details>` disclosure drawer for verbatim excerpt + SIREN/rubriques metadata.
+  - **Portfolio Table (`Suivi multi-SIRET (CSV)`):** 6 scannable columns (`Établissement`, `SIRET`, `Date`, `Motifs`, `Échéance`, `PDF`) + Excel-safe UTF-8 BOM CSV export.
+- **Band 4 (Lead Qualification Form `#audit-request-box` + Legal Footer):** Full-bleed `#F9F9FB` band (`border-top: 1px solid var(--border-hairline)`) housing a white `1px`-bordered 2-column card (`Tester sur votre cas d'usage`, no raw email displayed) with 3 compact 2-column rows (`Prénom | Nom`, `Entreprise | Email`, `Profil | Besoin principal`) wired to **Web3Forms (`https://api.web3forms.com/submit`, CSP `connect-src`)** delivering directly to `lucien@vigilsite.com` (with clean `mailto:` fallback until `WEB3FORMS_ACCESS_KEY` is populated), followed by a crisp 1-line Etalab v2.0 + official-PDF legal footer.
+
+---
+
+## 5. Component Discipline & Anti-Slop Quality Gate
+
+### 5.1 Strictly Prohibited Patterns
+- **NO drop shadows** (`box-shadow` allowed strictly for `inset` 2px selection rails and `:focus-visible` keyboard rings).
+- **NO `999px` rounded pills** anywhere (strictly `3px`–`4px` architectural rectangles).
+- **NO decorative gradients, glowing borders, glassmorphism, or background shapes.**
+- **NO stock photos, abstract 3D renders, or generic vector illustrations.**
+- **NO fabricated customer logos, fake testimonials, or invented ROI percentages** (only display empirical metrics computed directly from `sample_50.json` and `probe_summary`).
+- **NO multi-color badge soup** (strictly max 2 tags per list row; monochrome default tags).
+- **NO filled green status boxes** that conflict with the `#143D2B` Forest Green interactive accent.
+
+### 5.2 Accessibility, Motion & Responsive Breakpoints
+- **Motion:** Crisp, mechanical transitions (`120ms ease` on border/color/background only). Zero bounce, zero scroll-jacking.
+- **Keyboard Focus:** `:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }` on every interactive element.
+- **Contrast Floor:** `>= 4.5:1` for text (WCAG 2.1 AA), `12.6:1` for `#143D2B` CTA on `#FFFFFF` (AAA).
+- **Breakpoints:**
+  - `>= 1024px`: 2-col Hero, 4-col Metric Strip, flush Split-Pane Sandbox (`340px` / `1fr`), 3-col Traceability Band.
+  - `768px–1023px`: Stacked Hero (Proof Frame immediately beneath copy), 2×2 Metric Strip, Stacked Sandbox, 3-col Traceability Band.
+  - `< 768px`: Single column, `16px` outer gutters, horizontally scrollable tables & `<pre>` blocks, wrapping filter controls.
+
+---
+
+## 6. Phase 3 Implementation File Map
+
+When executing the V0 refactor, keep all edits strictly inside `niches/01-vigilsite-icpe/` with zero new Python/JS runtime dependencies and full compliance with [test_sandbox_security.py](../../tests/test_sandbox_security.py):
+
+| File | Action | Rationale & Exact Changes |
+|---|---|---|
+| `sample/sandbox/assets/fonts/InterVariable.woff2` | Create | Self-host SIL OFL variable Inter font (`font-src 'self'`). |
+| `sample/sandbox/assets/fonts/JetBrainsMono-Variable.woff2` | Create | Self-host SIL OFL variable JetBrains Mono for IDs, KPIs, and JSON/MCP blocks. |
+| `sample/sandbox/styles.css` | Modify | Apply locked `:root` tokens (`#FFFFFF`/`#F9F9FB`, `#111111`, `#143D2B` Forest Green, zero shadows, `0px`–`6px` radii); add local `@font-face` rules; style 2-col Hero + Proof Frame, `1px` metric strip, hairline segmented filter bar, flush split-pane sandbox, and 3-col traceability band. |
+| `sample/sandbox/index.html` | Modify | Preserve strict CSP; streamline Topbar; restructure Hero with `<aside id="hero-proof-frame">` (`Fiche` / `JSON` toggle); flatten KPI strip into full-width `1px` bar; add Band 4 Traceability section (`01`/`02`/`03`); keep existing interactive `#id` hooks intact. |
+| `sample/sandbox/app.js` | Modify (Minimal) | Add safe DOM renderer `renderHeroProof(record, mode)` (`createElement`/`textContent` only, zero `innerHTML`) hydrating Hero Proof Frame from live `sample_50.json` (`ARKEMA` default, fallback `records[0]`); enforce max-2-tag cap per list row. |
+| `tests/test_sandbox_security.py` | Verify / Extend | Confirm all existing CSP, zero-CDN, zero-DOM-sink, and zero-PII tests pass; assert bundled `.woff2` assets exist and `styles.css` contains zero remote `https://` font/CDN URLs. |

@@ -291,3 +291,103 @@ def test_export_csv_and_review_checklist(tmp_path: Path) -> None:
     checklist_text = md_path.read_text(encoding="utf-8")
     assert "ACME SITE" in checklist_text
     assert "p.2" in checklist_text
+
+
+def test_build_gemini_request_payload_sets_thinking_budget() -> None:
+    """Explicit thinking_budget populates generationConfig.thinkingConfig."""
+    manifest_native: dict[str, Any] = {
+        "site_id": "0001",
+        "establishment_name": "ACME",
+        "pdf_metrics": {"is_scanned": False, "page_count": 2},
+        "selected_document": {"act_type": "APMD_FORMAL_NOTICE", "act_date": "2026-01-10"},
+    }
+    payload = es.build_gemini_request_payload(
+        manifest_native,
+        pdf_text="Article 1: Mise en demeure.",
+        pdf_bytes=None,
+        thinking_budget=256,
+    )
+    assert payload["generationConfig"]["thinkingConfig"] == {"thinkingBudget": 256}
+
+
+def test_call_gemini_api_with_usage_returns_tokens() -> None:
+    """call_gemini_api_with_usage returns both parsed JSON and usageMetadata."""
+    mock_resp = MagicMock()
+    mock_resp.__enter__.return_value = mock_resp
+    mock_resp.read.return_value = json.dumps(
+        {
+            "candidates": [
+                {"content": {"parts": [{"text": json.dumps({"act_type": "APMD_FORMAL_NOTICE"})}]}}
+            ],
+            "usageMetadata": {
+                "promptTokenCount": 2500,
+                "candidatesTokenCount": 320,
+                "thoughtsTokenCount": 120,
+            },
+        }
+    ).encode("utf-8")
+
+    with patch("extract_sample.urllib.request.urlopen", return_value=mock_resp):
+        parsed, usage = es.call_gemini_api_with_usage(
+            payload={"contents": []},
+            api_key="secret",
+            model="gemini-3.5-flash",
+            endpoint="vertex-express",
+        )
+
+    assert parsed["act_type"] == "APMD_FORMAL_NOTICE"
+    assert usage["promptTokenCount"] == 2500
+    assert usage["thoughtsTokenCount"] == 120
+
+
+def test_load_existing_records_and_export_sandbox_bundle(tmp_path: Path) -> None:
+    """Incremental resume indexes prior records and sandbox bundle validates cleanly."""
+    sample_record: dict[str, Any] = {
+        "country_code": "FR",
+        "regime_framework": "FR_ICPE",
+        "site_id": "0001",
+        "siret": "12345678901234",
+        "siren": "123456789",
+        "parent_group_name": None,
+        "establishment_name": "ACME SITE",
+        "location": {"department": "69", "municipality": "Lyon"},
+        "classification": {
+            "regime": "AUTORISATION",
+            "seveso_status": "NON_SEVESO",
+            "is_ied": False,
+            "rubriques": ["1510"],
+        },
+        "act_type": "APMD_FORMAL_NOTICE",
+        "act_date": "2026-03-01",
+        "georisques_date_maj": "2026-03-10",
+        "source_pdf_pages": 4,
+        "source_pdf_is_scanned": True,
+        "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/abc",
+        "non_conformities": [],
+        "financial_exposure": {
+            "has_fine_or_astreinte": False,
+            "administrative_fine_eur": None,
+            "daily_astreinte_eur": None,
+            "suspension_risk": False,
+        },
+        "verbatim_excerpt": "Mise en demeure.",
+        "extracted_at": "2026-12-10T10:00:00Z",
+    }
+    prev_path = tmp_path / "prev_sample.json"
+    prev_path.write_text(json.dumps([sample_record]), encoding="utf-8")
+
+    indexed = es.load_existing_records(prev_path)
+    assert ("0001", sample_record["source_pdf_url"]) in indexed
+
+    metrics_path = tmp_path / "probe_metrics.json"
+    metrics_path.write_text(
+        json.dumps({"summary": {"pool_sites_scanned": 500, "siret_fill_rate_pct": 99.0}}),
+        encoding="utf-8",
+    )
+    bundle_path = tmp_path / "sandbox" / "sample_50.json"
+    es.export_sandbox_bundle([sample_record], metrics_path, bundle_path)
+
+    bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+    assert len(bundle["records"]) == 1
+    assert bundle["probe_summary"]["pool_sites_scanned"] == 500
+    assert "Licence Ouverte" in bundle["source_attribution"]

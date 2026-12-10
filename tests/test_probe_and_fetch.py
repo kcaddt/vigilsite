@@ -99,6 +99,54 @@ def test_select_priority_document_prefers_recent_apmd_over_inspection() -> None:
     assert selected.act_date == "2025-11-20"
 
 
+def test_select_priority_document_only_enforcement_skips_inspections() -> None:
+    """When only_enforcement=True, routine inspections and APCs are excluded."""
+    site_insp_only: dict[str, Any] = {
+        "inspections": [
+            {
+                "dateInspection": "2026-06-01",
+                "fichierInspection": {
+                    "identifiantFichier": "insp1",
+                    "nomFichier": "2026_06_01_RAP_MED_check",
+                    "typeFichier": "Rapport d'inspection publiable",
+                    "dateFichier": None,
+                    "urlFichier": "https://www.georisques.gouv.fr/webappReport/ws/installations/inspection/insp1",
+                },
+            }
+        ],
+        "documentsHorsInspection": [
+            {
+                "identifiantFichier": "apc1",
+                "nomFichier": "APC_2026.pdf",
+                "typeFichier": "AP prescriptions complémentaires",
+                "dateFichier": "2026-03-01",
+                "urlFichier": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/apc1",
+            }
+        ],
+    }
+    assert pf.select_priority_document(site_insp_only, min_year=2025, only_enforcement=True) is None
+
+
+def test_parse_target_counts_validates_format() -> None:
+    """Target counts parser returns integer tuples and rejects malformed inputs."""
+    assert pf.parse_target_counts("17,17,16", expected_len=3) == (17, 17, 16)
+    with pytest.raises(ValueError):
+        pf.parse_target_counts("17,17", expected_len=3)
+    with pytest.raises(ValueError):
+        pf.parse_target_counts("17,0,16", expected_len=3)
+
+
+def test_download_pdf_reuses_valid_cached_file(tmp_path: Path) -> None:
+    """Existing valid cached PDF is reused without making a network request."""
+    cached = tmp_path / "cached_site.pdf"
+    cached.write_bytes(b"%PDF-1.7\nexisting content")
+    url = "https://www.georisques.gouv.fr/webappReport/ws/installations/document/cached"
+    with patch("probe_and_fetch.urllib.request.urlopen") as mock_open:
+        result = pf.download_pdf(url, tmp_path, "cached_site", overwrite=False)
+    assert result == cached.resolve()
+    mock_open.assert_not_called()
+
+
 def test_parse_georisques_date_and_lag_days() -> None:
     """Georisques timestamp formats normalize to ISO dates and yield exact day deltas."""
     assert pf.parse_georisques_date("2026-10-14/11-18-02") == "2026-10-14"

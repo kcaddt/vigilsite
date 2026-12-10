@@ -178,6 +178,7 @@ def build_gemini_request_payload(
     manifest_record: dict[str, Any],
     pdf_text: str | None,
     pdf_bytes: bytes | None,
+    thinking_budget: int | None = None,
 ) -> dict[str, Any]:
     """Build a Gemini generateContent JSON request payload for one ICPE PDF.
 
@@ -185,9 +186,11 @@ def build_gemini_request_payload(
     falling back to inline base64 PDF multimodal OCR for scanned PDFs.
 
     Args:
-        manifest_record: Site and document metadata from manifest_30.json.
+        manifest_record: Site and document metadata from manifest JSON.
         pdf_text: Text extracted by pdftotext (may be empty for scanned PDFs).
         pdf_bytes: Raw PDF file bytes for scanned fallback.
+        thinking_budget: Optional token cap for Gemini thinkingConfig to bound
+            reasoning token cost on factual extraction.
 
     Returns:
         JSON-serializable request body for Gemini generateContent.
@@ -222,13 +225,17 @@ def build_gemini_request_payload(
         encoded = base64.b64encode(pdf_bytes).decode("ascii")
         parts.append({"inlineData": {"mimeType": "application/pdf", "data": encoded}})
 
+    generation_config: dict[str, Any] = {
+        "temperature": 0.0,
+        "responseMimeType": "application/json",
+    }
+    if thinking_budget is not None:
+        generation_config["thinkingConfig"] = {"thinkingBudget": thinking_budget}
+
     return {
         "systemInstruction": {"parts": [{"text": _SYSTEM_PROMPT}]},
         "contents": [{"role": "user", "parts": parts}],
-        "generationConfig": {
-            "temperature": 0.0,
-            "responseMimeType": "application/json",
-        },
+        "generationConfig": generation_config,
     }
 
 
@@ -241,14 +248,14 @@ def _strip_json_fences(raw_text: str) -> str:
     return cleaned.strip()
 
 
-def call_gemini_api(
+def call_gemini_api_with_usage(
     payload: dict[str, Any],
     api_key: str,
     model: str = DEFAULT_GEMINI_MODEL,
     endpoint: str = DEFAULT_GEMINI_ENDPOINT,
     timeout: float = 90.0,
-) -> dict[str, Any]:
-    """Call Gemini generateContent REST API using header-based authentication.
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Call Gemini generateContent REST API and return parsed JSON + usageMetadata.
 
     Args:
         payload: Request body produced by build_gemini_request_payload.
@@ -258,7 +265,7 @@ def call_gemini_api(
         timeout: HTTP timeout in seconds.
 
     Returns:
-        Parsed JSON object returned by the model.
+        Tuple of (parsed_json_object, usage_metadata_dict).
 
     Raises:
         GeminiExtractionError: On invalid model/endpoint, HTTP failure, or bad JSON.
@@ -298,6 +305,25 @@ def call_gemini_api(
 
     if not isinstance(parsed, dict):
         raise GeminiExtractionError("Gemini output root must be a JSON object.")
+    usage = response_json.get("usageMetadata")
+    return parsed, usage if isinstance(usage, dict) else {}
+
+
+def call_gemini_api(
+    payload: dict[str, Any],
+    api_key: str,
+    model: str = DEFAULT_GEMINI_MODEL,
+    endpoint: str = DEFAULT_GEMINI_ENDPOINT,
+    timeout: float = 90.0,
+) -> dict[str, Any]:
+    """Call Gemini generateContent REST API and return only the parsed JSON payload."""
+    parsed, _ = call_gemini_api_with_usage(
+        payload=payload,
+        api_key=api_key,
+        model=model,
+        endpoint=endpoint,
+        timeout=timeout,
+    )
     return parsed
 
 
@@ -594,6 +620,71 @@ def _extract_native_pdf_text(pdf_path: Path) -> str:
     return proc.stdout
 
 
+def load_existing_records(sample_path: Path | None) -> dict[tuple[str, str], dict[str, Any]]:
+    """Index previously extracted valid records by (site_id, source_pdf_url).
+
+    Args:
+        sample_path: Optional path to an existing sample.json file.
+
+    Returns:
+        Dictionary mapping (site_id, source_pdf_url) to the validated record.
+    """
+    if sample_path is None or not sample_path.is_file():
+        return {}
+    raw = json.loads(sample_path.read_text(encoding="utf-8"))
+    if not isinstance(raw, list):
+        return {}
+    indexed: dict[tuple[str, str], dict[str, Any]] = {}
+    for rec in raw:
+        if not isinstance(rec, dict) or validate_record(rec):
+            continue
+        key = (str(rec["site_id"]), str(rec["source_pdf_url"]))
+        indexed[key] = rec
+    return indexed
+
+
+def export_sandbox_bundle(
+    records: list[dict[str, Any]],
+    probe_metrics_path: Path | None,
+    output_path: Path,
+) -> None:
+    """Validate records and export a clean static JSON bundle for the V0 sandbox.
+
+    Args:
+        records: Extracted VigilSite records.
+        probe_metrics_path: Optional path to probe_metrics.json for KPI context.
+        output_path: Destination JSON path inside sample/sandbox/data/.
+
+    Raises:
+        SchemaValidationError: If any record fails validation or carries an
+            untrusted PDF URL.
+    """
+    for rec in records:
+        errors = validate_record(rec)
+        if errors:
+            raise SchemaValidationError(f"Record {rec.get('site_id')}: {'; '.join(errors)}")
+        url = str(rec.get("source_pdf_url") or "")
+        if not url.startswith(("https://www.georisques.gouv.fr/", "https://georisques.gouv.fr/")):
+            raise SchemaValidationError(f"Untrusted source_pdf_url: {url!r}")
+
+    probe_summary: dict[str, Any] = {}
+    if probe_metrics_path and probe_metrics_path.is_file():
+        raw_metrics = json.loads(probe_metrics_path.read_text(encoding="utf-8"))
+        if isinstance(raw_metrics, dict) and isinstance(raw_metrics.get("summary"), dict):
+            probe_summary = raw_metrics["summary"]
+
+    bundle = {
+        "generated_at": datetime.now(tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "source_attribution": (
+            "Données publiques MTE / DREAL — API Géorisques (Licence Ouverte Etalab v2.0)"
+        ),
+        "probe_summary": probe_summary,
+        "records": records,
+    }
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(bundle, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
 def run_extraction(
     manifest_path: Path,
     output_dir: Path,
@@ -602,38 +693,65 @@ def run_extraction(
     env_path: Path | None = None,
     limit: int | None = None,
     delay_seconds: float = 0.5,
+    thinking_budget: int | None = 256,
+    resume_from: Path | None = None,
+    probe_metrics_path: Path | None = None,
+    sandbox_json_path: Path | None = None,
 ) -> list[dict[str, Any]]:
-    """Run Gemini structured extraction over manifest_30.json and export outputs.
+    """Run Gemini structured extraction over a manifest and export outputs.
 
     Args:
-        manifest_path: Path to manifest_30.json produced by probe_and_fetch.py.
+        manifest_path: Path to manifest JSON produced by probe_and_fetch.py.
         output_dir: Gitignored output directory for sample.json/csv/checklist.
         model: Gemini model identifier.
         endpoint: API backend selector ('vertex-express' or 'ai-studio').
         env_path: Optional .env path for GEMINI_API_KEY lookup.
         limit: Optional cap on number of records to process.
         delay_seconds: Polite pause between Gemini API calls.
+        thinking_budget: Token cap for thinkingConfig (None leaves model default).
+        resume_from: Existing sample.json to reuse matching (site_id, url) rows.
+        probe_metrics_path: Optional probe_metrics.json to embed in sandbox bundle.
+        sandbox_json_path: Optional destination for curated static sandbox JSON.
 
     Returns:
         List of validated VigilSite record dictionaries.
     """
-    api_key = load_api_key(env_path)
+    existing = load_existing_records(resume_from)
     manifest: list[dict[str, Any]] = json.loads(manifest_path.read_text(encoding="utf-8"))
     if limit is not None:
         manifest = manifest[:limit]
 
+    api_key: str | None = None
     extracted_records: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
+    usage_rows: list[dict[str, Any]] = []
+    reused_count = 0
 
     for item in manifest:
+        site_id = str(item.get("site_id") or "")
+        doc_url = str(item["selected_document"]["url"])
+        cached = existing.get((site_id, doc_url))
+        if cached is not None:
+            extracted_records.append(cached)
+            reused_count += 1
+            continue
+
+        if api_key is None:
+            api_key = load_api_key(env_path)
+
         pdf_path = Path(item["pdf_metrics"]["file_path"])
         is_scanned = bool(item["pdf_metrics"].get("is_scanned"))
         try:
             pdf_text = "" if is_scanned else _extract_native_pdf_text(pdf_path)
             use_inline = is_scanned or not pdf_text.strip()
             pdf_bytes = pdf_path.read_bytes() if use_inline else None
-            payload = build_gemini_request_payload(item, pdf_text=pdf_text, pdf_bytes=pdf_bytes)
-            raw_extracted = call_gemini_api(
+            payload = build_gemini_request_payload(
+                item,
+                pdf_text=pdf_text,
+                pdf_bytes=pdf_bytes,
+                thinking_budget=thinking_budget,
+            )
+            raw_extracted, usage = call_gemini_api_with_usage(
                 payload=payload,
                 api_key=api_key,
                 model=model,
@@ -641,8 +759,18 @@ def run_extraction(
             )
             record = normalize_and_validate_record(item, raw_extracted)
             extracted_records.append(record)
+            usage_rows.append(
+                {
+                    "site_id": site_id,
+                    "pages": item["pdf_metrics"].get("page_count"),
+                    "is_scanned": is_scanned,
+                    "promptTokenCount": int(usage.get("promptTokenCount") or 0),
+                    "candidatesTokenCount": int(usage.get("candidatesTokenCount") or 0),
+                    "thoughtsTokenCount": int(usage.get("thoughtsTokenCount") or 0),
+                }
+            )
         except (GeminiExtractionError, SchemaValidationError, OSError) as exc:
-            errors.append({"site_id": str(item.get("site_id")), "error": str(exc)})
+            errors.append({"site_id": site_id, "error": str(exc)})
         time.sleep(delay_seconds)
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -654,6 +782,31 @@ def run_extraction(
     (output_dir / "extraction_errors.json").write_text(
         json.dumps(errors, indent=2, ensure_ascii=False), encoding="utf-8"
     )
+
+    prompt_total = sum(row["promptTokenCount"] for row in usage_rows)
+    cand_total = sum(row["candidatesTokenCount"] for row in usage_rows)
+    thoughts_total = sum(row["thoughtsTokenCount"] for row in usage_rows)
+    # Vertex AI europe-west1 standard rates: $1.65 / 1M input, $9.90 / 1M output+thinking.
+    est_usd = round((prompt_total * 1.65 + (cand_total + thoughts_total) * 9.90) / 1_000_000, 4)
+    usage_summary = {
+        "model": model,
+        "endpoint": endpoint,
+        "thinking_budget": thinking_budget,
+        "reused_cached_records": reused_count,
+        "live_api_calls": len(usage_rows),
+        "prompt_tokens_total": prompt_total,
+        "candidates_tokens_total": cand_total,
+        "thoughts_tokens_total": thoughts_total,
+        "estimated_cost_usd_europe_west1": est_usd,
+        "per_document": usage_rows,
+    }
+    (output_dir / "extraction_usage.json").write_text(
+        json.dumps(usage_summary, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+
+    if sandbox_json_path is not None:
+        export_sandbox_bundle(extracted_records, probe_metrics_path, sandbox_json_path)
+
     return extracted_records
 
 
@@ -689,18 +842,47 @@ def _parse_args() -> argparse.Namespace:
         default=None,
         help="Optional cap on number of documents to process.",
     )
+    parser.add_argument(
+        "--thinking-budget",
+        type=int,
+        default=256,
+        help="Gemini thinkingBudget cap (pass -1 to use model default).",
+    )
+    parser.add_argument(
+        "--resume-from",
+        type=Path,
+        default=None,
+        help="Optional existing sample.json to reuse matching (site_id, pdf_url) rows.",
+    )
+    parser.add_argument(
+        "--probe-metrics",
+        type=Path,
+        default=Path("data/01-vigilsite-icpe/probe_metrics.json"),
+        help="Optional probe_metrics.json to embed in sandbox bundle.",
+    )
+    parser.add_argument(
+        "--sandbox-json",
+        type=Path,
+        default=None,
+        help="Optional output path for the curated static sandbox JSON bundle.",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     """CLI entrypoint."""
     args = _parse_args()
+    budget = None if args.thinking_budget < 0 else args.thinking_budget
     records = run_extraction(
         manifest_path=args.manifest,
         output_dir=args.output_dir,
         model=args.model,
         endpoint=args.endpoint,
         limit=args.limit,
+        thinking_budget=budget,
+        resume_from=args.resume_from,
+        probe_metrics_path=args.probe_metrics,
+        sandbox_json_path=args.sandbox_json,
     )
     print(f"Extracted and validated {len(records)} records into {args.output_dir}")
 

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://a.basemaps.cartocdn.com https://b.basemaps.cartocdn.com https://c.basemaps.cartocdn.com https://d.basemaps.cartocdn.com; font-src 'self'; connect-src 'self' https://api.web3forms.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none';"
+    />
+    <meta
+      name="description"
+      content="VIGILSITE · Portail de données Géorisques. Veille des arrêtés ICPE, indexés par SIRET."
+    />
+    <title>VIGILSITE · Portail de données Géorisques</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body id="top">
+    <!-- HEADER MINIMALISTE -->
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a class="brand-wordmark" href="#top">VIGILSITE</a>
+        <span class="brand-sep" aria-hidden="true">·</span>
+        <span class="brand-tagline">Portail de données Géorisques</span>
+      </div>
+    </header>
+
+    <main>
+      <!-- BAND 1 · HERO + SCHÉMA PDF -> DONNÉES STRUCTURÉES -->
+      <section class="hero-band" aria-labelledby="hero-heading">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">NUMÉRISATION D'ARRÊTÉS PRÉFECTORAUX</p>
+            <h1 id="hero-heading">Veille des arrêtés ICPE, indexés par SIRET.</h1>
+            <p class="hero-lead">
+              Les arrêtés de mise en demeure Géorisques sont publiés au format non structuré. Nous
+              monitorons et répertorions les motifs, délais et risques de suspension pour chaque
+              établissement.
+            </p>
+            <div class="hero-actions">
+              <a class="btn-primary" href="#sandbox">Explorer les 50 exemples ↓</a>
+              <a class="btn-secondary" href="#audit-request-box">Tester sur votre cas d'usage</a>
+            </div>
+          </div>
+
+          <aside
+            id="hero-proof-frame"
+            class="hero-diagram"
+            aria-label="Schéma : d'un arrêté PDF non structuré aux données indexées par SIRET"
+          ></aside>
+        </div>
+      </section>
+
+      <!-- BAND 2 · CAS D'USAGE PAR MÉTIER -->
+      <section id="use-cases" class="usecase-band" aria-label="Cas d'usage par métier">
+        <div class="container">
+          <div class="usecase-grid">
+            <div class="usecase-cell">
+              <h2 class="usecase-title">Bureaux d'études SSP</h2>
+              <p class="usecase-copy">Pré-qualifier instantanément le passif ICPE d'un site.</p>
+            </div>
+            <div class="usecase-cell">
+              <h2 class="usecase-title">Assureurs &amp; Courtiers</h2>
+              <p class="usecase-copy">
+                Soyez mis au courant des mises en demeure incendie (APSAD / 1510).
+              </p>
+            </div>
+            <div class="usecase-cell">
+              <h2 class="usecase-title">Foncières &amp; Investisseurs</h2>
+              <p class="usecase-copy">Auditer un portefeuille d'actifs par liste de SIRET.</p>
+            </div>
+            <div class="usecase-cell">
+              <h2 class="usecase-title">Avocats &amp; SaaS EHS</h2>
+              <p class="usecase-copy">Intégrer les actes structurés dans votre flux de travail.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BAND 3 · DÉMO INTERACTIVE ALLÉGÉE -->
+      <section id="sandbox" class="sandbox-band" aria-labelledby="sandbox-heading">
+        <div class="container">
+          <div class="band-intro">
+            <p class="eyebrow">DÉMO INTERACTIVE · 50 ARRÊTÉS 2025–2026</p>
+            <h2 id="sandbox-heading" class="section-heading">
+              Recherche par SIRET et monitoring de portefeuille
+            </h2>
+            <p class="muted-note">
+              Plus de 3 800 mises en demeure et 25 000 inspections ICPE publiées chaque année en
+              France — explorez ici un exemple sur 50 arrêtés récents.
+            </p>
+          </div>
+
+          <div
+            id="missing-siret-banner"
+            class="missing-banner"
+            hidden
+            aria-live="polite"
+          ></div>
+          <div id="load-error-banner" class="error-banner" hidden aria-live="assertive"></div>
+
+          <div class="sandbox-shell">
+            <div class="sandbox-controls">
+              <div class="search-row">
+                <label class="sr-only" for="search-input">
+                  Rechercher par SIRET, société ou ville
+                </label>
+                <input
+                  id="search-input"
+                  type="search"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Rechercher un SIRET, une entreprise ou une ville…"
+                />
+                <button id="clear-search-btn" type="button" class="btn-secondary">Effacer</button>
+              </div>
+
+              <div class="filter-bar-row">
+                <div class="segmented-filters" role="group" aria-label="Filtres par risque">
+                  <button type="button" class="filter-chip is-active" data-filter="ALL">Tous</button>
+                  <button type="button" class="filter-chip" data-filter="FIRE">Incendie</button>
+                  <button type="button" class="filter-chip" data-filter="SOIL_WATER">Sols / Eau</button>
+                  <button type="button" class="filter-chip" data-filter="SUSPENSION">
+                    Risque suspension
+                  </button>
+                </div>
+
+                <div class="presets-bar" aria-label="Exemples rapides">
+                  <span class="presets-label">Ex. :</span>
+                  <div class="presets-list" id="preset-buttons"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="view-tabs" role="tablist" aria-label="Cas d'usage dans la démo">
+              <button
+                id="tab-btn-map"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panel-map"
+                class="tab-btn is-active"
+                data-view="map"
+              >
+                Carte
+              </button>
+              <button
+                id="tab-btn-risk"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-risk"
+                class="tab-btn"
+                data-view="risk"
+              >
+                Recherche par SIRET
+              </button>
+              <button
+                id="tab-btn-portfolio"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-portfolio"
+                class="tab-btn"
+                data-view="portfolio"
+              >
+                Suivi multi-SIRET (CSV)
+              </button>
+              <button
+                id="tab-btn-dev"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-dev"
+                class="tab-btn"
+                data-view="dev"
+              >
+                Monitoring &amp; Alerting (API)
+              </button>
+              <span class="result-count" id="result-count">50 / 50 sites</span>
+            </div>
+
+            <!-- Vue 1 (Défaut) : Carte interactive France sur fond CARTO Positron -->
+            <div
+              id="panel-map"
+              role="tabpanel"
+              aria-labelledby="tab-btn-map"
+              class="map-workspace"
+            >
+              <div class="map-stage">
+                <div class="map-topbar">
+                  <span class="map-readout" id="map-hover-readout">
+                    Cliquez sur un point pour afficher l'arrêté correspondant
+                  </span>
+                  <span class="map-count-meta" id="map-visible-count">50 sites géolocalisés</span>
+                </div>
+                <div class="map-canvas-wrap" id="map-canvas-wrap">
+                  <svg
+                    id="france-map-svg"
+                    class="france-map-svg"
+                    viewBox="0 0 640 500"
+                    role="img"
+                    aria-label="Carte des arrêtés ICPE géolocalisés en France métropolitaine"
+                  ></svg>
+                  <div class="map-controls" role="group" aria-label="Contrôles de la carte">
+                    <button
+                      type="button"
+                      id="map-zoom-in"
+                      class="map-ctrl-btn"
+                      aria-label="Zoomer"
+                    >
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      id="map-zoom-out"
+                      class="map-ctrl-btn"
+                      aria-label="Dézoomer"
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      id="map-reset-btn"
+                      class="map-ctrl-btn map-ctrl-reset"
+                      aria-label="Recadrer sur la France"
+                    >
+                      France
+                    </button>
+                  </div>
+                  <div class="map-attribution">© OpenStreetMap · © CARTO</div>
+                </div>
+                <div class="map-legend">
+                  <div class="map-legend-items">
+                    <span class="legend-item">
+                      <span class="legend-dot is-standard" aria-hidden="true"></span>
+                      <span id="legend-standard-count">Arrêté ICPE</span>
+                    </span>
+                    <span class="legend-item">
+                      <span class="legend-dot is-critical" aria-hidden="true"></span>
+                      <span id="legend-critical-count">Risque suspension L.171-8</span>
+                    </span>
+                  </div>
+                  <span class="legend-hint">Glisser ou molette pour naviguer</span>
+                </div>
+              </div>
+              <aside class="map-detail-column" id="map-site-detail" aria-live="polite"></aside>
+            </div>
+
+            <!-- Vue 2 : Fiche -->
+            <div
+              id="panel-risk"
+              role="tabpanel"
+              aria-labelledby="tab-btn-risk"
+              class="workspace-grid"
+              hidden
+            >
+              <aside class="results-column" aria-label="Sites filtrés">
+                <ul id="site-list" class="site-list"></ul>
+              </aside>
+              <article class="detail-column" id="site-detail" aria-live="polite"></article>
+            </div>
+
+            <!-- Vue 2 : Tableau & CSV -->
+            <div
+              id="panel-portfolio"
+              role="tabpanel"
+              aria-labelledby="tab-btn-portfolio"
+              class="portfolio-panel"
+              hidden
+            >
+              <div class="portfolio-toolbar">
+                <p class="muted-note" id="portfolio-summary">50 établissements filtrés</p>
+                <button id="export-csv-btn" type="button" class="btn-primary">Exporter CSV</button>
+              </div>
+              <div class="table-wrap">
+                <table class="portfolio-table">
+                  <thead>
+                    <tr>
+                      <th>Établissement</th>
+                      <th>SIRET</th>
+                      <th>Date</th>
+                      <th>Motifs</th>
+                      <th>Échéance</th>
+                      <th>PDF</th>
+                    </tr>
+                  </thead>
+                  <tbody id="portfolio-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Vue 3 : API / JSON -->
+            <div
+              id="panel-dev"
+              role="tabpanel"
+              aria-labelledby="tab-btn-dev"
+              class="dev-panel"
+              hidden
+            >
+              <div class="dev-header">
+                <h3 class="block-title" id="dev-site-title">Format technique</h3>
+                <div class="dev-controls">
+                  <div class="dev-segmented" role="group" aria-label="Format d'alerte ou d'API">
+                    <button type="button" class="subtab-btn is-active" data-dev-format="webhook">
+                      Webhook (Alerte)
+                    </button>
+                    <button type="button" class="subtab-btn" data-dev-format="json">
+                      REST JSON
+                    </button>
+                    <button type="button" class="subtab-btn" data-dev-format="mcp">MCP</button>
+                  </div>
+                  <button type="button" id="copy-dev-btn" class="btn-secondary">Copier</button>
+                </div>
+              </div>
+              <pre class="code-block"><code id="dev-code-output"></code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BAND 4 · TESTEZ SUR VOS DONNÉES -->
+      <section class="cta-band" aria-labelledby="cta-heading">
+        <div class="container">
+          <div id="audit-request-box" class="cta-box">
+            <div class="cta-copy">
+              <p class="eyebrow">CONTACT &amp; DÉMO</p>
+              <h2 id="cta-heading" class="section-heading">Tester sur votre cas d'usage</h2>
+              <p class="muted-note">
+                Laissez vos coordonnées pour tester VigilSite sur votre portefeuille de SIRET ou
+                échanger sur vos besoins de veille ICPE.
+              </p>
+            </div>
+
+            <form id="contact-form" class="request-panel" aria-label="Demande de contact" novalidate>
+              <input
+                type="checkbox"
+                id="contact-botcheck"
+                name="botcheck"
+                class="sr-only"
+                tabindex="-1"
+                autocomplete="off"
+                aria-hidden="true"
+              />
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label" for="contact-first-name">Prénom</label>
+                  <input
+                    id="contact-first-name"
+                    name="prenom"
+                    type="text"
+                    class="text-input"
+                    autocomplete="given-name"
+                    placeholder="Camille"
+                    required
+                  />
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="contact-last-name">Nom</label>
+                  <input
+                    id="contact-last-name"
+                    name="nom"
+                    type="text"
+                    class="text-input"
+                    autocomplete="family-name"
+                    placeholder="Durand"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label" for="contact-company">Entreprise</label>
+                  <input
+                    id="contact-company"
+                    name="entreprise"
+                    type="text"
+                    class="text-input"
+                    autocomplete="organization"
+                    placeholder="Nom de votre société"
+                    required
+                  />
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="contact-email">Email</label>
+                  <input
+                    id="contact-email"
+                    name="email"
+                    type="email"
+                    class="text-input"
+                    autocomplete="email"
+                    placeholder="camille.durand@entreprise.fr"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label" for="contact-profile">Profil</label>
+                  <select id="contact-profile" name="profil" class="text-input select-input">
+                    <option value="Bureau d'études SSP / ICPE">Bureau d'études SSP / ICPE</option>
+                    <option value="Assureur / Courtier">Assureur / Courtier</option>
+                    <option value="Foncière / Investisseur">Foncière / Investisseur</option>
+                    <option value="Avocat / Conseil">Avocat / Conseil</option>
+                    <option value="Éditeur SaaS EHS / KYB">Éditeur SaaS EHS / KYB</option>
+                    <option value="Exploitant / Industriel">Exploitant / Industriel</option>
+                    <option value="Autre">Autre</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="contact-need">Besoin principal</label>
+                  <select id="contact-need" name="besoin_principal" class="text-input select-input">
+                    <option value="Recherche ponctuelle par SIRET">
+                      Recherche ponctuelle par SIRET
+                    </option>
+                    <option value="Veille & alertes sur portefeuille">
+                      Veille &amp; alertes sur portefeuille
+                    </option>
+                    <option value="Intégration API / Webhook">Intégration API / Webhook</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="request-actions">
+                <button type="submit" id="send-request-btn" class="btn-primary">
+                  Demander à être contacté →
+                </button>
+              </div>
+              <span id="copy-feedback" class="copy-feedback" aria-live="polite"></span>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p>
+          Données publiques MTE / DREAL (<code>API Géorisques</code>) et DINUM réutilisées sous
+          <strong>Licence Ouverte Etalab v2.0</strong> · Synthèse automatisée à titre indicatif —
+          seul l'arrêté PDF officiel fait foi.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

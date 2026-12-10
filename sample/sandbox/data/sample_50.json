@@ -1,0 +1,3526 @@
+{
+  "generated_at": "2026-12-10T13:09:27Z",
+  "source_attribution": "Données publiques MTE / DREAL — API Géorisques (Licence Ouverte Etalab v2.0)",
+  "probe_summary": {
+    "pool_sites_scanned": 550,
+    "sites_with_valid_siret": 541,
+    "siret_fill_rate_pct": 98.36,
+    "act_type_counts": {
+      "INSPECTION_REPORT": 4186,
+      "APC_COMPLEMENTARY_ORDER": 1895,
+      "APMD_FORMAL_NOTICE": 690,
+      "LIFTING_ORDER": 128,
+      "AUTHORIZATION_ORDER": 447,
+      "SANCTION_FINE_OR_SUSPENSION": 8
+    },
+    "lag_sample_count": 1921,
+    "lag_mean_days": 300.3,
+    "lag_median_days": 288,
+    "pdf_count": 50,
+    "pdf_mean_pages": 4.02,
+    "pdf_median_pages": 4.0,
+    "pdf_mean_mb": 0.949,
+    "pdf_median_mb": 0.802,
+    "pdf_scanned_count": 47,
+    "pdf_scanned_pct": 94.0,
+    "pdf_pii_present_count": 0,
+    "pdf_pii_present_pct": 0.0
+  },
+  "records": [
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003802000",
+      "siret": "89058387500020",
+      "siren": "890583875",
+      "parent_group_name": null,
+      "establishment_name": "CL DUNKERQUE",
+      "location": {
+        "address": "Port 7255",
+        "postal_code": "59630",
+        "municipality": "Bourbourg",
+        "insee_code": "59094",
+        "department": "59",
+        "latitude": 50.937905,
+        "longitude": 2.205957
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": true,
+        "rubriques": [
+          "1510",
+          "1511",
+          "1530",
+          "1532",
+          "2921",
+          "2925",
+          "3110",
+          "3642",
+          "4735"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-11-23",
+      "non_conformities": [
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Mauvais état et non-opérationnalité de la majorité des moyens de détection et de lutte contre l'incendie (désenfumage, sprinklage, RIA, portes coupe-feu, réseau de poteaux incendie) et lacunes dans la procédure de maintien en sécurité.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 6,
+          "referenced_article": "article 68 de l'arrêté ministériel du 4 octobre 2010",
+          "source_pdf_page": 3
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": true
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/rZ9HvkScz0atJ5N3GKzzNudYBW3rBZb9",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-04",
+      "verbatim_excerpt": "La société CL DUNKERQUE [...] est mise en demeure de respecter les dispositions de l'article 68 de l'arrêté ministériel du 4 octobre 2010 en : procédant à la remise en état de l'ensemble des moyens de détection et de lutte contre l'incendie",
+      "extracted_at": "2026-12-10T10:05:21Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003801387",
+      "siret": "54207327500050",
+      "siren": "542073275",
+      "parent_group_name": null,
+      "establishment_name": "VICTOR MARTINET",
+      "location": {
+        "address": "Lieu-dit Le Fond de Persan",
+        "postal_code": "60530",
+        "municipality": "Le Mesnil-en-Thelle",
+        "insee_code": "60398",
+        "department": "60",
+        "latitude": 49.173239,
+        "longitude": 2.28084
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "SEUIL_BAS",
+        "is_ied": false,
+        "rubriques": [
+          "1450",
+          "1510",
+          "4001",
+          "4110",
+          "4120",
+          "4130",
+          "4140",
+          "4150",
+          "4320",
+          "4331",
+          "4440",
+          "4441",
+          "4510",
+          "4511",
+          "4710",
+          "4721",
+          "4734"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-10-22",
+      "non_conformities": [
+        {
+          "category": "WATER_DISCHARGE_VLE",
+          "severity": "MAJOR",
+          "summary": "Absence d'analyse des eaux souterraines avant le démarrage des activités et absence d'analyse de certains paramètres réglementaires lors de la campagne de juin 2026.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 9,
+          "referenced_article": "Article 1er",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "La tête de forage du piézomètre PZ4 est à ras le sol, fermée par une plaque non étanche, ne permettant pas d'empêcher l'introduction de pollution de surface.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 2",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/7SoaBa5h1EnaFJq6teOIQQ1LMr3at2QK",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-02",
+      "verbatim_excerpt": "Arrêté préfectoral portant mise en demeure Société VICTOR MARTINET Commune de Le Mesnil-en-Thelle (60530)",
+      "extracted_at": "2026-12-10T13:05:50Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003900272",
+      "siret": "49783377200039",
+      "siren": "497833772",
+      "parent_group_name": null,
+      "establishment_name": "PROLOGIS France LXXXVIII Eurl",
+      "location": {
+        "address": "Voie des Vaneaux",
+        "postal_code": "76430",
+        "municipality": "Saint-Vigor-d'Ymonville",
+        "insee_code": "76657",
+        "department": "76",
+        "latitude": 49.474004,
+        "longitude": 0.329847
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "SEUIL_BAS",
+        "is_ied": false,
+        "rubriques": [
+          "1436",
+          "1450",
+          "1510",
+          "2925",
+          "4320",
+          "4330",
+          "4331",
+          "4510",
+          "4511",
+          "4718",
+          "4734",
+          "4741",
+          "4755"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-10-21",
+      "non_conformities": [
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "Défaut d'étanchéité de la rétention déportée enterrée desservant les cellules susceptibles de stocker des liquides inflammables.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 6,
+          "referenced_article": "8.4.3",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/js8u7aZ5TAxbDbrUcY7vbOQaORE99i0y",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": false,
+      "georisques_date_maj": "2026-10-26",
+      "verbatim_excerpt": "La société PROLOGIS FRANCE LXXXVIII [...] est mise en demeure de se conformer [...] sous un délai de 6 mois [...] en rétablissant l'étanchéité de la rétention déportée enterrée desservant les cellules susceptibles de stocker des liquides inflammables.",
+      "extracted_at": "2026-12-10T13:06:20Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003014707",
+      "siret": "48522235000020",
+      "siren": "485222350",
+      "parent_group_name": null,
+      "establishment_name": "BOUCHE LOGISTIQUE SAS",
+      "location": {
+        "address": "17 RUE DE STRASBOURG",
+        "postal_code": "57370",
+        "municipality": "Phalsbourg",
+        "insee_code": "57540",
+        "department": "57",
+        "latitude": 48.773938,
+        "longitude": 7.249151
+      },
+      "classification": {
+        "regime": "ENREGISTREMENT",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "1510"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-10-15",
+      "non_conformities": [
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "L'exploitant ne peut pas assurer les débits mesurés en simultané des poteaux incendies à 60 m3/h pendant 2 heures, et n'a pas transmis les caractéristiques de la défense privée contre l'incendie au SDIS.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Point 13 de l'annexe II de l'arrêté ministériel du 11 avril 2017",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/8natj5MX28yR7Zs057eP2reJJkMMgapq",
+      "source_pdf_pages": 3,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-10-19",
+      "verbatim_excerpt": "La société Bouche Logistique SAS [...] est mise en demeure de respecter dans un délai de 3 mois [...] les prescriptions : du point 13 de l'annexe II de l'arrêté ministériel du 11 avril 2017 susvisé concernant le débit des points d'eau incendie.",
+      "extracted_at": "2026-12-10T10:01:43Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003701428",
+      "siret": "37831275500010",
+      "siren": "378312755",
+      "parent_group_name": null,
+      "establishment_name": "ALFAFLEX",
+      "location": {
+        "address": "Avenue de l'Euro",
+        "postal_code": "31790",
+        "municipality": "Saint-Jory",
+        "insee_code": "31490",
+        "department": "31",
+        "latitude": 43.727115,
+        "longitude": 1.393975
+      },
+      "classification": {
+        "regime": "ENREGISTREMENT",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "1510",
+          "2663"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-10-13",
+      "non_conformities": [
+        {
+          "category": "UNLABELED_OR_ILLEGAL_STORAGE",
+          "severity": "MAJOR",
+          "summary": "Absence de tenue à jour conforme de l'état des matières stockées (point 1.4 de l'annexe II de l'arrêté ministériel du 11 avril 2017).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Point 1.4 de l'annexe II de l'arrêté ministériel du 11 avril 2017",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Défaut d'organisation d'un exercice de défense contre l'incendie tous les trois ans (point 13 alinéa 10 de l'annexe II de l'arrêté ministériel du 11 avril 2017).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Point 13 alinéa 10 de l'annexe II de l'arrêté ministériel du 11 avril 2017",
+          "source_pdf_page": 3
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Absence d'établissement d'un plan de défense incendie basé sur les scénarios d'incendie les plus défavorables d'une unique cellule (point 23 alinéa 10 de l'annexe II de l'arrêté ministériel du 11 avril 2017).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Point 23 alinéa 10 de l'annexe II de l'arrêté ministériel du 11 avril 2017",
+          "source_pdf_page": 3
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/wahNMLWmcimoCQFJoSbX35UCDPznmK4v",
+      "source_pdf_pages": 3,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-10-22",
+      "verbatim_excerpt": "La société ALFAFLEX est mise en demeure, pour les installations qu'elle exploite à SAINT-JORY, de respecter les prescriptions suivantes sous 3 mois à compter de la notification du présent arrêté",
+      "extracted_at": "2026-12-10T13:06:24Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003801373",
+      "siret": "46750037700057",
+      "siren": "467500377",
+      "parent_group_name": null,
+      "establishment_name": "TRANSPORTS DEPAEUW",
+      "location": {
+        "address": "2123 rue de la République - ZAC Moulin de Coisne",
+        "postal_code": "59496",
+        "municipality": "Salomé",
+        "insee_code": "59550",
+        "department": "59",
+        "latitude": 50.530216,
+        "longitude": 2.81908
+      },
+      "classification": {
+        "regime": "ENREGISTREMENT",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "1510",
+          "1530",
+          "1532",
+          "1630",
+          "2662",
+          "2663",
+          "4320"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-09-28",
+      "non_conformities": [
+        {
+          "category": "ADMINISTRATIVE_DECLARATION",
+          "severity": "MAJOR",
+          "summary": "L'état des matières stockées présenté par l'exploitant ne permet pas de servir aux besoins d'un événement accidentel et de répondre aux besoins d'information de la population.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "point 1.4 § I de l'annexe II de l'arrêté ministériel du 11 avril 2017",
+          "source_pdf_page": 1
+        },
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "La vanne de coupure permettant le confinement des eaux d'extinction au niveau du point de rejet des eaux pluviales EP2 n'est pas à commande automatique asservie à la détection incendie.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 6,
+          "referenced_article": "article 1.3.1 de l'arrêté préfectoral du 10 août 2018",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/aghKLokN7Vd8eMgGSZWl39UWjCvpC0ha",
+      "source_pdf_pages": 3,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-10-02",
+      "verbatim_excerpt": "Arrêté préfectoral mettant en demeure la société TRANSPORTS DEPAEUW de respecter les dispositions de l'arrêté ministériel du 11 avril 2017 relatif aux prescriptions générales applicables aux entrepôts couverts soumis à la rubrique 1510 pour son établissement de SALOMÉ",
+      "extracted_at": "2026-12-10T13:06:27Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003900069",
+      "siret": "43218234300017",
+      "siren": "432182343",
+      "parent_group_name": null,
+      "establishment_name": "DUHAMEL LOGISTIQUE",
+      "location": {
+        "address": "ZA Les Vignettes",
+        "postal_code": "27690",
+        "municipality": "Léry",
+        "insee_code": "27365",
+        "department": "27",
+        "latitude": 49.287909,
+        "longitude": 1.195366
+      },
+      "classification": {
+        "regime": "ENREGISTREMENT",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "1436",
+          "1510",
+          "1530",
+          "1532",
+          "2662",
+          "2663",
+          "2925",
+          "4331"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-08-17",
+      "non_conformities": [
+        {
+          "category": "WATER_DISCHARGE_VLE",
+          "severity": "MAJOR",
+          "summary": "Aucune analyse des eaux pluviales rejetées susceptibles d'être polluées n'a été réalisée depuis la mise en service de l'entrepôt n°9, empêchant de vérifier le respect des valeurs limites d'émission.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "article 1.6.4 de l'arrêté ministériel du 11 avril 2017",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/4xv21rgbZnvXujt53wIfDy215QBZW5Yg",
+      "source_pdf_pages": 3,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-08-18",
+      "verbatim_excerpt": "Aucune analyse des eaux pluviales rejetées susceptibles d'être polluées n'a été réalisée, depuis la mise en service de l'entrepôt n°9",
+      "extracted_at": "2026-12-10T13:06:30Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003014676",
+      "siret": "89029976100019",
+      "siren": "890299761",
+      "parent_group_name": null,
+      "establishment_name": "CLEMENT 2",
+      "location": {
+        "address": "plateforme logistique",
+        "postal_code": "51110",
+        "municipality": "Caurel",
+        "insee_code": "51101",
+        "department": "51",
+        "latitude": 49.307176,
+        "longitude": 4.138712
+      },
+      "classification": {
+        "regime": "ENREGISTREMENT",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "1510"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-08-14",
+      "non_conformities": [
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Encombrement des voies d'accès et aires de stationnement dédiées aux secours par des palettes en bois, rendant inaccessibles les organes de manœuvre de la réserve incendie.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": null,
+          "referenced_article": "Article 2",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "ADMINISTRATIVE_DECLARATION",
+          "severity": "MAJOR",
+          "summary": "Défaut de régularisation administrative pour des activités non déclarées (atelier de réparation de véhicules, transit de DEEE et de déchets non-dangereux).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "Article 3",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "Absence de justification de la capacité effective du bassin de rétention (minimum requis de 846 m3 pour le bâtiment A et 1033 m3 pour le bâtiment B).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "Article 4",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "Absence de rétention sous les contenants de matières liquides susceptibles de créer une pollution du sol ou des eaux (notamment en cellule 3 et à l'extérieur).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "Article 5",
+          "source_pdf_page": 3
+        },
+        {
+          "category": "OTHER",
+          "severity": "MINOR",
+          "summary": "Absence de tenue à jour hebdomadaire de l'état des matières stockées sur le site.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 2,
+          "referenced_article": "Article 6",
+          "source_pdf_page": 3
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Défaut d'entretien et de protection des réserves d'eau incendie (absence de portillon d'accès).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 2,
+          "referenced_article": "Article 7",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "Absence de transmission des attestations de non-ruine en chaîne de la structure et de conformité de la toiture (classe BROOF t3).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 2,
+          "referenced_article": "Article 8",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "OTHER",
+          "severity": "MINOR",
+          "summary": "Défaut de propreté et d'entretien permanent des abords de l'installation (notamment désherbage).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 2,
+          "referenced_article": "Article 9",
+          "source_pdf_page": 4
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": true
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/MMYYogX2Nasojbi7suxkaATtjtXInyxA",
+      "source_pdf_pages": 6,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-08-20",
+      "verbatim_excerpt": "La société SCI CLEMENT 2 [...] est mise en demeure de respecter les suites administratives de la lettre du 17 février 2026 ainsi que les articles des arrêtés préfectoraux initiaux et complémentaires",
+      "extracted_at": "2026-12-10T10:01:56Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003201397",
+      "siret": "32156133400236",
+      "siren": "321561334",
+      "parent_group_name": null,
+      "establishment_name": "ECTRA",
+      "location": {
+        "address": "Zone Industrielle",
+        "postal_code": "38920",
+        "municipality": "Crolles",
+        "insee_code": "38140",
+        "department": "38",
+        "latitude": 45.264152,
+        "longitude": 5.886046
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "SEUIL_HAUT",
+        "is_ied": false,
+        "rubriques": [
+          "1510",
+          "1630",
+          "2925",
+          "4110",
+          "4120",
+          "4130",
+          "4140",
+          "4330",
+          "4331",
+          "4421",
+          "4422",
+          "4440",
+          "4441",
+          "4510",
+          "4511"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-08-12",
+      "non_conformities": [
+        {
+          "category": "PFAS_HAZARDOUS_SUBSTANCES",
+          "severity": "MAJOR",
+          "summary": "Présence de PFAS (PFOS et PFHxS) dans les émulseurs utilisés par le site, en infraction avec le règlement (UE) n°2019/1021.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 12,
+          "referenced_article": "article 3 et annexe I du règlement (UE) n°2019/1021",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "Présence d'eaux polluées par des émulseurs dans le bassin de rétention depuis le 9 mai 2026, non conformes aux règles de gestion des produits récupérés en cas d'accident.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "article 25 de l'arrêté ministériel du 4 octobre 2010",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/LD1rzUQfY1OEsyUXjqA4yoHwgHaKDXsu",
+      "source_pdf_pages": 3,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-10-12",
+      "verbatim_excerpt": "La société ECTRA (SIRET n°321 561 334 00327)... est mise en demeure... de respecter les prescriptions suivantes applicables à son site implanté à la même adresse",
+      "extracted_at": "2026-12-10T13:06:36Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003701634",
+      "siret": "32556783200069",
+      "siren": "325567832",
+      "parent_group_name": null,
+      "establishment_name": "IRRIJARDIN",
+      "location": {
+        "address": "Route de toulouse",
+        "postal_code": "31410",
+        "municipality": "Noé",
+        "insee_code": "31399",
+        "department": "31",
+        "latitude": 43.343819,
+        "longitude": 1.263604
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "SEUIL_BAS",
+        "is_ied": false,
+        "rubriques": [
+          "1510",
+          "2663",
+          "4440",
+          "4510"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-07-30",
+      "non_conformities": [
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "Non-respect des prescriptions de l'article 5 de l'arrêté ministériel du 26 mai 2014 concernant le plan d'opération interne (POI) et les dispositions relatives aux premiers prélèvements environnementaux en cas d'accident majeur.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 5,
+          "referenced_article": "article 5 de l'arrêté ministériel du 26 mai 2014",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/qwb5GJNVfe294pBHkCdadLXAAc759j3r",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-03",
+      "verbatim_excerpt": "La société IRRIJARDIN est mise en demeure, pour les installations qu'elle exploite à NOÉ, de respecter les prescriptions suivantes sous cinq mois à compter de la notification du présent arrêté : article 5 de l'arrêté ministériel du 26 mai 2014",
+      "extracted_at": "2026-12-10T13:06:39Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003802217",
+      "siret": "44039911100028",
+      "siren": "440399111",
+      "parent_group_name": null,
+      "establishment_name": "POLLEY LOGISTIQUE",
+      "location": {
+        "address": "700 AVENUE DE LA LIBERTE",
+        "postal_code": "62730",
+        "municipality": "Marck",
+        "insee_code": "62548",
+        "department": "62",
+        "latitude": 50.941077,
+        "longitude": 1.945904
+      },
+      "classification": {
+        "regime": "ENREGISTREMENT",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "1510"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-07-21",
+      "non_conformities": [
+        {
+          "category": "ADMINISTRATIVE_DECLARATION",
+          "severity": "MAJOR",
+          "summary": "Absence de documents justifiant de la situation administrative du site prévus par la réglementation.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "article 1.2 II de l'annexe II de l'arrêté du 11 avril 2017",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Absence de vérification du système de désenfumage.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "article 12 de l'annexe II de l'arrêté du 11 avril 2017",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": true
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/AgeIDEkQk0ziofWqf6P2HQqI0VnamTao",
+      "source_pdf_pages": 5,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-07-22",
+      "verbatim_excerpt": "La société POLLEY LOGISTIQUE [...] est mise en demeure de respecter les dispositions des articles 1.2, 12, 13 de l'annexe II de l'arrêté du 11 avril 2017 dans un délai de 3 mois à compter de la notification du présent arrêté.",
+      "extracted_at": "2026-12-10T13:06:45Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003802015",
+      "siret": null,
+      "siren": null,
+      "parent_group_name": "VIRTUO INDUSTRIAL PROPERTY",
+      "establishment_name": "FLDV COURCELLES SCI (ex virtuo)",
+      "location": {
+        "address": "ZI rue Copernic",
+        "postal_code": "62970",
+        "municipality": "Courcelles-lès-Lens",
+        "insee_code": "62249",
+        "department": "62",
+        "latitude": 50.41396,
+        "longitude": 3.018657
+      },
+      "classification": {
+        "regime": "ENREGISTREMENT",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "1510",
+          "1511",
+          "1530",
+          "1532",
+          "2662",
+          "2663",
+          "2925"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-07-20",
+      "non_conformities": [
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "Non-respect des prescriptions relatives au confinement des eaux d'extinction d'incendie (volumes non justifiés, absence de signalement de la vanne de confinement, mise en fonctionnement et entretien non définis par consignes).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "Annexe II- article 11 de l'arrêté du 11 avril 2017",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/XwaIKSzndulnI8UN2a6cIqtqqXZ1YWOX",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-11-19",
+      "verbatim_excerpt": "La société FLDV COURCELLES SCI [...] est mise en demeure de respecter les prescriptions de l'article 11 de l'annexe II de l'arrêté du 11 avril 2017 dans le délai d'un mois",
+      "extracted_at": "2026-12-10T13:06:49Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003901228",
+      "siret": "90789566800016",
+      "siren": "907895668",
+      "parent_group_name": null,
+      "establishment_name": "LH LOGISTICS PROPCO SCI",
+      "location": {
+        "address": "PLPN2 - Oudalle / Sandouville",
+        "postal_code": "76430",
+        "municipality": "Sandouville",
+        "insee_code": "76660",
+        "department": "76",
+        "latitude": 49.468994,
+        "longitude": 0.277671
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "1510",
+          "2925",
+          "4320",
+          "4321",
+          "4331"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-06-16",
+      "non_conformities": [
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "Absence de dispositif de collecte permettant de limiter l'épandage d'une nappe enflammée générée par un incendie au niveau du stockage extérieur de liquides inflammables et combustibles.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "Article III.9 de l'arrêté ministériel du 24 septembre 2020",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": true
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/NetccUNfD8B70HlxQ0ii6brqxPabT4tl",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-11-09",
+      "verbatim_excerpt": "l'inspection des installations classées a constaté qu'aucun dispositif de collecte ne permet de limiter l'épandage d'une nappe enflammée générée par un incendie au niveau du stockage extérieur de liquides inflammables et combustibles",
+      "extracted_at": "2026-12-10T13:06:52Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003900628",
+      "siret": "82226395000013",
+      "siren": "822263950",
+      "parent_group_name": "LE NAPPAGE",
+      "establishment_name": "SODIPAN LE NAPPAGE",
+      "location": {
+        "address": "95 rue du petit champ",
+        "postal_code": "76800",
+        "municipality": "Saint-Etienne-du-Rouvray",
+        "insee_code": "76575",
+        "department": "76",
+        "latitude": 49.397502,
+        "longitude": 1.115638
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "1414",
+          "1510",
+          "2450"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-06-15",
+      "non_conformities": [
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Non-conformités sur les robinets d'incendie armés (RIA) et présence d'extincteurs corrodés.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 1er",
+          "source_pdf_page": 3
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Absence de justification des caractéristiques REI 60 des portes et parois séparant l'atelier A du magasin de matières premières, et défaut d'étanchéité au passage des câbles électriques.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 9,
+          "referenced_article": "Article 2",
+          "source_pdf_page": 3
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/RP83r75LkaxeUvpiza3laLYrSAMHJIDu",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-06-15",
+      "verbatim_excerpt": "la société SODIPAN LE NAPPAGE (...) est mise en demeure pour son établissement situé Rue du Petit Champ, Boulevard Industriel à SAINT-ÉTIENNE-DU-ROUVRAY (...) de respecter l'article 4.5 de l'arrêté ministériel du 2 décembre 2021",
+      "extracted_at": "2026-12-10T13:06:56Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003302349",
+      "siret": "51408083700016",
+      "siren": "514080837",
+      "parent_group_name": null,
+      "establishment_name": "ITM LAI",
+      "location": {
+        "address": "740, rue Alexandre Dumas",
+        "postal_code": "39700",
+        "municipality": "Rochefort-sur-Nenon",
+        "insee_code": "39462",
+        "department": "39",
+        "latitude": 47.125021,
+        "longitude": 5.54412
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "SEUIL_BAS",
+        "is_ied": false,
+        "rubriques": [
+          "1185",
+          "1414",
+          "1450",
+          "1510",
+          "2171",
+          "2220",
+          "2910",
+          "2925",
+          "4001",
+          "4320",
+          "4330",
+          "4331",
+          "4510",
+          "4718",
+          "4735",
+          "4741",
+          "4755",
+          "4801"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-04-30",
+      "non_conformities": [
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Dysfonctionnement de la porte EI120 référencée C1341 entre la cellule 13 et la cellule 14, bloquée par de la glace depuis au moins 2 ans, sans mesures compensatoires mises en place.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 6,
+          "referenced_article": "Article 13.8.1 de l'arrêté préfectoral du 21 novembre 2022",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/aOXnPk5ibKQs3CWnaakzNvJXn2QYGbNK",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-05-04",
+      "verbatim_excerpt": "La société ITM LAI [...] est mise en demeure [...] de respecter les dispositions prévues à l'article 13.8.1 de l'arrêté préfectoral susvisé s'agissant de la remise en état de fonctionnement de la porte EI120 référencée C1341.",
+      "extracted_at": "2026-12-10T13:07:00Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003013369",
+      "siret": "72820273000137",
+      "siren": "728202730",
+      "parent_group_name": "Rhenus Logistics",
+      "establishment_name": "RHENUS LOGISTICS ALSACE",
+      "location": {
+        "address": "11, rue du Havre",
+        "postal_code": "67028",
+        "municipality": "Strasbourg",
+        "insee_code": "67482",
+        "department": "67",
+        "latitude": 48.560768,
+        "longitude": 7.789162
+      },
+      "classification": {
+        "regime": "ENREGISTREMENT",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "1185",
+          "1450",
+          "1510",
+          "2925"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-04-27",
+      "non_conformities": [
+        {
+          "category": "ADMINISTRATIVE_DECLARATION",
+          "severity": "MAJOR",
+          "summary": "Modifications notables apportées aux installations (création d'une zone de stockage d'aérosols, adaptation du dispositif d'extinction automatique d'incendie, augmentation des fluides de la rubrique 1185) réalisées sans en avoir informé préalablement le préfet.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "R. 512-46-23",
+          "source_pdf_page": 1
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/1dn6O3f6gQParPL9aeyaaW2Q2XQCWh5F",
+      "source_pdf_pages": 2,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-08-31",
+      "verbatim_excerpt": "La société Rhenus Logictics est mise en demeure, pour l'exploitation de ses installations situées 11 rue du Havre à Strasbourg (67100) de respecter dans un délai de 3 mois, à compter de la notification du présent arrêté, les prescriptions du code de l'environnement",
+      "extracted_at": "2026-12-10T10:02:04Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003012320",
+      "siret": "39343060800041",
+      "siren": "393430608",
+      "parent_group_name": null,
+      "establishment_name": "ARGAN",
+      "location": {
+        "address": "10 rue de la Minoterie",
+        "postal_code": "67100",
+        "municipality": "Strasbourg",
+        "insee_code": "67482",
+        "department": "67",
+        "latitude": 48.58256,
+        "longitude": 7.792692
+      },
+      "classification": {
+        "regime": "ENREGISTREMENT",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "1510",
+          "1530",
+          "1532",
+          "2662",
+          "2663",
+          "2925"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-04-15",
+      "non_conformities": [
+        {
+          "category": "UNLABELED_OR_ILLEGAL_STORAGE",
+          "severity": "MAJOR",
+          "summary": "L'état des matières stockées ne permet pas de connaître la nature et les quantités approximatives des déchets d'exploitation, et ne contient pas d'informations vulgarisées sur les substances, produits, matières ou déchets par zone.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "1.4 de l'annexe II de l'arrêté ministériel du 11 avril 2017",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/13KUaamyJ6hQAaFR2xIzEpbhL5XdI3YO",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-08-31",
+      "verbatim_excerpt": "La société ARGAN est mise en demeure, pour l'exploitation de ses installations situées au 10 rue de la Minoterie à 67000 STRASBOURG, de respecter dans un délai de 3 mois à compter de la notification du présent arrêté, les prescriptions du 1.4 de l'annexe II de l'arrêté ministériel du 11 avril 2017",
+      "extracted_at": "2026-12-10T10:02:17Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003900488",
+      "siret": "82160859300017",
+      "siren": "821608593",
+      "parent_group_name": null,
+      "establishment_name": "VALINEO SAS",
+      "location": {
+        "address": "148 RUE DE L'ARTISANAT",
+        "postal_code": "50720",
+        "municipality": "Barenton",
+        "insee_code": "50029",
+        "department": "50",
+        "latitude": 48.59956,
+        "longitude": -0.823131
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "2661",
+          "2662",
+          "2663",
+          "2713",
+          "2791"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-12-02",
+      "non_conformities": [
+        {
+          "category": "WASTE_MANAGEMENT",
+          "severity": "MAJOR",
+          "summary": "Dépassement des quantités maximales de déchets autorisées et des surfaces maximales autorisées (broyats de plastiques > 400 m3, déchets de câbles électriques > 1500 m3, surface de transit > 950 m2).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 4,
+          "referenced_article": "article 1.2.1",
+          "source_pdf_page": 1
+        },
+        {
+          "category": "UNLABELED_OR_ILLEGAL_STORAGE",
+          "severity": "MAJOR",
+          "summary": "Stockage important de déchets à l'extérieur dans des big-bags le long de la clôture de l'enceinte de l'établissement et dans une benne, non conforme aux prescriptions d'entreposage.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 4,
+          "referenced_article": "article 9.1.1.4",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": true
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/KE22q8HLJ0TUgRxxBo70xMxcYXzLo31C",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-02",
+      "verbatim_excerpt": "La société VALINEO, exploitant une installation de traitement de déchets sise 148 rue de l'artisanat à Barenton (50720), est mise en demeure, sous un délai d'un 4 mois à compter de la notification du présent arrêté, de respecter les dispositions des articles",
+      "extracted_at": "2026-12-10T10:03:53Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0005101897",
+      "siret": "35366183800014",
+      "siren": "353661838",
+      "parent_group_name": null,
+      "establishment_name": "IDEX ENVIRONNEMENT PICARDIE",
+      "location": {
+        "address": "15 Rue de la croix de pierre - Zone industrielle Nord",
+        "postal_code": "80000",
+        "municipality": "Amiens",
+        "insee_code": "80021",
+        "department": "80",
+        "latitude": 49.939504,
+        "longitude": 2.266329
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": true,
+        "rubriques": [
+          "2716",
+          "2781",
+          "2783",
+          "2791",
+          "2794",
+          "3532"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-12-01",
+      "non_conformities": [
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "La liste des équipements sous pression ne contient pas certaines dates de requalifications et certaines échéances d'inspection périodiques.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 6.III de l'arrêté ministériel du 20 novembre 2017",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "Des équipements soumis au suivi en service sont en retard d'inspection périodique.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 15.1 de l'arrêté ministériel du 20 novembre 2017",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/aKXuAD0pHhAaYjiEa7UYb2bcWFgPsPXp",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-01",
+      "verbatim_excerpt": "portant mise en demeure de respecter les prescriptions applicables Installations classées pour la protection de l'environnement Société IDEX ENVIRONNEMENT PICARDIE - commune d'AMIENS",
+      "extracted_at": "2026-12-10T10:04:00Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0006400678",
+      "siret": "33136533800010",
+      "siren": "331365338",
+      "parent_group_name": null,
+      "establishment_name": "PROFER Marseille",
+      "location": {
+        "address": "44 boulevard Capitaine Gèze",
+        "postal_code": "13014",
+        "municipality": "Marseille",
+        "insee_code": "13055",
+        "department": "13",
+        "latitude": 43.330614,
+        "longitude": 5.371114
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": true,
+        "rubriques": [
+          "2711",
+          "2712",
+          "2713",
+          "2714",
+          "2718",
+          "2791",
+          "3532",
+          "4510",
+          "4725"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-11-09",
+      "non_conformities": [
+        {
+          "category": "WASTE_MANAGEMENT",
+          "severity": "CRITICAL",
+          "summary": "La société PROFER a confié d'importantes quantités de déchets (6 630 tonnes en 2026, estimées à 72 000 tonnes entre 2020 et 2026) à la société CYCLAPARK, qui ne dispose pas des autorisations requises pour leur gestion.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "L.541-2",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": true,
+        "administrative_fine_eur": 15000,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/LDyx6wBhthFGao2dQrxrPXaJaWG7pxw7",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-01",
+      "verbatim_excerpt": "ordonnant le paiement d'une amende administrative d'un montant de 15 000 euros à la société PROFER, qui a confié ses déchets à une société dépourvue des autorisations requises",
+      "extracted_at": "2026-12-10T10:04:07Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003204196",
+      "siret": "48984492800031",
+      "siren": "489844928",
+      "parent_group_name": null,
+      "establishment_name": "S.R.P",
+      "location": {
+        "address": "195 ALL DE L'EPIS",
+        "postal_code": "01480",
+        "municipality": "Fareins",
+        "insee_code": "01157",
+        "department": "01",
+        "latitude": 46.020003,
+        "longitude": 4.759653
+      },
+      "classification": {
+        "regime": "ENREGISTREMENT",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "2710",
+          "2713",
+          "2714",
+          "2716"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-10-23",
+      "non_conformities": [
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "La voie « engins » est en partie encombrée par des déchets, rendant impossible le retournement des véhicules des services d'incendie et de secours.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 7 de l'arrêté ministériel du 6 juin 2018",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Les points d'eau incendie (poteaux) sont situés à environ 180 et 210 mètres de l'entrée du site, alors que la réglementation impose une distance de moins de 100 mètres.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 9.I de l'arrêté ministériel du 6 juin 2018",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Les caméras thermiques de détection automatique d'incendie ne couvrent pas l'ensemble des zones de stockage et le centre de tri n'est pas équipé d'une alarme sonore.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 9.II de l'arrêté ministériel du 6 juin 2018",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": true
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/z7rNOuSpPwvql6TKq15W7s8kwg5pkZVB",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-10-27",
+      "verbatim_excerpt": "constaté que la voie « engins » présente sur le site ne permet pas de circuler sur la périphérie complète du site ; que cette voie « engins » est en partie encombrée par des déchets déposés au sol sur la zone prévue comme aire de retournement des engins des services d'incendie et de secours",
+      "extracted_at": "2026-12-10T10:04:18Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0006003397",
+      "siret": "34340353101017",
+      "siren": "343403531",
+      "parent_group_name": "PAPREC",
+      "establishment_name": "COVED PAPREC (Panazol)",
+      "location": {
+        "address": "33 route du Puy Moulinier",
+        "postal_code": "87350",
+        "municipality": "Panazol",
+        "insee_code": "87114",
+        "department": "87",
+        "latitude": 45.839404,
+        "longitude": 1.317458
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "2711",
+          "2713",
+          "2714",
+          "2716",
+          "2718",
+          "2791"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-09-30",
+      "non_conformities": [
+        {
+          "category": "UNLABELED_OR_ILLEGAL_STORAGE",
+          "severity": "MAJOR",
+          "summary": "Plusieurs îlots de déchets ne sont pas délimités ni séparés, débordent de leur zone de stockage et présence d'une dissémination de déchets de bois contenant des substances dangereuses sur une aire engazonnée.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "articles 2.8.1 et 2.8.3",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/j1pw2ahJjTge97hTshhR6V8AycrP3jVv",
+      "source_pdf_pages": 3,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-11-26",
+      "verbatim_excerpt": "plusieurs îlots de déchets ne sont pas délimités ni séparés, débordent de leur zone de stockage et qu'il y a une dissémination de déchets de bois contenant des substances dangereuses sur une aire engazonnée",
+      "extracted_at": "2026-12-10T10:04:26Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0005103811",
+      "siret": "90910833400022",
+      "siren": "909108334",
+      "parent_group_name": null,
+      "establishment_name": "IDDEO / Ex ESIANE",
+      "location": {
+        "address": "Avenue Frédéric et Irène Joliot Curie",
+        "postal_code": "60870",
+        "municipality": "Villers-Saint-Paul",
+        "insee_code": "60684",
+        "department": "60",
+        "latitude": 49.279225,
+        "longitude": 2.499217
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": true,
+        "rubriques": [
+          "1414",
+          "2515",
+          "2714",
+          "2771",
+          "2791",
+          "3520",
+          "3532",
+          "4310",
+          "4718"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-09-16",
+      "non_conformities": [
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "Incomplétude et défaut de mise à jour de la liste des équipements sous pression soumis au suivi en service.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "article 6.III de l'arrêté ministériel du 20 novembre 2017",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "Présence de soupapes de sécurité de la marque ATM Instruments devant être remplacées suite à un rappel de marché.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "Arrêté du 6 mars 2025",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": true
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/60CUPVGYn4HWtjyVKKfrc5tj6aKn8182",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-04",
+      "verbatim_excerpt": "la société IDDEO, sise avenue Frédéric et Irène Joliot Curie, 60870 Villers-Saint-Paul, est mise en demeure de respecter les dispositions des articles R. 557-14-4 du Code de l'environnement et 6.III de l'arrêté ministériel du 20 novembre 2017",
+      "extracted_at": "2026-12-10T10:04:34Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003700143",
+      "siret": "80782657300014",
+      "siren": "807826573",
+      "parent_group_name": "SUEZ",
+      "establishment_name": "ECOPOLE DE LAMBERT",
+      "location": {
+        "address": "Lieu dit Lambert",
+        "postal_code": "11100",
+        "municipality": "Narbonne",
+        "insee_code": "31457",
+        "department": "31",
+        "latitude": 43.146542,
+        "longitude": 0.958129
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": true,
+        "rubriques": [
+          "2713",
+          "2714",
+          "2716",
+          "2780",
+          "3532"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-09-10",
+      "non_conformities": [
+        {
+          "category": "WASTE_MANAGEMENT",
+          "severity": "MAJOR",
+          "summary": "Diminuer la hauteur maximale de lixiviats afin qu'ils n'excèdent pas l'épaisseur de la couche drainante.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 2,
+          "referenced_article": "article 3.4.2.2",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "Transmettre le rapport de suivi de la stabilité des ouvrages (talus rocheux, remblai, digue-barrage) par un tiers expert indépendant.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 2,
+          "referenced_article": "article 3.1.4",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "Prendre les mesures nécessaires pour prévenir les nuisances olfactives (gaz odorants) incommodant le voisinage.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 2,
+          "referenced_article": "article 4.1.3",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "Transmettre le rapport de contrôle du bassin de stockage des lixiviats attestant de la conformité et des caractéristiques du dispositif d'étanchéité.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 6,
+          "referenced_article": "articles 3.4.1 et 3.4.2.2",
+          "source_pdf_page": 4
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": true
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/V4HL6Un2UHYV3DesTcXeg21WyLk21PuN",
+      "source_pdf_pages": 5,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-09-29",
+      "verbatim_excerpt": "La société SUEZ RV Méditerranée [...] est mise en demeure de respecter [...] les dispositions de l'article 3.4.2.2 de l'arrêté préfectoral du 20 juillet 2018 susvisé en diminuant la hauteur maximale de lixiviats",
+      "extracted_at": "2026-12-10T10:04:46Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003700842",
+      "siret": "79127743700012",
+      "siren": "791277437",
+      "parent_group_name": null,
+      "establishment_name": "RECYGYPSE",
+      "location": {
+        "address": "ZAE de Viargues - Lieu dit Saint Aubin Haut - 9 rue d'Hélios",
+        "postal_code": "34710",
+        "municipality": "Lespignan",
+        "insee_code": "34135",
+        "department": "34",
+        "latitude": 43.302234,
+        "longitude": 3.161982
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "2716"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-09-08",
+      "non_conformities": [
+        {
+          "category": "ADMINISTRATIVE_DECLARATION",
+          "severity": "MAJOR",
+          "summary": "Régulariser la situation administrative du site en déposant un dossier présentant les modifications apportées au site (cumul d'activités avec Valoridec Lespignan et Valoplastik, dépassement de seuil de la rubrique 2714).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 6,
+          "referenced_article": "Article 2",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "AIR_EMISSIONS_VLE",
+          "severity": "MAJOR",
+          "summary": "Absence d'analyse de la qualité des rejets atmosphériques du site.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 2,
+          "referenced_article": "Article 3",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "Défaut d'étanchéité du bassin de récupération des effluents aqueux.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 4",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "UNLABELED_OR_ILLEGAL_STORAGE",
+          "severity": "MAJOR",
+          "summary": "Utilisation de parcelles non autorisées (OA 1197 et OA 0060) pour le stockage de bois et de refus de crible.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 2,
+          "referenced_article": "Article 5",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": true
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/xaYsZ0IQU2a6oUCdTVskYKWabryplR8j",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-10-15",
+      "verbatim_excerpt": "Arrêté préfectoral de mise en demeure n°2026-09-DRCL-0492 de la société Recygypse à Lespignan pris en application des articles L.171-7 et L.171-8 du code de l'environnement",
+      "extracted_at": "2026-12-10T10:04:55Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003200726",
+      "siret": "32702008700117",
+      "siren": "327020087",
+      "parent_group_name": null,
+      "establishment_name": "EXCOFFIER RECYCLAGE - (DECHETTERIE PRO)",
+      "location": {
+        "address": "91 rue des Eglantiers",
+        "postal_code": "73230",
+        "municipality": "Saint-Alban-Leysse",
+        "insee_code": "73222",
+        "department": "73",
+        "latitude": 45.573913,
+        "longitude": 5.959669
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": true,
+        "rubriques": [
+          "2710",
+          "2711",
+          "2712",
+          "2713",
+          "2714",
+          "2715",
+          "2716",
+          "3510",
+          "3550"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-08-29",
+      "non_conformities": [
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "La ronde journalière de détection de point chaud est réalisée sans respecter le délai minimal de 2 heures après le dernier arrivage de déchets.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "article 9-III de l'arrêté ministériel du 06 juin 2018",
+          "source_pdf_page": 1
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Les déchets combustibles ou inflammables ne sont pas entreposés dans des îlots pour éviter la propagation d'un incendie.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 6,
+          "referenced_article": "article 6-IV de l'arrêté ministériel du 06 juin 2018",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "Absence de moyens et d'organisation permettant d'assurer la mise en rétention des eaux d'extinction d'incendie avant l'intervention des pompiers.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 6,
+          "referenced_article": "article 26 bis de l'arrêté du 4 octobre 2010",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/EvvjfwN09HjRI9TPml8vqiKudQicvN9P",
+      "source_pdf_pages": 3,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-10-02",
+      "verbatim_excerpt": "La société EXCOFFIER RECYCLAGE [...] est mise en demeure de respecter : - sous un délai de trois mois, l'article 9-III de l'arrêté ministériel du 06 juin 2018 sus-visé ; - sous un délai de six mois, l'article 6-IV [...] et le premier alinéa de l'article 26 bis de l'arrêté du 4 octobre 2010",
+      "extracted_at": "2026-12-10T10:05:03Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0005100850",
+      "siret": "56262077300548",
+      "siren": "562620773",
+      "parent_group_name": null,
+      "establishment_name": "ETEX FRANCE BUILDING PERFORMANCE",
+      "location": {
+        "address": "LES COUTUMES D AUNEUIL",
+        "postal_code": "60390",
+        "municipality": "Auneuil",
+        "insee_code": "60029",
+        "department": "60",
+        "latitude": 49.387673,
+        "longitude": 1.998675
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "1414",
+          "1530",
+          "1532",
+          "2515",
+          "2520",
+          "2662",
+          "2663",
+          "2716",
+          "2791",
+          "2915",
+          "2940",
+          "4718",
+          "4734"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-08-27",
+      "non_conformities": [
+        {
+          "category": "AIR_EMISSIONS_VLE",
+          "severity": "MAJOR",
+          "summary": "Dépassement des valeurs limites d'émission en poussières sur le conduit n°1 (1348 mg/Nm3 mesurés contre 30 mg/Nm3 autorisés) et vitesse d'éjection insuffisante sur le conduit n°4 (12,9 m/s contre 13 m/s minimum).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Articles 6.2, 6.3 et 6.4 de l'arrêté préfectoral complémentaire du 8 mars 2023",
+          "source_pdf_page": 3
+        },
+        {
+          "category": "AIR_EMISSIONS_VLE",
+          "severity": "MAJOR",
+          "summary": "Absence de réalisation du contrôle d'autosurveillance des rejets atmosphériques depuis plus d'un an.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 9.2.1 de l'arrêté préfectoral du 26 mars 2009",
+          "source_pdf_page": 3
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/vZwayiqJGjnEyc3nQVI4WEF3dIgtJnE9",
+      "source_pdf_pages": 6,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-01",
+      "verbatim_excerpt": "La société ETEX FRANCE BUILDING PERFORMANCE [...] est mise en demeure de respecter les dispositions de l'article 9.2.1 de l'arrêté préfectoral du 26 mars 2009 en réalisant un contrôle d'autosurveillance de ses rejets atmosphériques dans un délai de trois mois",
+      "extracted_at": "2026-12-10T10:05:11Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0006001836",
+      "siret": "77805828900035",
+      "siren": "778058289",
+      "parent_group_name": null,
+      "establishment_name": "LAMBERTY et FILS",
+      "location": {
+        "address": "Les Landes",
+        "postal_code": "87430",
+        "municipality": "Verneuil-sur-Vienne",
+        "insee_code": "87201",
+        "department": "87",
+        "latitude": 45.822367,
+        "longitude": 1.173331
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": true,
+        "rubriques": [
+          "1434",
+          "2718",
+          "2790",
+          "3510",
+          "3550",
+          "4331"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-08-26",
+      "non_conformities": [
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "CRITICAL",
+          "summary": "Absence de système d'extinction automatique d'incendie dans le bâtiment Z2 destiné au stockage de liquides inflammables conditionnés.",
+          "compliance_deadline_date": "2027-12-31",
+          "compliance_deadline_months": null,
+          "referenced_article": "Article 2.7 de l'arrêté préfectoral n° 2023/015",
+          "source_pdf_page": 3
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/agtB4aCEmCuNwcIua42TttsWyqGKPWQZ",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-11-18",
+      "verbatim_excerpt": "La société LAMBERTY, sise à Verneuil-sur-Vienne (87430), est mise en demeure de respecter les prescriptions de l'article 2.7 de l'arrêté préfectoral n° 2023/015 du 08 février 2023 susvisé en procédant à l'installation et à la mise en service, avant le 31 décembre 2027, d'un système d'extinction",
+      "extracted_at": "2026-12-10T13:07:03Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003301748",
+      "siret": "52946665800034",
+      "siren": "529466658",
+      "parent_group_name": null,
+      "establishment_name": "RECYCLAGE DU VAL DE LOIRE - RVDL",
+      "location": {
+        "address": "Allée du Tremblat",
+        "postal_code": "58200",
+        "municipality": "Cosne-Cours-sur-Loire",
+        "insee_code": "58086",
+        "department": "58",
+        "latitude": 47.383844,
+        "longitude": 2.909552
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "2712",
+          "2713",
+          "2714"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-08-25",
+      "non_conformities": [
+        {
+          "category": "UNLABELED_OR_ILLEGAL_STORAGE",
+          "severity": "MAJOR",
+          "summary": "État des matières stockées erroné et incomplet, mis à jour mensuellement au lieu de hebdomadaire/quotidien.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "articles 49 et 50 de l'arrêté ministériel du 4 octobre 2010",
+          "source_pdf_page": 3
+        },
+        {
+          "category": "ADMINISTRATIVE_DECLARATION",
+          "severity": "MINOR",
+          "summary": "Défaut de communication des données relatives aux volumes d'eau consommés pour l'année 2025 et des justificatifs associés.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "article 4.1.1 de l'arrêté préfectoral du 3 décembre 2020",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "Défaut de présentation des justificatifs relatifs au paramétrage du seuil de déclenchement de l'alarme du portique de détection de la radioactivité.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "article 8.8.1 de l'arrêté préfectoral du 3 décembre 2020",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "Benne inox dédiée à l'entreposage des batteries usagées implantée sur l'aire bétonnée extérieure mais totalement dépourvue de dispositif de couverture.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "article 9.3.2 de l'arrêté préfectoral du 3 décembre 2020",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "Dégradation importante de l'aire d'entreposage des déchets située au nord du site (trous, fissures et crevasses), compromettant l'imperméabilisation.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "article 9.4.2.1 de l'arrêté préfectoral du 3 décembre 2020",
+          "source_pdf_page": 4
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/HwPs5WOsgFlCDOsJ5NhaFbW422j9zCIM",
+      "source_pdf_pages": 6,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-03",
+      "verbatim_excerpt": "portant mise en demeure à l'encontre de la SARL RECYCLAGE VAL DE LOIRE (RVDL) de respecter certaines dispositions des arrêtés réglementant son installation de transit, regroupement et tri de déchets",
+      "extracted_at": "2026-12-10T13:07:09Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003701957",
+      "siret": "84319458000018",
+      "siren": "843194580",
+      "parent_group_name": null,
+      "establishment_name": "AJSR",
+      "location": {
+        "address": "Champ de Borde et Pech Pig",
+        "postal_code": "46320",
+        "municipality": "Grèzes",
+        "insee_code": "46131",
+        "department": "46",
+        "latitude": 44.626049,
+        "longitude": 1.825188
+      },
+      "classification": {
+        "regime": "ENREGISTREMENT",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "2713",
+          "2714",
+          "2716"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-08-05",
+      "non_conformities": [
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Absence de détection automatique d'incendie sur le site.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "ARTICLE 1er",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "WATER_DISCHARGE_VLE",
+          "severity": "MAJOR",
+          "summary": "Absence d'analyse des eaux au niveau de chaque point de rejet vers le milieu naturel.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "ARTICLE 2",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/lNkIApaFGdFjVKCChJvLmetlau7Eza8o",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-08-11",
+      "verbatim_excerpt": "ARRÊTÉ PRÉFECTORAL N° E-2026-224 portant mise en demeure en application de l'article L. 171-8 du code de l'environnement à l'encontre de la société SAS AJSR",
+      "extracted_at": "2026-12-10T13:07:11Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003106823",
+      "siret": "20007182700014",
+      "siren": "200071827",
+      "parent_group_name": "communauté d'agglomération de GrandAngoulême",
+      "establishment_name": "GRAND ANGOULEME",
+      "location": {
+        "address": "Route de Saint Michel",
+        "postal_code": "16400",
+        "municipality": "La Couronne",
+        "insee_code": "16113",
+        "department": "16",
+        "latitude": 45.610191,
+        "longitude": 0.116955
+      },
+      "classification": {
+        "regime": "ENREGISTREMENT",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "2663",
+          "2716",
+          "2794"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-07-21",
+      "non_conformities": [
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Manquements relatifs à la détection automatique d'incendie (absence de documents, zones non couvertes, défaillance de la détection par aspiration).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 9-II de l'arrêté ministériel du 6 juin 2018",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Absence de réalisation de rondes de surveillance incendie adaptées et conformes aux prescriptions.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 9-III de l'arrêté ministériel du 6 juin 2018",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Défaut de maîtrise des risques d'incendie (absence d'exercice de défense contre l'incendie, consignes d'exploitation inadaptées, formations incomplètes).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 10-1-II de l'arrêté ministériel du 6 juin 2018",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Plan de défense incendie incomplet ne répondant pas à l'ensemble des prescriptions réglementaires.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 10-1-I de l'arrêté ministériel du 6 juin 2018",
+          "source_pdf_page": 5
+        },
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "Désordres structurels des parties inférieures bétonnées de la bâche de confinement des eaux d'incendie, risquant de compromettre son étanchéité.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": null,
+          "referenced_article": "Article 10-1-I de l'arrêté ministériel du 6 juin 2018",
+          "source_pdf_page": 3
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/iCjsbIecYFGHu9ShsooaPGeSd8FpQKca",
+      "source_pdf_pages": 6,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-07-24",
+      "verbatim_excerpt": "Arrêté préfectoral de mise en demeure en application de l'article L. 171-8 du code de l'environnement de respecter des prescriptions techniques",
+      "extracted_at": "2026-12-10T13:07:40Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003104477",
+      "siret": "70198020300726",
+      "siren": "701980203",
+      "parent_group_name": "SUEZ",
+      "establishment_name": "SUEZ RV Sud Ouest",
+      "location": {
+        "address": "Route de Dissay - Les Millas",
+        "postal_code": "86130",
+        "municipality": "Saint-Georges-lès-Baillargeaux",
+        "insee_code": "86222",
+        "department": "86",
+        "latitude": 46.683324,
+        "longitude": 0.414322
+      },
+      "classification": {
+        "regime": "ENREGISTREMENT",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "2713",
+          "2714"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-06-25",
+      "non_conformities": [
+        {
+          "category": "UNLABELED_OR_ILLEGAL_STORAGE",
+          "severity": "MAJOR",
+          "summary": "Absence de matérialisation pérenne des limites des îlots de stockage de DEEE et non-respect des distances de sécurité ou des hauteurs maximales de stockage.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "article 6-IV de l'arrêté ministériel du 6 juin 2018",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Absence de ronde de surveillance deux heures après le dernier arrivage de déchets sur le site.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "article 9-III de l'arrêté ministériel du 6 juin 2018",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "CRITICAL",
+          "summary": "Indisponibilité de la réserve d'eau incendie artificielle de 600 m3 en raison de l'absence de crépine au droit des cannes d'aspiration.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "article 9-I de l'arrêté ministériel du 6 juin 2018",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "ADMINISTRATIVE_DECLARATION",
+          "severity": "MAJOR",
+          "summary": "Défaut de déclaration préalable (porter à connaissance) pour l'activité de transit de déchets d'équipements électriques et électroniques (DEEE) relevant de la rubrique 2711.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 2,
+          "referenced_article": "article R.181-46 du Code de l'environnement",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "WASTE_MANAGEMENT",
+          "severity": "MAJOR",
+          "summary": "Absence de dispositif opérationnel permettant d'identifier et de séparer les DEEE susceptibles de contenir des batteries dès leur réception.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 2,
+          "referenced_article": "article 13-VI de l'arrêté ministériel du 6 juin 2018",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "Dégradations ponctuelles du revêtement de sol au droit des alvéoles de stockage extérieures, ne garantissant plus son caractère étanche.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 2,
+          "referenced_article": "article 15 de l'arrêté préfectoral du 27 mars 1996",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Non-conformité de l'alvéole de stockage accolée au bâtiment (absence de paroi REI 120 dépassant d'au moins 1 mètre la toiture ou d'un système d'extinction automatique adapté).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "article 6-IV de l'arrêté ministériel du 6 juin 2018",
+          "source_pdf_page": 5
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/I9xaciW5nb4bF7aaoCOhINT4vd72kBTd",
+      "source_pdf_pages": 6,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-11-10",
+      "verbatim_excerpt": "portant mise en demeure à l'encontre de la société SUEZ RV Sud Ouest pour le centre de tri qu'elle exploite sur la commune de Saint-Georges-Lès-Baillargeaux",
+      "extracted_at": "2026-12-10T13:07:46Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003301846",
+      "siret": "20006742900015",
+      "siren": "200067429",
+      "parent_group_name": null,
+      "establishment_name": "CC HAUT NIVERNAIS-VAL D'YONNE",
+      "location": {
+        "address": "Allée Roland Garos",
+        "postal_code": "58500",
+        "municipality": "Clamecy",
+        "insee_code": "58079",
+        "department": "58",
+        "latitude": 47.472237,
+        "longitude": 3.519227
+      },
+      "classification": {
+        "regime": "ENREGISTREMENT",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "2710",
+          "2714"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-06-09",
+      "non_conformities": [
+        {
+          "category": "WASTE_MANAGEMENT",
+          "severity": "MAJOR",
+          "summary": "Présence d'ordures ménagères dans des bennes d'encombrants sur le périmètre ICPE.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "article 1.3.1",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "UNLABELED_OR_ILLEGAL_STORAGE",
+          "severity": "MAJOR",
+          "summary": "Stockage non autorisé en dehors du périmètre ICPE : présence de trois bennes de pneus et stockage à même le sol de déchets de bois et de cartons.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 1,
+          "referenced_article": "article 1.3.1",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/l4YaTwKFeMWyBs4V6wSRkWne4ui5gtKH",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-09-07",
+      "verbatim_excerpt": "la communauté de communes du Haut Nivernais Val d'Yonne, exploitant une déchetterie intercommunale... est mise en demeure de respecter : dans un délai de 1 mois à compter de la notification du présent arrêté, les dispositions prévues à l'article 1.3.1 de l'arrêté préfectoral d'enregistrement",
+      "extracted_at": "2026-12-10T13:07:50Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003013105",
+      "siret": "34340353103336",
+      "siren": "343403531",
+      "parent_group_name": null,
+      "establishment_name": "COLLECTES VALORISATION ENERGIE DECHETS - COVED",
+      "location": {
+        "address": "51 RUE DE LA PAIX",
+        "postal_code": "68120",
+        "municipality": "Richwiller",
+        "insee_code": "68270",
+        "department": "68",
+        "latitude": 47.786834,
+        "longitude": 7.294223
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "2515",
+          "2710",
+          "2711",
+          "2713",
+          "2714",
+          "2715",
+          "2716",
+          "2719",
+          "2790"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-06-01",
+      "non_conformities": [
+        {
+          "category": "PFAS_HAZARDOUS_SUBSTANCES",
+          "severity": "MAJOR",
+          "summary": "L'exploitant n'a pas transmis le troisième résultat d'analyses de substances PFAS et AOF sur le portail de télédéclaration GIDAF.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 5,
+          "referenced_article": "article 4-II de l'arrêté ministériel du 20 juin 2023",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/NTn1DatSFFOa08NNjQLkdL5UA9gjEyYO",
+      "source_pdf_pages": 3,
+      "source_pdf_is_scanned": false,
+      "georisques_date_maj": "2026-07-15",
+      "verbatim_excerpt": "Considérant que l’exploitant n’a pas transmis le troisième résultat d’analyses à l’inspection sur le portail de télédéclaration GIDAF",
+      "extracted_at": "2026-12-10T13:08:20Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0005205103",
+      "siret": "31963279000733",
+      "siren": "319632790",
+      "parent_group_name": "ARKEMA",
+      "establishment_name": "ARKEMA Lacq",
+      "location": {
+        "address": "Pôle Economique - 1, RN 117",
+        "postal_code": "64170",
+        "municipality": "Lacq",
+        "insee_code": "64300",
+        "department": "64",
+        "latitude": 43.409559,
+        "longitude": -0.629711
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "SEUIL_HAUT",
+        "is_ied": true,
+        "rubriques": [
+          "1414",
+          "1434",
+          "1436",
+          "1510",
+          "1630",
+          "2770",
+          "2915",
+          "3410",
+          "3420",
+          "4110",
+          "4120",
+          "4130",
+          "4140",
+          "4331",
+          "4441",
+          "4510",
+          "4511",
+          "4610",
+          "4630",
+          "4718",
+          "4720",
+          "4722",
+          "4725",
+          "4735",
+          "4737"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-11-17",
+      "non_conformities": [
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Absence de transmission des justificatifs de conception et de dimensionnement du réseau de détecteurs installés dans la zone de stockage des liquides inflammables du hall de conditionnement.",
+          "compliance_deadline_date": "2026-12-31",
+          "compliance_deadline_months": null,
+          "referenced_article": "Article 55 de l'arrêté ministériel du 4 octobre 2010",
+          "source_pdf_page": 3
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Absence de transmission de l'attestation APSAD N12 pour le système d'extinction automatique à mousse à haut foisonnement mis en place dans la zone de stockage des liquides inflammables du hall de conditionnement.",
+          "compliance_deadline_date": "2026-12-31",
+          "compliance_deadline_months": null,
+          "referenced_article": "Annexe V-IV de l'arrêté ministériel du 24 septembre 2020",
+          "source_pdf_page": 3
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/qreLjNeIDaIWJ5hXH0TEBGcux0G78GAr",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-11-19",
+      "verbatim_excerpt": "La société Arkema, dont le siège social est situé 51, Esplanade du Général de Gaulle à Puteaux – La Défense (92800), est mise en demeure pour son établissement de Lacq de respecter les dispositions",
+      "extracted_at": "2026-12-10T10:05:38Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0005102581",
+      "siret": "35720005400074",
+      "siren": "357200054",
+      "parent_group_name": null,
+      "establishment_name": "ROQUETTE  FRERES",
+      "location": {
+        "address": "avenue des lilas",
+        "postal_code": "80800",
+        "municipality": "Vecquemont",
+        "insee_code": "80785",
+        "department": "80",
+        "latitude": 49.890018,
+        "longitude": 2.447948
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "SEUIL_HAUT",
+        "is_ied": true,
+        "rubriques": [
+          "1185",
+          "1510",
+          "1630",
+          "2160",
+          "2170",
+          "2171",
+          "2921",
+          "3110",
+          "3642",
+          "4001",
+          "4110",
+          "4120",
+          "4422",
+          "4510",
+          "4511"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-10-30",
+      "non_conformities": [
+        {
+          "category": "WATER_DISCHARGE_VLE",
+          "severity": "MAJOR",
+          "summary": "Absence d'un réseau piézométrique conforme (3 piézomètres au lieu de 5) et défaut de surveillance de la qualité des eaux souterraines en aval des zones d'épandage.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 6,
+          "referenced_article": "Article 4 de l'arrêté préfectoral complémentaire du 26 mars 2012",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/xgvuHQIgwE65RAkojZtB0LqMqs2vMRmI",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-05",
+      "verbatim_excerpt": "la société ROQUETTE FRÈRES sise au 61 avenue des Lilas à Vecquemont (80800) est mise en demeure de respecter les dispositions du présent arrêté.",
+      "extracted_at": "2026-12-10T10:05:46Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003300469",
+      "siret": "35217016100074",
+      "siren": "352170161",
+      "parent_group_name": null,
+      "establishment_name": "Syensqo France",
+      "location": {
+        "address": "2 avenue de la république",
+        "postal_code": "39501",
+        "municipality": "Tavaux",
+        "insee_code": "39526",
+        "department": "39",
+        "latitude": 47.056569,
+        "longitude": 5.4137
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "SEUIL_HAUT",
+        "is_ied": true,
+        "rubriques": [
+          "1185",
+          "1414",
+          "1434",
+          "2515",
+          "2660",
+          "2661",
+          "2662",
+          "2760",
+          "2770",
+          "2921",
+          "3110",
+          "3410",
+          "3420",
+          "3520",
+          "3540",
+          "4110",
+          "4120",
+          "4130",
+          "4140",
+          "4150",
+          "4310",
+          "4330",
+          "4421",
+          "4440",
+          "4441",
+          "4510",
+          "4709",
+          "4710",
+          "4716",
+          "4718",
+          "4735",
+          "4746",
+          "4801"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-10-12",
+      "non_conformities": [
+        {
+          "category": "AIR_EMISSIONS_VLE",
+          "severity": "MAJOR",
+          "summary": "Absence de traitement préalable (filtration) et mauvaise diffusion des rejets atmosphériques de suies issus du décokage des fours de pyrolyse de l'atelier VF2.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": null,
+          "referenced_article": "Article 3.1 du Titre 3D1 de l'arrêté préfectoral du 25 juillet 2019 et article 49 de l'arrêté ministériel du 2 février 1998",
+          "source_pdf_page": 3
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": true
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/beSRg6XJNwKajNE8LflF57frrKIIPdb3",
+      "source_pdf_pages": 5,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-07",
+      "verbatim_excerpt": "La société SYENSQO FRANCE [...] est mise en demeure de respecter, sans délai, les dispositions de l'article 3.1 du Titre 3D1 de l'arrêté préfectoral du 25 juillet 2019 susvisé et de l'article 49 de l'arrêté ministériel du 2 février 1998 susvisé",
+      "extracted_at": "2026-12-10T10:06:00Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0005102399",
+      "siret": "30548007100011",
+      "siren": "305480071",
+      "parent_group_name": null,
+      "establishment_name": "LEFRANT RUBCO",
+      "location": {
+        "address": "64, rue de Paris",
+        "postal_code": "80400",
+        "municipality": "Muille-Villette",
+        "insee_code": "80579",
+        "department": "80",
+        "latitude": 49.734554,
+        "longitude": 3.066693
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": true,
+        "rubriques": [
+          "2240",
+          "2640",
+          "2660",
+          "2661",
+          "2662",
+          "3410"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-10-12",
+      "non_conformities": [
+        {
+          "category": "UNLABELED_OR_ILLEGAL_STORAGE",
+          "severity": "MAJOR",
+          "summary": "État des stocks non exploitable, manquant d'informations relatives à la nature et aux quantités des produits stockés.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": null,
+          "referenced_article": "Articles 49 et 50 de l'arrêté ministériel du 4 octobre 2010",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "WATER_DISCHARGE_VLE",
+          "severity": "MAJOR",
+          "summary": "Absence de surveillance des eaux souterraines, non-actualisation de l'étude hydrologique et absence de nouveaux points de prélèvements.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 65.1 de l'arrêté ministériel du 2 février 1998",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "Non-conformité constructive du bunker de stockage de H2S (distance de moins de 1 m entre le haut du réservoir et le plafond).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 6,
+          "referenced_article": "Article 2.11 de l'arrêté ministériel du 13 juillet 1998",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": true
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/UNWVhfrWpV0XlQ0D0Rr9hy4AaGSpxRxG",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-10-12",
+      "verbatim_excerpt": "La société LEFRANT RUBCO exploitant une installation classée pour la protection de l'environnement sise 64 rue de Paris à Muille-Villette (80400) est mise en demeure de respecter les dispositions du présent arrêté.",
+      "extracted_at": "2026-12-10T10:06:08Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0005902685",
+      "siret": "62578013500038",
+      "siren": "625780135",
+      "parent_group_name": null,
+      "establishment_name": "INOVYN FRANCE",
+      "location": {
+        "address": "2 AV DE LA REPUBLIQUE",
+        "postal_code": "39500",
+        "municipality": "Tavaux",
+        "insee_code": "39001",
+        "department": "39",
+        "latitude": 47.055956,
+        "longitude": 5.402061
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "SEUIL_HAUT",
+        "is_ied": true,
+        "rubriques": [
+          "1185",
+          "1414",
+          "1434",
+          "1450",
+          "1630",
+          "2515",
+          "2517",
+          "2562",
+          "2660",
+          "2662",
+          "2760",
+          "2770",
+          "2915",
+          "2921",
+          "3110",
+          "3410",
+          "3420",
+          "3520",
+          "3540",
+          "4120",
+          "4130",
+          "4310",
+          "4330",
+          "4331",
+          "4421",
+          "4440",
+          "4441",
+          "4510",
+          "4511",
+          "4710",
+          "4716",
+          "4718",
+          "4721",
+          "4722",
+          "4735",
+          "4741"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-10-12",
+      "non_conformities": [
+        {
+          "category": "AIR_EMISSIONS_VLE",
+          "severity": "MAJOR",
+          "summary": "Rejets atmosphériques non traités et non déclarés issus du décokage des fours de pyrolyse, entraînant des dépôts importants de suies au sol.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": null,
+          "referenced_article": "Article 1 du Titre 2 chapitre 2 de l'arrêté préfectoral du 25 juillet 2019",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "WASTE_MANAGEMENT",
+          "severity": "MAJOR",
+          "summary": "Accumulation au sol de suies de décokage (assimilables à des déchets dangereux) exposées aux intempéries, sans collecte ni élimination conforme.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 6,
+          "referenced_article": "Article 1 du Titre 2 chapitre 3 de l'arrêté préfectoral du 25 juillet 2019",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "ADMINISTRATIVE_DECLARATION",
+          "severity": "MINOR",
+          "summary": "Rapport de base IED incomplet, n'intégrant pas la zone d'accumulation des suies ni de mesures de pollution des sols et des eaux souterraines associées.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 6,
+          "referenced_article": "Article R. 515-59 du code de l'environnement",
+          "source_pdf_page": 4
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/6cmjASDamPTDkqZaCvSwEQRlaCkpzoTa",
+      "source_pdf_pages": 6,
+      "source_pdf_is_scanned": false,
+      "georisques_date_maj": "2026-12-08",
+      "verbatim_excerpt": "La société INOVYN FRANCE [...] est mise en demeure de respecter [...] la filtration nécessaire de tout nouveau rejet de décokage des fours de pyrolyse du service DCE",
+      "extracted_at": "2026-12-10T10:06:22Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0005101923",
+      "siret": "63172049700017",
+      "siren": "631720497",
+      "parent_group_name": null,
+      "establishment_name": "SCOTT BADER",
+      "location": {
+        "address": "65 RUE SULLY",
+        "postal_code": "80000",
+        "municipality": "Amiens",
+        "insee_code": "80021",
+        "department": "80",
+        "latitude": 49.91092,
+        "longitude": 2.267839
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": true,
+        "rubriques": [
+          "1434",
+          "2660",
+          "2915",
+          "2921",
+          "3410",
+          "4331",
+          "4421",
+          "4422"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-10-06",
+      "non_conformities": [
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "La rétention de liquides inflammables S11 est insuffisante pour retenir les volumes requis, et des liquides inflammables sont présents hors rétention.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "III.12-II",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "La stratégie de défense incendie ne permet pas de garantir l'extinction d'un feu de liquide inflammable au sein de la rétention extérieure de contenant mobile S11.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "VI.1",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": true
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/qRIiFhQlyRjcjYP80p1YlAZQGxAYI4NZ",
+      "source_pdf_pages": 3,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-10-26",
+      "verbatim_excerpt": "la rétention de liquides inflammables S11 incapable de retenir les volumes suffisants, et la présence de liquides inflammables hors rétention",
+      "extracted_at": "2026-12-10T10:06:29Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0006102997",
+      "siret": "64200517700232",
+      "siren": "642005177",
+      "parent_group_name": null,
+      "establishment_name": "FERROGLOBE FRANCE",
+      "location": {
+        "address": "Usine des clavaux",
+        "postal_code": "38220",
+        "municipality": "Livet-et-Gavet",
+        "insee_code": "38212",
+        "department": "38",
+        "latitude": 45.0727,
+        "longitude": 5.875773
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": true,
+        "rubriques": [
+          "1532",
+          "2515",
+          "2910",
+          "2921",
+          "2925",
+          "3250",
+          "3420",
+          "4718",
+          "4725",
+          "4801"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-09-28",
+      "non_conformities": [
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "Absence de schéma à jour des réseaux d'alimentation en eau, de collecte des effluents aqueux et du plan des égouts.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 6,
+          "referenced_article": "article 4.2.2 de l'arrêté préfectoral complémentaire n°2008-06759 du 18 juillet 2008",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/QyTOZVko04hWIkEE4lORMebgKfyaTuFK",
+      "source_pdf_pages": 3,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-10-19",
+      "verbatim_excerpt": "l'inspection des installations classées a constaté que l'exploitant n'était pas en mesure de présenter un schéma des réseaux et un plan des égouts à jour",
+      "extracted_at": "2026-12-10T10:06:46Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0006200158",
+      "siret": "41457405300024",
+      "siren": "414574053",
+      "parent_group_name": "SOLVAY OPERATIONS FRANCE",
+      "establishment_name": "SOLVAY OPERATIONS FRANCE",
+      "location": {
+        "address": "2,rue Gabriel Peri",
+        "postal_code": "54110",
+        "municipality": "Dombasle-sur-Meurthe",
+        "insee_code": "54159",
+        "department": "54",
+        "latitude": 48.627993,
+        "longitude": 6.341344
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": true,
+        "rubriques": [
+          "1185",
+          "1510",
+          "1630",
+          "2515",
+          "2517",
+          "2520",
+          "2560",
+          "2662",
+          "2760",
+          "2925",
+          "3110",
+          "3310",
+          "3420",
+          "3540",
+          "4510",
+          "4718",
+          "4719",
+          "4725",
+          "4734",
+          "4801"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-09-28",
+      "non_conformities": [
+        {
+          "category": "WATER_DISCHARGE_VLE",
+          "severity": "MAJOR",
+          "summary": "Non-respect de la prescription de l'article 31 de l'arrêté ministériel du 2 février 1998 concernant la température maximale de rejet de ses rejets aqueux.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 8,
+          "referenced_article": "Article 31 de l'arrêté ministériel du 2 février 1998",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/QZU9qZup2u12Y5oTuRPJm074tyHMdY5j",
+      "source_pdf_pages": 2,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-08",
+      "verbatim_excerpt": "La société SOLVAY OPERATIONS FRANCE... est mise en demeure... de justifier du respect des prescriptions de l'article 31 de l'arrêté ministériel du 2 février 1998 susvisé, notamment en ce qui concerne la température de ses rejets aqueux, dans un délai de 8 mois maximum",
+      "extracted_at": "2026-12-10T13:08:25Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0006200307",
+      "siret": "44299328300039",
+      "siren": "442993283",
+      "parent_group_name": null,
+      "establishment_name": "NOVACARB",
+      "location": {
+        "address": "La Madeleine",
+        "postal_code": "54410",
+        "municipality": "Laneuveville-devant-Nancy",
+        "insee_code": "54300",
+        "department": "54",
+        "latitude": 48.640514,
+        "longitude": 6.267443
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "SEUIL_BAS",
+        "is_ied": true,
+        "rubriques": [
+          "1630",
+          "2515",
+          "2520",
+          "2662",
+          "2760",
+          "2921",
+          "3110",
+          "3310",
+          "3420",
+          "3540",
+          "4140",
+          "4510",
+          "4735",
+          "4801"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-09-28",
+      "non_conformities": [
+        {
+          "category": "WATER_DISCHARGE_VLE",
+          "severity": "MAJOR",
+          "summary": "Non-respect de la température maximale de rejet des effluents aqueux.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 8,
+          "referenced_article": "Article 31 de l'arrêté ministériel du 2 février 1998",
+          "source_pdf_page": 1
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/yHrlR3Jaaf50wvA0117laqpAsbazUNgR",
+      "source_pdf_pages": 2,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-08",
+      "verbatim_excerpt": "La société NOVACARB [...] est mise en demeure [...] de justifier du respect des dispositions de l'article 31 de l'arrêté ministériel du 2 février 1998 susvisé, notamment en ce qui concerne la température de ses rejets aqueux, dans un délai de 8 mois maximum",
+      "extracted_at": "2026-12-10T13:08:34Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0006201213",
+      "siret": "56209442500492",
+      "siren": "562094425",
+      "parent_group_name": "ArcelorMittal France",
+      "establishment_name": "ArcelorMittal France - Sainte Agathe",
+      "location": {
+        "address": "Usines à froid - Rue des Romains",
+        "postal_code": "57190",
+        "municipality": "Florange",
+        "insee_code": "57221",
+        "department": "57",
+        "latitude": 49.318356,
+        "longitude": 6.145117
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": true,
+        "rubriques": [
+          "2560",
+          "2561",
+          "2565",
+          "2567",
+          "2921",
+          "2940",
+          "3110",
+          "3230",
+          "3260",
+          "3420",
+          "3670"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-09-15",
+      "non_conformities": [
+        {
+          "category": "RETENTION_CONTAINMENT",
+          "severity": "MAJOR",
+          "summary": "La rétention commune à l'aire de dépotage de soude et à la cuve de stockage de soude est en mauvais état et n'est pas étanche.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 25 de l'arrêté ministériel du 4 octobre 2010 et Article 3.4 de l'arrêté préfectoral du 20 mai 2016",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/EDaqLSHZozmpLxPdcG4Hw7TMiDeHLRi7",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-08",
+      "verbatim_excerpt": "la rétention commune à l'aire de dépotage de soude et à la cuve de stockage de soude est en mauvais état et n'est pas étanche",
+      "extracted_at": "2026-12-10T13:08:40Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0005101473",
+      "siret": "62203967500047",
+      "siren": "622039675",
+      "parent_group_name": null,
+      "establishment_name": "HUTTENES ALBERTUS FRANCE",
+      "location": {
+        "address": "ZI de Pont-Brenouille",
+        "postal_code": "60723",
+        "municipality": "Pont-Sainte-Maxence",
+        "insee_code": "60509",
+        "department": "60",
+        "latitude": 49.304667,
+        "longitude": 2.577357
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "SEUIL_HAUT",
+        "is_ied": true,
+        "rubriques": [
+          "1434",
+          "1436",
+          "1450",
+          "2515",
+          "2661",
+          "2662",
+          "3410",
+          "4110",
+          "4130",
+          "4330",
+          "4331",
+          "4510",
+          "4511",
+          "4801"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-09-14",
+      "non_conformities": [
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "Absence de test et de maintien de la mesure de maîtrise des risques instrumentée n° 28 (MMR n° 28) conformément à l'étude de dangers.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 1er",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "Absence de mise à jour de l'étude de dangers concernant les opérations de test et de maintenance de la mesure de maîtrise des risques n° 55b du réacteur n° 2.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 2",
+          "source_pdf_page": 4
+        },
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "Absence de consignes d'exploitation pour les mesures de maîtrise des risques n° 28 et n° 55b du réacteur n° 2 comportant explicitement les vérifications à effectuer.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 3",
+          "source_pdf_page": 5
+        },
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "Absence de procédures ou d'instructions encadrant la mise en œuvre d'une analyse des risques avant chaque opération d'entretien et de maintenance, ainsi que le suivi et la clôture de ces opérations.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 4",
+          "source_pdf_page": 5
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/y4zlU1YL7Bf0aEyzOmP7PGKhxQq4Sfk2",
+      "source_pdf_pages": 8,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-11-26",
+      "verbatim_excerpt": "La société HUTTENES ALBERTUS exploitant des installations de fabrication de générateurs de carbone brillant et de fabrication de produits chimiques sur la commune de Pont-Sainte-Maxence (60) est mise en demeure, de respecter les dispositions de l'article 4 de l'arrêté ministériel du 29 septembre 2005",
+      "extracted_at": "2026-12-10T13:08:45Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0003802188",
+      "siret": "85380802000020",
+      "siren": "853808020",
+      "parent_group_name": null,
+      "establishment_name": "TRINATURE FRANCE",
+      "location": {
+        "address": "476 RUE DE WARDRECQUES",
+        "postal_code": "59173",
+        "municipality": "Blaringhem",
+        "insee_code": "59084",
+        "department": "59",
+        "latitude": 50.69007,
+        "longitude": 2.387994
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": true,
+        "rubriques": [
+          "1511",
+          "1530",
+          "1532",
+          "2921",
+          "3642",
+          "4411",
+          "4735"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-08-24",
+      "non_conformities": [
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Absence de procédures et de consignes écrites permettant de s'assurer du maintien en état des équipements importants pour la sécurité.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 39 de l'arrêté ministériel du 16 juillet 1997",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Seuils de sécurité des détecteurs de gaz non conformes (le deuxième seuil ne peut excéder le double de la valeur du premier seuil) et absence d'alarme audible en tout point du site pour le second seuil.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 42 de l'arrêté ministériel du 16 juillet 1997",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "FIRE_SAFETY_SPRINKLER",
+          "severity": "MAJOR",
+          "summary": "Absence d'exercice périodique de simulation d'application des consignes de sécurité et d'entraînement régulier au maniement des moyens de protection et d'intervention.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 54 de l'arrêté ministériel du 16 juillet 1997",
+          "source_pdf_page": 3
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/TLRwx1ajDqS8RoIpwNpD30OWAWAV1DJz",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-09-08",
+      "verbatim_excerpt": "La société TRINATURE FRANCE [...] est mise en demeure de respecter les dispositions des articles 39, 42 et 54 de l'arrêté ministériel du 16 juillet 1997 susvisé dans un délai de 3 mois",
+      "extracted_at": "2026-12-10T13:08:57Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0006105225",
+      "siret": "43943656900040",
+      "siren": "439436569",
+      "parent_group_name": null,
+      "establishment_name": "ADISSEO FRANCE SAS",
+      "location": {
+        "address": "Avenue Berthelot",
+        "postal_code": "38370",
+        "municipality": "Saint-Clair-du-Rhône",
+        "insee_code": "38378",
+        "department": "38",
+        "latitude": 45.445203,
+        "longitude": 4.765675
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "SEUIL_HAUT",
+        "is_ied": true,
+        "rubriques": [
+          "1185",
+          "1414",
+          "1434",
+          "1436",
+          "2562",
+          "2770",
+          "2921",
+          "3410",
+          "3420",
+          "3520",
+          "4110",
+          "4120",
+          "4130",
+          "4150",
+          "4331",
+          "4441",
+          "4510",
+          "4718",
+          "4722",
+          "4734",
+          "4737"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-08-21",
+      "non_conformities": [
+        {
+          "category": "ADMINISTRATIVE_DECLARATION",
+          "severity": "MAJOR",
+          "summary": "Absence de transmission des réexamens quinquennaux des études de dangers pour plusieurs unités (H2SO4, MMP-E2, MSH, MMP-S1, Distillation MMP et sulfate d'aluminium) dans les délais réglementaires.",
+          "compliance_deadline_date": "2027-09-30",
+          "compliance_deadline_months": null,
+          "referenced_article": "L.515-39 et R.515-98",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/SfVaM2KaUFeUxak9I4IcJzh4ovBOvp85",
+      "source_pdf_pages": 3,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-11-03",
+      "verbatim_excerpt": "Considérant que le réexamen des études de dangers des unités MMPE2, MMPS1, H2SO4, MSH et unités distillation MMP et sulfate d'aluminium (ex, étude de danger « Etablissement ») n'ont pas toujours été transmis et que les échéances susmentionnées sont dépassées",
+      "extracted_at": "2026-12-10T13:09:08Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0005800575",
+      "siret": "54207095800039",
+      "siren": "542070958",
+      "parent_group_name": null,
+      "establishment_name": "LUBRIZOL FRANCE",
+      "location": {
+        "address": "ZONE INDUSTRIELLE",
+        "postal_code": "76430",
+        "municipality": "Oudalle",
+        "insee_code": "76489",
+        "department": "76",
+        "latitude": 49.483917,
+        "longitude": 0.270269
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "SEUIL_HAUT",
+        "is_ied": true,
+        "rubriques": [
+          "1185",
+          "1414",
+          "1434",
+          "1436",
+          "1630",
+          "2563",
+          "2630",
+          "2770",
+          "2915",
+          "2921",
+          "3410",
+          "3420",
+          "4110",
+          "4140",
+          "4330",
+          "4331",
+          "4510",
+          "4511",
+          "4710",
+          "4718",
+          "4722",
+          "4741"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-08-14",
+      "non_conformities": [
+        {
+          "category": "PFAS_HAZARDOUS_SUBSTANCES",
+          "severity": "CRITICAL",
+          "summary": "Présence de substances PFAS (PFOS et PFCA C9-C14) dans les émulseurs fluorés du site avec des teneurs supérieures aux seuils autorisés par les règlements POP et REACH.",
+          "compliance_deadline_date": "2028-03-31",
+          "compliance_deadline_months": null,
+          "referenced_article": "ARTICLE 1er",
+          "source_pdf_page": 3
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/YPkXgvMPQMKzw5p46woqMFHAWW3RKui1",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-07",
+      "verbatim_excerpt": "La société LUBRIZOL FRANCE (...) est mise en demeure de respecter, d'ici le 31 mars 2028, les dispositions suivantes pour son établissement situé à OUDALLE : (...) en substituant les émulseurs fluorés du site par des émulseurs respectant les dispositions susvisées.",
+      "extracted_at": "2026-12-10T13:09:15Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0005102490",
+      "siret": "57204950000125",
+      "siren": "572049500",
+      "parent_group_name": null,
+      "establishment_name": "MOUSLINE",
+      "location": {
+        "address": "RUE DU 14 JUILLET",
+        "postal_code": "80170",
+        "municipality": "Rosières-en-Santerre",
+        "insee_code": "80680",
+        "department": "80",
+        "latitude": 49.824153,
+        "longitude": 2.702265
+      },
+      "classification": {
+        "regime": "ENREGISTREMENT",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": false,
+        "rubriques": [
+          "1510",
+          "1532",
+          "2220",
+          "2910",
+          "4734"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-08-13",
+      "non_conformities": [
+        {
+          "category": "AIR_EMISSIONS_VLE",
+          "severity": "MAJOR",
+          "summary": "Le conduit de cheminée de la chaudière biomasse n'est pas équipé d'un appareil de mesure en continu des NOx, SOx ou CO.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 78 de l'arrêté ministériel du 3 août 2018",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "AIR_EMISSIONS_VLE",
+          "severity": "MAJOR",
+          "summary": "L'appareil de mesure en continu des poussières en place sur le site ne répond pas aux exigences normatives (non certifié QAL 1, non étalonné QAL 2, dérive non suivie QAL 3).",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 5,
+          "referenced_article": "Article 83 de l'arrêté ministériel du 3 août 2018",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/FtJXtP6wNlaPBv9LEO4SgxxQfE5k70Tl",
+      "source_pdf_pages": 3,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-08-19",
+      "verbatim_excerpt": "La société MOUSLINE exploitant une usine de transformation de pommes de terre en flocons sise rue du 14 juillet à Rosières-en-Santerre est mise en demeure de respecter les dispositions des articles 78 et 83 de l'arrêté ministériel du 3 août 2018",
+      "extracted_at": "2026-12-10T13:09:20Z"
+    },
+    {
+      "country_code": "FR",
+      "regime_framework": "FR_ICPE",
+      "site_id": "0005102598",
+      "siret": "42134336900201",
+      "siren": "421343369",
+      "parent_group_name": "CRISTAL UNION",
+      "establishment_name": "CRISTAL UNION Etablissement de Sainte Emilie",
+      "location": {
+        "address": "route d'Epehy",
+        "postal_code": "80240",
+        "municipality": "Villers-Faucon",
+        "insee_code": "80802",
+        "department": "80",
+        "latitude": 49.982027,
+        "longitude": 3.123628
+      },
+      "classification": {
+        "regime": "AUTORISATION",
+        "seveso_status": "NON_SEVESO",
+        "is_ied": true,
+        "rubriques": [
+          "1185",
+          "1435",
+          "1630",
+          "2160",
+          "2520",
+          "2921",
+          "3110",
+          "3310",
+          "3642",
+          "4801"
+        ]
+      },
+      "act_type": "APMD_FORMAL_NOTICE",
+      "act_date": "2026-07-23",
+      "non_conformities": [
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "La liste des équipements sous pression présentée par l'exploitant ne contient pas certaines dates de requalifications et certaines échéances d'inspection périodiques.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 6.III de l'arrêté ministériel du 20 novembre 2017",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "L'exploitant n'a pas réalisé de contrôles de mise en service pour des équipements dont la pression de service est supérieure à 4 bars et le produit pression.volume supérieur à 10 000 bars.litre.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 7 de l'arrêté ministériel du 20 novembre 2017",
+          "source_pdf_page": 2
+        },
+        {
+          "category": "OTHER",
+          "severity": "MAJOR",
+          "summary": "Des équipements soumis au suivi en service sont en retard d'inspection périodique.",
+          "compliance_deadline_date": null,
+          "compliance_deadline_months": 3,
+          "referenced_article": "Article 15.I de l'arrêté ministériel du 20 novembre 2017",
+          "source_pdf_page": 2
+        }
+      ],
+      "financial_exposure": {
+        "has_fine_or_astreinte": false,
+        "administrative_fine_eur": null,
+        "daily_astreinte_eur": null,
+        "suspension_risk": false
+      },
+      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/p8KiApAyPwaJ7Bag0UvdWJco85w4KpIH",
+      "source_pdf_pages": 4,
+      "source_pdf_is_scanned": true,
+      "georisques_date_maj": "2026-12-08",
+      "verbatim_excerpt": "portant mise en demeure de respecter les prescriptions applicables Installations classées pour la protection de l'environnement Société CRISTAL UNION ÉTABLISSEMENT de Sainte-Émilie à VILLERS-FAUCON (80240)",
+      "extracted_at": "2026-12-10T13:09:26Z"
+    }
+  ]
+}

@@ -1,0 +1,1793 @@
+/**
+ * VigilSite V0 Static Sandbox — Pure Vanilla ES Module.
+ *
+ * Security invariants enforced throughout this file:
+ * - Zero unsafe DOM sinks (strictly createElement / textContent / replaceChildren).
+ * - Strict allow-list validation on every external Georisques PDF URL.
+ * - CSV formula-injection neutralization before client-side file download.
+ */
+
+const CONTACT_EMAIL = "lucien@vigilsite.com";
+const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
+// Public Web3Forms form identifier (client-side safe, bound server-side to lucien@vigilsite.com).
+const WEB3FORMS_ACCESS_KEY = "be99c3fb-d6d0-4349-86a9-faa4eb5f2aa5";
+const DATA_URL = "./data/sample_50.json";
+const ALLOWED_PDF_HOSTS = new Set(["www.georisques.gouv.fr", "georisques.gouv.fr"]);
+
+const ACT_TYPE_LABELS_FR = {
+  APMD_FORMAL_NOTICE: "Mise en demeure",
+  SANCTION_FINE_OR_SUSPENSION: "Sanction / Astreinte",
+};
+
+const SEVERITY_LABELS_FR = {
+  CRITICAL: "Critique",
+  MAJOR: "Majeur",
+  MINOR: "Mineur",
+};
+
+const SEVESO_LABELS_FR = {
+  SEUIL_HAUT: "Seveso Seuil Haut",
+  SEUIL_BAS: "Seveso Seuil Bas",
+};
+
+const REGIME_LABELS_FR = {
+  AUTORISATION: "Autorisation",
+  ENREGISTREMENT: "Enregistrement",
+  DECLARATION: "Déclaration",
+};
+
+const CATEGORY_LABELS_FR = {
+  FIRE_SAFETY_SPRINKLER: "Incendie / APSAD",
+  RETENTION_CONTAINMENT: "Rétention / Confinement",
+  WATER_DISCHARGE_VLE: "Eau / Piézomètres",
+  AIR_EMISSIONS_VLE: "Rejets Air / VLE",
+  PFAS_HAZARDOUS_SUBSTANCES: "PFAS / Substances",
+  UNLABELED_OR_ILLEGAL_STORAGE: "Stockage non conforme",
+  WASTE_MANAGEMENT: "Déchets / Filières",
+  NOISE_NUISANCE: "Nuisances sonores",
+  ADMINISTRATIVE_DECLARATION: "Régularisation",
+  OTHER: "Autre prescription",
+};
+
+const PRESET_QUERIES = [
+  { label: "ARKEMA", query: "ARKEMA" },
+  { label: "LUBRIZOL", query: "LUBRIZOL" },
+  { label: "ROQUETTE", query: "ROQUETTE" },
+];
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+// Verified simplified WGS84 coastlines for Metropolitan France and Corsica (lon, lat)
+const FRANCE_MAINLAND_POLY = [
+  [2.38, 51.05],
+  [2.55, 50.82],
+  [3.25, 50.72],
+  [4.15, 50.3],
+  [4.85, 50.15],
+  [5.82, 49.55],
+  [6.36, 49.47],
+  [7.6, 49.05],
+  [8.23, 48.97],
+  [7.8, 48.58],
+  [7.58, 47.6],
+  [7.13, 47.46],
+  [6.14, 46.23],
+  [6.87, 46.4],
+  [7.05, 45.85],
+  [6.73, 45.08],
+  [7.0, 44.35],
+  [7.53, 43.78],
+  [7.27, 43.69],
+  [6.65, 43.2],
+  [5.93, 43.1],
+  [5.37, 43.28],
+  [4.85, 43.34],
+  [3.88, 43.52],
+  [3.15, 42.98],
+  [3.17, 42.44],
+  [1.75, 42.5],
+  [0.1, 42.7],
+  [-0.75, 42.92],
+  [-1.78, 43.37],
+  [-1.45, 43.68],
+  [-1.25, 44.65],
+  [-1.08, 45.57],
+  [-1.16, 46.15],
+  [-1.82, 46.5],
+  [-2.22, 47.27],
+  [-3.36, 47.72],
+  [-4.73, 48.04],
+  [-4.77, 48.42],
+  [-3.98, 48.73],
+  [-2.02, 48.65],
+  [-1.51, 48.64],
+  [-1.94, 49.72],
+  [-1.25, 49.68],
+  [-1.12, 49.38],
+  [0.1, 49.49],
+  [0.28, 49.76],
+  [1.08, 49.93],
+  [1.58, 50.22],
+  [1.58, 50.87],
+];
+
+const CORSICA_POLY = [
+  [9.4, 43.0],
+  [9.55, 42.2],
+  [9.26, 41.38],
+  [8.72, 41.78],
+  [8.56, 42.45],
+  [9.1, 42.75],
+];
+
+const CARTO_HOSTS = [
+  "a.basemaps.cartocdn.com",
+  "b.basemaps.cartocdn.com",
+  "c.basemaps.cartocdn.com",
+  "d.basemaps.cartocdn.com",
+];
+
+const TILE_SIZE = 256;
+const DEFAULT_MAP_VIEW = {
+  centerLat: 46.65,
+  centerLon: 2.35,
+  zoom: 6,
+  minZoom: 5,
+  maxZoom: 13,
+};
+
+const tileCache = new Map();
+
+const state = {
+  records: [],
+  filtered: [],
+  selectedSiteId: null,
+  heroRecords: [],
+  heroIndex: 0,
+  heroPaused: false,
+  query: "",
+  requestedSiret: "",
+  activeFilter: "ALL",
+  activeView: "map",
+  activeDevFormat: "webhook",
+  mapCenterLat: DEFAULT_MAP_VIEW.centerLat,
+  mapCenterLon: DEFAULT_MAP_VIEW.centerLon,
+  mapZoom: DEFAULT_MAP_VIEW.zoom,
+  mapSuppressClick: false,
+};
+
+const HERO_FLAGSHIP_KEYS = ["arkema", "lubrizol", "roquette"];
+const HERO_ROTATION_MS = 5500;
+let heroRotationTimer = null;
+
+/**
+ * Validate that an external PDF link points strictly to an HTTPS Georisques host.
+ * @param {string} rawUrl
+ * @returns {string | null}
+ */
+function sanitizeGeorisquesUrl(rawUrl) {
+  if (typeof rawUrl !== "string" || !rawUrl.trim()) {
+    return null;
+  }
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:" || !ALLOWED_PDF_HOSTS.has(parsed.hostname)) {
+      return null;
+    }
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Neutralize spreadsheet formula injection (=, +, -, @, tab, CR) and quote RFC 4180 cells.
+ * @param {unknown} value
+ * @returns {string}
+ */
+function sanitizeCsvCell(value) {
+  let str = value === null || value === undefined ? "" : String(value);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+/**
+ * Create a DOM element with safe textContent and attributes (no raw HTML injection).
+ * @param {string} tag
+ * @param {Record<string, string>} [attrs]
+ * @param {string | null} [text]
+ * @returns {HTMLElement}
+ */
+function el(tag, attrs = {}, text = null) {
+  const node = document.createElement(tag);
+  for (const [key, val] of Object.entries(attrs)) {
+    node.setAttribute(key, val);
+  }
+  if (text !== null) {
+    node.textContent = text;
+  }
+  return node;
+}
+
+/**
+ * Build a neutral-surface OK badge with a 6px green status dot (never a filled green pill).
+ * @param {string} label
+ * @returns {HTMLElement}
+ */
+function buildOkStatusBadge(label) {
+  const badge = el("span", { class: "badge badge-ok" });
+  badge.append(
+    el("span", { class: "status-dot", "aria-hidden": "true" }),
+    document.createTextNode(label)
+  );
+  return badge;
+}
+
+function normalizeText(value) {
+  return String(value || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function formatDeadline(nc) {
+  if (nc.compliance_deadline_date) {
+    return `Avant le ${nc.compliance_deadline_date}`;
+  }
+  if (nc.compliance_deadline_months) {
+    return `${nc.compliance_deadline_months} mois`;
+  }
+  return "Sans délai";
+}
+
+function earliestDeadlineLabel(rec) {
+  const ncs = rec.non_conformities || [];
+  const dates = ncs.map((n) => n.compliance_deadline_date).filter(Boolean).sort();
+  if (dates.length > 0) {
+    return dates[0];
+  }
+  const months = ncs
+    .map((n) => n.compliance_deadline_months)
+    .filter((m) => typeof m === "number" && m > 0)
+    .sort((a, b) => a - b);
+  if (months.length > 0) {
+    return `${months[0]} mois`;
+  }
+  return "Sans délai";
+}
+
+function matchesQuickFilter(rec, filterCode) {
+  const ncs = rec.non_conformities || [];
+  const categories = new Set(ncs.map((n) => n.category));
+
+  switch (filterCode) {
+    case "FIRE":
+      return categories.has("FIRE_SAFETY_SPRINKLER") || categories.has("RETENTION_CONTAINMENT");
+    case "SOIL_WATER":
+      return (
+        categories.has("WATER_DISCHARGE_VLE") ||
+        categories.has("WASTE_MANAGEMENT") ||
+        categories.has("RETENTION_CONTAINMENT")
+      );
+    case "SUSPENSION":
+      return Boolean(rec.financial_exposure && rec.financial_exposure.suspension_risk);
+    default:
+      return true;
+  }
+}
+
+function matchesSearchQuery(rec, rawQuery) {
+  const q = normalizeText(rawQuery);
+  if (!q) {
+    return true;
+  }
+  const digitsOnly = q.replace(/\s+/g, "");
+  const loc = rec.location || {};
+  const cls = rec.classification || {};
+  const ncText = (rec.non_conformities || [])
+    .map((n) => `${n.category} ${n.summary} ${n.referenced_article || ""}`)
+    .join(" ");
+
+  const searchable = normalizeText(
+    [
+      rec.site_id,
+      rec.siret,
+      rec.siren,
+      rec.establishment_name,
+      rec.parent_group_name,
+      loc.municipality,
+      loc.department,
+      loc.postal_code,
+      cls.regime,
+      cls.seveso_status,
+      (cls.rubriques || []).join(" "),
+      rec.act_type,
+      ncText,
+    ].join(" ")
+  );
+
+  if (searchable.includes(q)) {
+    return true;
+  }
+  if (/^\d{9,14}$/.test(digitsOnly)) {
+    return (rec.siret || "").includes(digitsOnly) || (rec.siren || "").includes(digitsOnly);
+  }
+  return false;
+}
+
+/**
+ * Pick 3 distinct flagship verified records for the Hero diagram cycle (ARKEMA, LUBRIZOL, ROQUETTE).
+ * @returns {Array<Record<string, any>>}
+ */
+function selectHeroRecords() {
+  if (!state.records.length) {
+    return [];
+  }
+  const picked = [];
+  for (const key of HERO_FLAGSHIP_KEYS) {
+    const match = state.records.find(
+      (rec) =>
+        normalizeText(rec.establishment_name).includes(key) &&
+        !picked.some((item) => item.site_id === rec.site_id)
+    );
+    if (match) {
+      picked.push(match);
+    }
+  }
+  for (const rec of state.records) {
+    if (picked.length >= 3) {
+      break;
+    }
+    if (!picked.some((item) => item.site_id === rec.site_id)) {
+      picked.push(rec);
+    }
+  }
+  return picked;
+}
+
+/**
+ * Populate the Hero diagram structured key-value rows and header link for a given record.
+ * @param {Record<string, any>} record
+ * @param {HTMLElement} kvList
+ * @param {HTMLElement | null} fileMetaEl
+ * @param {HTMLElement | null} pdfLinkEl
+ */
+function hydrateHeroOutput(record, kvList, fileMetaEl, pdfLinkEl) {
+  const loc = record.location || {};
+  const ncs = record.non_conformities || [];
+  const leadNc = ncs[ncs.length - 1] || ncs[0] || null;
+  const cleanName = String(record.establishment_name || "").replace(/\s+/g, " ").trim();
+
+  if (fileMetaEl) {
+    fileMetaEl.textContent = `Arrêté Géorisques · ${record.source_pdf_pages || "?"}p`;
+  }
+  if (pdfLinkEl) {
+    const safePdfUrl = sanitizeGeorisquesUrl(record.source_pdf_url);
+    if (safePdfUrl) {
+      pdfLinkEl.setAttribute("href", safePdfUrl);
+      pdfLinkEl.hidden = false;
+    } else {
+      pdfLinkEl.hidden = true;
+    }
+  }
+
+  const rows = [
+    ["SIRET", record.siret || "N/A", true, false],
+    ["Site", `${cleanName} (${loc.department || "?"})`, false, false],
+    [
+      "Acte",
+      `${ACT_TYPE_LABELS_FR[record.act_type] || "Arrêté ICPE"} · ${record.act_date || ""}`,
+      false,
+      false,
+    ],
+    [
+      "Motif clé",
+      leadNc ? CATEGORY_LABELS_FR[leadNc.category] || leadNc.category : "Prescription ICPE",
+      false,
+      true,
+    ],
+    [
+      "Échéance",
+      leadNc
+        ? `${formatDeadline(leadNc)} · p. ${leadNc.source_pdf_page || "?"}`
+        : "Voir l'arrêté",
+      true,
+      false,
+    ],
+  ];
+
+  const rowNodes = rows.map(([label, value, isMono, asBrandTag]) => {
+    const rowEl = el("div", { class: "diagram-kv-row" });
+    rowEl.append(el("dt", {}, label));
+    const dd = el("dd", isMono ? { class: "is-mono" } : {});
+    if (asBrandTag) {
+      dd.append(el("span", { class: "badge badge-brand" }, value));
+    } else {
+      dd.textContent = value;
+    }
+    rowEl.append(dd);
+    return rowEl;
+  });
+
+  kvList.replaceChildren(...rowNodes);
+}
+
+/**
+ * Render the Hero visual diagram once (keeping CSS OCR scan animation unbroken) and wire step controls.
+ * @param {Record<string, any> | null} record
+ */
+function renderHeroProof(record) {
+  const frameEl = document.getElementById("hero-proof-frame");
+  if (!frameEl) {
+    return;
+  }
+  if (!record) {
+    frameEl.replaceChildren();
+    return;
+  }
+
+  // Node 1: Unstructured PDF wireframe with continuous subtle OCR scan beam
+  const sourceNode = el("div", { class: "diagram-node is-source" });
+  const sourceTop = el("div", { class: "diagram-source-top" });
+  const fileInfo = el("div", { class: "diagram-file" });
+  const fileMeta = el("span", { id: "hero-file-meta" });
+  fileInfo.append(el("span", { class: "diagram-file-tag" }, "PDF"), fileMeta);
+  const scanBadge = record.source_pdf_is_scanned
+    ? el("span", { class: "badge badge-warn" }, "Scan · non structuré")
+    : buildOkStatusBadge("PDF non structuré");
+  sourceTop.append(fileInfo, scanBadge);
+
+  const wireLines = el("div", { class: "diagram-wire-lines", "aria-hidden": "true" });
+  wireLines.append(
+    el("div", { class: "wire-bar w-1" }),
+    el("div", { class: "wire-bar w-2" }),
+    el("div", { class: "wire-bar w-3" })
+  );
+  sourceNode.append(sourceTop, wireLines);
+
+  // Connector with downward pulse synchronized with OCR scan
+  const connector = el("div", { class: "diagram-connector", "aria-hidden": "true" });
+  connector.append(
+    el("span", { class: "connector-stem" }),
+    el("span", { class: "connector-label" }, "↓  Extraction & indexation par SIRET")
+  );
+
+  // Node 2: Structured Key-Value Output + quiet 3-example step switcher
+  const outputNode = el("div", { class: "diagram-node is-output" });
+  const outputHead = el("div", { class: "diagram-output-head" });
+  outputHead.append(el("span", { class: "diagram-output-title" }, "Données structurées"));
+
+  const headRight = el("div", { class: "diagram-head-right" });
+  if (state.heroRecords.length > 1) {
+    const stepsEl = el("div", {
+      class: "diagram-steps",
+      role: "group",
+      "aria-label": "Changer d'exemple d'arrêté",
+    });
+    state.heroRecords.forEach((item, idx) => {
+      const btn = el("button", {
+        type: "button",
+        class: idx === state.heroIndex ? "diagram-step-btn is-active" : "diagram-step-btn",
+        "aria-label": `Exemple ${idx + 1} : ${item.establishment_name}`,
+        "data-hero-index": String(idx),
+      });
+      btn.addEventListener("click", () => {
+        setHeroExample(idx, true);
+      });
+      stepsEl.append(btn);
+    });
+    headRight.append(stepsEl);
+  }
+
+  const pdfLink = el(
+    "a",
+    {
+      id: "hero-pdf-link",
+      href: "#",
+      target: "_blank",
+      rel: "noopener noreferrer",
+      class: "proof-pdf-link",
+    },
+    "PDF source →"
+  );
+  headRight.append(pdfLink);
+  outputHead.append(headRight);
+
+  const kvList = el("dl", { id: "hero-kv-list", class: "diagram-kv" });
+  hydrateHeroOutput(record, kvList, fileMeta, pdfLink);
+
+  outputNode.append(outputHead, kvList);
+  frameEl.replaceChildren(sourceNode, connector, outputNode);
+}
+
+/**
+ * Smoothly crossfade the Hero diagram to another verified flagship record without resetting CSS scan.
+ * @param {number} nextIndex
+ * @param {boolean} [animate]
+ */
+function setHeroExample(nextIndex, animate = true) {
+  if (!state.heroRecords.length) {
+    return;
+  }
+  const normalized = ((nextIndex % state.heroRecords.length) + state.heroRecords.length) % state.heroRecords.length;
+  state.heroIndex = normalized;
+  const record = state.heroRecords[normalized];
+  const kvList = document.getElementById("hero-kv-list");
+  const fileMeta = document.getElementById("hero-file-meta");
+  const pdfLink = document.getElementById("hero-pdf-link");
+
+  document.querySelectorAll(".diagram-step-btn").forEach((btn, idx) => {
+    btn.classList.toggle("is-active", idx === normalized);
+  });
+
+  if (!kvList) {
+    renderHeroProof(record);
+    return;
+  }
+
+  const prefersReduced =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (!animate || prefersReduced) {
+    hydrateHeroOutput(record, kvList, fileMeta, pdfLink);
+    return;
+  }
+
+  kvList.classList.add("is-fading");
+  window.setTimeout(() => {
+    hydrateHeroOutput(record, kvList, fileMeta, pdfLink);
+    kvList.classList.remove("is-fading");
+  }, 180);
+}
+
+/**
+ * Start gentle automatic rotation across the 3 flagship records (pauses on hover/focus, honors reduced motion).
+ */
+function startHeroRotation() {
+  if (heroRotationTimer !== null) {
+    window.clearInterval(heroRotationTimer);
+    heroRotationTimer = null;
+  }
+  const prefersReduced =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (prefersReduced || state.heroRecords.length < 2) {
+    return;
+  }
+
+  const frameEl = document.getElementById("hero-proof-frame");
+  if (frameEl && !frameEl.dataset.rotationBound) {
+    frameEl.dataset.rotationBound = "true";
+    frameEl.addEventListener("mouseenter", () => {
+      state.heroPaused = true;
+    });
+    frameEl.addEventListener("mouseleave", () => {
+      state.heroPaused = false;
+    });
+    frameEl.addEventListener("focusin", () => {
+      state.heroPaused = true;
+    });
+    frameEl.addEventListener("focusout", () => {
+      state.heroPaused = false;
+    });
+  }
+
+  heroRotationTimer = window.setInterval(() => {
+    if (!state.heroPaused && !document.hidden) {
+      setHeroExample(state.heroIndex + 1, true);
+    }
+  }, HERO_ROTATION_MS);
+}
+
+function collectContactLead() {
+  return {
+    firstName: (document.getElementById("contact-first-name")?.value || "").trim(),
+    lastName: (document.getElementById("contact-last-name")?.value || "").trim(),
+    company: (document.getElementById("contact-company")?.value || "").trim(),
+    email: (document.getElementById("contact-email")?.value || "").trim(),
+    profile: (document.getElementById("contact-profile")?.value || "").trim(),
+    need: (document.getElementById("contact-need")?.value || "").trim(),
+  };
+}
+
+function buildRequestText(lead) {
+  const fullName = [lead.firstName, lead.lastName].filter(Boolean).join(" ");
+  const lines = [
+    "Bonjour,",
+    "",
+    "Demande de contact depuis le portail VigilSite :",
+    "",
+    `Contact : ${fullName}`,
+    `Entreprise : ${lead.company}`,
+    `Email : ${lead.email}`,
+    `Profil : ${lead.profile}`,
+    `Besoin principal : ${lead.need}`,
+  ];
+  if (state.requestedSiret) {
+    lines.push(`SIRET / Recherche testée : ${state.requestedSiret}`);
+  }
+  return lines.join("\n");
+}
+
+function setFormFeedback(message, isError = false) {
+  const feedbackEl = document.getElementById("copy-feedback");
+  if (!feedbackEl) {
+    return;
+  }
+  feedbackEl.textContent = message;
+  feedbackEl.classList.toggle("is-error", isError);
+}
+
+async function handleContactSubmit(event) {
+  event.preventDefault();
+  const botcheck = document.getElementById("contact-botcheck");
+  if (botcheck && botcheck.checked) {
+    return;
+  }
+
+  const lead = collectContactLead();
+  if (!lead.firstName || !lead.lastName || !lead.company || !lead.email) {
+    setFormFeedback("Merci de renseigner votre prénom, nom, entreprise et email.", true);
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) {
+    setFormFeedback("Adresse email invalide.", true);
+    return;
+  }
+
+  const submitBtn = document.getElementById("send-request-btn");
+  const subject = `VigilSite — Contact (${lead.profile} · ${lead.company})`;
+
+  if (WEB3FORMS_ACCESS_KEY) {
+    const prevLabel = submitBtn ? submitBtn.textContent : "";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Envoi en cours…";
+    }
+    setFormFeedback("");
+    try {
+      const response = await fetch(WEB3FORMS_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_ACCESS_KEY,
+          subject,
+          from_name: "VigilSite — Portail Géorisques",
+          replyto: lead.email,
+          prenom: lead.firstName,
+          nom: lead.lastName,
+          entreprise: lead.company,
+          email: lead.email,
+          profil: lead.profile,
+          besoin_principal: lead.need,
+          siret_recherche: state.requestedSiret || "Non précisé",
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.message || `HTTP ${response.status}`);
+      }
+      const formEl = document.getElementById("contact-form");
+      if (formEl) {
+        formEl.reset();
+      }
+      state.requestedSiret = "";
+      setFormFeedback("Merci, votre demande a bien été transmise.");
+    } catch {
+      setFormFeedback(
+        "Envoi direct indisponible — ouverture de votre messagerie en secours.",
+        true
+      );
+      const body = encodeURIComponent(buildRequestText(lead));
+      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${body}`;
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = prevLabel;
+      }
+    }
+    return;
+  }
+
+  // Fallback when WEB3FORMS_ACCESS_KEY is not yet configured: open pre-filled email draft
+  const body = encodeURIComponent(buildRequestText(lead));
+  setFormFeedback(`Ouverture de votre messagerie vers ${CONTACT_EMAIL}…`);
+  window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${body}`;
+}
+
+function prefillRequestAndScroll(siretOrTerm) {
+  state.requestedSiret = siretOrTerm || "";
+  const target = document.getElementById("audit-request-box");
+  if (target) {
+    target.scrollIntoView({ behavior: "smooth" });
+  }
+  const firstInput = document.getElementById("contact-first-name");
+  if (firstInput) {
+    firstInput.focus();
+  }
+}
+
+function renderMissingBanner() {
+  const banner = document.getElementById("missing-siret-banner");
+  const trimmed = state.query.trim();
+  const digits = trimmed.replace(/\s+/g, "");
+  const looksLikeId = /^\d{9,14}$/.test(digits);
+
+  if (state.filtered.length > 0 || !trimmed) {
+    banner.hidden = true;
+    banner.replaceChildren();
+    return;
+  }
+
+  banner.hidden = false;
+  const label = looksLikeId ? `SIRET ${digits}` : `« ${trimmed} »`;
+  const body = el(
+    "p",
+    { class: "missing-banner-body" },
+    `${label} ne figure pas dans ces 50 exemples publics.`
+  );
+  const actionBtn = el("button", { type: "button", class: "btn-primary" }, "Tester sur ce SIRET →");
+  actionBtn.addEventListener("click", () => prefillRequestAndScroll(looksLikeId ? digits : trimmed));
+  banner.replaceChildren(body, actionBtn);
+}
+
+/**
+ * Render filtered site list enforcing a strict max-2-tag budget per row.
+ */
+function renderSiteList() {
+  const listEl = document.getElementById("site-list");
+  const countEl = document.getElementById("result-count");
+  countEl.textContent = `${state.filtered.length} / ${state.records.length} sites`;
+
+  const items = state.filtered.map((rec) => {
+    const li = el("li", { class: "site-list-item" });
+    const isSelected = rec.site_id === state.selectedSiteId;
+    const btn = el("button", {
+      type: "button",
+      class: isSelected ? "site-row-btn is-selected" : "site-row-btn",
+    });
+
+    const top = el("div", { class: "site-row-top" });
+    top.append(
+      el("span", { class: "site-row-name" }, rec.establishment_name),
+      el("span", { class: "site-row-date" }, rec.act_date || "")
+    );
+
+    const loc = rec.location || {};
+    const sub = el(
+      "div",
+      { class: "site-row-sub" },
+      `${rec.siret || "N/A"} · ${loc.municipality || ""} (${loc.department || "?"})`
+    );
+
+    const badges = el("div", { class: "badge-row" });
+    const cls = rec.classification || {};
+    const rubriques = cls.rubriques || [];
+    const primaryTag = rubriques.includes("1510")
+      ? "Entrepôt 1510"
+      : cls.seveso_status === "SEUIL_HAUT"
+        ? "Seveso"
+        : cls.is_ied
+          ? "IED"
+          : REGIME_LABELS_FR[cls.regime] || "ICPE";
+    badges.append(el("span", { class: "badge" }, primaryTag));
+
+    if (rec.financial_exposure && rec.financial_exposure.suspension_risk) {
+      badges.append(el("span", { class: "badge badge-danger" }, "Suspension"));
+    } else if (rec.source_pdf_is_scanned) {
+      badges.append(el("span", { class: "badge badge-warn" }, `Scan ${rec.source_pdf_pages || "?"}p`));
+    } else {
+      badges.append(buildOkStatusBadge(`Natif ${rec.source_pdf_pages || "?"}p`));
+    }
+
+    btn.append(top, sub, badges);
+    btn.addEventListener("click", () => {
+      state.selectedSiteId = rec.site_id;
+      renderAllViews();
+    });
+    li.append(btn);
+    return li;
+  });
+
+  listEl.replaceChildren(...items);
+}
+
+function renderSiteDetail() {
+  const container = document.getElementById("site-detail");
+  const selected =
+    state.filtered.find((r) => r.site_id === state.selectedSiteId) || state.filtered[0] || null;
+
+  if (!selected) {
+    container.replaceChildren(
+      el("p", { class: "detail-empty" }, "Aucun site sélectionné. Effacez vos filtres.")
+    );
+    return;
+  }
+
+  state.selectedSiteId = selected.site_id;
+  const loc = selected.location || {};
+  const cls = selected.classification || {};
+  const fin = selected.financial_exposure || {};
+  const ncs = selected.non_conformities || [];
+
+  const header = el("div", { class: "detail-header" });
+  const headerLeft = el("div");
+  const pdfLabel = selected.source_pdf_is_scanned
+    ? `Scan ${selected.source_pdf_pages || "?"}p`
+    : `Natif ${selected.source_pdf_pages || "?"}p`;
+
+  headerLeft.append(
+    el("h3", { class: "detail-title" }, selected.establishment_name),
+    el(
+      "p",
+      { class: "detail-meta-line" },
+      `SIRET ${selected.siret || "N/A"} · ${loc.municipality || ""} (${loc.department || "?"}) · ${selected.act_date || ""} · ${pdfLabel}`
+    )
+  );
+
+  // Max 3 crisp French tags in header
+  const badgeRow = el("div", { class: "badge-row" });
+  badgeRow.append(
+    el("span", { class: "badge badge-brand" }, ACT_TYPE_LABELS_FR[selected.act_type] || "Arrêté ICPE")
+  );
+  if (cls.seveso_status && SEVESO_LABELS_FR[cls.seveso_status]) {
+    badgeRow.append(el("span", { class: "badge badge-danger" }, SEVESO_LABELS_FR[cls.seveso_status]));
+  }
+  if (fin.suspension_risk) {
+    badgeRow.append(el("span", { class: "badge badge-danger" }, "Risque suspension"));
+  } else if (fin.administrative_fine_eur) {
+    badgeRow.append(
+      el("span", { class: "badge badge-danger" }, `Amende ${fin.administrative_fine_eur} €`)
+    );
+  }
+  headerLeft.append(badgeRow);
+  header.append(headerLeft);
+
+  const safePdfUrl = sanitizeGeorisquesUrl(selected.source_pdf_url);
+  if (safePdfUrl) {
+    header.append(
+      el(
+        "a",
+        {
+          href: safePdfUrl,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          class: "btn-primary",
+        },
+        "PDF officiel →"
+      )
+    );
+  }
+
+  const ncHeading = el(
+    "h4",
+    { class: "detail-section-heading" },
+    `Motifs extraits (${ncs.length})`
+  );
+  const ncList = el("div", { class: "nc-list" });
+  for (const nc of ncs) {
+    const card = el("div", { class: "nc-card" });
+    const top = el("div", { class: "nc-card-top" });
+    const leftBadges = el("div", { class: "badge-row" });
+    const sevClass =
+      nc.severity === "CRITICAL"
+        ? "badge badge-danger"
+        : nc.severity === "MAJOR"
+          ? "badge badge-warn"
+          : "badge";
+    leftBadges.append(
+      el("span", { class: sevClass }, SEVERITY_LABELS_FR[nc.severity] || nc.severity),
+      el(
+        "span",
+        { class: "badge badge-brand" },
+        CATEGORY_LABELS_FR[nc.category] || nc.category
+      )
+    );
+    const pageBadge = el(
+      "span",
+      { class: "badge" },
+      `${formatDeadline(nc)} · p. ${nc.source_pdf_page || "?"}`
+    );
+    top.append(leftBadges, pageBadge);
+    card.append(top, el("p", { class: "nc-summary" }, nc.summary));
+    if (nc.referenced_article) {
+      card.append(el("div", { class: "nc-foot" }, `Réf. : ${nc.referenced_article}`));
+    }
+    ncList.append(card);
+  }
+
+  // Progressive disclosure drawer for verbatim quote and ICPE metadata
+  const drawer = el("details", { class: "detail-drawer" });
+  drawer.append(
+    el("summary", { class: "detail-drawer-toggle" }, "Voir l'extrait verbatim et les métadonnées ICPE")
+  );
+  const drawerBody = el("div", { class: "detail-drawer-body" });
+  if (selected.verbatim_excerpt) {
+    drawerBody.append(
+      el("blockquote", { class: "verbatim-box" }, `« ${selected.verbatim_excerpt} »`)
+    );
+  }
+  const facts = el("dl", { class: "detail-facts" });
+  const factPairs = [
+    [
+      "SIREN / Groupe",
+      `${selected.siren || "N/A"}${selected.parent_group_name ? ` · ${selected.parent_group_name}` : ""}`,
+    ],
+    ["Rubriques ICPE", (cls.rubriques || []).slice(0, 8).join(", ") || "N/A"],
+    ["AIOT / MÀJ Géorisques", `${selected.site_id} · ${selected.georisques_date_maj || "N/A"}`],
+  ];
+  for (const [label, value] of factPairs) {
+    const cell = el("div", { class: "fact-cell" });
+    cell.append(el("dt", {}, label), el("dd", {}, value));
+    facts.append(cell);
+  }
+  drawerBody.append(facts);
+  drawer.append(drawerBody);
+
+  container.replaceChildren(header, ncHeading, ncList, drawer);
+}
+
+/**
+ * Create an SVG element safely via createElementNS (zero raw markup injection).
+ * @param {string} tag
+ * @param {Record<string, string | number>} [attrs]
+ * @param {string | null} [text]
+ * @returns {SVGElement}
+ */
+function svgEl(tag, attrs = {}, text = null) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [key, val] of Object.entries(attrs)) {
+    node.setAttribute(key, String(val));
+  }
+  if (text !== null) {
+    node.textContent = text;
+  }
+  return node;
+}
+
+/**
+ * Convert WGS84 (lat, lon) to Web Mercator world pixel coordinates at integer zoom z.
+ * @param {number} lat
+ * @param {number} lon
+ * @param {number} z
+ * @returns {{ x: number, y: number }}
+ */
+function latLonToWorldPx(lat, lon, z) {
+  const n = Math.pow(2, z);
+  const clampedLat = Math.max(-85.0511, Math.min(85.0511, lat));
+  const latRad = (clampedLat * Math.PI) / 180;
+  return {
+    x: ((lon + 180) / 360) * n * TILE_SIZE,
+    y:
+      ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) *
+      n *
+      TILE_SIZE,
+  };
+}
+
+/**
+ * Inverse Web Mercator projection from world pixel coordinates back to WGS84 (lat, lon).
+ * @param {number} wx
+ * @param {number} wy
+ * @param {number} z
+ * @returns {{ lat: number, lon: number }}
+ */
+function worldPxToLatLon(wx, wy, z) {
+  const worldSize = Math.pow(2, z) * TILE_SIZE;
+  const lon = (wx / worldSize) * 360 - 180;
+  const latRad = Math.atan(Math.sinh(Math.PI * (1 - (2 * wy) / worldSize)));
+  return {
+    lat: (latRad * 180) / Math.PI,
+    lon,
+  };
+}
+
+function clampMapCenter() {
+  state.mapCenterLat = Math.max(41.0, Math.min(51.5, state.mapCenterLat));
+  state.mapCenterLon = Math.max(-5.8, Math.min(10.2, state.mapCenterLon));
+}
+
+function resetMapView() {
+  state.mapCenterLat = DEFAULT_MAP_VIEW.centerLat;
+  state.mapCenterLon = DEFAULT_MAP_VIEW.centerLon;
+  state.mapZoom = DEFAULT_MAP_VIEW.zoom;
+}
+
+function focusMapOnRecord(rec, zoom = 10) {
+  if (!rec || !rec.location) {
+    return;
+  }
+  const { latitude, longitude } = rec.location;
+  if (typeof latitude === "number" && typeof longitude === "number") {
+    state.mapCenterLat = latitude;
+    state.mapCenterLon = longitude;
+    state.mapZoom = Math.max(DEFAULT_MAP_VIEW.minZoom, Math.min(DEFAULT_MAP_VIEW.maxZoom, zoom));
+    clampMapCenter();
+  }
+}
+
+/**
+ * Retrieve or create a cached SVG <image> node for a CARTO Positron Retina tile.
+ * @param {number} z
+ * @param {number} tx
+ * @param {number} ty
+ * @returns {SVGElement}
+ */
+function getCartoTileImage(z, tx, ty) {
+  const n = Math.pow(2, z);
+  const wrappedTx = ((tx % n) + n) % n;
+  const key = `${z}/${wrappedTx}/${ty}`;
+  let img = tileCache.get(key);
+  if (!img) {
+    const host = CARTO_HOSTS[(Math.abs(wrappedTx) + Math.abs(ty)) % CARTO_HOSTS.length];
+    const tileUrl = `https://${host}/light_all/${z}/${wrappedTx}/${ty}@2x.png`;
+    img = svgEl("image", {
+      class: "map-tile",
+      href: tileUrl,
+      width: TILE_SIZE,
+      height: TILE_SIZE,
+      preserveAspectRatio: "none",
+    });
+    tileCache.set(key, img);
+  }
+  return img;
+}
+
+/**
+ * Apply light deterministic repulsion so co-located industrial sites stay individually clickable.
+ * @param {Array<{ rec: Record<string, any>, x: number, y: number }>} points
+ */
+function spreadCloseMarkers(points) {
+  const minDist = 11;
+  for (let iter = 0; iter < 6; iter += 1) {
+    for (let i = 0; i < points.length; i += 1) {
+      for (let j = i + 1; j < points.length; j += 1) {
+        const dx = points[j].x - points[i].x;
+        const dy = points[j].y - points[i].y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < minDist) {
+          const angle = dist > 0.01 ? Math.atan2(dy, dx) : ((i + j) % 6) * (Math.PI / 3);
+          const push = (minDist - dist) / 2;
+          points[i].x -= Math.cos(angle) * push;
+          points[i].y -= Math.sin(angle) * push;
+          points[j].x += Math.cos(angle) * push;
+          points[j].y += Math.sin(angle) * push;
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Render the selected site's compact summary beside the France map.
+ * @param {Record<string, any> | null} selected
+ */
+function renderMapDetailPanel(selected) {
+  const panel = document.getElementById("map-site-detail");
+  if (!panel) {
+    return;
+  }
+  if (!selected) {
+    panel.replaceChildren(
+      el("p", { class: "detail-empty" }, "Aucun établissement géolocalisé pour ces filtres.")
+    );
+    return;
+  }
+
+  const loc = selected.location || {};
+  const cls = selected.classification || {};
+  const fin = selected.financial_exposure || {};
+  const ncs = selected.non_conformities || [];
+
+  const title = el("h3", { class: "detail-title" }, selected.establishment_name);
+  const meta = el(
+    "p",
+    { class: "detail-meta-line" },
+    `SIRET ${selected.siret || "N/A"} · ${loc.municipality || ""} (${loc.department || "?"}) · ${selected.act_date || ""}`
+  );
+
+  const coordsText =
+    typeof loc.latitude === "number" && typeof loc.longitude === "number"
+      ? `GPS ${loc.latitude.toFixed(4)}° N, ${loc.longitude.toFixed(4)}° E`
+      : "GPS non précisé";
+  const coords = el("p", { class: "map-coords-line" }, coordsText);
+
+  const badges = el("div", { class: "badge-row" });
+  badges.append(
+    el("span", { class: "badge badge-brand" }, ACT_TYPE_LABELS_FR[selected.act_type] || "Arrêté ICPE")
+  );
+  if (cls.seveso_status && SEVESO_LABELS_FR[cls.seveso_status]) {
+    badges.append(el("span", { class: "badge badge-danger" }, SEVESO_LABELS_FR[cls.seveso_status]));
+  }
+  if (fin.suspension_risk) {
+    badges.append(el("span", { class: "badge badge-danger" }, "Risque suspension"));
+  }
+
+  const ncHeading = el(
+    "h4",
+    { class: "detail-section-heading" },
+    `Motifs extraits (${ncs.length})`
+  );
+  const ncList = el("div", { class: "nc-list" });
+  for (const nc of ncs.slice(0, 3)) {
+    const card = el("div", { class: "nc-card" });
+    const top = el("div", { class: "nc-card-top" });
+    top.append(
+      el("span", { class: "badge badge-brand" }, CATEGORY_LABELS_FR[nc.category] || nc.category),
+      el("span", { class: "badge" }, `${formatDeadline(nc)} · p. ${nc.source_pdf_page || "?"}`)
+    );
+    card.append(top, el("p", { class: "nc-summary" }, nc.summary));
+    ncList.append(card);
+  }
+
+  const actions = el("div", { class: "map-detail-actions" });
+  const openBtn = el(
+    "button",
+    { type: "button", class: "btn-primary" },
+    "Ouvrir la fiche complète →"
+  );
+  openBtn.addEventListener("click", () => {
+    state.selectedSiteId = selected.site_id;
+    switchView("risk");
+  });
+  actions.append(openBtn);
+
+  const safePdfUrl = sanitizeGeorisquesUrl(selected.source_pdf_url);
+  if (safePdfUrl) {
+    actions.append(
+      el(
+        "a",
+        {
+          href: safePdfUrl,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          class: "btn-secondary",
+        },
+        "PDF officiel →"
+      )
+    );
+  }
+
+  panel.replaceChildren(title, meta, coords, badges, ncHeading, ncList, actions);
+}
+
+/**
+ * Render the interactive CARTO Positron Retina slippy map synced with current filters.
+ */
+function renderFranceMap() {
+  const svg = document.getElementById("france-map-svg");
+  const wrapEl = document.getElementById("map-canvas-wrap");
+  const readoutEl = document.getElementById("map-hover-readout");
+  const countEl = document.getElementById("map-visible-count");
+  const stdLegendEl = document.getElementById("legend-standard-count");
+  const critLegendEl = document.getElementById("legend-critical-count");
+  if (!svg) {
+    return;
+  }
+
+  const width = Math.max(320, Math.round((wrapEl && wrapEl.clientWidth) || 640));
+  const height = Math.max(360, Math.round((wrapEl && wrapEl.clientHeight) || 500));
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+  const geoRecords = state.filtered.filter((rec) => {
+    const loc = rec.location || {};
+    return typeof loc.latitude === "number" && typeof loc.longitude === "number";
+  });
+
+  const selected =
+    geoRecords.find((r) => r.site_id === state.selectedSiteId) || geoRecords[0] || null;
+  const criticalCount = geoRecords.filter(
+    (r) => r.financial_exposure && r.financial_exposure.suspension_risk
+  ).length;
+  const standardCount = geoRecords.length - criticalCount;
+
+  if (countEl) {
+    countEl.textContent = `${geoRecords.length} site(s) géolocalisé(s)`;
+  }
+  if (stdLegendEl) {
+    stdLegendEl.textContent = `Arrêté ICPE (${standardCount})`;
+  }
+  if (critLegendEl) {
+    critLegendEl.textContent = `Risque suspension L.171-8 (${criticalCount})`;
+  }
+  if (readoutEl) {
+    readoutEl.textContent = selected
+      ? `${selected.establishment_name} · ${selected.location?.municipality || ""} (${selected.location?.department || "?"})`
+      : "Cliquez sur un point pour afficher l'arrêté correspondant";
+  }
+
+  const z = state.mapZoom;
+  const n = Math.pow(2, z);
+  const centerPx = latLonToWorldPx(state.mapCenterLat, state.mapCenterLon, z);
+  const originX = centerPx.x - width / 2;
+  const originY = centerPx.y - height / 2;
+
+  const layers = [];
+
+  // 1. Offline-resilient subtle France vector underlay (covered seamlessly by CARTO tiles online)
+  const landGroup = svgEl("g", { class: "map-land-layer", "aria-hidden": "true" });
+  for (const poly of [FRANCE_MAINLAND_POLY, CORSICA_POLY]) {
+    const pts = poly
+      .map(([lon, lat]) => {
+        const wp = latLonToWorldPx(lat, lon, z);
+        return `${(wp.x - originX).toFixed(1)},${(wp.y - originY).toFixed(1)}`;
+      })
+      .join(" ");
+    landGroup.append(svgEl("polygon", { class: "map-land", points: pts }));
+  }
+  layers.push(landGroup);
+
+  // 2. Live CARTO Positron Retina (@2x) XYZ basemap tiles
+  const tilesGroup = svgEl("g", { class: "map-tiles-layer", "aria-hidden": "true" });
+  const minTx = Math.floor(originX / TILE_SIZE);
+  const maxTx = Math.floor((originX + width) / TILE_SIZE);
+  const minTy = Math.floor(originY / TILE_SIZE);
+  const maxTy = Math.floor((originY + height) / TILE_SIZE);
+
+  for (let ty = minTy; ty <= maxTy; ty += 1) {
+    if (ty < 0 || ty >= n) {
+      continue;
+    }
+    for (let tx = minTx; tx <= maxTx; tx += 1) {
+      const tileImg = getCartoTileImage(z, tx, ty);
+      tileImg.setAttribute("x", (tx * TILE_SIZE - originX).toFixed(1));
+      tileImg.setAttribute("y", (ty * TILE_SIZE - originY).toFixed(1));
+      tilesGroup.append(tileImg);
+    }
+  }
+  layers.push(tilesGroup);
+
+  // 3. Site markers (repel co-located points only at low overview zoom levels z <= 8)
+  const projected = geoRecords.map((rec) => {
+    const wp = latLonToWorldPx(rec.location.latitude, rec.location.longitude, z);
+    return { rec, x: wp.x - originX, y: wp.y - originY };
+  });
+  if (z <= 8) {
+    spreadCloseMarkers(projected);
+  }
+
+  projected.sort((a, b) => {
+    const aSel = selected && a.rec.site_id === selected.site_id ? 1 : 0;
+    const bSel = selected && b.rec.site_id === selected.site_id ? 1 : 0;
+    return aSel - bSel;
+  });
+
+  const markersGroup = svgEl("g", { class: "map-markers-layer" });
+  for (const item of projected) {
+    if (item.x < -20 || item.x > width + 20 || item.y < -20 || item.y > height + 20) {
+      continue;
+    }
+    const rec = item.rec;
+    const isCritical = Boolean(rec.financial_exposure && rec.financial_exposure.suspension_risk);
+    const isSelected = Boolean(selected && rec.site_id === selected.site_id);
+    const loc = rec.location || {};
+    const cx = item.x.toFixed(1);
+    const cy = item.y.toFixed(1);
+    const classes = ["map-marker"];
+    if (isCritical) {
+      classes.push("is-critical");
+    }
+    if (isSelected) {
+      classes.push("is-selected");
+    }
+
+    const label = `${rec.establishment_name} — ${loc.municipality || ""} (${loc.department || "?"}) · SIRET ${rec.siret || "N/A"}`;
+    const g = svgEl("g", {
+      class: classes.join(" "),
+      tabindex: "0",
+      role: "button",
+      "aria-label": label,
+    });
+    g.append(svgEl("title", {}, label));
+
+    if (isSelected) {
+      g.append(svgEl("circle", { class: "map-marker-halo", cx, cy, r: 12 }));
+    }
+    g.append(
+      svgEl("circle", { class: "map-marker-hit", cx, cy, r: 10 }),
+      svgEl("circle", {
+        class: "map-marker-dot",
+        cx,
+        cy,
+        r: isSelected ? 6.5 : isCritical ? 5.5 : 5,
+      })
+    );
+
+    const activate = () => {
+      if (state.mapSuppressClick) {
+        return;
+      }
+      state.selectedSiteId = rec.site_id;
+      renderAllViews();
+    };
+    g.addEventListener("click", activate);
+    g.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        state.mapSuppressClick = false;
+        activate();
+      }
+    });
+    g.addEventListener("mouseenter", () => {
+      if (readoutEl) {
+        readoutEl.textContent = label;
+      }
+    });
+    g.addEventListener("mouseleave", () => {
+      if (readoutEl && selected) {
+        readoutEl.textContent = `${selected.establishment_name} · ${selected.location?.municipality || ""} (${selected.location?.department || "?"})`;
+      }
+    });
+
+    markersGroup.append(g);
+  }
+  layers.push(markersGroup);
+
+  svg.replaceChildren(...layers);
+  renderMapDetailPanel(selected);
+}
+
+function renderPortfolioTable() {
+  const tbody = document.getElementById("portfolio-tbody");
+  const summary = document.getElementById("portfolio-summary");
+  summary.textContent = `${state.filtered.length} établissement(s) sur ${state.records.length}`;
+
+  const rows = state.filtered.map((rec) => {
+    const tr = el("tr");
+    const loc = rec.location || {};
+    const ncs = rec.non_conformities || [];
+    const cats = [...new Set(ncs.map((n) => CATEGORY_LABELS_FR[n.category] || n.category))];
+
+    const nameTd = el("td");
+    const nameBtn = el(
+      "button",
+      { type: "button", class: "table-name-btn" },
+      `${rec.establishment_name} (${loc.department || "?"})`
+    );
+    nameBtn.addEventListener("click", () => {
+      state.selectedSiteId = rec.site_id;
+      switchView("risk");
+    });
+    nameTd.append(nameBtn);
+
+    const siretTd = el("td", { class: "mono-cell" }, rec.siret || "N/A");
+    const dateTd = el("td", { class: "mono-cell" }, rec.act_date || "");
+    const catsTd = el("td", {}, cats.join(" · ") || "—");
+    const dlTd = el("td", { class: "mono-cell" }, earliestDeadlineLabel(rec));
+
+    const srcTd = el("td");
+    const safeUrl = sanitizeGeorisquesUrl(rec.source_pdf_url);
+    if (safeUrl) {
+      srcTd.append(
+        el(
+          "a",
+          { href: safeUrl, target: "_blank", rel: "noopener noreferrer", class: "table-link" },
+          "PDF →"
+        )
+      );
+    } else {
+      srcTd.textContent = "—";
+    }
+
+    tr.append(nameTd, siretTd, dateTd, catsTd, dlTd, srcTd);
+    return tr;
+  });
+
+  tbody.replaceChildren(...rows);
+}
+
+function buildDevPayload(rec, format) {
+  if (!rec) {
+    return "// Aucun établissement sélectionné.";
+  }
+  if (format === "webhook") {
+    return JSON.stringify(
+      {
+        event_id: `evt_icpe_${rec.site_id}_${rec.act_date}`,
+        event_type: "icpe.apmd.detected",
+        delivered_at: rec.extracted_at,
+        portfolio_match: {
+          siret: rec.siret,
+          siren: rec.siren,
+          establishment_name: rec.establishment_name,
+        },
+        risk_summary: {
+          act_type: rec.act_type,
+          act_date: rec.act_date,
+          non_conformity_count: (rec.non_conformities || []).length,
+          suspension_risk: Boolean(rec.financial_exposure && rec.financial_exposure.suspension_risk),
+          earliest_deadline: earliestDeadlineLabel(rec),
+          source_pdf_url: rec.source_pdf_url,
+        },
+        non_conformities: rec.non_conformities,
+      },
+      null,
+      2
+    );
+  }
+  if (format === "mcp") {
+    return JSON.stringify(
+      {
+        mcp_tool_call: {
+          name: "vigilsite_get_icpe_risk",
+          arguments: {
+            siret: rec.siret,
+            include_non_conformities: true,
+          },
+        },
+        mcp_tool_response: {
+          site_id: rec.site_id,
+          establishment_name: rec.establishment_name,
+          regime: rec.classification ? rec.classification.regime : null,
+          seveso_status: rec.classification ? rec.classification.seveso_status : null,
+          latest_enforcement_act: {
+            act_type: rec.act_type,
+            act_date: rec.act_date,
+            source_pdf_is_scanned: rec.source_pdf_is_scanned,
+            source_pdf_url: rec.source_pdf_url,
+            non_conformities: rec.non_conformities,
+          },
+        },
+      },
+      null,
+      2
+    );
+  }
+  return JSON.stringify(rec, null, 2);
+}
+
+function renderDevPanel() {
+  const selected =
+    state.filtered.find((r) => r.site_id === state.selectedSiteId) || state.filtered[0] || null;
+  const titleEl = document.getElementById("dev-site-title");
+  const outputEl = document.getElementById("dev-code-output");
+  titleEl.textContent = selected
+    ? `${selected.establishment_name} · ${selected.siret || "N/A"}`
+    : "Aucun site sélectionné";
+  outputEl.textContent = buildDevPayload(selected, state.activeDevFormat);
+}
+
+function renderAllViews() {
+  state.filtered = state.records.filter(
+    (rec) => matchesQuickFilter(rec, state.activeFilter) && matchesSearchQuery(rec, state.query)
+  );
+  if (
+    state.filtered.length > 0 &&
+    !state.filtered.some((rec) => rec.site_id === state.selectedSiteId)
+  ) {
+    state.selectedSiteId = state.filtered[0].site_id;
+  }
+
+  renderMissingBanner();
+  renderSiteList();
+  renderSiteDetail();
+  renderFranceMap();
+  renderPortfolioTable();
+  renderDevPanel();
+}
+
+function switchView(viewName) {
+  state.activeView = viewName;
+  const views = ["map", "risk", "portfolio", "dev"];
+  for (const name of views) {
+    const panel = document.getElementById(`panel-${name}`);
+    const btn = document.getElementById(`tab-btn-${name}`);
+    const isActive = name === viewName;
+    panel.hidden = !isActive;
+    btn.classList.toggle("is-active", isActive);
+    btn.setAttribute("aria-selected", String(isActive));
+  }
+  if (viewName === "map") {
+    renderFranceMap();
+  }
+}
+
+function downloadFilteredCsv() {
+  const headers = [
+    "site_id",
+    "siret",
+    "siren",
+    "establishment_name",
+    "department",
+    "municipality",
+    "regime",
+    "seveso_status",
+    "is_ied",
+    "rubriques",
+    "act_type",
+    "act_date",
+    "source_pdf_pages",
+    "source_pdf_is_scanned",
+    "non_conformity_count",
+    "categories",
+    "earliest_deadline",
+    "suspension_risk",
+    "source_pdf_url",
+  ];
+  const lines = [headers.join(",")];
+  for (const rec of state.filtered) {
+    const loc = rec.location || {};
+    const cls = rec.classification || {};
+    const ncs = rec.non_conformities || [];
+    const cats = [...new Set(ncs.map((n) => n.category))].join("|");
+    const row = [
+      rec.site_id,
+      rec.siret,
+      rec.siren,
+      rec.establishment_name,
+      loc.department,
+      loc.municipality,
+      cls.regime,
+      cls.seveso_status,
+      cls.is_ied,
+      (cls.rubriques || []).join("|"),
+      rec.act_type,
+      rec.act_date,
+      rec.source_pdf_pages,
+      rec.source_pdf_is_scanned,
+      ncs.length,
+      cats,
+      earliestDeadlineLabel(rec),
+      Boolean(rec.financial_exposure && rec.financial_exposure.suspension_risk),
+      sanitizeGeorisquesUrl(rec.source_pdf_url) || "",
+    ];
+    lines.push(row.map(sanitizeCsvCell).join(","));
+  }
+  const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const objectUrl = URL.createObjectURL(blob);
+  const link = el("a", { href: objectUrl, download: "vigilsite_sandbox_export.csv" });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objectUrl);
+}
+
+async function copyTextToClipboard(text, buttonEl, feedbackMessage) {
+  const feedbackEl = document.getElementById("copy-feedback");
+  try {
+    await navigator.clipboard.writeText(text);
+    if (feedbackEl) {
+      feedbackEl.textContent = feedbackMessage;
+    }
+    const prev = buttonEl.textContent;
+    buttonEl.textContent = "Copié";
+    window.setTimeout(() => {
+      buttonEl.textContent = prev;
+    }, 1800);
+  } catch {
+    if (feedbackEl) {
+      feedbackEl.textContent = `Copie manuelle requise — contactez ${CONTACT_EMAIL}.`;
+    }
+  }
+}
+
+function wireMapInteractions() {
+  const svg = document.getElementById("france-map-svg");
+  const zoomInBtn = document.getElementById("map-zoom-in");
+  const zoomOutBtn = document.getElementById("map-zoom-out");
+  const resetBtn = document.getElementById("map-reset-btn");
+
+  if (zoomInBtn) {
+    zoomInBtn.addEventListener("click", () => {
+      state.mapZoom = Math.min(DEFAULT_MAP_VIEW.maxZoom, state.mapZoom + 1);
+      renderFranceMap();
+    });
+  }
+  if (zoomOutBtn) {
+    zoomOutBtn.addEventListener("click", () => {
+      state.mapZoom = Math.max(DEFAULT_MAP_VIEW.minZoom, state.mapZoom - 1);
+      renderFranceMap();
+    });
+  }
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      resetMapView();
+      renderFranceMap();
+    });
+  }
+
+  if (!svg) {
+    return;
+  }
+
+  svg.addEventListener(
+    "wheel",
+    (event) => {
+      event.preventDefault();
+      const delta = event.deltaY < 0 ? 1 : -1;
+      const nextZoom = Math.max(
+        DEFAULT_MAP_VIEW.minZoom,
+        Math.min(DEFAULT_MAP_VIEW.maxZoom, state.mapZoom + delta)
+      );
+      if (nextZoom !== state.mapZoom) {
+        state.mapZoom = nextZoom;
+        renderFranceMap();
+      }
+    },
+    { passive: false }
+  );
+
+  let isDragging = false;
+  let hasDragged = false;
+  let startX = 0;
+  let startY = 0;
+  let startCenterPx = null;
+
+  svg.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) {
+      return;
+    }
+    isDragging = true;
+    hasDragged = false;
+    state.mapSuppressClick = false;
+    startX = event.clientX;
+    startY = event.clientY;
+    startCenterPx = latLonToWorldPx(state.mapCenterLat, state.mapCenterLon, state.mapZoom);
+  });
+
+  window.addEventListener("pointermove", (event) => {
+    if (!isDragging || !startCenterPx) {
+      return;
+    }
+    const dx = event.clientX - startX;
+    const dy = event.clientY - startY;
+    // Ignore micro-jitter (< 4px) so marker clicks are never swallowed by DOM re-render
+    if (!hasDragged && Math.hypot(dx, dy) <= 4) {
+      return;
+    }
+    if (!hasDragged) {
+      hasDragged = true;
+      state.mapSuppressClick = true;
+      svg.classList.add("is-dragging");
+    }
+    const next = worldPxToLatLon(startCenterPx.x - dx, startCenterPx.y - dy, state.mapZoom);
+    state.mapCenterLat = next.lat;
+    state.mapCenterLon = next.lon;
+    clampMapCenter();
+    renderFranceMap();
+  });
+
+  const endDrag = () => {
+    if (!isDragging) {
+      return;
+    }
+    isDragging = false;
+    hasDragged = false;
+    startCenterPx = null;
+    svg.classList.remove("is-dragging");
+    window.setTimeout(() => {
+      state.mapSuppressClick = false;
+    }, 0);
+  };
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
+  window.addEventListener("resize", () => {
+    if (state.activeView === "map") {
+      renderFranceMap();
+    }
+  });
+}
+
+function wireEventListeners() {
+  const searchInput = document.getElementById("search-input");
+  searchInput.addEventListener("input", (event) => {
+    state.query = event.target.value;
+    renderAllViews();
+    if (state.filtered.length === 1) {
+      focusMapOnRecord(state.filtered[0], 10);
+      renderFranceMap();
+    } else if (!state.query.trim()) {
+      resetMapView();
+      renderFranceMap();
+    }
+  });
+
+  document.getElementById("clear-search-btn").addEventListener("click", () => {
+    state.query = "";
+    state.activeFilter = "ALL";
+    searchInput.value = "";
+    resetMapView();
+    document.querySelectorAll(".filter-chip").forEach((chip) => {
+      chip.classList.toggle("is-active", chip.dataset.filter === "ALL");
+    });
+    renderAllViews();
+  });
+
+  document.querySelectorAll(".filter-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      state.activeFilter = chip.dataset.filter || "ALL";
+      document.querySelectorAll(".filter-chip").forEach((btn) => {
+        btn.classList.toggle("is-active", btn === chip);
+      });
+      renderAllViews();
+    });
+  });
+
+  const presetsContainer = document.getElementById("preset-buttons");
+  PRESET_QUERIES.forEach((preset, idx) => {
+    if (idx > 0) {
+      presetsContainer.append(el("span", { class: "preset-sep", "aria-hidden": "true" }, "·"));
+    }
+    const btn = el("button", { type: "button", class: "preset-link" }, preset.label);
+    btn.addEventListener("click", () => {
+      state.query = preset.query;
+      state.activeFilter = "ALL";
+      searchInput.value = preset.query;
+      document.querySelectorAll(".filter-chip").forEach((chip) => {
+        chip.classList.toggle("is-active", chip.dataset.filter === "ALL");
+      });
+      renderAllViews();
+      if (state.filtered.length === 1) {
+        focusMapOnRecord(state.filtered[0], 10);
+        renderFranceMap();
+      }
+    });
+    presetsContainer.append(btn);
+  });
+
+  wireMapInteractions();
+
+  document.querySelectorAll(".tab-btn").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      switchView(tab.dataset.view || "risk");
+    });
+  });
+
+  document.querySelectorAll(".subtab-btn").forEach((subtab) => {
+    subtab.addEventListener("click", () => {
+      state.activeDevFormat = subtab.dataset.devFormat || "json";
+      document.querySelectorAll(".subtab-btn").forEach((btn) => {
+        btn.classList.toggle("is-active", btn === subtab);
+      });
+      renderDevPanel();
+    });
+  });
+
+  document.getElementById("export-csv-btn").addEventListener("click", downloadFilteredCsv);
+
+  document.getElementById("copy-dev-btn").addEventListener("click", (event) => {
+    const codeText = document.getElementById("dev-code-output").textContent || "";
+    copyTextToClipboard(codeText, event.currentTarget, "Payload copié");
+  });
+
+  const contactForm = document.getElementById("contact-form");
+  if (contactForm) {
+    contactForm.addEventListener("submit", handleContactSubmit);
+  }
+}
+
+async function init() {
+  wireEventListeners();
+  try {
+    const response = await fetch(DATA_URL, { cache: "no-store" });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const bundle = await response.json();
+    state.records = Array.isArray(bundle.records) ? bundle.records : [];
+    state.selectedSiteId = state.records[0] ? state.records[0].site_id : null;
+    state.heroRecords = selectHeroRecords();
+    state.heroIndex = 0;
+    renderHeroProof(state.heroRecords[0] || null);
+    startHeroRotation();
+    renderAllViews();
+    window.requestAnimationFrame(renderFranceMap);
+  } catch {
+    const errorBanner = document.getElementById("load-error-banner");
+    errorBanner.hidden = false;
+    errorBanner.textContent =
+      "Impossible de charger ./data/sample_50.json. Servez la sandbox via un serveur HTTP local.";
+  }
+}
+
+document.addEventListener("DOMContentLoaded", init);

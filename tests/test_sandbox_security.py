@@ -1,0 +1,182 @@
+"""Static security, CSP, and dataset integrity tests for VigilSite V0 Sandbox."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import extract_sample as es
+
+SANDBOX_DIR = Path("niches/01-vigilsite-icpe/sample/sandbox")
+INDEX_HTML = SANDBOX_DIR / "index.html"
+STYLES_CSS = SANDBOX_DIR / "styles.css"
+APP_JS = SANDBOX_DIR / "app.js"
+DATA_JSON = SANDBOX_DIR / "data" / "sample_50.json"
+FONTS_DIR = SANDBOX_DIR / "assets" / "fonts"
+INTER_WOFF2 = FONTS_DIR / "InterVariable.woff2"
+JETBRAINS_WOFF2 = FONTS_DIR / "JetBrainsMono-Variable.woff2"
+JAKARTA_WOFF2 = FONTS_DIR / "PlusJakartaSans-Variable.woff2"
+
+_FORBIDDEN_DOM_SINKS = (
+    "innerHTML",
+    "outerHTML",
+    "document.write",
+    "insertAdjacentHTML",
+    "eval(",
+    "new Function",
+)
+_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+
+
+def test_sandbox_files_exist() -> None:
+    """All static V0 sandbox assets and the 50-APMD bundle must exist."""
+    assert INDEX_HTML.is_file()
+    assert STYLES_CSS.is_file()
+    assert APP_JS.is_file()
+    assert DATA_JSON.is_file()
+
+
+def test_index_html_has_strict_csp_and_no_inline_handlers() -> None:
+    """index.html enforces a strict CSP with zero unsafe-inline/unsafe-eval or third-party CDNs."""
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    assert 'http-equiv="Content-Security-Policy"' in html
+    assert "default-src 'self'" in html
+    assert "script-src 'self'" in html
+    assert "style-src 'self'" in html
+    assert "font-src 'self'" in html
+    assert "basemaps.cartocdn.com" in html
+    assert "unsafe-inline" not in html
+    assert "unsafe-eval" not in html
+    assert "fonts.googleapis.com" not in html
+    # Every remote HTTPS origin referenced in index.html must be strictly an allowed tile/form host
+    allowed_remote_hosts = {
+        "a.basemaps.cartocdn.com",
+        "b.basemaps.cartocdn.com",
+        "c.basemaps.cartocdn.com",
+        "d.basemaps.cartocdn.com",
+        "api.web3forms.com",
+    }
+    remote_hosts = set(re.findall(r"https://([^/\s;'\"]+)", html))
+    assert remote_hosts == allowed_remote_hosts
+    assert not re.search(r"\son[a-z]+\s*=", html, flags=re.IGNORECASE)
+    assert html.count("<h1") == 1
+    assert "Licence Ouverte" in html
+    assert "OpenStreetMap" in html
+
+
+def test_app_js_avoids_unsafe_dom_sinks_and_validates_urls_and_csv() -> None:
+    """app.js uses safe DOM APIs only, allow-lists Georisques URLs, and guards CSV formulas."""
+    js = APP_JS.read_text(encoding="utf-8")
+    for sink in _FORBIDDEN_DOM_SINKS:
+        assert sink not in js, f"Forbidden DOM/execution sink found in app.js: {sink}"
+    assert "georisques.gouv.fr" in js
+    assert "lucien@vigilsite.com" in js
+    assert "api.web3forms.com/submit" in js
+    assert "noopener noreferrer" in js
+    assert "sanitizeCsvCell" in js
+
+
+def test_sandbox_dataset_has_50_verified_enforcement_acts_with_zero_pii() -> None:
+    """sample_50.json holds 50 schema-valid APMD/sanction records with zero PII leaks."""
+    bundle = json.loads(DATA_JSON.read_text(encoding="utf-8"))
+    records = bundle["records"]
+    assert len(records) == 50
+
+    seen_ids: set[str] = set()
+    for rec in records:
+        assert es.validate_record(rec) == []
+        assert rec["act_type"] in {"APMD_FORMAL_NOTICE", "SANCTION_FINE_OR_SUSPENSION"}
+        assert rec["source_pdf_url"].startswith(
+            ("https://www.georisques.gouv.fr/", "https://georisques.gouv.fr/")
+        )
+        key = f"{rec['site_id']}::{rec['source_pdf_url']}"
+        assert key not in seen_ids
+        seen_ids.add(key)
+        loc = rec["location"]
+        assert isinstance(loc["latitude"], (int, float))
+        assert isinstance(loc["longitude"], (int, float))
+        assert 41.0 <= loc["latitude"] <= 51.5
+        assert -5.5 <= loc["longitude"] <= 10.0
+
+    serialized = json.dumps(records, ensure_ascii=False)
+    assert _EMAIL_RE.findall(serialized) == []
+
+
+def test_bundled_woff2_fonts_exist_with_valid_magic_bytes() -> None:
+    """Self-hosted SIL OFL variable woff2 fonts are bundled locally for font-src 'self'."""
+    for font_path in (INTER_WOFF2, JETBRAINS_WOFF2, JAKARTA_WOFF2):
+        assert font_path.is_file(), f"Missing bundled font: {font_path}"
+        header = font_path.read_bytes()[:4]
+        assert header == b"wOF2", f"Invalid WOFF2 magic header for {font_path.name}: {header!r}"
+
+
+def test_styles_css_matches_locked_design_system_and_blocks_remote_urls() -> None:
+    """styles.css enforces Forest Green, crisp white canvas, zero pills/shadows, and local fonts."""
+    css = STYLES_CSS.read_text(encoding="utf-8")
+    assert not re.search(r"url\s*\(\s*['\"]?https?://", css, flags=re.IGNORECASE)
+    assert "@import" not in css
+    assert "999px" not in css
+    assert "--shadow-card" not in css
+    assert "--accent: #143d2b;" in css
+    assert "--bg-canvas: #ffffff;" in css
+    assert "--border-hairline: #e5e7eb;" in css
+    assert "[hidden]" in css
+    assert "@keyframes ocr-scan" in css
+    assert "prefers-reduced-motion" in css
+    assert "./assets/fonts/InterVariable.woff2" in css
+    assert "./assets/fonts/JetBrainsMono-Variable.woff2" in css
+    assert "./assets/fonts/PlusJakartaSans-Variable.woff2" in css
+
+
+def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
+    """index.html and app.js enforce the minimal header, use-case strip, and streamlined sandbox."""
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    normalized_html = " ".join(html.split())
+    js = APP_JS.read_text(encoding="utf-8")
+    assert "VIGILSITE" in html
+    assert "Portail de données Géorisques" in html
+    assert "Veille des arrêtés ICPE, indexés par SIRET." in html
+    assert "Nous monitorons et répertorions les motifs" in normalized_html
+    assert "Pré-qualifier instantanément le passif ICPE d'un site." in normalized_html
+    assert "Soyez mis au courant des mises en demeure incendie (APSAD / 1510)." in normalized_html
+    assert "Intégrer les actes structurés dans votre flux de travail." in normalized_html
+    assert "Recherche par SIRET et monitoring de portefeuille" in normalized_html
+    assert "explorez ici un exemple sur 50 arrêtés récents." in normalized_html
+    assert "(source MTE)" not in html
+    assert "NUMÉRISATION D'ARRÊTÉS PRÉFECTORAUX" in html
+    assert 'class="topbar-nav"' not in html
+    assert 'id="header-audit-cta"' not in html
+    assert 'id="kpi-strip"' not in html
+    assert 'id="methodologie"' not in html
+    assert "Prototype bêta" not in html
+    assert "contact@vigilsite.com" not in html
+    assert "seul l'arrêté PDF officiel fait foi" in normalized_html
+    assert 'id="hero-proof-frame"' in html
+    assert 'id="use-cases"' in html
+    assert 'id="sandbox"' in html
+    assert 'id="tab-btn-map"' in html
+    assert 'id="panel-map"' in html
+    assert 'id="france-map-svg"' in html
+    assert 'id="map-zoom-in"' in html
+    assert 'id="map-zoom-out"' in html
+    assert 'id="map-reset-btn"' in html
+    # Map tab must be the initial active tab and panel-risk starts hidden
+    assert re.search(r'id="tab-btn-map"[^>]*aria-selected="true"', html, flags=re.DOTALL)
+    assert re.search(r'id="panel-risk"[^>]*hidden', html, flags=re.DOTALL)
+    assert 'id="audit-request-box"' in html
+    assert "Tester sur votre cas d'usage" in html
+    assert "Livraison 24h" not in html
+    assert "LIVRAISON 24H" not in html
+    assert 'id="contact-first-name"' in html
+    assert 'id="contact-last-name"' in html
+    assert 'id="contact-company"' in html
+    assert 'id="contact-email"' in html
+    assert 'id="contact-profile"' in html
+    assert 'id="contact-need"' in html
+    assert "Demander à être contacté" in html
+    assert "renderHeroProof" in js
+    assert "startHeroRotation" in js
+    assert "renderFranceMap" in js
+    assert "basemaps.cartocdn.com" in js
+    assert "createElementNS" in js
