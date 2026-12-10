@@ -152,13 +152,17 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     js = APP_JS.read_text(encoding="utf-8")
     assert "VIGILSITE" in html
     assert "Portail de données Géorisques" in html
-    assert "Veille des arrêtés ICPE, indexés par SIRET." in html
+    assert "Une veille continue des arrêtés ICPE, indexés par SIRET." in html
+    assert "Plus de 3 800 mises en demeure et 25 000 inspections ICPE" in normalized_html
     assert "Nous monitorons et répertorions les motifs" in normalized_html
     assert "Pré-qualifier instantanément le passif ICPE d'un site." in normalized_html
     assert "Soyez mis au courant des mises en demeure incendie (APSAD / 1510)." in normalized_html
     assert "Intégrer les actes structurés dans votre flux de travail." in normalized_html
     assert "Recherche par SIRET et monitoring de portefeuille" in normalized_html
-    assert "explorez ici un exemple sur 50 arrêtés récents." in normalized_html
+    assert (
+        "Un aperçu interactif sur un échantillon de 50 arrêtés récents extraits de Géorisques."
+        in normalized_html
+    )
     assert "(source MTE)" not in html
     assert "NUMÉRISATION D'ARRÊTÉS PRÉFECTORAUX" in html
     assert 'class="topbar-nav"' not in html

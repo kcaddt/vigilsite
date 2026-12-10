@@ -152,12 +152,12 @@ To stay strictly aligned with `daas-labs` Lab Mode and keep reading friction min
 | +-------------------------------+  +--------------------------------------+ |
 | | NUMÉRISATION D'ARRÊTÉS PRÉF.  |  | [PDF] Arrêté Géorisques · 4p  [Scan] | |
 | |                               |  |  ░░░░░░░░░░  (unstructured wireframe)| |
-| | Veille des arrêtés ICPE,      |  +--------------------------------------+ |
-| | indexés par SIRET.            |        | ↓ Extraction & indexation SIRET  |
-| |                               |  +--------------------------------------+ |
-| | Les arrêtés Géorisques sont   |  | DONNÉES STRUCTURÉES    PDF source →  | |
-| | au format non structuré. Nous |  | SIRET    31963279000733              | |
-| | monitorons motifs et délais.  |  | Site     ARKEMA Lacq (64)            | |
+| | Une veille continue des       |  +--------------------------------------+ |
+| | arrêtés ICPE, indexés par     |        | ↓ Extraction & indexation SIRET  |
+| | SIRET.                        |  +--------------------------------------+ |
+| | Plus de 3 800 mises en demeure|  | DONNÉES STRUCTURÉES    PDF source →  | |
+| | et 25 000 inspections / an.   |  | SIRET    31963279000733              | |
+| | Nous monitorons motifs/délais.|  | Site     ARKEMA Lacq (64)            | |
 | | [Explorer 50 ↓] [Testez ...]  |  | Motif    [Incendie / APSAD]          | |
 | +-------------------------------+  | Échéance Avant le 2026-12-31 · p. 3  | |
 |                                    +--------------------------------------+ |
@@ -185,10 +185,10 @@ To stay strictly aligned with `daas-labs` Lab Mode and keep reading friction min
 ### Section-by-Section Rules
 - **Header (Minimal Topbar):** Height `56px`, `#FFFFFF`, `border-bottom: 1px solid var(--border-hairline)`. Uppercase tracked wordmark `VIGILSITE` + middle dot `·` + muted light-grey tagline `Portail de données Géorisques`; zero nav links, zero header CTA, zero badge clutter.
 - **Band 1 (Hero + PDF-to-Data Diagram):** Generous spacing (`76px 0 84px`), grid `minmax(0, 1.05fr) minmax(0, 0.95fr)`, gap `56px`.
-  - **Left column:** Mono eyebrow (`NUMÉRISATION D'ARRÊTÉS PRÉFECTORAUX`), locked H1 in `Plus Jakarta Sans` (`Veille des arrêtés ICPE, indexés par SIRET.`), 2-sentence lead (*« Nous monitorons et répertorions les motifs, délais et risques de suspension pour chaque établissement. »*), primary CTA (`Explorer les 50 exemples ↓` -> `#sandbox`) + secondary CTA (`Tester sur votre cas d'usage` -> `#audit-request-box`).
+  - **Left column:** Mono eyebrow (`NUMÉRISATION D'ARRÊTÉS PRÉFECTORAUX`), locked H1 in `Plus Jakarta Sans` (`Une veille continue des arrêtés ICPE, indexés par SIRET.`), 2-sentence lead (*« Plus de 3 800 mises en demeure et 25 000 inspections ICPE publiées chaque année en France. Nous monitorons et répertorions les motifs, délais et risques de suspension pour chaque établissement. »*), primary CTA (`Explorer les 50 exemples ↓` -> `#sandbox`) + secondary CTA (`Tester sur votre cas d'usage` -> `#audit-request-box`).
   - **Right column (`#hero-proof-frame`):** Clean 2-node transformation diagram with zero prose walls — top scanned-PDF wireframe node (with subtle CSS OCR hairline scan beam) -> `1px` hairline connector (`↓ Extraction & indexation par SIRET` with synchronized downward pulse) -> bottom 5-row structured key-value card (`SIRET`, `Site`, `Acte`, `Motif clé`, `Échéance` + `PDF source →`) cycling gently every `5.5s` across 3 verified flagship records (`ARKEMA Lacq`, `LUBRIZOL FRANCE`, `ROQUETTE FRERES`, pause on hover/focus, manual 3-step switcher, `prefers-reduced-motion` compliant). Complements the full interactive sandbox below without duplicating it.
 - **Band 2 (Use Cases by Profession `#use-cases`):** Full-bleed `#F9F9FB` band bounded top/bottom by `1px solid var(--border-hairline)`, 4 equal columns separated by `1px` vertical dividers (`Bureaux d'études SSP`, `Assureurs & Courtiers`, `Foncières & Investisseurs`, `Avocats & SaaS EHS`) with 1 short concrete sentence per role (~45 words total).
-- **Band 3 (Streamlined Sandbox `#sandbox`):** Unified `1px` frame (`radius: 6px`), titled `Recherche par SIRET et monitoring de portefeuille` with an MTE-sourced scale subtitle (`Plus de 3 800 mises en demeure et 25 000 inspections ICPE publiées chaque année en France — explorez ici un exemple sur 50 arrêtés récents.`).
+- **Band 3 (Streamlined Sandbox `#sandbox`):** Unified `1px` frame (`radius: 6px`), titled `Recherche par SIRET et monitoring de portefeuille` with a concise sample subtitle (`Un aperçu interactif sur un échantillon de 50 arrêtés récents extraits de Géorisques.`).
   - **Controls:** Single search input + 4 plain-French segmented filters (`Tous | Incendie | Sols / Eau | Risque suspension`) + 3 mono inline examples (`ARKEMA · LUBRIZOL · ROQUETTE`).
   - **Workflow Tabs:** Framed explicitly around the 4 buyer views with **`Carte` as the default initial tab**: `Carte` (zero-JS-dependency Web Mercator slippy map rendering CARTO Positron Retina `light_all` tiles scoped strictly in CSP `img-src`, pan/zoom/reset controls, offline France polygon underlay, and click-to-inspect side summary), `Recherche par SIRET`, `Suivi multi-SIRET (CSV)`, and `Monitoring & Alerting (API)` (defaulting to `Webhook (Alerte)`).
   - **Detail View (`Recherche par SIRET`):** Strictly French UI labels (`Mise en demeure`, `Critique`, `Majeur`, `Seveso Seuil Haut`), max 3 header tags, zero repetitive Avant/Après boilerplate boxes, direct list of extracted findings, and a collapsed native `<details>` disclosure drawer for verbatim excerpt + SIREN/rubriques metadata.
