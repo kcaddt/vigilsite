@@ -247,3 +247,14 @@ def test_seo_opengraph_jsonld_and_llm_discovery_assets() -> None:
     assert "VIGILSITE" in llms_text
     assert "https://vigilsite.com/" in llms_text
     assert "Etalab" in llms_text
+
+    # Cloudflare Workers Static Assets deployment config
+    wrangler_path = Path("wrangler.jsonc")
+    assert wrangler_path.is_file()
+    wrangler_cfg = json.loads(wrangler_path.read_text(encoding="utf-8"))
+    assert wrangler_cfg["name"] == "vigilsite"
+    assert Path(wrangler_cfg["assets"]["directory"]) == SANDBOX_DIR
+
+    assets_ignore = (SANDBOX_DIR / ".assetsignore").read_text(encoding="utf-8")
+    assert "DESIGN_SYSTEM.md" in assets_ignore
+    assert "README.md" in assets_ignore

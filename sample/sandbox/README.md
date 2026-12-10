@@ -17,8 +17,12 @@ uv run python -m http.server 8000 --bind 127.0.0.1 --directory niches/01-vigilsi
 
 Open `http://127.0.0.1:8000/` in a browser. Never bind to `0.0.0.0`.
 
-## Deployment (Cloudflare Pages / GitHub Pages)
+## Deployment (Cloudflare Workers Static Assets)
 
-- **Build command:** *(none — static files only)*
-- **Publish directory:** `niches/01-vigilsite-icpe/sample/sandbox`
+Root [`wrangler.jsonc`](../../../../wrangler.jsonc) serves this directory directly via Cloudflare Workers Static Assets (`.assetsignore` excludes `DESIGN_SYSTEM.md` and `README.md` from public edge upload):
+
+- **Project name:** `vigilsite`
+- **Build command:** *(empty)*
+- **Deploy command:** `npx wrangler deploy`
+- **Path:** `/`
 - **Mandatory pre-publish check:** Spot-check all 50 records against their linked official PDFs using gitignored `data/01-vigilsite-icpe/review_checklist.md` before sharing the public URL.
