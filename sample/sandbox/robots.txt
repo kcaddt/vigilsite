@@ -1,0 +1,21 @@
+# VigilSite — Crawler & AI Search Indexing Policy
+User-agent: *
+Allow: /
+
+# Explicitly welcome AI search / retrieval crawlers
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://vigilsite.com/sitemap.xml

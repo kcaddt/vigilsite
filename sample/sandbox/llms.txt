@@ -1,0 +1,27 @@
+# VIGILSITE
+
+> Portail de données Géorisques : veille et structuration des arrêtés préfectoraux ICPE (mises en demeure, sanctions, prescriptions) indexés par SIRET en France.
+
+VigilSite transforme les arrêtés préfectoraux ICPE publiés au format PDF non structuré ou scanné sur Géorisques en données vérifiables, indexées par numéro SIRET et géolocalisées. Chaque motif extrait renvoie vers son article réglementaire, son délai de mise en conformité, son risque éventuel de suspension (article L.171-8 du Code de l'environnement), le numéro de page exact et le lien HTTPS officiel vers le PDF Géorisques.
+
+## Public Sources & Licensing
+
+- **Upstream Sources:** Ministère de la Transition Écologique (MTE / DREAL) via `API Géorisques` et référentiel légal DINUM `recherche-entreprises.api.gouv.fr`.
+- **License:** Licence Ouverte Etalab v2.0.
+- **Privacy (GDPR):** Strictly legal entities (SIRET / SIREN / AIOT) and physical ICPE sites; zero personal data (0 PII).
+
+## Target B2B Use Cases
+
+- **Bureaux d'études SSP / ICPE:** Pré-qualification instantanée du passif réglementaire d'un site.
+- **Assureurs & Courtiers:** Détection des mises en demeure incendie (APSAD / rubrique 1510) et risques d'arrêt d'exploitation.
+- **Foncières & Investisseurs:** Audit et suivi d'un portefeuille d'actifs industriels ou logistiques par liste de SIRET.
+- **Avocats & Éditeurs SaaS EHS / KYB:** Intégration des actes structurés dans les flux métiers via CSV, API REST JSON, Webhook événementiel (`icpe.apmd.detected`) ou outil MCP.
+
+## Key URLs
+
+- [Portail interactif & démo (50 arrêtés récents)](https://vigilsite.com/): Carte interactive de France, recherche par SIRET, export portefeuille CSV et aperçu Webhook / JSON / MCP.
+- [Échantillon JSON structuré (50 APMD 2025–2026)](https://vigilsite.com/data/sample_50.json): Jeu de données normalisé (zéro PII, liens PDF Géorisques vérifiés).
+
+## Contact
+
+- Formulaire de contact et demande de démonstration : https://vigilsite.com/#audit-request-box

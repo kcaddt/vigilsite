@@ -9,10 +9,100 @@
     />
     <meta
       name="description"
-      content="VIGILSITE · Portail de données Géorisques. Veille des arrêtés ICPE, indexés par SIRET."
+      content="Les arrêtés de mise en demeure Géorisques sont publiés au format non structuré. VigilSite monitore et répertorie les motifs, délais et risques de suspension ICPE par SIRET."
     />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#143d2b" />
+    <link rel="canonical" href="https://vigilsite.com/" />
+    <link rel="alternate" hreflang="fr" href="https://vigilsite.com/" />
+    <link rel="alternate" hreflang="x-default" href="https://vigilsite.com/" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="VIGILSITE" />
+    <meta property="og:url" content="https://vigilsite.com/" />
+    <meta
+      property="og:title"
+      content="VIGILSITE — Veille des arrêtés ICPE, indexés par SIRET"
+    />
+    <meta
+      property="og:description"
+      content="Motifs, délais et risques de suspension extraits des arrêtés préfectoraux Géorisques pour chaque établissement : carte interactive, export CSV, API JSON et alerting Webhook."
+    />
+    <meta property="og:image" content="https://vigilsite.com/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="VIGILSITE — Portail de données Géorisques : arrêtés ICPE structurés par SIRET"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="VIGILSITE — Veille des arrêtés ICPE, indexés par SIRET"
+    />
+    <meta
+      name="twitter:description"
+      content="Motifs, délais et risques de suspension extraits des arrêtés préfectoraux Géorisques pour chaque établissement."
+    />
+    <meta name="twitter:image" content="https://vigilsite.com/assets/og-image.png" />
     <title>VIGILSITE · Portail de données Géorisques</title>
     <link rel="stylesheet" href="./styles.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://vigilsite.com/#organization",
+            "name": "VIGILSITE",
+            "url": "https://vigilsite.com/",
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "contactType": "sales",
+              "url": "https://vigilsite.com/#audit-request-box",
+              "availableLanguage": ["fr", "en"]
+            },
+            "description": "Portail de données Géorisques : veille et structuration des arrêtés préfectoraux ICPE par SIRET en France."
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://vigilsite.com/#app",
+            "name": "VIGILSITE",
+            "url": "https://vigilsite.com/",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "fr-FR",
+            "publisher": { "@id": "https://vigilsite.com/#organization" },
+            "description": "Veille des arrêtés préfectoraux ICPE indexés par SIRET : motifs, délais de mise en conformité, risques de suspension (L.171-8), carte interactive, export CSV, API JSON, Webhook et MCP.",
+            "featureList": [
+              "Carte interactive des arrêtés ICPE en France",
+              "Recherche d'arrêtés préfectoraux ICPE par SIRET",
+              "Suivi multi-SIRET et export CSV",
+              "Monitoring et alerting Webhook, API REST JSON et MCP"
+            ]
+          },
+          {
+            "@type": "Dataset",
+            "@id": "https://vigilsite.com/#sample-dataset",
+            "name": "Échantillon de 50 arrêtés préfectoraux de mise en demeure ICPE (2025–2026)",
+            "description": "50 arrêtés préfectoraux de mise en demeure ICPE récents extraits depuis API Géorisques et structurés par SIRET (motifs, articles, échéances, citations de page PDF, zéro PII).",
+            "inLanguage": "fr-FR",
+            "spatialCoverage": "France",
+            "isAccessibleForFree": true,
+            "license": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+            "creator": { "@id": "https://vigilsite.com/#organization" },
+            "distribution": [
+              {
+                "@type": "DataDownload",
+                "encodingFormat": "application/json",
+                "contentUrl": "https://vigilsite.com/data/sample_50.json"
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <script type="module" src="./app.js"></script>
   </head>
   <body id="top">
@@ -47,7 +137,64 @@
             id="hero-proof-frame"
             class="hero-diagram"
             aria-label="Schéma : d'un arrêté PDF non structuré aux données indexées par SIRET"
-          ></aside>
+          >
+            <div class="diagram-node is-source">
+              <div class="diagram-source-top">
+                <div class="diagram-file">
+                  <span class="diagram-file-tag">PDF</span>
+                  <span id="hero-file-meta">Arrêté Géorisques · 4p</span>
+                </div>
+                <span class="badge badge-warn">Scan · non structuré</span>
+              </div>
+              <div class="diagram-wire-lines" aria-hidden="true">
+                <div class="wire-bar w-1"></div>
+                <div class="wire-bar w-2"></div>
+                <div class="wire-bar w-3"></div>
+              </div>
+            </div>
+            <div class="diagram-connector" aria-hidden="true">
+              <span class="connector-stem"></span>
+              <span class="connector-label">↓ Extraction &amp; indexation par SIRET</span>
+            </div>
+            <div class="diagram-node is-output">
+              <div class="diagram-output-head">
+                <span class="diagram-output-title">Données structurées</span>
+                <div class="diagram-head-right">
+                  <a
+                    id="hero-pdf-link"
+                    href="https://www.georisques.gouv.fr/webappReport/ws/installations/document/qreLjNeIDaIWJ5hXH0TEBGcux0G78GAr"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="proof-pdf-link"
+                  >
+                    PDF source →
+                  </a>
+                </div>
+              </div>
+              <dl id="hero-kv-list" class="diagram-kv">
+                <div class="diagram-kv-row">
+                  <dt>SIRET</dt>
+                  <dd class="is-mono">31963279000733</dd>
+                </div>
+                <div class="diagram-kv-row">
+                  <dt>Site</dt>
+                  <dd>ARKEMA Lacq (64)</dd>
+                </div>
+                <div class="diagram-kv-row">
+                  <dt>Acte</dt>
+                  <dd>Mise en demeure · 2026-11-17</dd>
+                </div>
+                <div class="diagram-kv-row">
+                  <dt>Motif clé</dt>
+                  <dd><span class="badge badge-brand">Incendie / APSAD</span></dd>
+                </div>
+                <div class="diagram-kv-row">
+                  <dt>Échéance</dt>
+                  <dd class="is-mono">Avant le 2026-12-31 · p. 3</dd>
+                </div>
+              </dl>
+            </div>
+          </aside>
         </div>
       </section>
 

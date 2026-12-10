@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import struct
 from pathlib import Path
 
 import extract_sample as es
@@ -17,6 +18,11 @@ FONTS_DIR = SANDBOX_DIR / "assets" / "fonts"
 INTER_WOFF2 = FONTS_DIR / "InterVariable.woff2"
 JETBRAINS_WOFF2 = FONTS_DIR / "JetBrainsMono-Variable.woff2"
 JAKARTA_WOFF2 = FONTS_DIR / "PlusJakartaSans-Variable.woff2"
+FAVICON_SVG = SANDBOX_DIR / "favicon.svg"
+OG_IMAGE_PNG = SANDBOX_DIR / "assets" / "og-image.png"
+ROBOTS_TXT = SANDBOX_DIR / "robots.txt"
+SITEMAP_XML = SANDBOX_DIR / "sitemap.xml"
+LLMS_TXT = SANDBOX_DIR / "llms.txt"
 
 _FORBIDDEN_DOM_SINKS = (
     "innerHTML",
@@ -49,16 +55,26 @@ def test_index_html_has_strict_csp_and_no_inline_handlers() -> None:
     assert "unsafe-inline" not in html
     assert "unsafe-eval" not in html
     assert "fonts.googleapis.com" not in html
-    # Every remote HTTPS origin referenced in index.html must be strictly an allowed tile/form host
-    allowed_remote_hosts = {
+    # Verify CSP header strictly restricts remote origins to CARTO tiles and Web3Forms only
+    csp_match = re.search(
+        r'http-equiv="Content-Security-Policy"\s+content="([^"]+)"',
+        html,
+        flags=re.DOTALL,
+    )
+    assert csp_match is not None
+    csp_hosts = set(re.findall(r"https://([^/\s;'\"]+)", csp_match.group(1)))
+    assert csp_hosts == {
         "a.basemaps.cartocdn.com",
         "b.basemaps.cartocdn.com",
         "c.basemaps.cartocdn.com",
         "d.basemaps.cartocdn.com",
         "api.web3forms.com",
     }
-    remote_hosts = set(re.findall(r"https://([^/\s;'\"]+)", html))
-    assert remote_hosts == allowed_remote_hosts
+    # Zero third-party remote <script src> or <link rel="stylesheet"> tags
+    assert not re.search(r'<script[^>]+src="https?://', html, flags=re.IGNORECASE)
+    assert not re.search(
+        r'<link[^>]+rel="stylesheet"[^>]+href="https?://', html, flags=re.IGNORECASE
+    )
     assert not re.search(r"\son[a-z]+\s*=", html, flags=re.IGNORECASE)
     assert html.count("<h1") == 1
     assert "Licence Ouverte" in html
@@ -180,3 +196,54 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "renderFranceMap" in js
     assert "basemaps.cartocdn.com" in js
     assert "createElementNS" in js
+
+
+def test_seo_opengraph_jsonld_and_llm_discovery_assets() -> None:
+    """Verify canonical, Open Graph, Twitter Card, valid JSON-LD, og-image PNG, and llms.txt."""
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    assert 'rel="canonical" href="https://vigilsite.com/"' in html
+    assert 'hreflang="fr" href="https://vigilsite.com/"' in html
+    assert 'rel="icon" type="image/svg+xml" href="./favicon.svg"' in html
+    assert 'property="og:title"' in html
+    assert 'property="og:description"' in html
+    assert 'property="og:image" content="https://vigilsite.com/assets/og-image.png"' in html
+    assert 'name="twitter:card" content="summary_large_image"' in html
+    # Pre-rendered non-JS fallback content inside hero-proof-frame for LLM crawlers
+    assert "31963279000733" in html
+    assert "ARKEMA Lacq" in html
+
+    # Valid Schema.org JSON-LD graph
+    ld_match = re.search(
+        r'<script type="application/ld\+json">(.*?)</script>',
+        html,
+        flags=re.DOTALL,
+    )
+    assert ld_match is not None, "Missing JSON-LD structured data block"
+    ld_data = json.loads(ld_match.group(1))
+    graph_types = {node.get("@type") for node in ld_data.get("@graph", [])}
+    assert {"Organization", "SoftwareApplication", "Dataset"}.issubset(graph_types)
+
+    # Favicon SVG + 1200x630 PNG social card
+    assert FAVICON_SVG.is_file()
+    assert "<svg" in FAVICON_SVG.read_text(encoding="utf-8")
+
+    assert OG_IMAGE_PNG.is_file()
+    png_bytes = OG_IMAGE_PNG.read_bytes()
+    assert png_bytes[:8] == b"\x89PNG\r\n\x1a\n"
+    width, height = struct.unpack(">II", png_bytes[16:24])
+    assert (width, height) == (1200, 630)
+
+    # robots.txt, sitemap.xml, and llms.txt
+    assert ROBOTS_TXT.is_file()
+    robots_text = ROBOTS_TXT.read_text(encoding="utf-8")
+    assert "Sitemap: https://vigilsite.com/sitemap.xml" in robots_text
+
+    assert SITEMAP_XML.is_file()
+    sitemap_text = SITEMAP_XML.read_text(encoding="utf-8")
+    assert "<loc>https://vigilsite.com/</loc>" in sitemap_text
+
+    assert LLMS_TXT.is_file()
+    llms_text = LLMS_TXT.read_text(encoding="utf-8")
+    assert "VIGILSITE" in llms_text
+    assert "https://vigilsite.com/" in llms_text
+    assert "Etalab" in llms_text
