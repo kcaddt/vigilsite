@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json",
+  "title": "VigilSite Industrial Regulatory Act (v1 Mock Schema)",
+  "description": "Europe-ready normalized schema for industrial environmental permits, inspection reports, formal notices (APMD), and administrative sanctions.",
+  "type": "object",
+  "required": [
+    "country_code",
+    "regime_framework",
+    "site_id",
+    "establishment_name",
+    "act_type",
+    "act_date",
+    "source_pdf_url",
+    "extracted_at"
+  ],
+  "properties": {
+    "country_code": {
+      "type": "string",
+      "description": "ISO 3166-1 alpha-2 country code (e.g., FR, DE, ES, IT).",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "regime_framework": {
+      "type": "string",
+      "enum": ["FR_ICPE", "DE_BIMSCHG", "ES_AAI", "IT_AIA", "EU_IED"],
+      "description": "National or EU statutory regime."
+    },
+    "site_id": {
+      "type": "string",
+      "description": "Canonical national installation identifier (e.g., French Code AIOT / S3IC)."
+    },
+    "siret": {
+      "type": ["string", "null"],
+      "description": "French 14-digit establishment identifier (nullable outside FR or if missing in GUNenv)."
+    },
+    "siren": {
+      "type": ["string", "null"],
+      "description": "French 9-digit legal entity identifier."
+    },
+    "parent_group_name": {
+      "type": ["string", "null"],
+      "description": "Resolved corporate parent or holding name when applicable."
+    },
+    "establishment_name": {
+      "type": "string"
+    },
+    "location": {
+      "type": "object",
+      "properties": {
+        "address": { "type": ["string", "null"] },
+        "postal_code": { "type": ["string", "null"] },
+        "municipality": { "type": ["string", "null"] },
+        "insee_code": { "type": ["string", "null"] },
+        "department": { "type": ["string", "null"] },
+        "latitude": { "type": ["number", "null"] },
+        "longitude": { "type": ["number", "null"] }
+      }
+    },
+    "classification": {
+      "type": "object",
+      "properties": {
+        "regime": {
+          "type": ["string", "null"],
+          "enum": ["AUTORISATION", "ENREGISTREMENT", "DECLARATION", "UNKNOWN", null]
+        },
+        "seveso_status": {
+          "type": ["string", "null"],
+          "enum": ["SEUIL_HAUT", "SEUIL_BAS", "NON_SEVESO", null]
+        },
+        "is_ied": { "type": "boolean" },
+        "rubriques": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Applicable ICPE / IED activity codes (e.g., 1510, 2714, 3510)."
+        }
+      }
+    },
+    "act_type": {
+      "type": "string",
+      "enum": [
+        "APMD_FORMAL_NOTICE",
+        "SANCTION_FINE_OR_SUSPENSION",
+        "INSPECTION_REPORT",
+        "APC_COMPLEMENTARY_ORDER",
+        "AUTHORIZATION_ORDER",
+        "LIFTING_ORDER"
+      ]
+    },
+    "act_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "non_conformities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["category", "severity", "summary"],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "FIRE_SAFETY_SPRINKLER",
+              "RETENTION_CONTAINMENT",
+              "WATER_DISCHARGE_VLE",
+              "AIR_EMISSIONS_VLE",
+              "PFAS_HAZARDOUS_SUBSTANCES",
+              "UNLABELED_OR_ILLEGAL_STORAGE",
+              "WASTE_MANAGEMENT",
+              "NOISE_NUISANCE",
+              "ADMINISTRATIVE_DECLARATION",
+              "OTHER"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["CRITICAL", "MAJOR", "MINOR"]
+          },
+          "summary": { "type": "string" },
+          "compliance_deadline_date": { "type": ["string", "null"], "format": "date" },
+          "compliance_deadline_months": { "type": ["number", "null"] },
+          "referenced_article": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "financial_exposure": {
+      "type": "object",
+      "properties": {
+        "has_fine_or_astreinte": { "type": "boolean" },
+        "administrative_fine_eur": { "type": ["number", "null"] },
+        "daily_astreinte_eur": { "type": ["number", "null"] },
+        "suspension_risk": { "type": "boolean" }
+      }
+    },
+    "source_pdf_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "source_pdf_pages": {
+      "type": ["integer", "null"]
+    },
+    "verbatim_excerpt": {
+      "type": ["string", "null"],
+      "description": "Exact short verbatim quote from the administrative order backing the structured extraction (zero personal PII)."
+    },
+    "extracted_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
