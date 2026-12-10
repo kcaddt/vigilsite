@@ -51,11 +51,11 @@ def test_index_html_has_strict_csp_and_no_inline_handlers() -> None:
     assert "script-src 'self'" in html
     assert "style-src 'self'" in html
     assert "font-src 'self'" in html
-    assert "data.geopf.fr" in html
+    assert "basemaps.cartocdn.com" in html
     assert "unsafe-inline" not in html
     assert "unsafe-eval" not in html
     assert "fonts.googleapis.com" not in html
-    # Verify CSP header strictly restricts remote origins to IGN Geoplateforme tiles and Web3Forms
+    # Verify CSP header strictly restricts remote origins to CARTO tiles and Web3Forms only
     csp_match = re.search(
         r'http-equiv="Content-Security-Policy"\s+content="([^"]+)"',
         html,
@@ -64,7 +64,10 @@ def test_index_html_has_strict_csp_and_no_inline_handlers() -> None:
     assert csp_match is not None
     csp_hosts = set(re.findall(r"https://([^/\s;'\"]+)", csp_match.group(1)))
     assert csp_hosts == {
-        "data.geopf.fr",
+        "a.basemaps.cartocdn.com",
+        "b.basemaps.cartocdn.com",
+        "c.basemaps.cartocdn.com",
+        "d.basemaps.cartocdn.com",
         "api.web3forms.com",
     }
     # Zero third-party remote <script src> or <link rel="stylesheet"> tags
@@ -75,7 +78,7 @@ def test_index_html_has_strict_csp_and_no_inline_handlers() -> None:
     assert not re.search(r"\son[a-z]+\s*=", html, flags=re.IGNORECASE)
     assert html.count("<h1") == 1
     assert "Licence Ouverte" in html
-    assert "IGN" in html
+    assert "OpenStreetMap" in html
 
 
 def test_app_js_avoids_unsafe_dom_sinks_and_validates_urls_and_csv() -> None:
@@ -157,7 +160,7 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "Intégrer les actes structurés dans votre flux de travail." in normalized_html
     assert "Recherche par SIRET et monitoring de portefeuille" in normalized_html
     assert (
-        "Un aperçu interactif sur un échantillon de 50 arrêtés récents extraits de Géorisques."
+        "Testez la carte, la recherche SIRET et les exports sur 50 arrêtés récents."
         in normalized_html
     )
     assert "(source MTE)" not in html
@@ -195,7 +198,8 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "renderHeroProof" in js
     assert "startHeroRotation" in js
     assert "renderFranceMap" in js
-    assert "data.geopf.fr" in js
+    assert "basemaps.cartocdn.com" in js
+    assert "CARTO_BASEMAPS_KEY" in js
     assert "createElementNS" in js
 
 

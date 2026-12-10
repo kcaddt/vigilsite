@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://data.geopf.fr; font-src 'self'; connect-src 'self' https://api.web3forms.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none';"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://a.basemaps.cartocdn.com https://b.basemaps.cartocdn.com https://c.basemaps.cartocdn.com https://d.basemaps.cartocdn.com; font-src 'self'; connect-src 'self' https://api.web3forms.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none';"
     />
     <meta
       name="description"
@@ -232,7 +232,7 @@
               Recherche par SIRET et monitoring de portefeuille
             </h2>
             <p class="muted-note">
-              Un aperçu interactif sur un échantillon de 50 arrêtés récents extraits de Géorisques.
+              Testez la carte, la recherche SIRET et les exports sur 50 arrêtés récents.
             </p>
           </div>
 
@@ -325,7 +325,7 @@
               <span class="result-count" id="result-count">50 / 50 sites</span>
             </div>
 
-            <!-- Vue 1 (Défaut) : Carte interactive France sur fond Plan IGN (Géoplateforme) -->
+            <!-- Vue 1 (Défaut) : Carte interactive France sur fond CARTO Positron -->
             <div
               id="panel-map"
               role="tabpanel"
@@ -373,7 +373,7 @@
                       France
                     </button>
                   </div>
-                  <div class="map-attribution">© IGN – Géoplateforme</div>
+                  <div class="map-attribution">© OpenStreetMap · © CARTO</div>
                 </div>
                 <div class="map-legend">
                   <div class="map-legend-items">

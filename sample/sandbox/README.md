@@ -2,7 +2,7 @@
 
 Zero-backend static discovery portal displaying **50 verified 2025–2026 French ICPE enforcement acts (APMD / sanctions)** across four buyer-consumption views:
 
-1. **Carte (default view)** — interactive Web Mercator slippy map over IGN Géoplateforme (`PLANIGNV2` WMTS, zero API key, Licence Ouverte Etalab v2.0) tiles with pan/zoom/reset controls, offline France polygon underlay, live filter syncing, and click-to-inspect risk summary.
+1. **Carte (default view)** — interactive Web Mercator slippy map over CARTO Positron Retina (`light_all`) tiles with pan/zoom/reset controls, offline France polygon underlay, live filter syncing, and click-to-inspect risk summary.
 2. **Recherche par SIRET** — structured risk dossier with French UI labels, non-conformities, compliance deadlines, article citations, PDF page numbers, official Géorisques links, and collapsible verbatim/metadata drawer.
 3. **Suivi multi-SIRET (CSV)** — filterable multi-SIRET portfolio table with client-side UTF-8 BOM CSV export (formula-injection hardened).
 4. **Monitoring & Alerting (API)** — live `icpe.apmd.detected` webhook alert payload (default), normalized REST JSON (`schema.json`), and MCP tool contract.

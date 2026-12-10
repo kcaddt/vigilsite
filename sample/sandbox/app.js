@@ -120,8 +120,14 @@ const CORSICA_POLY = [
   [9.1, 42.75],
 ];
 
-const IGN_WMTS_BASE =
-  "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM";
+// Public client-side CARTO Basemaps key (Positron light_all@2x tiles).
+const CARTO_BASEMAPS_KEY = "cb1_5ocn_1_3d216529a77c3f5b7149011c";
+const CARTO_HOSTS = [
+  "a.basemaps.cartocdn.com",
+  "b.basemaps.cartocdn.com",
+  "c.basemaps.cartocdn.com",
+  "d.basemaps.cartocdn.com",
+];
 
 const TILE_SIZE = 256;
 const DEFAULT_MAP_VIEW = {
@@ -1013,19 +1019,20 @@ function focusMapOnRecord(rec, zoom = 10) {
 }
 
 /**
- * Retrieve or create a cached SVG <image> node for an IGN Géoplateforme Plan IGN v2 tile.
+ * Retrieve or create a cached SVG <image> node for a CARTO Positron Retina tile.
  * @param {number} z
  * @param {number} tx
  * @param {number} ty
  * @returns {SVGElement}
  */
-function getIgnTileImage(z, tx, ty) {
+function getCartoTileImage(z, tx, ty) {
   const n = Math.pow(2, z);
   const wrappedTx = ((tx % n) + n) % n;
   const key = `${z}/${wrappedTx}/${ty}`;
   let img = tileCache.get(key);
   if (!img) {
-    const tileUrl = `${IGN_WMTS_BASE}&TILEMATRIX=${z}&TILEROW=${ty}&TILECOL=${wrappedTx}`;
+    const host = CARTO_HOSTS[(Math.abs(wrappedTx) + Math.abs(ty)) % CARTO_HOSTS.length];
+    const tileUrl = `https://${host}/light_all/${z}/${wrappedTx}/${ty}@2x.png?key=${CARTO_BASEMAPS_KEY}`;
     img = svgEl("image", {
       class: "map-tile",
       href: tileUrl,
@@ -1157,7 +1164,7 @@ function renderMapDetailPanel(selected) {
 }
 
 /**
- * Render the interactive IGN Géoplateforme (Plan IGN v2) slippy map synced with current filters.
+ * Render the interactive CARTO Positron Retina slippy map synced with current filters.
  */
 function renderFranceMap() {
   const svg = document.getElementById("france-map-svg");
@@ -1209,7 +1216,7 @@ function renderFranceMap() {
 
   const layers = [];
 
-  // 1. Offline-resilient subtle France vector underlay (covered seamlessly by IGN tiles online)
+  // 1. Offline-resilient subtle France vector underlay (covered seamlessly by CARTO tiles online)
   const landGroup = svgEl("g", { class: "map-land-layer", "aria-hidden": "true" });
   for (const poly of [FRANCE_MAINLAND_POLY, CORSICA_POLY]) {
     const pts = poly
@@ -1222,7 +1229,7 @@ function renderFranceMap() {
   }
   layers.push(landGroup);
 
-  // 2. Live IGN Géoplateforme Plan IGN v2 WMTS basemap tiles (no API key, Licence Ouverte Etalab v2.0)
+  // 2. Live CARTO Positron Retina (@2x) XYZ basemap tiles
   const tilesGroup = svgEl("g", { class: "map-tiles-layer", "aria-hidden": "true" });
   const minTx = Math.floor(originX / TILE_SIZE);
   const maxTx = Math.floor((originX + width) / TILE_SIZE);
@@ -1234,7 +1241,7 @@ function renderFranceMap() {
       continue;
     }
     for (let tx = minTx; tx <= maxTx; tx += 1) {
-      const tileImg = getIgnTileImage(z, tx, ty);
+      const tileImg = getCartoTileImage(z, tx, ty);
       tileImg.setAttribute("x", (tx * TILE_SIZE - originX).toFixed(1));
       tileImg.setAttribute("y", (ty * TILE_SIZE - originY).toFixed(1));
       tilesGroup.append(tileImg);
