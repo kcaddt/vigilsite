@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://a.basemaps.cartocdn.com https://b.basemaps.cartocdn.com https://c.basemaps.cartocdn.com https://d.basemaps.cartocdn.com; font-src 'self'; connect-src 'self' https://api.web3forms.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none';"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://data.geopf.fr; font-src 'self'; connect-src 'self' https://api.web3forms.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none';"
     />
     <meta
       name="description"
-      content="Plus de 3 800 mises en demeure et 25 000 inspections ICPE publiées chaque année en France. VigilSite monitore et répertorie les motifs, délais et risques de suspension par SIRET."
+      content="Plus de 25 000 inspections ICPE publiées chaque année en France. VigilSite monitore les mises en demeure, motifs, délais et risques de suspension par SIRET."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#143d2b" />
@@ -123,9 +123,8 @@
             <p class="eyebrow">NUMÉRISATION D'ARRÊTÉS PRÉFECTORAUX</p>
             <h1 id="hero-heading">Une veille continue des arrêtés ICPE, indexés par SIRET.</h1>
             <p class="hero-lead">
-              Plus de 3 800 mises en demeure et 25 000 inspections ICPE publiées chaque année en
-              France. Nous monitorons et répertorions les motifs, délais et risques de suspension
-              pour chaque établissement.
+              Plus de 25 000 inspections ICPE publiées chaque année en France. Nous monitorons les
+              mises en demeure, motifs, délais et risques de suspension pour chaque établissement.
             </p>
             <div class="hero-actions">
               <a class="btn-primary" href="#sandbox">Explorer les 50 exemples ↓</a>
@@ -326,7 +325,7 @@
               <span class="result-count" id="result-count">50 / 50 sites</span>
             </div>
 
-            <!-- Vue 1 (Défaut) : Carte interactive France sur fond CARTO Positron -->
+            <!-- Vue 1 (Défaut) : Carte interactive France sur fond Plan IGN (Géoplateforme) -->
             <div
               id="panel-map"
               role="tabpanel"
@@ -374,7 +373,7 @@
                       France
                     </button>
                   </div>
-                  <div class="map-attribution">© OpenStreetMap · © CARTO</div>
+                  <div class="map-attribution">© IGN – Géoplateforme</div>
                 </div>
                 <div class="map-legend">
                   <div class="map-legend-items">

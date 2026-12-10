@@ -51,11 +51,11 @@ def test_index_html_has_strict_csp_and_no_inline_handlers() -> None:
     assert "script-src 'self'" in html
     assert "style-src 'self'" in html
     assert "font-src 'self'" in html
-    assert "basemaps.cartocdn.com" in html
+    assert "data.geopf.fr" in html
     assert "unsafe-inline" not in html
     assert "unsafe-eval" not in html
     assert "fonts.googleapis.com" not in html
-    # Verify CSP header strictly restricts remote origins to CARTO tiles and Web3Forms only
+    # Verify CSP header strictly restricts remote origins to IGN Geoplateforme tiles and Web3Forms
     csp_match = re.search(
         r'http-equiv="Content-Security-Policy"\s+content="([^"]+)"',
         html,
@@ -64,10 +64,7 @@ def test_index_html_has_strict_csp_and_no_inline_handlers() -> None:
     assert csp_match is not None
     csp_hosts = set(re.findall(r"https://([^/\s;'\"]+)", csp_match.group(1)))
     assert csp_hosts == {
-        "a.basemaps.cartocdn.com",
-        "b.basemaps.cartocdn.com",
-        "c.basemaps.cartocdn.com",
-        "d.basemaps.cartocdn.com",
+        "data.geopf.fr",
         "api.web3forms.com",
     }
     # Zero third-party remote <script src> or <link rel="stylesheet"> tags
@@ -78,7 +75,7 @@ def test_index_html_has_strict_csp_and_no_inline_handlers() -> None:
     assert not re.search(r"\son[a-z]+\s*=", html, flags=re.IGNORECASE)
     assert html.count("<h1") == 1
     assert "Licence Ouverte" in html
-    assert "OpenStreetMap" in html
+    assert "IGN" in html
 
 
 def test_app_js_avoids_unsafe_dom_sinks_and_validates_urls_and_csv() -> None:
@@ -153,8 +150,8 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "VIGILSITE" in html
     assert "Portail de données Géorisques" in html
     assert "Une veille continue des arrêtés ICPE, indexés par SIRET." in html
-    assert "Plus de 3 800 mises en demeure et 25 000 inspections ICPE" in normalized_html
-    assert "Nous monitorons et répertorions les motifs" in normalized_html
+    assert "Plus de 25 000 inspections ICPE publiées chaque année en France." in normalized_html
+    assert "Nous monitorons les mises en demeure, motifs, délais" in normalized_html
     assert "Pré-qualifier instantanément le passif ICPE d'un site." in normalized_html
     assert "Soyez mis au courant des mises en demeure incendie (APSAD / 1510)." in normalized_html
     assert "Intégrer les actes structurés dans votre flux de travail." in normalized_html
@@ -198,7 +195,7 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "renderHeroProof" in js
     assert "startHeroRotation" in js
     assert "renderFranceMap" in js
-    assert "basemaps.cartocdn.com" in js
+    assert "data.geopf.fr" in js
     assert "createElementNS" in js
 
 
