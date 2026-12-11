@@ -160,7 +160,7 @@ const DEFAULT_MAP_VIEW = {
   centerLat: 46.35,
   centerLon: 2.45,
   zoom: 5.45,
-  minZoom: 5,
+  minZoom: 4.5,
   maxZoom: 13,
 };
 
@@ -181,6 +181,7 @@ const state = {
   mapCenterLat: DEFAULT_MAP_VIEW.centerLat,
   mapCenterLon: DEFAULT_MAP_VIEW.centerLon,
   mapZoom: DEFAULT_MAP_VIEW.zoom,
+  mapUserZoomed: false,
   mapSuppressClick: false,
 };
 
@@ -1097,10 +1098,27 @@ function clampMapCenter() {
   state.mapCenterLon = Math.max(-5.8, Math.min(10.2, state.mapCenterLon));
 }
 
+/**
+ * Compute an overview zoom that fits 100% of Metropolitan France + Corsica inside any viewport width.
+ * @param {number} width
+ * @param {number} height
+ * @returns {number}
+ */
+function getResponsiveDefaultZoom(width, height) {
+  const fitW = Math.log2(Math.max(180, width) / 10.8);
+  const fitH = Math.log2(Math.max(220, height) / 11.4);
+  const computed = Math.min(DEFAULT_MAP_VIEW.zoom, fitW, fitH);
+  return Math.max(DEFAULT_MAP_VIEW.minZoom, Math.round(computed * 20) / 20);
+}
+
 function resetMapView() {
+  const wrapEl = document.getElementById("map-canvas-wrap");
+  const width = Math.max(280, Math.round((wrapEl && wrapEl.clientWidth) || 640));
+  const height = Math.max(280, Math.round((wrapEl && wrapEl.clientHeight) || 520));
   state.mapCenterLat = DEFAULT_MAP_VIEW.centerLat;
   state.mapCenterLon = DEFAULT_MAP_VIEW.centerLon;
-  state.mapZoom = DEFAULT_MAP_VIEW.zoom;
+  state.mapZoom = getResponsiveDefaultZoom(width, height);
+  state.mapUserZoomed = false;
 }
 
 function focusMapOnRecord(rec, zoom = 10) {
@@ -1112,6 +1130,7 @@ function focusMapOnRecord(rec, zoom = 10) {
     state.mapCenterLat = latitude;
     state.mapCenterLon = longitude;
     state.mapZoom = Math.max(DEFAULT_MAP_VIEW.minZoom, Math.min(DEFAULT_MAP_VIEW.maxZoom, zoom));
+    state.mapUserZoomed = true;
     clampMapCenter();
   }
 }
@@ -1289,9 +1308,12 @@ function renderFranceMap() {
     return;
   }
 
-  const width = Math.max(320, Math.round((wrapEl && wrapEl.clientWidth) || 640));
-  const height = Math.max(360, Math.round((wrapEl && wrapEl.clientHeight) || 520));
+  const width = Math.max(280, Math.round((wrapEl && wrapEl.clientWidth) || 640));
+  const height = Math.max(280, Math.round((wrapEl && wrapEl.clientHeight) || 520));
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  if (!state.mapUserZoomed) {
+    state.mapZoom = getResponsiveDefaultZoom(width, height);
+  }
 
   const geoRecords = state.filtered.filter((rec) => {
     const loc = rec.location || {};
@@ -1342,10 +1364,7 @@ function renderFranceMap() {
   }
 
   const z = state.mapZoom;
-  const zTile = Math.max(
-    DEFAULT_MAP_VIEW.minZoom,
-    Math.min(DEFAULT_MAP_VIEW.maxZoom, Math.ceil(z))
-  );
+  const zTile = Math.max(5, Math.min(DEFAULT_MAP_VIEW.maxZoom, Math.ceil(z)));
   const n = Math.pow(2, zTile);
   const tileRenderSize = TILE_SIZE * Math.pow(2, z - zTile);
   const centerPx = latLonToWorldPx(state.mapCenterLat, state.mapCenterLon, z);
@@ -1725,13 +1744,15 @@ function wireMapInteractions() {
 
   if (zoomInBtn) {
     zoomInBtn.addEventListener("click", () => {
-      state.mapZoom = Math.min(DEFAULT_MAP_VIEW.maxZoom, Math.floor(state.mapZoom) + 1);
+      state.mapZoom = Math.min(DEFAULT_MAP_VIEW.maxZoom, Math.floor(state.mapZoom + 0.45) + 1);
+      state.mapUserZoomed = true;
       renderFranceMap();
     });
   }
   if (zoomOutBtn) {
     zoomOutBtn.addEventListener("click", () => {
-      state.mapZoom = Math.max(DEFAULT_MAP_VIEW.minZoom, Math.ceil(state.mapZoom) - 1);
+      state.mapZoom = Math.max(DEFAULT_MAP_VIEW.minZoom, Math.ceil(state.mapZoom - 0.45) - 1);
+      state.mapUserZoomed = true;
       renderFranceMap();
     });
   }
@@ -1752,10 +1773,11 @@ function wireMapInteractions() {
       event.preventDefault();
       const nextZoom =
         event.deltaY < 0
-          ? Math.min(DEFAULT_MAP_VIEW.maxZoom, Math.floor(state.mapZoom) + 1)
-          : Math.max(DEFAULT_MAP_VIEW.minZoom, Math.ceil(state.mapZoom) - 1);
+          ? Math.min(DEFAULT_MAP_VIEW.maxZoom, Math.floor(state.mapZoom + 0.45) + 1)
+          : Math.max(DEFAULT_MAP_VIEW.minZoom, Math.ceil(state.mapZoom - 0.45) - 1);
       if (nextZoom !== state.mapZoom) {
         state.mapZoom = nextZoom;
+        state.mapUserZoomed = true;
         renderFranceMap();
       }
     },
@@ -1793,6 +1815,7 @@ function wireMapInteractions() {
     if (!hasDragged) {
       hasDragged = true;
       state.mapSuppressClick = true;
+      state.mapUserZoomed = true;
       svg.classList.add("is-dragging");
     }
     const next = worldPxToLatLon(startCenterPx.x - dx, startCenterPx.y - dy, state.mapZoom);

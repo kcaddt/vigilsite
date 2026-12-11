@@ -151,6 +151,9 @@ def test_styles_css_matches_locked_design_system_and_blocks_remote_urls() -> Non
     assert ".cat-dot.is-water" in css
     assert ".cat-dot.is-waste" in css
     assert ".cat-dot.is-admin" in css
+    assert "overflow-x: clip;" in css
+    assert ".hero-copy" in css
+    assert "text-align: center;" in css
     assert "[hidden]" in css
     assert "@keyframes ocr-scan" in css
     assert "prefers-reduced-motion" in css
@@ -222,7 +225,9 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "hasMapCategory" in js
     assert "resolveMarkerCategory" in js
     assert "buildCategoryBadge" in js
+    assert "getResponsiveDefaultZoom" in js
     assert "sample_250.json" in js
+    assert ">250 établissements filtrés<" in html
     assert "renderFranceMap" in js
     assert "basemaps.cartocdn.com" in js
     assert "CARTO_BASEMAPS_KEY" in js
