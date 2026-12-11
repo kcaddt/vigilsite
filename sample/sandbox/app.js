@@ -148,6 +148,13 @@ const MAP_CATEGORY_SPEC = {
   OTHER: { key: "admin", specificity: 0 },
 };
 
+const FILTER_TO_MAP_CATEGORY = {
+  FIRE: "fire",
+  WATER_AIR: "water",
+  WASTE: "waste",
+  ADMIN: "admin",
+};
+
 const TILE_SIZE = 256;
 const DEFAULT_MAP_VIEW = {
   centerLat: 46.35,
@@ -249,6 +256,22 @@ function buildOkStatusBadge(label) {
   return badge;
 }
 
+/**
+ * Build a motif badge prefixed by a vivid 7px dot matching the map pin color.
+ * @param {string} ncCategory
+ * @returns {HTMLElement}
+ */
+function buildCategoryBadge(ncCategory) {
+  const spec = MAP_CATEGORY_SPEC[ncCategory] || { key: "admin", specificity: 0 };
+  const label = CATEGORY_LABELS_FR[ncCategory] || ncCategory;
+  const badge = el("span", { class: "badge" });
+  badge.append(
+    el("span", { class: `cat-dot is-${spec.key}`, "aria-hidden": "true" }),
+    document.createTextNode(label)
+  );
+  return badge;
+}
+
 function normalizeText(value) {
   return String(value || "")
     .normalize("NFKD")
@@ -309,21 +332,58 @@ function classifyMapCategory(rec) {
   return bestKey;
 }
 
-function matchesQuickFilter(rec, filterCode) {
-  switch (filterCode) {
-    case "FIRE":
-      return classifyMapCategory(rec) === "fire";
-    case "WATER_AIR":
-      return classifyMapCategory(rec) === "water";
-    case "WASTE":
-      return classifyMapCategory(rec) === "waste";
-    case "ADMIN":
-      return classifyMapCategory(rec) === "admin";
-    case "SUSPENSION":
-      return Boolean(rec.financial_exposure && rec.financial_exposure.suspension_risk);
-    default:
-      return true;
+/**
+ * Return all distinct vivid map category keys present across a site's non-conformities.
+ * @param {Record<string, any>} rec
+ * @returns {Set<"fire" | "water" | "waste" | "admin">}
+ */
+function getRecordMapCategories(rec) {
+  const ncs = rec.non_conformities || [];
+  if (!ncs.length) {
+    return new Set(["admin"]);
   }
+  const keys = new Set();
+  for (const nc of ncs) {
+    const spec = MAP_CATEGORY_SPEC[nc.category] || { key: "admin", specificity: 0 };
+    keys.add(spec.key);
+  }
+  return keys;
+}
+
+/**
+ * Return True when any non-conformity on the site belongs to the given map category key.
+ * @param {Record<string, any>} rec
+ * @param {"fire" | "water" | "waste" | "admin"} catKey
+ * @returns {boolean}
+ */
+function hasMapCategory(rec, catKey) {
+  return getRecordMapCategories(rec).has(catKey);
+}
+
+/**
+ * Resolve the pin fill color for a site: uses the active category filter when filtered
+ * so multi-motif sites match the active layer, otherwise uses the site's dominant motif.
+ * @param {Record<string, any>} rec
+ * @param {string} activeFilter
+ * @returns {"fire" | "water" | "waste" | "admin"}
+ */
+function resolveMarkerCategory(rec, activeFilter) {
+  const forcedKey = FILTER_TO_MAP_CATEGORY[activeFilter];
+  if (forcedKey && hasMapCategory(rec, forcedKey)) {
+    return forcedKey;
+  }
+  return classifyMapCategory(rec);
+}
+
+function matchesQuickFilter(rec, filterCode) {
+  const targetCat = FILTER_TO_MAP_CATEGORY[filterCode];
+  if (targetCat) {
+    return hasMapCategory(rec, targetCat);
+  }
+  if (filterCode === "SUSPENSION") {
+    return Boolean(rec.financial_exposure && rec.financial_exposure.suspension_risk);
+  }
+  return true;
 }
 
 function matchesSearchQuery(rec, rawQuery) {
@@ -931,11 +991,7 @@ function renderSiteDetail() {
           : "badge";
     leftBadges.append(
       el("span", { class: sevClass }, SEVERITY_LABELS_FR[nc.severity] || nc.severity),
-      el(
-        "span",
-        { class: "badge badge-brand" },
-        CATEGORY_LABELS_FR[nc.category] || nc.category
-      )
+      buildCategoryBadge(nc.category)
     );
     const pageBadge = el(
       "span",
@@ -1179,7 +1235,7 @@ function renderMapDetailPanel(selected) {
     const card = el("div", { class: "nc-card" });
     const top = el("div", { class: "nc-card-top" });
     top.append(
-      el("span", { class: "badge badge-brand" }, CATEGORY_LABELS_FR[nc.category] || nc.category),
+      buildCategoryBadge(nc.category),
       el("span", { class: "badge" }, `${formatDeadline(nc)} · p. ${nc.source_pdf_page || "?"}`)
     );
     card.append(top, el("p", { class: "nc-summary" }, nc.summary));
@@ -1256,7 +1312,9 @@ function renderFranceMap() {
   });
   const catCounts = { fire: 0, water: 0, waste: 0, admin: 0 };
   for (const rec of searchPool) {
-    catCounts[classifyMapCategory(rec)] += 1;
+    for (const key of getRecordMapCategories(rec)) {
+      catCounts[key] += 1;
+    }
   }
 
   if (countEl) {
@@ -1355,7 +1413,7 @@ function renderFranceMap() {
       continue;
     }
     const rec = item.rec;
-    const catKey = classifyMapCategory(rec);
+    const catKey = resolveMarkerCategory(rec, state.activeFilter);
     const isCritical = Boolean(rec.financial_exposure && rec.financial_exposure.suspension_risk);
     const isSelected = Boolean(selected && rec.site_id === selected.site_id);
     const loc = rec.location || {};

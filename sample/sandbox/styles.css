@@ -1018,6 +1018,30 @@ h1 {
   flex-shrink: 0;
 }
 
+.cat-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cat-dot.is-fire {
+  background: var(--pin-fire);
+}
+
+.cat-dot.is-water {
+  background: var(--pin-water);
+}
+
+.cat-dot.is-waste {
+  background: var(--pin-waste);
+}
+
+.cat-dot.is-admin {
+  background: var(--pin-admin);
+}
+
 /* Detail Column (Airy, Low Text Density) */
 .detail-column {
   padding: 28px 32px;

@@ -147,6 +147,10 @@ def test_styles_css_matches_locked_design_system_and_blocks_remote_urls() -> Non
     assert "--pin-water: #0070ff;" in css
     assert "--pin-waste: #00c853;" in css
     assert "--pin-admin: #ff9500;" in css
+    assert ".cat-dot.is-fire" in css
+    assert ".cat-dot.is-water" in css
+    assert ".cat-dot.is-waste" in css
+    assert ".cat-dot.is-admin" in css
     assert "[hidden]" in css
     assert "@keyframes ocr-scan" in css
     assert "prefers-reduced-motion" in css
@@ -215,6 +219,9 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "renderHeroProof" in js
     assert "startHeroRotation" in js
     assert "classifyMapCategory" in js
+    assert "hasMapCategory" in js
+    assert "resolveMarkerCategory" in js
+    assert "buildCategoryBadge" in js
     assert "sample_250.json" in js
     assert "renderFranceMap" in js
     assert "basemaps.cartocdn.com" in js
