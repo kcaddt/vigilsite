@@ -15,8 +15,26 @@ const DATA_URL = "./data/sample_250.json";
 const ALLOWED_PDF_HOSTS = new Set(["www.georisques.gouv.fr", "georisques.gouv.fr"]);
 
 const ACT_TYPE_LABELS_FR = {
+  INSPECTION_REPORT: "Rapport d'inspection",
   APMD_FORMAL_NOTICE: "Mise en demeure",
+  LIFTING_ORDER: "Levée",
   SANCTION_FINE_OR_SUSPENSION: "Sanction / Astreinte",
+  APC_COMPLEMENTARY_ORDER: "AP complémentaire",
+  AUTHORIZATION_ORDER: "Autorisation",
+};
+
+const INSPECTOR_FOLLOWUP_LABELS_FR = {
+  PROPOSED_APMD: "Proposition APMD",
+  ADMIN_FOLLOWUP: "Suites administratives",
+  COMPLIANT: "Conforme / Aucune suite",
+  UNKNOWN: "Suites non précisées",
+};
+
+const ENFORCEMENT_FALLBACK_LABELS_FR = {
+  LIFTED: "Levée publiée",
+  SANCTIONED: "Sanction / Astreinte",
+  OVERDUE: "Échéance dépassée (sans levée publiée)",
+  OPEN: "En cours (sans levée publiée)",
 };
 
 const SEVERITY_LABELS_FR = {
@@ -273,6 +291,275 @@ function buildCategoryBadge(ncCategory) {
   return badge;
 }
 
+/**
+ * Format a numeric value with French locale thousands separators (no trailing .0).
+ * @param {unknown} value
+ * @returns {string}
+ */
+function formatFrNumber(value) {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return "";
+  }
+  const maximumFractionDigits = Number.isInteger(value) ? 0 : 2;
+  return new Intl.NumberFormat("fr-FR", {
+    maximumFractionDigits,
+  }).format(value);
+}
+
+/**
+ * Format a Euro amount using French locale separators.
+ * @param {unknown} amount
+ * @returns {string}
+ */
+function formatEur(amount) {
+  if (typeof amount !== "number" || !Number.isFinite(amount)) {
+    return "";
+  }
+  return `${formatFrNumber(amount)} €`;
+}
+
+/**
+ * Format quantified capacity/surface for a detailed ICPE rubrique row.
+ * @param {Record<string, any>} rubrique
+ * @returns {string}
+ */
+function formatRubriqueCapacity(rubrique) {
+  if (!rubrique || typeof rubrique.quantity !== "number" || !Number.isFinite(rubrique.quantity)) {
+    return "—";
+  }
+  const formattedQty = formatFrNumber(rubrique.quantity);
+  const unit = typeof rubrique.unit === "string" ? rubrique.unit.trim() : "";
+  return unit ? `${formattedQty} ${unit}` : formattedQty;
+}
+
+/**
+ * Build a semantic lifecycle badge for a site's verified enforcement_status object.
+ * @param {Record<string, any> | null | undefined} enforcementStatus
+ * @returns {HTMLElement | null}
+ */
+function buildEnforcementStatusBadge(enforcementStatus) {
+  if (!enforcementStatus || typeof enforcementStatus !== "object") {
+    return null;
+  }
+  const code = String(enforcementStatus.code || "OPEN");
+  const label =
+    enforcementStatus.label_fr ||
+    ENFORCEMENT_FALLBACK_LABELS_FR[code] ||
+    ENFORCEMENT_FALLBACK_LABELS_FR.OPEN;
+  if (code === "LIFTED") {
+    return buildOkStatusBadge(label);
+  }
+  if (code === "SANCTIONED") {
+    return el("span", { class: "badge badge-danger" }, label);
+  }
+  if (code === "OVERDUE") {
+    return el("span", { class: "badge badge-warn" }, label);
+  }
+  return el("span", { class: "badge badge-brand" }, label);
+}
+
+/**
+ * Build a crisp French act-type badge for regulatory timeline entries.
+ * @param {string | null | undefined} actType
+ * @returns {HTMLElement}
+ */
+function buildActTypeBadge(actType) {
+  const label = ACT_TYPE_LABELS_FR[actType] || actType || "Acte ICPE";
+  if (actType === "LIFTING_ORDER") {
+    return buildOkStatusBadge(label);
+  }
+  if (actType === "SANCTION_FINE_OR_SUSPENSION") {
+    return el("span", { class: "badge badge-danger" }, label);
+  }
+  if (actType === "APMD_FORMAL_NOTICE") {
+    return el("span", { class: "badge badge-brand" }, label);
+  }
+  return el("span", { class: "badge" }, label);
+}
+
+/**
+ * Return a non-mutating newest-first copy of a site's regulatory timeline.
+ * @param {Record<string, any>} rec
+ * @returns {Array<Record<string, any>>}
+ */
+function getSortedTimeline(rec) {
+  if (!rec || !Array.isArray(rec.timeline)) {
+    return [];
+  }
+  return [...rec.timeline]
+    .filter((entry) => entry && typeof entry === "object")
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+}
+
+/**
+ * Pick the most recent 2025-2026 Level 2 OCR'd inspection, lifting, or sanction entry.
+ * @param {Record<string, any>} rec
+ * @returns {Record<string, any> | null}
+ */
+function getLatestOcrTimelineEntry(rec) {
+  const eligibleTypes = new Set([
+    "INSPECTION_REPORT",
+    "LIFTING_ORDER",
+    "SANCTION_FINE_OR_SUSPENSION",
+  ]);
+  const sorted = getSortedTimeline(rec);
+  const recentMatch = sorted.find(
+    (entry) =>
+      eligibleTypes.has(entry.act_type) &&
+      entry.ocr_status === "EXTRACTED" &&
+      entry.ocr_summary &&
+      typeof entry.ocr_summary === "object" &&
+      String(entry.date || "") >= "2025-01-01"
+  );
+  if (recentMatch) {
+    return recentMatch;
+  }
+  return (
+    sorted.find(
+      (entry) =>
+        eligibleTypes.has(entry.act_type) &&
+        entry.ocr_status === "EXTRACTED" &&
+        entry.ocr_summary &&
+        typeof entry.ocr_summary === "object"
+    ) || null
+  );
+}
+
+/**
+ * Build compact API/Webhook/MCP snippet for the latest OCR'd inspection/lifting/sanction event.
+ * @param {Record<string, any>} rec
+ * @returns {Record<string, any> | null}
+ */
+function buildLatestOcrSnippet(rec) {
+  const entry = getLatestOcrTimelineEntry(rec);
+  if (!entry) {
+    return null;
+  }
+  return {
+    date: entry.date || null,
+    act_type: entry.act_type || null,
+    title: entry.title || ACT_TYPE_LABELS_FR[entry.act_type] || null,
+    source_pdf_url: sanitizeGeorisquesUrl(entry.source_pdf_url) || null,
+    ocr_summary: entry.ocr_summary,
+  };
+}
+
+/**
+ * Build structured safe DOM children for a Level 2 OCR summary (inspection, lifting, sanction).
+ * @param {Record<string, any>} entry
+ * @returns {Array<HTMLElement>}
+ */
+function buildOcrSummaryNodes(entry) {
+  const ocr = entry && entry.ocr_summary;
+  if (!ocr || typeof ocr !== "object") {
+    return [];
+  }
+  const nodes = [];
+  const metaRow = el("div", { class: "timeline-ocr-meta" });
+
+  if (entry.act_type === "INSPECTION_REPORT") {
+    const hasMaj =
+      typeof ocr.major_non_conformities_count === "number" &&
+      Number.isFinite(ocr.major_non_conformities_count);
+    const hasMin =
+      typeof ocr.minor_observations_count === "number" &&
+      Number.isFinite(ocr.minor_observations_count);
+    const countParts = [];
+    if (hasMaj) {
+      const n = ocr.major_non_conformities_count;
+      countParts.push(`${formatFrNumber(n)} NC majeure${n > 1 ? "s" : ""}`);
+    }
+    if (hasMin) {
+      const m = ocr.minor_observations_count;
+      countParts.push(`${formatFrNumber(m)} observation${m > 1 ? "s" : ""}`);
+    }
+    if (countParts.length > 0) {
+      const badgeCls = hasMaj && ocr.major_non_conformities_count > 0 ? "badge badge-warn" : "badge";
+      metaRow.append(el("span", { class: badgeCls }, countParts.join(" · ")));
+    }
+
+    if (
+      ocr.inspector_followup &&
+      ocr.inspector_followup !== "UNKNOWN" &&
+      INSPECTOR_FOLLOWUP_LABELS_FR[ocr.inspector_followup]
+    ) {
+      const followupLabel = `Suites DREAL : ${INSPECTOR_FOLLOWUP_LABELS_FR[ocr.inspector_followup]}`;
+      if (ocr.inspector_followup === "PROPOSED_APMD") {
+        metaRow.append(el("span", { class: "badge badge-danger" }, followupLabel));
+      } else if (ocr.inspector_followup === "ADMIN_FOLLOWUP") {
+        metaRow.append(el("span", { class: "badge badge-warn" }, followupLabel));
+      } else if (ocr.inspector_followup === "COMPLIANT") {
+        metaRow.append(buildOkStatusBadge(followupLabel));
+      }
+    }
+  } else if (entry.act_type === "LIFTING_ORDER") {
+    metaRow.append(buildOkStatusBadge("Levée vérifiée"));
+    if (ocr.lifted_apmd_date) {
+      metaRow.append(el("span", { class: "badge" }, `APMD du ${ocr.lifted_apmd_date}`));
+    }
+  } else if (entry.act_type === "SANCTION_FINE_OR_SUSPENSION") {
+    metaRow.append(el("span", { class: "badge badge-danger" }, "Sanction"));
+    if (typeof ocr.sanction_amount_eur === "number" && ocr.sanction_amount_eur > 0) {
+      metaRow.append(
+        el("span", { class: "badge badge-danger" }, `Amende ${formatEur(ocr.sanction_amount_eur)}`)
+      );
+    }
+    if (typeof ocr.daily_astreinte_eur === "number" && ocr.daily_astreinte_eur > 0) {
+      metaRow.append(
+        el(
+          "span",
+          { class: "badge badge-danger" },
+          `Astreinte ${formatEur(ocr.daily_astreinte_eur)}/j`
+        )
+      );
+    }
+  }
+
+  if (typeof ocr.source_pdf_page === "number" && ocr.source_pdf_page >= 1) {
+    metaRow.append(el("span", { class: "badge" }, `p. ${ocr.source_pdf_page}`));
+  }
+
+  if (metaRow.childNodes.length > 0) {
+    nodes.push(metaRow);
+  }
+
+  if (typeof ocr.summary === "string" && ocr.summary.trim()) {
+    nodes.push(el("p", { class: "timeline-ocr-summary" }, ocr.summary.trim()));
+  }
+
+  if (Array.isArray(ocr.themes) && ocr.themes.length > 0) {
+    const themesRow = el("div", { class: "timeline-ocr-themes" });
+    for (const theme of ocr.themes.slice(0, 4)) {
+      if (typeof theme === "string" && theme.trim()) {
+        themesRow.append(el("span", { class: "badge" }, theme.trim()));
+      }
+    }
+    if (themesRow.childNodes.length > 0) {
+      nodes.push(themesRow);
+    }
+  }
+
+  return nodes;
+}
+
+/**
+ * Wrap OCR summary nodes inside a bordered .timeline-ocr-box container.
+ * @param {Record<string, any>} entry
+ * @returns {HTMLElement | null}
+ */
+function buildTimelineOcrBox(entry) {
+  if (!entry || entry.ocr_status !== "EXTRACTED" || !entry.ocr_summary) {
+    return null;
+  }
+  const children = buildOcrSummaryNodes(entry);
+  if (!children.length) {
+    return null;
+  }
+  const box = el("div", { class: "timeline-ocr-box" });
+  box.append(...children);
+  return box;
+}
+
 function normalizeText(value) {
   return String(value || "")
     .normalize("NFKD")
@@ -395,9 +682,14 @@ function matchesSearchQuery(rec, rawQuery) {
   const digitsOnly = q.replace(/\s+/g, "");
   const loc = rec.location || {};
   const cls = rec.classification || {};
+  const profile = rec.site_profile || {};
+  const enforcement = rec.enforcement_status || {};
   const ncText = (rec.non_conformities || [])
     .map((n) => `${n.category} ${n.summary} ${n.referenced_article || ""}`)
     .join(" ");
+  const rubText = Array.isArray(rec.rubriques_detailed)
+    ? rec.rubriques_detailed.map((r) => `${r.code || ""} ${r.nature || ""}`).join(" ")
+    : "";
 
   const searchable = normalizeText(
     [
@@ -412,6 +704,11 @@ function matchesSearchQuery(rec, rawQuery) {
       cls.regime,
       cls.seveso_status,
       (cls.rubriques || []).join(" "),
+      rubText,
+      profile.activity_status,
+      profile.dreal_service,
+      profile.naf_code,
+      enforcement.label_fr,
       rec.act_type,
       ncText,
     ].join(" ")
@@ -852,7 +1149,7 @@ function renderMissingBanner() {
 function renderSiteList() {
   const listEl = document.getElementById("site-list");
   const countEl = document.getElementById("result-count");
-  countEl.textContent = `${state.filtered.length} / ${state.records.length} sites`;
+  countEl.textContent = `${state.filtered.length} / ${state.records.length} SIRET`;
 
   const items = state.filtered.map((rec) => {
     const li = el("li", { class: "site-list-item" });
@@ -887,8 +1184,15 @@ function renderSiteList() {
           : REGIME_LABELS_FR[cls.regime] || "ICPE";
     badges.append(el("span", { class: "badge" }, primaryTag));
 
-    if (rec.financial_exposure && rec.financial_exposure.suspension_risk) {
+    const enfCode = rec.enforcement_status && rec.enforcement_status.code;
+    if (enfCode === "LIFTED") {
+      badges.append(buildOkStatusBadge("Levée publiée"));
+    } else if (enfCode === "SANCTIONED") {
+      badges.append(el("span", { class: "badge badge-danger" }, "Sanction"));
+    } else if (rec.financial_exposure && rec.financial_exposure.suspension_risk) {
       badges.append(el("span", { class: "badge badge-danger" }, "Suspension"));
+    } else if (enfCode === "OVERDUE") {
+      badges.append(el("span", { class: "badge badge-warn" }, "Échéance dépassée"));
     } else if (rec.source_pdf_is_scanned) {
       badges.append(el("span", { class: "badge badge-warn" }, `Scan ${rec.source_pdf_pages || "?"}p`));
     } else {
@@ -907,6 +1211,319 @@ function renderSiteList() {
   listEl.replaceChildren(...items);
 }
 
+/**
+ * Render the 4-tile longitudinal statistics strip for a SIRET dossier.
+ * Gracefully returns null when neither site_stats nor enforcement_status is present.
+ * @param {Record<string, any>} rec
+ * @returns {HTMLElement | null}
+ */
+function renderSiteStatsStrip(rec) {
+  const stats = rec.site_stats && typeof rec.site_stats === "object" ? rec.site_stats : null;
+  const enf =
+    rec.enforcement_status && typeof rec.enforcement_status === "object"
+      ? rec.enforcement_status
+      : null;
+  if (!stats && !enf) {
+    return null;
+  }
+
+  const grid = el("div", {
+    class: "site-stats-grid",
+    role: "region",
+    "aria-label": "Statistiques réglementaires du SIRET",
+  });
+
+  const makeTile = (label, value, sub, valueExtraClass = "") => {
+    const tile = el("div", { class: "stat-tile" });
+    tile.append(
+      el("span", { class: "stat-tile-label" }, label),
+      el("span", { class: valueExtraClass ? `stat-tile-value ${valueExtraClass}` : "stat-tile-value" }, value),
+      el("span", { class: "stat-tile-sub" }, sub)
+    );
+    return tile;
+  };
+
+  // Tile 1: Inspections DREAL
+  const inspTotal = stats && typeof stats.inspections_total === "number" ? stats.inspections_total : null;
+  const inspValue = inspTotal !== null ? formatFrNumber(inspTotal) : "—";
+  const inspSub =
+    stats && stats.last_inspection_date
+      ? `Dernière : ${stats.last_inspection_date}`
+      : stats && typeof stats.inspections_2025_2026 === "number"
+        ? `${formatFrNumber(stats.inspections_2025_2026)} en 2025–2026`
+        : "Aucun rapport publié";
+
+  // Tile 2: Actes publiés
+  const actsTotal = stats && typeof stats.acts_total === "number" ? stats.acts_total : null;
+  const actsValue = actsTotal !== null ? formatFrNumber(actsTotal) : "—";
+  const apmdCount = stats && typeof stats.apmd_total === "number" ? stats.apmd_total : 1;
+  const liftCount = stats && typeof stats.lifting_total === "number" ? stats.lifting_total : 0;
+  const sancCount = stats && typeof stats.sanction_total === "number" ? stats.sanction_total : 0;
+  const actsSub = `${formatFrNumber(apmdCount)} APMD · ${formatFrNumber(liftCount)} levée${liftCount > 1 ? "s" : ""} · ${formatFrNumber(sancCount)} sanction${sancCount > 1 ? "s" : ""}`;
+
+  // Tile 3: Statut de conformité
+  const enfCode = enf ? String(enf.code || "OPEN") : "OPEN";
+  const enfLabel =
+    (enf && enf.label_fr) ||
+    (enf && ENFORCEMENT_FALLBACK_LABELS_FR[enfCode]) ||
+    ACT_TYPE_LABELS_FR[rec.act_type] ||
+    "En cours";
+  const statusTone =
+    enfCode === "LIFTED"
+      ? "is-status is-ok"
+      : enfCode === "SANCTIONED"
+        ? "is-status is-danger"
+        : enfCode === "OVERDUE"
+          ? "is-status is-warn"
+          : "is-status is-brand";
+  const deadlineText = (enf && enf.earliest_deadline_date) || earliestDeadlineLabel(rec);
+  const statusSub =
+    enfCode === "SANCTIONED" && enf && enf.sanction_date
+      ? `Sanction le ${enf.sanction_date}`
+      : `Échéance : ${deadlineText}`;
+
+  // Tile 4: Analyse OCR
+  const ocrCount =
+    stats && typeof stats.ocr_documents_count === "number" ? stats.ocr_documents_count : 1;
+  const ocrValue = `${formatFrNumber(ocrCount)} PDF analysé${ocrCount > 1 ? "s" : ""}`;
+  const ocrSub =
+    stats && typeof stats.latest_inspection_major_nc === "number"
+      ? `${formatFrNumber(stats.latest_inspection_major_nc)} NC majeure${stats.latest_inspection_major_nc > 1 ? "s" : ""} au dernier contrôle`
+      : "Extraction structurée 2025–2026";
+
+  const statusTile = makeTile("Statut de conformité", enfLabel, statusSub, statusTone);
+  const safeEvidenceUrl = sanitizeGeorisquesUrl(enf && enf.evidence_pdf_url);
+  if (safeEvidenceUrl && (enfCode === "LIFTED" || enfCode === "SANCTIONED")) {
+    statusTile.append(
+      el(
+        "a",
+        {
+          href: safeEvidenceUrl,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          class: "stat-tile-link",
+        },
+        "PDF justificatif →"
+      )
+    );
+  }
+
+  grid.append(
+    makeTile("Inspections DREAL", inspValue, inspSub),
+    makeTile("Actes publiés", actsValue, actsSub),
+    statusTile,
+    makeTile("Analyse OCR", ocrValue, ocrSub)
+  );
+  return grid;
+}
+
+/**
+ * Resolve CSS semantic type suffix for a timeline entry marker.
+ * @param {string | null | undefined} actType
+ * @returns {string}
+ */
+function resolveTimelineTypeKey(actType) {
+  if (actType === "APMD_FORMAL_NOTICE") {
+    return "apmd";
+  }
+  if (actType === "LIFTING_ORDER") {
+    return "lifting";
+  }
+  if (actType === "SANCTION_FINE_OR_SUSPENSION") {
+    return "sanction";
+  }
+  if (actType === "INSPECTION_REPORT") {
+    return "inspection";
+  }
+  return "other";
+}
+
+/**
+ * Build a single <li> node for the reverse-chronological regulatory timeline.
+ * @param {Record<string, any>} entry
+ * @returns {HTMLElement}
+ */
+function buildTimelineItem(entry) {
+  const typeKey = resolveTimelineTypeKey(entry.act_type);
+  const li = el("li", { class: `timeline-item is-type-${typeKey}` });
+  li.append(el("span", { class: "timeline-marker", "aria-hidden": "true" }));
+
+  const head = el("div", { class: "timeline-item-head" });
+  const metaLeft = el("div", { class: "timeline-item-meta" });
+  metaLeft.append(
+    el("span", { class: "timeline-date" }, entry.date || "Date N/A"),
+    buildActTypeBadge(entry.act_type)
+  );
+  head.append(metaLeft);
+
+  const linksRight = el("div", { class: "timeline-item-links" });
+  if (typeof entry.source_pdf_pages === "number" && entry.source_pdf_pages > 0) {
+    linksRight.append(el("span", { class: "timeline-pages" }, `${entry.source_pdf_pages}p`));
+  }
+  const safePdfUrl = sanitizeGeorisquesUrl(entry.source_pdf_url);
+  if (safePdfUrl) {
+    linksRight.append(
+      el(
+        "a",
+        {
+          href: safePdfUrl,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          class: "timeline-pdf-link",
+        },
+        "PDF →"
+      )
+    );
+  }
+  if (linksRight.childNodes.length > 0) {
+    head.append(linksRight);
+  }
+  li.append(head);
+
+  const actLabel = ACT_TYPE_LABELS_FR[entry.act_type] || "";
+  if (
+    typeof entry.title === "string" &&
+    entry.title.trim() &&
+    normalizeText(entry.title) !== normalizeText(actLabel)
+  ) {
+    li.append(el("p", { class: "timeline-title" }, entry.title.trim()));
+  }
+
+  const ocrBox = buildTimelineOcrBox(entry);
+  if (ocrBox) {
+    li.append(ocrBox);
+  }
+
+  return li;
+}
+
+/**
+ * Render the reverse-chronological regulatory timeline section for a SIRET.
+ * Displays the 6 most recent events directly and folds older entries in a native <details>.
+ * @param {Record<string, any>} rec
+ * @returns {HTMLElement | null}
+ */
+function renderSiteTimeline(rec) {
+  const sorted = getSortedTimeline(rec);
+  if (!sorted.length) {
+    return null;
+  }
+
+  const section = el("section", { class: "detail-section" });
+  section.append(
+    el(
+      "h4",
+      { class: "detail-section-heading" },
+      `Chronologie réglementaire du SIRET (${sorted.length})`
+    )
+  );
+
+  const recentList = el("ol", { class: "site-timeline" });
+  for (const entry of sorted.slice(0, 6)) {
+    recentList.append(buildTimelineItem(entry));
+  }
+  section.append(recentList);
+
+  if (sorted.length > 6) {
+    const older = sorted.slice(6);
+    const drawer = el("details", { class: "detail-drawer timeline-older-drawer" });
+    const olderLabel =
+      older.length === 1
+        ? "Voir 1 acte antérieur"
+        : `Voir les ${older.length} actes antérieurs`;
+    drawer.append(el("summary", { class: "detail-drawer-toggle" }, olderLabel));
+    const drawerBody = el("div", { class: "detail-drawer-body" });
+    const olderList = el("ol", { class: "site-timeline is-nested" });
+    for (const entry of older) {
+      olderList.append(buildTimelineItem(entry));
+    }
+    drawerBody.append(olderList);
+    drawer.append(drawerBody);
+    section.append(drawer);
+  }
+
+  return section;
+}
+
+/**
+ * Build a scrollable 1px table wrapper for an array of detailed ICPE rubrique entries.
+ * @param {Array<Record<string, any>>} rows
+ * @returns {HTMLElement}
+ */
+function buildRubriquesTableWrap(rows) {
+  const wrap = el("div", { class: "table-wrap" });
+  const table = el("table", { class: "rubriques-table" });
+  const thead = el("thead");
+  const headTr = el("tr");
+  for (const col of ["Rubrique", "Activité / Substance", "Régime", "Capacité / Surface", "Date"]) {
+    headTr.append(el("th", {}, col));
+  }
+  thead.append(headTr);
+
+  const tbody = el("tbody");
+  for (const rub of rows) {
+    const tr = el("tr");
+    const codeLabel = `${rub.code || "—"}${rub.alinea ? `-${rub.alinea}` : ""}`;
+    const regimeTd = el("td");
+    regimeTd.append(
+      el("span", { class: "badge" }, REGIME_LABELS_FR[rub.regime] || rub.regime || "—")
+    );
+    tr.append(
+      el("td", { class: "mono-cell" }, codeLabel),
+      el("td", {}, rub.nature || "—"),
+      regimeTd,
+      el("td", { class: "mono-cell" }, formatRubriqueCapacity(rub)),
+      el("td", { class: "mono-cell" }, rub.status_date || "—")
+    );
+    tbody.append(tr);
+  }
+
+  table.append(thead, tbody);
+  wrap.append(table);
+  return wrap;
+}
+
+/**
+ * Render the quantified ICPE rubriques table section for a SIRET dossier.
+ * Shows top 6 inline and folds additional rows inside a native <details> toggle.
+ * @param {Record<string, any>} rec
+ * @returns {HTMLElement | null}
+ */
+function renderRubriquesTable(rec) {
+  const rubriques = Array.isArray(rec.rubriques_detailed)
+    ? rec.rubriques_detailed.filter((r) => r && typeof r === "object")
+    : [];
+  if (!rubriques.length) {
+    return null;
+  }
+
+  const section = el("section", { class: "detail-section" });
+  section.append(
+    el(
+      "h4",
+      { class: "detail-section-heading" },
+      `Rubriques ICPE & capacités autorisées (${rubriques.length})`
+    )
+  );
+  section.append(buildRubriquesTableWrap(rubriques.slice(0, 6)));
+
+  if (rubriques.length > 6) {
+    const extra = rubriques.slice(6);
+    const drawer = el("details", { class: "detail-drawer rubriques-more-drawer" });
+    const extraLabel =
+      extra.length === 1
+        ? "Voir 1 autre rubrique"
+        : `Voir les ${extra.length} autres rubriques`;
+    drawer.append(el("summary", { class: "detail-drawer-toggle" }, extraLabel));
+    const drawerBody = el("div", { class: "detail-drawer-body" });
+    drawerBody.append(buildRubriquesTableWrap(extra));
+    drawer.append(drawerBody);
+    section.append(drawer);
+  }
+
+  return section;
+}
+
 function renderSiteDetail() {
   const container = document.getElementById("site-detail");
   const selected =
@@ -914,7 +1531,7 @@ function renderSiteDetail() {
 
   if (!selected) {
     container.replaceChildren(
-      el("p", { class: "detail-empty" }, "Aucun site sélectionné. Effacez vos filtres.")
+      el("p", { class: "detail-empty" }, "Aucun SIRET sélectionné. Effacez vos filtres.")
     );
     return;
   }
@@ -923,6 +1540,7 @@ function renderSiteDetail() {
   const loc = selected.location || {};
   const cls = selected.classification || {};
   const fin = selected.financial_exposure || {};
+  const profile = selected.site_profile || {};
   const ncs = selected.non_conformities || [];
 
   const header = el("div", { class: "detail-header" });
@@ -930,31 +1548,46 @@ function renderSiteDetail() {
   const pdfLabel = selected.source_pdf_is_scanned
     ? `Scan ${selected.source_pdf_pages || "?"}p`
     : `Natif ${selected.source_pdf_pages || "?"}p`;
+  const metaParts = [
+    `SIRET ${selected.siret || "N/A"}`,
+    `${loc.municipality || ""} (${loc.department || "?"})`,
+    selected.act_date || "",
+    pdfLabel,
+  ].filter(Boolean);
+  if (typeof profile.activity_status === "string" && profile.activity_status.trim()) {
+    metaParts.push(profile.activity_status.trim());
+  }
 
   headerLeft.append(
     el("h3", { class: "detail-title" }, selected.establishment_name),
-    el(
-      "p",
-      { class: "detail-meta-line" },
-      `SIRET ${selected.siret || "N/A"} · ${loc.municipality || ""} (${loc.department || "?"}) · ${selected.act_date || ""} · ${pdfLabel}`
-    )
+    el("p", { class: "detail-meta-line" }, metaParts.join(" · "))
   );
 
-  // Max 3 crisp French tags in header
+  // Clean header tag row (max 4 crisp tags)
   const badgeRow = el("div", { class: "badge-row" });
-  badgeRow.append(
-    el("span", { class: "badge badge-brand" }, ACT_TYPE_LABELS_FR[selected.act_type] || "Arrêté ICPE")
-  );
-  if (cls.seveso_status && SEVESO_LABELS_FR[cls.seveso_status]) {
-    badgeRow.append(el("span", { class: "badge badge-danger" }, SEVESO_LABELS_FR[cls.seveso_status]));
-  }
-  if (fin.suspension_risk) {
-    badgeRow.append(el("span", { class: "badge badge-danger" }, "Risque suspension"));
-  } else if (fin.administrative_fine_eur) {
-    badgeRow.append(
-      el("span", { class: "badge badge-danger" }, `Amende ${fin.administrative_fine_eur} €`)
+  const headerTags = [];
+  const statusBadge = buildEnforcementStatusBadge(selected.enforcement_status);
+  if (statusBadge) {
+    headerTags.push(statusBadge);
+  } else {
+    headerTags.push(
+      el("span", { class: "badge badge-brand" }, ACT_TYPE_LABELS_FR[selected.act_type] || "Arrêté ICPE")
     );
   }
+  if (profile.is_national_priority) {
+    headerTags.push(el("span", { class: "badge" }, "Priorité nationale"));
+  }
+  if (cls.seveso_status && SEVESO_LABELS_FR[cls.seveso_status]) {
+    headerTags.push(el("span", { class: "badge badge-danger" }, SEVESO_LABELS_FR[cls.seveso_status]));
+  }
+  if (fin.suspension_risk) {
+    headerTags.push(el("span", { class: "badge badge-danger" }, "Risque suspension"));
+  } else if (fin.administrative_fine_eur) {
+    headerTags.push(
+      el("span", { class: "badge badge-danger" }, `Amende ${formatEur(fin.administrative_fine_eur)}`)
+    );
+  }
+  badgeRow.append(...headerTags.slice(0, 4));
   headerLeft.append(badgeRow);
   header.append(headerLeft);
 
@@ -974,6 +1607,7 @@ function renderSiteDetail() {
     );
   }
 
+  const ncSection = el("section", { class: "detail-section" });
   const ncHeading = el(
     "h4",
     { class: "detail-section-heading" },
@@ -1006,6 +1640,7 @@ function renderSiteDetail() {
     }
     ncList.append(card);
   }
+  ncSection.append(ncHeading, ncList);
 
   // Progressive disclosure drawer for verbatim quote and ICPE metadata
   const drawer = el("details", { class: "detail-drawer" });
@@ -1019,13 +1654,21 @@ function renderSiteDetail() {
     );
   }
   const facts = el("dl", { class: "detail-facts" });
+  const sirenParts = [selected.siren || "N/A"];
+  if (selected.parent_group_name) {
+    sirenParts.push(selected.parent_group_name);
+  }
+  if (profile.naf_code) {
+    sirenParts.push(`NAF ${profile.naf_code}`);
+  }
+  const aiotParts = [selected.site_id, selected.georisques_date_maj || "N/A"];
+  if (profile.dreal_service) {
+    aiotParts.push(profile.dreal_service);
+  }
   const factPairs = [
-    [
-      "SIREN / Groupe",
-      `${selected.siren || "N/A"}${selected.parent_group_name ? ` · ${selected.parent_group_name}` : ""}`,
-    ],
+    ["SIREN / Groupe", sirenParts.join(" · ")],
     ["Rubriques ICPE", (cls.rubriques || []).slice(0, 8).join(", ") || "N/A"],
-    ["AIOT / MÀJ Géorisques", `${selected.site_id} · ${selected.georisques_date_maj || "N/A"}`],
+    ["AIOT / MÀJ Géorisques", aiotParts.join(" · ")],
   ];
   for (const [label, value] of factPairs) {
     const cell = el("div", { class: "fact-cell" });
@@ -1035,7 +1678,23 @@ function renderSiteDetail() {
   drawerBody.append(facts);
   drawer.append(drawerBody);
 
-  container.replaceChildren(header, ncHeading, ncList, drawer);
+  const children = [header];
+  const statsStrip = renderSiteStatsStrip(selected);
+  if (statsStrip) {
+    children.push(statsStrip);
+  }
+  children.push(ncSection);
+  const timelineSection = renderSiteTimeline(selected);
+  if (timelineSection) {
+    children.push(timelineSection);
+  }
+  const rubriquesSection = renderRubriquesTable(selected);
+  if (rubriquesSection) {
+    children.push(rubriquesSection);
+  }
+  children.push(drawer);
+
+  container.replaceChildren(...children);
 }
 
 /**
@@ -1210,7 +1869,7 @@ function renderMapDetailPanel(selected) {
   }
   if (!selected) {
     panel.replaceChildren(
-      el("p", { class: "detail-empty" }, "Aucun établissement géolocalisé pour ces filtres.")
+      el("p", { class: "detail-empty" }, "Aucun SIRET géolocalisé pour ces filtres.")
     );
     return;
   }
@@ -1218,7 +1877,10 @@ function renderMapDetailPanel(selected) {
   const loc = selected.location || {};
   const cls = selected.classification || {};
   const fin = selected.financial_exposure || {};
+  const profile = selected.site_profile || {};
+  const stats = selected.site_stats && typeof selected.site_stats === "object" ? selected.site_stats : null;
   const ncs = selected.non_conformities || [];
+  const latestOcr = getLatestOcrTimelineEntry(selected);
 
   const title = el("h3", { class: "detail-title" }, selected.establishment_name);
   const meta = el(
@@ -1233,16 +1895,43 @@ function renderMapDetailPanel(selected) {
       : "GPS non précisé";
   const coords = el("p", { class: "map-coords-line" }, coordsText);
 
+  // Compact 1-line longitudinal summary strip when Level 1 site_stats exists
+  let miniStatsEl = null;
+  if (stats) {
+    const inspCount = typeof stats.inspections_total === "number" ? stats.inspections_total : 0;
+    const actsCount = typeof stats.acts_total === "number" ? stats.acts_total : 0;
+    const rubCount = Array.isArray(selected.rubriques_detailed)
+      ? selected.rubriques_detailed.length
+      : Array.isArray(cls.rubriques)
+        ? cls.rubriques.length
+        : 0;
+    miniStatsEl = el(
+      "p",
+      { class: "map-mini-stats" },
+      `${formatFrNumber(inspCount)} inspection${inspCount > 1 ? "s" : ""} · ${formatFrNumber(actsCount)} acte${actsCount > 1 ? "s" : ""} · ${formatFrNumber(rubCount)} rubrique${rubCount > 1 ? "s" : ""}`
+    );
+  }
+
   const badges = el("div", { class: "badge-row" });
-  badges.append(
-    el("span", { class: "badge badge-brand" }, ACT_TYPE_LABELS_FR[selected.act_type] || "Arrêté ICPE")
-  );
+  const mapTags = [];
+  const statusBadge = buildEnforcementStatusBadge(selected.enforcement_status);
+  if (statusBadge) {
+    mapTags.push(statusBadge);
+  } else {
+    mapTags.push(
+      el("span", { class: "badge badge-brand" }, ACT_TYPE_LABELS_FR[selected.act_type] || "Arrêté ICPE")
+    );
+  }
+  if (profile.is_national_priority) {
+    mapTags.push(el("span", { class: "badge" }, "Priorité nationale"));
+  }
   if (cls.seveso_status && SEVESO_LABELS_FR[cls.seveso_status]) {
-    badges.append(el("span", { class: "badge badge-danger" }, SEVESO_LABELS_FR[cls.seveso_status]));
+    mapTags.push(el("span", { class: "badge badge-danger" }, SEVESO_LABELS_FR[cls.seveso_status]));
   }
   if (fin.suspension_risk) {
-    badges.append(el("span", { class: "badge badge-danger" }, "Risque suspension"));
+    mapTags.push(el("span", { class: "badge badge-danger" }, "Risque suspension"));
   }
+  badges.append(...mapTags.slice(0, 4));
 
   const ncHeading = el(
     "h4",
@@ -1250,7 +1939,8 @@ function renderMapDetailPanel(selected) {
     `Motifs extraits (${ncs.length})`
   );
   const ncList = el("div", { class: "nc-list" });
-  for (const nc of ncs.slice(0, 3)) {
+  const visibleNcs = latestOcr ? ncs.slice(0, 2) : ncs.slice(0, 3);
+  for (const nc of visibleNcs) {
     const card = el("div", { class: "nc-card" });
     const top = el("div", { class: "nc-card-top" });
     top.append(
@@ -1261,11 +1951,47 @@ function renderMapDetailPanel(selected) {
     ncList.append(card);
   }
 
+  // Optional 1-card Level 2 OCR highlight for recent 2025-2026 inspection/lifting/sanction
+  const ocrPreviewNodes = [];
+  if (latestOcr) {
+    const summaryNodes = buildOcrSummaryNodes(latestOcr);
+    if (summaryNodes.length > 0) {
+      ocrPreviewNodes.push(
+        el("h4", { class: "detail-section-heading" }, "Dernier contrôle / suivi OCR")
+      );
+      const previewCard = el("div", { class: "map-ocr-preview" });
+      const previewHead = el("div", { class: "map-ocr-preview-head" });
+      const leftMeta = el("div", { class: "timeline-item-meta" });
+      leftMeta.append(
+        el("span", { class: "timeline-date" }, latestOcr.date || ""),
+        buildActTypeBadge(latestOcr.act_type)
+      );
+      previewHead.append(leftMeta);
+      const safeOcrUrl = sanitizeGeorisquesUrl(latestOcr.source_pdf_url);
+      if (safeOcrUrl) {
+        previewHead.append(
+          el(
+            "a",
+            {
+              href: safeOcrUrl,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              class: "timeline-pdf-link",
+            },
+            "PDF →"
+          )
+        );
+      }
+      previewCard.append(previewHead, ...summaryNodes);
+      ocrPreviewNodes.push(previewCard);
+    }
+  }
+
   const actions = el("div", { class: "map-detail-actions" });
   const openBtn = el(
     "button",
     { type: "button", class: "btn-primary" },
-    "Ouvrir la fiche complète →"
+    "Ouvrir la fiche complète (historique & rubriques) →"
   );
   openBtn.addEventListener("click", () => {
     state.selectedSiteId = selected.site_id;
@@ -1289,7 +2015,12 @@ function renderMapDetailPanel(selected) {
     );
   }
 
-  panel.replaceChildren(title, meta, coords, badges, ncHeading, ncList, actions);
+  const panelChildren = [title, meta, coords];
+  if (miniStatsEl) {
+    panelChildren.push(miniStatsEl);
+  }
+  panelChildren.push(badges, ncHeading, ncList, ...ocrPreviewNodes, actions);
+  panel.replaceChildren(...panelChildren);
 }
 
 /**
@@ -1340,7 +2071,7 @@ function renderFranceMap() {
   }
 
   if (countEl) {
-    countEl.textContent = `${geoRecords.length} site(s) géolocalisé(s)`;
+    countEl.textContent = `${geoRecords.length} SIRET géolocalisé${geoRecords.length > 1 ? "s" : ""}`;
   }
   if (fireLegendEl) {
     fireLegendEl.textContent = `Incendie (${catCounts.fire})`;
@@ -1505,13 +2236,18 @@ function renderFranceMap() {
 function renderPortfolioTable() {
   const tbody = document.getElementById("portfolio-tbody");
   const summary = document.getElementById("portfolio-summary");
-  summary.textContent = `${state.filtered.length} établissement(s) sur ${state.records.length}`;
+  const filteredCount = state.filtered.length;
+  summary.textContent =
+    filteredCount === state.records.length
+      ? `${filteredCount} SIRET filtré${filteredCount > 1 ? "s" : ""}`
+      : `${filteredCount} SIRET filtré${filteredCount > 1 ? "s" : ""} sur ${state.records.length}`;
 
   const rows = state.filtered.map((rec) => {
     const tr = el("tr");
     const loc = rec.location || {};
     const ncs = rec.non_conformities || [];
     const cats = [...new Set(ncs.map((n) => CATEGORY_LABELS_FR[n.category] || n.category))];
+    const stats = rec.site_stats && typeof rec.site_stats === "object" ? rec.site_stats : null;
 
     const nameTd = el("td");
     const nameBtn = el(
@@ -1526,6 +2262,23 @@ function renderPortfolioTable() {
     nameTd.append(nameBtn);
 
     const siretTd = el("td", { class: "mono-cell" }, rec.siret || "N/A");
+
+    const statusTd = el("td");
+    const statusBadge = buildEnforcementStatusBadge(rec.enforcement_status);
+    if (statusBadge) {
+      statusTd.append(statusBadge);
+    } else {
+      statusTd.textContent = "—";
+    }
+
+    const inspTd = el(
+      "td",
+      { class: "mono-cell" },
+      stats && typeof stats.inspections_total === "number"
+        ? formatFrNumber(stats.inspections_total)
+        : "—"
+    );
+
     const dateTd = el("td", { class: "mono-cell" }, rec.act_date || "");
     const catsTd = el("td", {}, cats.join(" · ") || "—");
     const dlTd = el("td", { class: "mono-cell" }, earliestDeadlineLabel(rec));
@@ -1544,7 +2297,7 @@ function renderPortfolioTable() {
       srcTd.textContent = "—";
     }
 
-    tr.append(nameTd, siretTd, dateTd, catsTd, dlTd, srcTd);
+    tr.append(nameTd, siretTd, statusTd, inspTd, dateTd, catsTd, dlTd, srcTd);
     return tr;
   });
 
@@ -1553,8 +2306,9 @@ function renderPortfolioTable() {
 
 function buildDevPayload(rec, format) {
   if (!rec) {
-    return "// Aucun établissement sélectionné.";
+    return "// Aucun SIRET sélectionné.";
   }
+  const latestOcrEvent = buildLatestOcrSnippet(rec);
   if (format === "webhook") {
     return JSON.stringify(
       {
@@ -1566,14 +2320,17 @@ function buildDevPayload(rec, format) {
           siren: rec.siren,
           establishment_name: rec.establishment_name,
         },
+        enforcement_status: rec.enforcement_status || null,
+        site_stats: rec.site_stats || null,
         risk_summary: {
           act_type: rec.act_type,
           act_date: rec.act_date,
           non_conformity_count: (rec.non_conformities || []).length,
           suspension_risk: Boolean(rec.financial_exposure && rec.financial_exposure.suspension_risk),
           earliest_deadline: earliestDeadlineLabel(rec),
-          source_pdf_url: rec.source_pdf_url,
+          source_pdf_url: sanitizeGeorisquesUrl(rec.source_pdf_url) || null,
         },
+        latest_ocr_event: latestOcrEvent,
         non_conformities: rec.non_conformities,
       },
       null,
@@ -1588,6 +2345,7 @@ function buildDevPayload(rec, format) {
           arguments: {
             siret: rec.siret,
             include_non_conformities: true,
+            include_timeline: true,
           },
         },
         mcp_tool_response: {
@@ -1595,11 +2353,15 @@ function buildDevPayload(rec, format) {
           establishment_name: rec.establishment_name,
           regime: rec.classification ? rec.classification.regime : null,
           seveso_status: rec.classification ? rec.classification.seveso_status : null,
+          site_profile: rec.site_profile || null,
+          enforcement_status: rec.enforcement_status || null,
+          site_stats: rec.site_stats || null,
+          latest_ocr_event: latestOcrEvent,
           latest_enforcement_act: {
             act_type: rec.act_type,
             act_date: rec.act_date,
             source_pdf_is_scanned: rec.source_pdf_is_scanned,
-            source_pdf_url: rec.source_pdf_url,
+            source_pdf_url: sanitizeGeorisquesUrl(rec.source_pdf_url) || null,
             non_conformities: rec.non_conformities,
           },
         },
@@ -1608,7 +2370,16 @@ function buildDevPayload(rec, format) {
       2
     );
   }
-  return JSON.stringify(rec, null, 2);
+  return JSON.stringify(
+    {
+      ...rec,
+      site_stats: rec.site_stats || null,
+      enforcement_status: rec.enforcement_status || null,
+      latest_ocr_event: latestOcrEvent,
+    },
+    null,
+    2
+  );
 }
 
 function renderDevPanel() {
@@ -1618,7 +2389,7 @@ function renderDevPanel() {
   const outputEl = document.getElementById("dev-code-output");
   titleEl.textContent = selected
     ? `${selected.establishment_name} · ${selected.siret || "N/A"}`
-    : "Aucun site sélectionné";
+    : "Aucun SIRET sélectionné";
   outputEl.textContent = buildDevPayload(selected, state.activeDevFormat);
 }
 
@@ -1669,6 +2440,8 @@ function downloadFilteredCsv() {
     "seveso_status",
     "is_ied",
     "rubriques",
+    "enforcement_status",
+    "inspections_total",
     "act_type",
     "act_date",
     "source_pdf_pages",
@@ -1683,6 +2456,11 @@ function downloadFilteredCsv() {
   for (const rec of state.filtered) {
     const loc = rec.location || {};
     const cls = rec.classification || {};
+    const stats = rec.site_stats && typeof rec.site_stats === "object" ? rec.site_stats : null;
+    const enf =
+      rec.enforcement_status && typeof rec.enforcement_status === "object"
+        ? rec.enforcement_status
+        : null;
     const ncs = rec.non_conformities || [];
     const cats = [...new Set(ncs.map((n) => n.category))].join("|");
     const row = [
@@ -1696,6 +2474,8 @@ function downloadFilteredCsv() {
       cls.seveso_status,
       cls.is_ied,
       (cls.rubriques || []).join("|"),
+      enf ? enf.label_fr || ENFORCEMENT_FALLBACK_LABELS_FR[enf.code] || "" : "",
+      stats && typeof stats.inspections_total === "number" ? stats.inspections_total : "",
       rec.act_type,
       rec.act_date,
       rec.source_pdf_pages,

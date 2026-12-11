@@ -1,11 +1,11 @@
 # VigilSite V0 Static Sandbox (`01-vigilsite-icpe`)
 
-Zero-backend static discovery portal displaying **250 verified 2025–2026 French ICPE enforcement acts (APMD)** sampled across all 13 Metropolitan France regions and 66 departments, across four buyer-consumption views:
+Zero-backend static discovery portal displaying **250 monitored French ICPE SIRETs (`250 SIRET suivis`, 2025–2026)** sampled across all 13 Metropolitan France regions and 66 departments, combining full API Géorisques longitudinal history (DREAL inspection reports, formal notices / APMD, lifting orders, sanctions, and quantified ICPE rubriques) with Level 2 OCR summaries across four buyer-consumption views:
 
-1. **Carte (default view)** — interactive Web Mercator slippy map over CARTO Positron Retina (`light_all`) tiles with vivid categorical pin colors by enforcement type (Incendie `#FF2E4C`, Eau/Air `#0070FF`, Déchets `#00C853`, Régularisation `#FF9500`), clickable 4-category legend, full-France default framing (`z=5.45`), pan/zoom/reset controls, offline polygon underlay, and click-to-inspect risk summary.
-2. **Recherche par SIRET** — structured risk dossier with French UI labels, non-conformities, compliance deadlines, article citations, PDF page numbers, official Géorisques links, and collapsible verbatim/metadata drawer.
-3. **Suivi multi-SIRET (CSV)** — filterable multi-SIRET portfolio table with client-side UTF-8 BOM CSV export (formula-injection hardened).
-4. **Monitoring & Alerting (API)** — live `icpe.apmd.detected` webhook alert payload (default), normalized REST JSON (`schema.json`), and MCP tool contract.
+1. **Carte (default view)** — interactive Web Mercator slippy map over CARTO Positron Retina (`light_all`) tiles with vivid categorical pin colors by enforcement type (Incendie `#FF2E4C`, Eau/Air `#0070FF`, Déchets `#00C853`, Régularisation `#FF9500`), clickable 4-category legend, full-France default framing (`z=5.45`), pan/zoom/reset controls, offline polygon underlay, and click-to-inspect side summary showing verified compliance status, compact history stats, APMD motifs, and latest 2025–2026 Level 2 OCR highlight.
+2. **Recherche par SIRET** — full longitudinal SIRET dossier with 4-tile statistics strip (DREAL inspections, published acts, publication-grounded compliance status, OCR count), extracted APMD non-conformities, reverse-chronological regulatory timeline with Level 2 OCR cards (inspections, liftings, sanctions) and verified Géorisques PDF links, quantified ICPE rubriques table, and collapsible verbatim/metadata drawer.
+3. **Suivi multi-SIRET (CSV)** — filterable 8-column multi-SIRET portfolio table (including `Statut` and `Inspections`) with client-side UTF-8 BOM CSV export (formula-injection hardened).
+4. **Monitoring & Alerting (API)** — live `icpe.apmd.detected` webhook alert payload (default), REST JSON (`schema.json`), and MCP tool contract enriched with `site_stats`, `enforcement_status`, and `latest_ocr_event`.
 
 Lead capture (`Tester sur votre cas d'usage`) submits directly via **Web3Forms** (`https://api.web3forms.com/submit`, allow-listed in CSP `connect-src`) to `lucien@vigilsite.com`.
 

@@ -7,6 +7,7 @@ import re
 import struct
 from pathlib import Path
 
+import enrich_history as eh
 import extract_sample as es
 
 SANDBOX_DIR = Path("niches/01-vigilsite-icpe/sample/sandbox")
@@ -97,20 +98,45 @@ def test_app_js_avoids_unsafe_dom_sinks_and_validates_urls_and_csv() -> None:
 
 
 def test_sandbox_dataset_has_250_verified_enforcement_acts_with_zero_pii() -> None:
-    """sample_250.json holds 250 schema-valid nationwide APMD/sanction records with zero PII."""
-    bundle = json.loads(DATA_JSON.read_text(encoding="utf-8"))
+    """sample_250.json holds 250 schema-valid enriched SIRET records (<= 1.8 MB, 0 PII)."""
+    raw_text = DATA_JSON.read_text(encoding="utf-8")
+    assert DATA_JSON.stat().st_size <= 1_800_000
+    assert _EMAIL_RE.findall(raw_text) == []
+
+    bundle = json.loads(raw_text)
     records = bundle["records"]
     assert len(records) == 250
 
     seen_ids: set[str] = set()
     departments: set[str] = set()
+    sites_with_l2_ocr = 0
     for rec in records:
         assert es.validate_record(rec) == []
+        assert eh.validate_enriched_record(rec) == []
         assert rec["act_type"] in {"APMD_FORMAL_NOTICE", "SANCTION_FINE_OR_SUSPENSION"}
         assert len(rec.get("non_conformities") or []) >= 1
         assert rec["source_pdf_url"].startswith(
             ("https://www.georisques.gouv.fr/", "https://georisques.gouv.fr/")
         )
+        assert isinstance(rec.get("site_stats"), dict)
+        enforcement = rec.get("enforcement_status")
+        assert isinstance(enforcement, dict)
+        assert enforcement.get("code") in {"OPEN", "OVERDUE", "LIFTED", "SANCTIONED"}
+        assert isinstance(rec.get("rubriques_detailed"), list)
+
+        timeline = rec.get("timeline")
+        assert isinstance(timeline, list)
+        assert len(timeline) >= 1
+        has_extracted_l2 = False
+        for item in timeline:
+            assert str(item.get("source_pdf_url") or "").startswith(
+                ("https://www.georisques.gouv.fr/", "https://georisques.gouv.fr/")
+            )
+            if item.get("ocr_status") == "EXTRACTED":
+                has_extracted_l2 = True
+        if has_extracted_l2:
+            sites_with_l2_ocr += 1
+
         key = f"{rec['site_id']}::{rec['source_pdf_url']}"
         assert key not in seen_ids
         seen_ids.add(key)
@@ -123,6 +149,7 @@ def test_sandbox_dataset_has_250_verified_enforcement_acts_with_zero_pii() -> No
         assert -5.5 <= loc["longitude"] <= 10.0
 
     assert len(departments) >= 50
+    assert sites_with_l2_ocr >= 200
     serialized = json.dumps(records, ensure_ascii=False)
     assert _EMAIL_RE.findall(serialized) == []
 
@@ -184,7 +211,7 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
         "Consultez les arrêtés en ligne, exportez vos lots (Excel, Power BI, QGIS)"
         in normalized_html
     )
-    assert "250 ARRÊTÉS 2025–2026" in normalized_html
+    assert "250 SIRET SUIVIS (2025–2026)" in normalized_html
     assert "(source MTE)" not in html
     assert "NUMÉRISATION D'ARRÊTÉS PRÉFECTORAUX" in html
     assert 'class="topbar-nav"' not in html
@@ -228,8 +255,13 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "resolveMarkerCategory" in js
     assert "buildCategoryBadge" in js
     assert "getResponsiveDefaultZoom" in js
+    assert "buildEnforcementStatusBadge" in js
+    assert "renderSiteTimeline" in js
+    assert "renderRubriquesTable" in js
     assert "sample_250.json" in js
-    assert ">250 établissements filtrés<" in html
+    assert ">250 / 250 SIRET<" in html
+    assert ">250 SIRET géolocalisés<" in html
+    assert ">250 SIRET filtrés<" in html
     assert "renderFranceMap" in js
     assert "basemaps.cartocdn.com" in js
     assert "CARTO_BASEMAPS_KEY" in js

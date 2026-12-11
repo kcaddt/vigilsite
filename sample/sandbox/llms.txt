@@ -1,8 +1,8 @@
 # VIGILSITE
 
-> Portail de données Géorisques : veille et structuration des arrêtés préfectoraux ICPE (mises en demeure, sanctions, prescriptions) indexés par SIRET en France.
+> Portail de données Géorisques : veille continue et historique réglementaire ICPE (rapports d'inspection DREAL, mises en demeure, levées, sanctions et rubriques autorisées) indexés par SIRET en France.
 
-VigilSite transforme les arrêtés préfectoraux ICPE publiés au format PDF non structuré ou scanné sur Géorisques en données vérifiables, indexées par numéro SIRET et géolocalisées. Chaque motif extrait renvoie vers son article réglementaire, son délai de mise en conformité, son risque éventuel de suspension (article L.171-8 du Code de l'environnement), le numéro de page exact et le lien HTTPS officiel vers le PDF Géorisques.
+VigilSite transforme les documents réglementaires ICPE publiés au format PDF non structuré ou scanné sur Géorisques en dossiers longitudinaux vérifiables, indexés par numéro SIRET et géolocalisés. Chaque fiche SIRET agrège les statistiques d'inspection et d'actes, le statut de conformité publié (en cours, échéance dépassée sans levée publiée, levée publiée ou sanction), les motifs de mise en demeure avec articles réglementaires, échéances et risques de suspension (article L.171-8 du Code de l'environnement), les synthèses OCR des rapports d'inspection, levées et sanctions 2025–2026, ainsi que les rubriques ICPE quantifiées et les liens HTTPS officiels vers les PDF Géorisques.
 
 ## Public Sources & Licensing
 
@@ -19,8 +19,8 @@ VigilSite transforme les arrêtés préfectoraux ICPE publiés au format PDF non
 
 ## Key URLs
 
-- [Portail interactif & démo (250 arrêtés récents)](https://vigilsite.com/): Carte interactive de France (13 régions métropolitaines, couleurs par type de mise en demeure), recherche par SIRET, export portefeuille CSV et aperçu Webhook / JSON / MCP.
-- [Échantillon JSON structuré (250 APMD 2025–2026)](https://vigilsite.com/data/sample_250.json): Jeu de données normalisé (zéro PII, liens PDF Géorisques vérifiés).
+- [Portail interactif & démo (250 SIRET ICPE suivis)](https://vigilsite.com/): Carte interactive de France (13 régions métropolitaines, couleurs par type de mise en demeure), dossiers SIRET complets (historique réglementaire, synthèses OCR 2025–2026, rubriques quantifiées), export portefeuille CSV et aperçu Webhook / JSON / MCP.
+- [Échantillon JSON structuré (250 SIRET ICPE suivis — 2025–2026)](https://vigilsite.com/data/sample_250.json): 250 SIRET ICPE suivis (historique complet, rapports d'inspection 2025–2026, mises en demeure, levées et sanctions), normalisés avec zéro PII et liens PDF Géorisques vérifiés.
 
 ## Contact
 
