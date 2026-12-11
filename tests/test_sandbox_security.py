@@ -56,7 +56,7 @@ def test_index_html_has_strict_csp_and_no_inline_handlers() -> None:
     assert "unsafe-inline" not in html
     assert "unsafe-eval" not in html
     assert "fonts.googleapis.com" not in html
-    # Verify CSP header strictly restricts remote origins to CARTO tiles and Web3Forms only
+    # Strictly allow-list CARTO tiles, Web3Forms, and Cloudflare Web Analytics in CSP
     csp_match = re.search(
         r'http-equiv="Content-Security-Policy"\s+content="([^"]+)"',
         html,
@@ -70,6 +70,8 @@ def test_index_html_has_strict_csp_and_no_inline_handlers() -> None:
         "c.basemaps.cartocdn.com",
         "d.basemaps.cartocdn.com",
         "api.web3forms.com",
+        "static.cloudflareinsights.com",
+        "cloudflareinsights.com",
     }
     # Zero third-party remote <script src> or <link rel="stylesheet"> tags
     assert not re.search(r'<script[^>]+src="https?://', html, flags=re.IGNORECASE)
