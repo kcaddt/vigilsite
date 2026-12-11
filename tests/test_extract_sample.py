@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import urllib.error
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -391,3 +392,124 @@ def test_load_existing_records_and_export_sandbox_bundle(tmp_path: Path) -> None
     assert len(bundle["records"]) == 1
     assert bundle["probe_summary"]["pool_sites_scanned"] == 500
     assert "Licence Ouverte" in bundle["source_attribution"]
+
+    # load_existing_records must also index curated bundle dicts with a "records" key
+    indexed_bundle = es.load_existing_records(bundle_path)
+    assert ("0001", sample_record["source_pdf_url"]) in indexed_bundle
+
+
+def test_call_gemini_api_with_usage_retries_transient_http_503() -> None:
+    """Transient HTTP 429/503 errors are retried with backoff before failing."""
+    mock_resp = MagicMock()
+    mock_resp.__enter__.return_value = mock_resp
+    mock_resp.read.return_value = json.dumps(
+        {
+            "candidates": [
+                {"content": {"parts": [{"text": json.dumps({"act_type": "APMD_FORMAL_NOTICE"})}]}}
+            ],
+            "usageMetadata": {"promptTokenCount": 1000, "candidatesTokenCount": 100},
+        }
+    ).encode("utf-8")
+
+    http_503 = urllib.error.HTTPError(
+        url="https://aiplatform.googleapis.com/test",
+        code=503,
+        msg="Service Unavailable",
+        hdrs=MagicMock(),
+        fp=None,
+    )
+
+    with (
+        patch("extract_sample.urllib.request.urlopen", side_effect=[http_503, mock_resp]),
+        patch("extract_sample.time.sleep"),
+    ):
+        parsed, usage = es.call_gemini_api_with_usage(
+            payload={"contents": []},
+            api_key="secret",
+            model="gemini-3.5-flash",
+            endpoint="vertex-express",
+            max_retries=2,
+        )
+
+    assert parsed["act_type"] == "APMD_FORMAL_NOTICE"
+    assert usage["promptTokenCount"] == 1000
+
+
+def test_run_extraction_supports_parallel_workers_and_target_cap(tmp_path: Path) -> None:
+    """Parallel extraction preserves manifest order and respects target_records cap."""
+    pdf_a = tmp_path / "a.pdf"
+    pdf_b = tmp_path / "b.pdf"
+    pdf_c = tmp_path / "c.pdf"
+    for path in (pdf_a, pdf_b, pdf_c):
+        path.write_bytes(b"%PDF-1.7\nbody")
+
+    def make_item(site_id: str, pdf_path: Path) -> dict[str, Any]:
+        return {
+            "sector": "region_11_idf",
+            "site_id": site_id,
+            "siret": "12345678901234",
+            "siren": "123456789",
+            "establishment_name": f"SITE {site_id}",
+            "location": {
+                "department": "75",
+                "municipality": "Paris",
+                "latitude": 48.85,
+                "longitude": 2.35,
+            },
+            "classification": {
+                "regime": "AUTORISATION",
+                "seveso_status": "NON_SEVESO",
+                "is_ied": False,
+                "rubriques": ["1510"],
+            },
+            "georisques_date_maj": "2026-03-10",
+            "selected_document": {
+                "act_type": "APMD_FORMAL_NOTICE",
+                "act_date": "2026-03-01",
+                "url": f"https://www.georisques.gouv.fr/webappReport/ws/installations/document/{site_id}",
+            },
+            "pdf_metrics": {
+                "file_path": str(pdf_path),
+                "page_count": 2,
+                "is_scanned": True,
+            },
+        }
+
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(
+        json.dumps([make_item("0001", pdf_a), make_item("0002", pdf_b), make_item("0003", pdf_c)]),
+        encoding="utf-8",
+    )
+    out_dir = tmp_path / "out"
+
+    fake_response: tuple[dict[str, Any], dict[str, int]] = (
+        {
+            "act_type": "APMD_FORMAL_NOTICE",
+            "act_date": "2026-03-01",
+            "parent_group_name": None,
+            "non_conformities": [],
+            "financial_exposure": {
+                "has_fine_or_astreinte": False,
+                "administrative_fine_eur": None,
+                "daily_astreinte_eur": None,
+                "suspension_risk": False,
+            },
+            "verbatim_excerpt": "Mise en demeure.",
+        },
+        {"promptTokenCount": 500, "candidatesTokenCount": 50, "thoughtsTokenCount": 20},
+    )
+
+    with (
+        patch("extract_sample.load_api_key", return_value="fake-key"),
+        patch("extract_sample.call_gemini_api_with_usage", return_value=fake_response),
+        patch("extract_sample.time.sleep"),
+    ):
+        records = es.run_extraction(
+            manifest_path=manifest_path,
+            output_dir=out_dir,
+            max_workers=2,
+            target_records=2,
+            delay_seconds=0.0,
+        )
+
+    assert [rec["site_id"] for rec in records] == ["0001", "0002"]

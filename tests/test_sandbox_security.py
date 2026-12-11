@@ -13,7 +13,7 @@ SANDBOX_DIR = Path("niches/01-vigilsite-icpe/sample/sandbox")
 INDEX_HTML = SANDBOX_DIR / "index.html"
 STYLES_CSS = SANDBOX_DIR / "styles.css"
 APP_JS = SANDBOX_DIR / "app.js"
-DATA_JSON = SANDBOX_DIR / "data" / "sample_50.json"
+DATA_JSON = SANDBOX_DIR / "data" / "sample_250.json"
 FONTS_DIR = SANDBOX_DIR / "assets" / "fonts"
 INTER_WOFF2 = FONTS_DIR / "InterVariable.woff2"
 JETBRAINS_WOFF2 = FONTS_DIR / "JetBrainsMono-Variable.woff2"
@@ -36,11 +36,12 @@ _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 
 
 def test_sandbox_files_exist() -> None:
-    """All static V0 sandbox assets and the 50-APMD bundle must exist."""
+    """All static V0 sandbox assets and the 250-APMD bundle must exist."""
     assert INDEX_HTML.is_file()
     assert STYLES_CSS.is_file()
     assert APP_JS.is_file()
     assert DATA_JSON.is_file()
+    assert not (SANDBOX_DIR / "data" / "sample_50.json").exists()
 
 
 def test_index_html_has_strict_csp_and_no_inline_handlers() -> None:
@@ -93,16 +94,18 @@ def test_app_js_avoids_unsafe_dom_sinks_and_validates_urls_and_csv() -> None:
     assert "sanitizeCsvCell" in js
 
 
-def test_sandbox_dataset_has_50_verified_enforcement_acts_with_zero_pii() -> None:
-    """sample_50.json holds 50 schema-valid APMD/sanction records with zero PII leaks."""
+def test_sandbox_dataset_has_250_verified_enforcement_acts_with_zero_pii() -> None:
+    """sample_250.json holds 250 schema-valid nationwide APMD/sanction records with zero PII."""
     bundle = json.loads(DATA_JSON.read_text(encoding="utf-8"))
     records = bundle["records"]
-    assert len(records) == 50
+    assert len(records) == 250
 
     seen_ids: set[str] = set()
+    departments: set[str] = set()
     for rec in records:
         assert es.validate_record(rec) == []
         assert rec["act_type"] in {"APMD_FORMAL_NOTICE", "SANCTION_FINE_OR_SUSPENSION"}
+        assert len(rec.get("non_conformities") or []) >= 1
         assert rec["source_pdf_url"].startswith(
             ("https://www.georisques.gouv.fr/", "https://georisques.gouv.fr/")
         )
@@ -110,11 +113,14 @@ def test_sandbox_dataset_has_50_verified_enforcement_acts_with_zero_pii() -> Non
         assert key not in seen_ids
         seen_ids.add(key)
         loc = rec["location"]
+        if loc.get("department"):
+            departments.add(str(loc["department"]))
         assert isinstance(loc["latitude"], (int, float))
         assert isinstance(loc["longitude"], (int, float))
         assert 41.0 <= loc["latitude"] <= 51.5
         assert -5.5 <= loc["longitude"] <= 10.0
 
+    assert len(departments) >= 50
     serialized = json.dumps(records, ensure_ascii=False)
     assert _EMAIL_RE.findall(serialized) == []
 
@@ -137,6 +143,10 @@ def test_styles_css_matches_locked_design_system_and_blocks_remote_urls() -> Non
     assert "--accent: #143d2b;" in css
     assert "--bg-canvas: #ffffff;" in css
     assert "--border-hairline: #e5e7eb;" in css
+    assert "--pin-fire: #ff2e4c;" in css
+    assert "--pin-water: #0070ff;" in css
+    assert "--pin-waste: #00c853;" in css
+    assert "--pin-admin: #ff9500;" in css
     assert "[hidden]" in css
     assert "@keyframes ocr-scan" in css
     assert "prefers-reduced-motion" in css
@@ -155,6 +165,8 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "Une veille continue des arrêtés ICPE, indexés par SIRET." in html
     assert "Plus de 25 000 inspections ICPE publiées chaque année en France." in normalized_html
     assert "Nous monitorons les mises en demeure, motifs, délais" in normalized_html
+    assert "Explorer des exemples ↓" in normalized_html
+    assert "Explorer les 50 exemples" not in html
     assert "Pré-qualifier instantanément le passif ICPE d'un site." in normalized_html
     assert "Soyez mis au courant des mises en demeure incendie (APSAD / 1510)." in normalized_html
     assert "Intégrer les actes structurés dans votre flux de travail." in normalized_html
@@ -163,6 +175,7 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
         "Consultez les arrêtés en ligne, exportez vos lots (Excel, Power BI, QGIS)"
         in normalized_html
     )
+    assert "250 ARRÊTÉS 2025–2026" in normalized_html
     assert "(source MTE)" not in html
     assert "NUMÉRISATION D'ARRÊTÉS PRÉFECTORAUX" in html
     assert 'class="topbar-nav"' not in html
@@ -178,6 +191,10 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert 'id="tab-btn-map"' in html
     assert 'id="panel-map"' in html
     assert 'id="france-map-svg"' in html
+    assert 'id="legend-fire-count"' in html
+    assert 'id="legend-water-count"' in html
+    assert 'id="legend-waste-count"' in html
+    assert 'id="legend-admin-count"' in html
     assert 'id="map-zoom-in"' in html
     assert 'id="map-zoom-out"' in html
     assert 'id="map-reset-btn"' in html
@@ -197,6 +214,8 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "Demander à être contacté" in html
     assert "renderHeroProof" in js
     assert "startHeroRotation" in js
+    assert "classifyMapCategory" in js
+    assert "sample_250.json" in js
     assert "renderFranceMap" in js
     assert "basemaps.cartocdn.com" in js
     assert "CARTO_BASEMAPS_KEY" in js
@@ -251,6 +270,7 @@ def test_seo_opengraph_jsonld_and_llm_discovery_assets() -> None:
     llms_text = LLMS_TXT.read_text(encoding="utf-8")
     assert "VIGILSITE" in llms_text
     assert "https://vigilsite.com/" in llms_text
+    assert "sample_250.json" in llms_text
     assert "Etalab" in llms_text
 
     # Cloudflare Workers Static Assets deployment config

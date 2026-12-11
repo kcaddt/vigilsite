@@ -85,8 +85,8 @@
           {
             "@type": "Dataset",
             "@id": "https://vigilsite.com/#sample-dataset",
-            "name": "Échantillon de 50 arrêtés préfectoraux de mise en demeure ICPE (2025–2026)",
-            "description": "50 arrêtés préfectoraux de mise en demeure ICPE récents extraits depuis API Géorisques et structurés par SIRET (motifs, articles, échéances, citations de page PDF, zéro PII).",
+            "name": "Échantillon de 250 arrêtés préfectoraux de mise en demeure ICPE (2025–2026)",
+            "description": "250 arrêtés préfectoraux de mise en demeure ICPE récents répartis sur toute la France, extraits depuis API Géorisques et structurés par SIRET (motifs, articles, échéances, citations de page PDF, zéro PII).",
             "inLanguage": "fr-FR",
             "spatialCoverage": "France",
             "isAccessibleForFree": true,
@@ -96,7 +96,7 @@
               {
                 "@type": "DataDownload",
                 "encodingFormat": "application/json",
-                "contentUrl": "https://vigilsite.com/data/sample_50.json"
+                "contentUrl": "https://vigilsite.com/data/sample_250.json"
               }
             ]
           }
@@ -127,7 +127,7 @@
               mises en demeure, motifs, délais et risques de suspension pour chaque établissement.
             </p>
             <div class="hero-actions">
-              <a class="btn-primary" href="#sandbox">Explorer les 50 exemples ↓</a>
+              <a class="btn-primary" href="#sandbox">Explorer des exemples ↓</a>
               <a class="btn-secondary" href="#audit-request-box">Tester sur votre cas d'usage</a>
             </div>
           </div>
@@ -227,7 +227,7 @@
       <section id="sandbox" class="sandbox-band" aria-labelledby="sandbox-heading">
         <div class="container">
           <div class="band-intro">
-            <p class="eyebrow">DÉMO INTERACTIVE · 50 ARRÊTÉS 2025–2026</p>
+            <p class="eyebrow">DÉMO INTERACTIVE · 250 ARRÊTÉS 2025–2026</p>
             <h2 id="sandbox-heading" class="section-heading">
               Recherche par SIRET et monitoring de portefeuille
             </h2>
@@ -266,7 +266,9 @@
                 <div class="segmented-filters" role="group" aria-label="Filtres par risque">
                   <button type="button" class="filter-chip is-active" data-filter="ALL">Tous</button>
                   <button type="button" class="filter-chip" data-filter="FIRE">Incendie</button>
-                  <button type="button" class="filter-chip" data-filter="SOIL_WATER">Sols / Eau</button>
+                  <button type="button" class="filter-chip" data-filter="WATER_AIR">Eau / Air</button>
+                  <button type="button" class="filter-chip" data-filter="WASTE">Déchets</button>
+                  <button type="button" class="filter-chip" data-filter="ADMIN">Régularisation</button>
                   <button type="button" class="filter-chip" data-filter="SUSPENSION">
                     Risque suspension
                   </button>
@@ -324,7 +326,7 @@
               >
                 Monitoring &amp; Alerting (API)
               </button>
-              <span class="result-count" id="result-count">50 / 50 sites</span>
+              <span class="result-count" id="result-count">250 / 250 sites</span>
             </div>
 
             <!-- Vue 1 (Défaut) : Carte interactive France sur fond CARTO Positron -->
@@ -339,13 +341,13 @@
                   <span class="map-readout" id="map-hover-readout">
                     Cliquez sur un point pour afficher l'arrêté correspondant
                   </span>
-                  <span class="map-count-meta" id="map-visible-count">50 sites géolocalisés</span>
+                  <span class="map-count-meta" id="map-visible-count">250 sites géolocalisés</span>
                 </div>
                 <div class="map-canvas-wrap" id="map-canvas-wrap">
                   <svg
                     id="france-map-svg"
                     class="france-map-svg"
-                    viewBox="0 0 640 500"
+                    viewBox="0 0 640 520"
                     role="img"
                     aria-label="Carte des arrêtés ICPE géolocalisés en France métropolitaine"
                   ></svg>
@@ -378,17 +380,25 @@
                   <div class="map-attribution">© OpenStreetMap · © CARTO</div>
                 </div>
                 <div class="map-legend">
-                  <div class="map-legend-items">
-                    <span class="legend-item">
-                      <span class="legend-dot is-standard" aria-hidden="true"></span>
-                      <span id="legend-standard-count">Arrêté ICPE</span>
-                    </span>
-                    <span class="legend-item">
-                      <span class="legend-dot is-critical" aria-hidden="true"></span>
-                      <span id="legend-critical-count">Risque suspension L.171-8</span>
-                    </span>
+                  <div class="map-legend-items" role="group" aria-label="Légende par type de mise en demeure">
+                    <button type="button" class="legend-item" data-legend-filter="FIRE">
+                      <span class="legend-dot is-fire" aria-hidden="true"></span>
+                      <span id="legend-fire-count">Incendie / Rétention</span>
+                    </button>
+                    <button type="button" class="legend-item" data-legend-filter="WATER_AIR">
+                      <span class="legend-dot is-water" aria-hidden="true"></span>
+                      <span id="legend-water-count">Eau / Air / PFAS</span>
+                    </button>
+                    <button type="button" class="legend-item" data-legend-filter="WASTE">
+                      <span class="legend-dot is-waste" aria-hidden="true"></span>
+                      <span id="legend-waste-count">Déchets / Stockage</span>
+                    </button>
+                    <button type="button" class="legend-item" data-legend-filter="ADMIN">
+                      <span class="legend-dot is-admin" aria-hidden="true"></span>
+                      <span id="legend-admin-count">Régularisation / Autre</span>
+                    </button>
                   </div>
-                  <span class="legend-hint">Glisser ou molette pour naviguer</span>
+                  <span class="legend-hint">Glisser / molette</span>
                 </div>
               </div>
               <aside class="map-detail-column" id="map-site-detail" aria-live="polite"></aside>

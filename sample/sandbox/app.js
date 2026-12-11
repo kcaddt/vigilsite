@@ -11,7 +11,7 @@ const CONTACT_EMAIL = "lucien@vigilsite.com";
 const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
 // Public Web3Forms form identifier (client-side safe, bound server-side to lucien@vigilsite.com).
 const WEB3FORMS_ACCESS_KEY = "be99c3fb-d6d0-4349-86a9-faa4eb5f2aa5";
-const DATA_URL = "./data/sample_50.json";
+const DATA_URL = "./data/sample_250.json";
 const ALLOWED_PDF_HOSTS = new Set(["www.georisques.gouv.fr", "georisques.gouv.fr"]);
 
 const ACT_TYPE_LABELS_FR = {
@@ -129,11 +129,30 @@ const CARTO_HOSTS = [
   "d.basemaps.cartocdn.com",
 ];
 
+const SEVERITY_RANK = {
+  CRITICAL: 3,
+  MAJOR: 2,
+  MINOR: 1,
+};
+
+const MAP_CATEGORY_SPEC = {
+  FIRE_SAFETY_SPRINKLER: { key: "fire", specificity: 2 },
+  RETENTION_CONTAINMENT: { key: "fire", specificity: 2 },
+  WATER_DISCHARGE_VLE: { key: "water", specificity: 2 },
+  AIR_EMISSIONS_VLE: { key: "water", specificity: 2 },
+  PFAS_HAZARDOUS_SUBSTANCES: { key: "water", specificity: 2 },
+  WASTE_MANAGEMENT: { key: "waste", specificity: 2 },
+  UNLABELED_OR_ILLEGAL_STORAGE: { key: "waste", specificity: 2 },
+  ADMINISTRATIVE_DECLARATION: { key: "admin", specificity: 1 },
+  NOISE_NUISANCE: { key: "admin", specificity: 1 },
+  OTHER: { key: "admin", specificity: 0 },
+};
+
 const TILE_SIZE = 256;
 const DEFAULT_MAP_VIEW = {
-  centerLat: 46.65,
-  centerLon: 2.35,
-  zoom: 6,
+  centerLat: 46.35,
+  centerLon: 2.45,
+  zoom: 5.45,
   minZoom: 5,
   maxZoom: 13,
 };
@@ -264,19 +283,42 @@ function earliestDeadlineLabel(rec) {
   return "Sans délai";
 }
 
-function matchesQuickFilter(rec, filterCode) {
+/**
+ * Classify a site into one of 4 vivid map pin categories based on its primary non-conformity.
+ * Concrete technical motifs (fire/water/waste) outrank generic OTHER/administrative entries.
+ * @param {Record<string, any>} rec
+ * @returns {"fire" | "water" | "waste" | "admin"}
+ */
+function classifyMapCategory(rec) {
   const ncs = rec.non_conformities || [];
-  const categories = new Set(ncs.map((n) => n.category));
+  if (!ncs.length) {
+    return "admin";
+  }
+  let bestKey = "admin";
+  let bestSpec = -1;
+  let bestSev = -1;
+  for (const nc of ncs) {
+    const spec = MAP_CATEGORY_SPEC[nc.category] || { key: "admin", specificity: 0 };
+    const sev = SEVERITY_RANK[nc.severity] || 0;
+    if (spec.specificity > bestSpec || (spec.specificity === bestSpec && sev > bestSev)) {
+      bestKey = spec.key;
+      bestSpec = spec.specificity;
+      bestSev = sev;
+    }
+  }
+  return bestKey;
+}
 
+function matchesQuickFilter(rec, filterCode) {
   switch (filterCode) {
     case "FIRE":
-      return categories.has("FIRE_SAFETY_SPRINKLER") || categories.has("RETENTION_CONTAINMENT");
-    case "SOIL_WATER":
-      return (
-        categories.has("WATER_DISCHARGE_VLE") ||
-        categories.has("WASTE_MANAGEMENT") ||
-        categories.has("RETENTION_CONTAINMENT")
-      );
+      return classifyMapCategory(rec) === "fire";
+    case "WATER_AIR":
+      return classifyMapCategory(rec) === "water";
+    case "WASTE":
+      return classifyMapCategory(rec) === "waste";
+    case "ADMIN":
+      return classifyMapCategory(rec) === "admin";
     case "SUSPENSION":
       return Boolean(rec.financial_exposure && rec.financial_exposure.suspension_risk);
     default:
@@ -736,7 +778,7 @@ function renderMissingBanner() {
   const body = el(
     "p",
     { class: "missing-banner-body" },
-    `${label} ne figure pas dans ces 50 exemples publics.`
+    `${label} ne figure pas dans ces ${state.records.length} exemples publics.`
   );
   const actionBtn = el("button", { type: "button", class: "btn-primary" }, "Tester sur ce SIRET →");
   actionBtn.addEventListener("click", () => prefillRequestAndScroll(looksLikeId ? digits : trimmed));
@@ -1046,12 +1088,15 @@ function getCartoTileImage(z, tx, ty) {
 }
 
 /**
- * Apply light deterministic repulsion so co-located industrial sites stay individually clickable.
- * @param {Array<{ rec: Record<string, any>, x: number, y: number }>} points
+ * Apply bounded deterministic repulsion so dense clusters remain individually clickable
+ * while staying within 11px of their true projected coordinates.
+ * @param {Array<{ rec: Record<string, any>, x: number, y: number, ox: number, oy: number }>} points
+ * @param {number} zoom
  */
-function spreadCloseMarkers(points) {
-  const minDist = 11;
-  for (let iter = 0; iter < 6; iter += 1) {
+function spreadCloseMarkers(points, zoom) {
+  const minDist = zoom <= 6 ? 7.5 : 9.5;
+  const maxShift = 11;
+  for (let iter = 0; iter < 5; iter += 1) {
     for (let i = 0; i < points.length; i += 1) {
       for (let j = i + 1; j < points.length; j += 1) {
         const dx = points[j].x - points[i].x;
@@ -1065,6 +1110,15 @@ function spreadCloseMarkers(points) {
           points[j].x += Math.cos(angle) * push;
           points[j].y += Math.sin(angle) * push;
         }
+      }
+    }
+    for (const pt of points) {
+      const sdx = pt.x - pt.ox;
+      const sdy = pt.y - pt.oy;
+      const shift = Math.hypot(sdx, sdy);
+      if (shift > maxShift) {
+        pt.x = pt.ox + (sdx / shift) * maxShift;
+        pt.y = pt.oy + (sdy / shift) * maxShift;
       }
     }
   }
@@ -1171,14 +1225,16 @@ function renderFranceMap() {
   const wrapEl = document.getElementById("map-canvas-wrap");
   const readoutEl = document.getElementById("map-hover-readout");
   const countEl = document.getElementById("map-visible-count");
-  const stdLegendEl = document.getElementById("legend-standard-count");
-  const critLegendEl = document.getElementById("legend-critical-count");
+  const fireLegendEl = document.getElementById("legend-fire-count");
+  const waterLegendEl = document.getElementById("legend-water-count");
+  const wasteLegendEl = document.getElementById("legend-waste-count");
+  const adminLegendEl = document.getElementById("legend-admin-count");
   if (!svg) {
     return;
   }
 
   const width = Math.max(320, Math.round((wrapEl && wrapEl.clientWidth) || 640));
-  const height = Math.max(360, Math.round((wrapEl && wrapEl.clientHeight) || 500));
+  const height = Math.max(360, Math.round((wrapEl && wrapEl.clientHeight) || 520));
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
 
   const geoRecords = state.filtered.filter((rec) => {
@@ -1188,20 +1244,39 @@ function renderFranceMap() {
 
   const selected =
     geoRecords.find((r) => r.site_id === state.selectedSiteId) || geoRecords[0] || null;
-  const criticalCount = geoRecords.filter(
-    (r) => r.financial_exposure && r.financial_exposure.suspension_risk
-  ).length;
-  const standardCount = geoRecords.length - criticalCount;
+
+  // Keep legend category counts grounded against current search (independent of category chip)
+  const searchPool = state.records.filter((rec) => {
+    const loc = rec.location || {};
+    return (
+      typeof loc.latitude === "number" &&
+      typeof loc.longitude === "number" &&
+      matchesSearchQuery(rec, state.query)
+    );
+  });
+  const catCounts = { fire: 0, water: 0, waste: 0, admin: 0 };
+  for (const rec of searchPool) {
+    catCounts[classifyMapCategory(rec)] += 1;
+  }
 
   if (countEl) {
     countEl.textContent = `${geoRecords.length} site(s) géolocalisé(s)`;
   }
-  if (stdLegendEl) {
-    stdLegendEl.textContent = `Arrêté ICPE (${standardCount})`;
+  if (fireLegendEl) {
+    fireLegendEl.textContent = `Incendie (${catCounts.fire})`;
   }
-  if (critLegendEl) {
-    critLegendEl.textContent = `Risque suspension L.171-8 (${criticalCount})`;
+  if (waterLegendEl) {
+    waterLegendEl.textContent = `Eau / Air (${catCounts.water})`;
   }
+  if (wasteLegendEl) {
+    wasteLegendEl.textContent = `Déchets (${catCounts.waste})`;
+  }
+  if (adminLegendEl) {
+    adminLegendEl.textContent = `Régularisation (${catCounts.admin})`;
+  }
+  document.querySelectorAll(".legend-item[data-legend-filter]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.legendFilter === state.activeFilter);
+  });
   if (readoutEl) {
     readoutEl.textContent = selected
       ? `${selected.establishment_name} · ${selected.location?.municipality || ""} (${selected.location?.department || "?"})`
@@ -1209,7 +1284,12 @@ function renderFranceMap() {
   }
 
   const z = state.mapZoom;
-  const n = Math.pow(2, z);
+  const zTile = Math.max(
+    DEFAULT_MAP_VIEW.minZoom,
+    Math.min(DEFAULT_MAP_VIEW.maxZoom, Math.ceil(z))
+  );
+  const n = Math.pow(2, zTile);
+  const tileRenderSize = TILE_SIZE * Math.pow(2, z - zTile);
   const centerPx = latLonToWorldPx(state.mapCenterLat, state.mapCenterLon, z);
   const originX = centerPx.x - width / 2;
   const originY = centerPx.y - height / 2;
@@ -1229,21 +1309,24 @@ function renderFranceMap() {
   }
   layers.push(landGroup);
 
-  // 2. Live CARTO Positron Retina (@2x) XYZ basemap tiles
+  // 2. Live CARTO Positron Retina (@2x) XYZ basemap tiles scaled smoothly for fractional zoom
   const tilesGroup = svgEl("g", { class: "map-tiles-layer", "aria-hidden": "true" });
-  const minTx = Math.floor(originX / TILE_SIZE);
-  const maxTx = Math.floor((originX + width) / TILE_SIZE);
-  const minTy = Math.floor(originY / TILE_SIZE);
-  const maxTy = Math.floor((originY + height) / TILE_SIZE);
+  const minTx = Math.floor(originX / tileRenderSize);
+  const maxTx = Math.floor((originX + width) / tileRenderSize);
+  const minTy = Math.floor(originY / tileRenderSize);
+  const maxTy = Math.floor((originY + height) / tileRenderSize);
+  const drawSize = (tileRenderSize + 0.5).toFixed(2);
 
   for (let ty = minTy; ty <= maxTy; ty += 1) {
     if (ty < 0 || ty >= n) {
       continue;
     }
     for (let tx = minTx; tx <= maxTx; tx += 1) {
-      const tileImg = getCartoTileImage(z, tx, ty);
-      tileImg.setAttribute("x", (tx * TILE_SIZE - originX).toFixed(1));
-      tileImg.setAttribute("y", (ty * TILE_SIZE - originY).toFixed(1));
+      const tileImg = getCartoTileImage(zTile, tx, ty);
+      tileImg.setAttribute("x", (tx * tileRenderSize - originX).toFixed(2));
+      tileImg.setAttribute("y", (ty * tileRenderSize - originY).toFixed(2));
+      tileImg.setAttribute("width", drawSize);
+      tileImg.setAttribute("height", drawSize);
       tilesGroup.append(tileImg);
     }
   }
@@ -1252,10 +1335,12 @@ function renderFranceMap() {
   // 3. Site markers (repel co-located points only at low overview zoom levels z <= 8)
   const projected = geoRecords.map((rec) => {
     const wp = latLonToWorldPx(rec.location.latitude, rec.location.longitude, z);
-    return { rec, x: wp.x - originX, y: wp.y - originY };
+    const px = wp.x - originX;
+    const py = wp.y - originY;
+    return { rec, x: px, y: py, ox: px, oy: py };
   });
   if (z <= 8) {
-    spreadCloseMarkers(projected);
+    spreadCloseMarkers(projected, z);
   }
 
   projected.sort((a, b) => {
@@ -1270,12 +1355,13 @@ function renderFranceMap() {
       continue;
     }
     const rec = item.rec;
+    const catKey = classifyMapCategory(rec);
     const isCritical = Boolean(rec.financial_exposure && rec.financial_exposure.suspension_risk);
     const isSelected = Boolean(selected && rec.site_id === selected.site_id);
     const loc = rec.location || {};
     const cx = item.x.toFixed(1);
     const cy = item.y.toFixed(1);
-    const classes = ["map-marker"];
+    const classes = ["map-marker", `is-cat-${catKey}`];
     if (isCritical) {
       classes.push("is-critical");
     }
@@ -1293,15 +1379,15 @@ function renderFranceMap() {
     g.append(svgEl("title", {}, label));
 
     if (isSelected) {
-      g.append(svgEl("circle", { class: "map-marker-halo", cx, cy, r: 12 }));
+      g.append(svgEl("circle", { class: "map-marker-halo", cx, cy, r: 12.5 }));
     }
     g.append(
-      svgEl("circle", { class: "map-marker-hit", cx, cy, r: 10 }),
+      svgEl("circle", { class: "map-marker-hit", cx, cy, r: 9.5 }),
       svgEl("circle", {
         class: "map-marker-dot",
         cx,
         cy,
-        r: isSelected ? 6.5 : isCritical ? 5.5 : 5,
+        r: isSelected ? 7 : 5,
       })
     );
 
@@ -1581,13 +1667,13 @@ function wireMapInteractions() {
 
   if (zoomInBtn) {
     zoomInBtn.addEventListener("click", () => {
-      state.mapZoom = Math.min(DEFAULT_MAP_VIEW.maxZoom, state.mapZoom + 1);
+      state.mapZoom = Math.min(DEFAULT_MAP_VIEW.maxZoom, Math.floor(state.mapZoom) + 1);
       renderFranceMap();
     });
   }
   if (zoomOutBtn) {
     zoomOutBtn.addEventListener("click", () => {
-      state.mapZoom = Math.max(DEFAULT_MAP_VIEW.minZoom, state.mapZoom - 1);
+      state.mapZoom = Math.max(DEFAULT_MAP_VIEW.minZoom, Math.ceil(state.mapZoom) - 1);
       renderFranceMap();
     });
   }
@@ -1606,11 +1692,10 @@ function wireMapInteractions() {
     "wheel",
     (event) => {
       event.preventDefault();
-      const delta = event.deltaY < 0 ? 1 : -1;
-      const nextZoom = Math.max(
-        DEFAULT_MAP_VIEW.minZoom,
-        Math.min(DEFAULT_MAP_VIEW.maxZoom, state.mapZoom + delta)
-      );
+      const nextZoom =
+        event.deltaY < 0
+          ? Math.min(DEFAULT_MAP_VIEW.maxZoom, Math.floor(state.mapZoom) + 1)
+          : Math.max(DEFAULT_MAP_VIEW.minZoom, Math.ceil(state.mapZoom) - 1);
       if (nextZoom !== state.mapZoom) {
         state.mapZoom = nextZoom;
         renderFranceMap();
@@ -1705,13 +1790,24 @@ function wireEventListeners() {
     renderAllViews();
   });
 
+  const applyQuickFilter = (filterCode) => {
+    state.activeFilter = filterCode;
+    document.querySelectorAll(".filter-chip").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.filter === filterCode);
+    });
+    renderAllViews();
+  };
+
   document.querySelectorAll(".filter-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
-      state.activeFilter = chip.dataset.filter || "ALL";
-      document.querySelectorAll(".filter-chip").forEach((btn) => {
-        btn.classList.toggle("is-active", btn === chip);
-      });
-      renderAllViews();
+      applyQuickFilter(chip.dataset.filter || "ALL");
+    });
+  });
+
+  document.querySelectorAll(".legend-item[data-legend-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.legendFilter || "ALL";
+      applyQuickFilter(state.activeFilter === target ? "ALL" : target);
     });
   });
 
@@ -1788,7 +1884,7 @@ async function init() {
     const errorBanner = document.getElementById("load-error-banner");
     errorBanner.hidden = false;
     errorBanner.textContent =
-      "Impossible de charger ./data/sample_50.json. Servez la sandbox via un serveur HTTP local.";
+      "Impossible de charger ./data/sample_250.json. Servez la sandbox via un serveur HTTP local.";
   }
 }
 

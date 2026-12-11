@@ -92,6 +92,12 @@ Five concrete gaps exist between the current [index.html](index.html) / [styles.
   --signal-ok-bg: #ffffff;
   --signal-ok-border: #e5e7eb;
 
+  /* === Vivid Categorical Map Pin Palette (High-Visibility on CARTO Positron) === */
+  --pin-fire: #ff2e4c;           /* Incendie / APSAD / Rétention */
+  --pin-water: #0070ff;          /* Eau / Air / PFAS */
+  --pin-waste: #00c853;          /* Déchets / Stockage */
+  --pin-admin: #ff9500;          /* Régularisation / Bruit / Autre */
+
   /* === Geometry & Elevation (Zero Shadows, Zero Pills) === */
   --radius-none: 0px;            /* Grid cells, hairline metric strips, full-bleed bands */
   --radius-xs: 3px;              /* Inline data tags & status badges */
@@ -185,12 +191,12 @@ To stay strictly aligned with `daas-labs` Lab Mode and keep reading friction min
 ### Section-by-Section Rules
 - **Header (Minimal Topbar):** Height `56px`, `#FFFFFF`, `border-bottom: 1px solid var(--border-hairline)`. Uppercase tracked wordmark `VIGILSITE` + middle dot `·` + muted light-grey tagline `Portail de données Géorisques`; zero nav links, zero header CTA, zero badge clutter.
 - **Band 1 (Hero + PDF-to-Data Diagram):** Generous spacing (`76px 0 84px`), grid `minmax(0, 1.18fr) minmax(0, 0.82fr)`, gap `44px`.
-  - **Left column:** Mono eyebrow (`NUMÉRISATION D'ARRÊTÉS PRÉFECTORAUX`), locked 2-line H1 in `Plus Jakarta Sans` (`Une veille continue des arrêtés ICPE, indexés par SIRET.`), 2-sentence lead (*« Plus de 25 000 inspections ICPE publiées chaque année en France. Nous monitorons les mises en demeure, motifs, délais et risques de suspension pour chaque établissement. »*), primary CTA (`Explorer les 50 exemples ↓` -> `#sandbox`) + secondary CTA (`Tester sur votre cas d'usage` -> `#audit-request-box`).
+  - **Left column:** Mono eyebrow (`NUMÉRISATION D'ARRÊTÉS PRÉFECTORAUX`), locked 2-line H1 in `Plus Jakarta Sans` (`Une veille continue des arrêtés ICPE, indexés par SIRET.`), 2-sentence lead (*« Plus de 25 000 inspections ICPE publiées chaque année en France. Nous monitorons les mises en demeure, motifs, délais et risques de suspension pour chaque établissement. »*), primary CTA (`Explorer des exemples ↓` -> `#sandbox`) + secondary CTA (`Tester sur votre cas d'usage` -> `#audit-request-box`).
   - **Right column (`#hero-proof-frame`):** Clean 2-node transformation diagram with zero prose walls — top scanned-PDF wireframe node (with subtle CSS OCR hairline scan beam) -> `1px` hairline connector (`↓ Extraction & indexation par SIRET` with synchronized downward pulse) -> bottom 5-row structured key-value card (`SIRET`, `Site`, `Acte`, `Motif clé`, `Échéance` + `PDF source →`) cycling gently every `5.5s` across 3 verified flagship records (`ARKEMA Lacq`, `LUBRIZOL FRANCE`, `ROQUETTE FRERES`, pause on hover/focus, manual 3-step switcher, `prefers-reduced-motion` compliant). Complements the full interactive sandbox below without duplicating it.
 - **Band 2 (Use Cases by Profession `#use-cases`):** Full-bleed `#F9F9FB` band bounded top/bottom by `1px solid var(--border-hairline)`, 4 equal columns separated by `1px` vertical dividers (`Bureaux d'études SSP`, `Assureurs & Courtiers`, `Foncières & Investisseurs`, `Avocats & SaaS EHS`) with 1 short concrete sentence per role (~45 words total).
 - **Band 3 (Streamlined Sandbox `#sandbox`):** Unified `1px` frame (`radius: 6px`), titled `Recherche par SIRET et monitoring de portefeuille` with a consumption-focused subtitle (`Consultez les arrêtés en ligne, exportez vos lots (Excel, Power BI, QGIS) ou branchez les alertes à vos outils (CRM, Teams, plateformes EHS) via API REST, Webhooks ou MCP (Claude, Copilot).`).
-  - **Controls:** Single search input + 4 plain-French segmented filters (`Tous | Incendie | Sols / Eau | Risque suspension`) + 3 mono inline examples (`ARKEMA · LUBRIZOL · ROQUETTE`).
-  - **Workflow Tabs:** Framed explicitly around the 4 buyer views with **`Carte` as the default initial tab**: `Carte` (zero-JS-dependency Web Mercator slippy map rendering CARTO Positron Retina `light_all` tiles scoped strictly in CSP `img-src`, pan/zoom/reset controls, offline France polygon underlay, and click-to-inspect side summary), `Recherche par SIRET`, `Suivi multi-SIRET (CSV)`, and `Monitoring & Alerting (API)` (defaulting to `Webhook (Alerte)`).
+  - **Controls:** Single search input + 6 plain-French segmented filters (`Tous | Incendie | Eau / Air | Déchets | Régularisation | Risque suspension`) + 3 mono inline examples (`ARKEMA · LUBRIZOL · ROQUETTE`).
+  - **Workflow Tabs:** Framed explicitly around the 4 buyer views with **`Carte` as the default initial tab**: `Carte` (zero-JS-dependency Web Mercator slippy map over CARTO Positron Retina `light_all` tiles framed across all 13 metropolitan regions + Corsica at `z=5.45`, vivid categorical pins `--pin-fire` `#FF2E4C` / `--pin-water` `#0070FF` / `--pin-waste` `#00C853` / `--pin-admin` `#FF9500`, interactive 4-category legend with live counts, pan/zoom/reset controls, offline France polygon underlay, and click-to-inspect side summary), `Recherche par SIRET`, `Suivi multi-SIRET (CSV)`, and `Monitoring & Alerting (API)` (defaulting to `Webhook (Alerte)`).
   - **Detail View (`Recherche par SIRET`):** Strictly French UI labels (`Mise en demeure`, `Critique`, `Majeur`, `Seveso Seuil Haut`), max 3 header tags, zero repetitive Avant/Après boilerplate boxes, direct list of extracted findings, and a collapsed native `<details>` disclosure drawer for verbatim excerpt + SIREN/rubriques metadata.
   - **Portfolio Table (`Suivi multi-SIRET (CSV)`):** 6 scannable columns (`Établissement`, `SIRET`, `Date`, `Motifs`, `Échéance`, `PDF`) + Excel-safe UTF-8 BOM CSV export.
 - **Band 4 (Lead Qualification Form `#audit-request-box` + Legal Footer):** Full-bleed `#F9F9FB` band (`border-top: 1px solid var(--border-hairline)`) housing a white `1px`-bordered 2-column card (`Tester sur votre cas d'usage`, no raw email displayed) with 3 compact 2-column rows (`Prénom | Nom`, `Entreprise | Email`, `Profil | Besoin principal`) wired to **Web3Forms (`https://api.web3forms.com/submit`, CSP `connect-src`)** delivering directly to `lucien@vigilsite.com` (with clean `mailto:` fallback until `WEB3FORMS_ACCESS_KEY` is populated), followed by a crisp 1-line Etalab v2.0 + official-PDF legal footer.
@@ -204,7 +210,7 @@ To stay strictly aligned with `daas-labs` Lab Mode and keep reading friction min
 - **NO `999px` rounded pills** anywhere (strictly `3px`–`4px` architectural rectangles).
 - **NO decorative gradients, glowing borders, glassmorphism, or background shapes.**
 - **NO stock photos, abstract 3D renders, or generic vector illustrations.**
-- **NO fabricated customer logos, fake testimonials, or invented ROI percentages** (only display empirical metrics computed directly from `sample_50.json` and `probe_summary`).
+- **NO fabricated customer logos, fake testimonials, or invented ROI percentages** (only display empirical metrics computed directly from `sample_250.json` and `probe_summary`).
 - **NO multi-color badge soup** (strictly max 2 tags per list row; monochrome default tags).
 - **NO filled green status boxes** that conflict with the `#143D2B` Forest Green interactive accent.
 

@@ -19,6 +19,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -254,8 +255,11 @@ def call_gemini_api_with_usage(
     model: str = DEFAULT_GEMINI_MODEL,
     endpoint: str = DEFAULT_GEMINI_ENDPOINT,
     timeout: float = 90.0,
+    max_retries: int = 3,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Call Gemini generateContent REST API and return parsed JSON + usageMetadata.
+
+    Retries transient HTTP 429/5xx and socket errors with exponential backoff.
 
     Args:
         payload: Request body produced by build_gemini_request_payload.
@@ -263,6 +267,7 @@ def call_gemini_api_with_usage(
         model: Gemini model identifier (allow-listed characters only).
         endpoint: API backend selector ('vertex-express' or 'ai-studio').
         timeout: HTTP timeout in seconds.
+        max_retries: Number of attempts on transient failures.
 
     Returns:
         Tuple of (parsed_json_object, usage_metadata_dict).
@@ -288,14 +293,35 @@ def call_gemini_api_with_usage(
         },
         method="POST",
     )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            response_json = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        error_snippet = exc.read().decode("utf-8", errors="replace")[:300]
-        raise GeminiExtractionError(f"Gemini HTTP {exc.code}: {error_snippet}") from exc
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
-        raise GeminiExtractionError(f"Gemini API request failed: {exc}") from exc
+
+    response_json: dict[str, Any] | None = None
+    last_exc: Exception | None = None
+    attempts = max(1, max_retries)
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                response_json = json.loads(resp.read().decode("utf-8"))
+                break
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if exc.code in {429, 500, 502, 503, 504} and attempt < attempts - 1:
+                time.sleep(1.5 * (2**attempt))
+                continue
+            error_snippet = (
+                exc.read().decode("utf-8", errors="replace")[:300]
+                if exc.fp is not None
+                else str(exc.reason)
+            )
+            raise GeminiExtractionError(f"Gemini HTTP {exc.code}: {error_snippet}") from exc
+        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+            last_exc = exc
+            if attempt < attempts - 1:
+                time.sleep(1.5 * (2**attempt))
+                continue
+            raise GeminiExtractionError(f"Gemini API request failed: {exc}") from exc
+
+    if response_json is None:
+        raise GeminiExtractionError(f"Gemini API request failed after retries: {last_exc}")
 
     try:
         text = response_json["candidates"][0]["content"]["parts"][0]["text"]
@@ -623,8 +649,11 @@ def _extract_native_pdf_text(pdf_path: Path) -> str:
 def load_existing_records(sample_path: Path | None) -> dict[tuple[str, str], dict[str, Any]]:
     """Index previously extracted valid records by (site_id, source_pdf_url).
 
+    Accepts either a flat JSON list (sample.json) or a sandbox bundle dict
+    containing a top-level 'records' list (sample_50.json).
+
     Args:
-        sample_path: Optional path to an existing sample.json file.
+        sample_path: Optional path to an existing sample.json or bundle file.
 
     Returns:
         Dictionary mapping (site_id, source_pdf_url) to the validated record.
@@ -632,10 +661,14 @@ def load_existing_records(sample_path: Path | None) -> dict[tuple[str, str], dic
     if sample_path is None or not sample_path.is_file():
         return {}
     raw = json.loads(sample_path.read_text(encoding="utf-8"))
-    if not isinstance(raw, list):
+    if isinstance(raw, dict) and isinstance(raw.get("records"), list):
+        items = raw["records"]
+    elif isinstance(raw, list):
+        items = raw
+    else:
         return {}
     indexed: dict[tuple[str, str], dict[str, Any]] = {}
-    for rec in raw:
+    for rec in items:
         if not isinstance(rec, dict) or validate_record(rec):
             continue
         key = (str(rec["site_id"]), str(rec["source_pdf_url"]))
@@ -685,6 +718,44 @@ def export_sandbox_bundle(
     output_path.write_text(json.dumps(bundle, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+def _extract_single_item(
+    item: dict[str, Any],
+    api_key: str,
+    model: str,
+    endpoint: str,
+    thinking_budget: int | None,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Run Gemini OCR/text extraction and schema normalization for one manifest item."""
+    site_id = str(item.get("site_id") or "")
+    pdf_path = Path(item["pdf_metrics"]["file_path"])
+    is_scanned = bool(item["pdf_metrics"].get("is_scanned"))
+    pdf_text = "" if is_scanned else _extract_native_pdf_text(pdf_path)
+    use_inline = is_scanned or not pdf_text.strip()
+    pdf_bytes = pdf_path.read_bytes() if use_inline else None
+    payload = build_gemini_request_payload(
+        item,
+        pdf_text=pdf_text,
+        pdf_bytes=pdf_bytes,
+        thinking_budget=thinking_budget,
+    )
+    raw_extracted, usage = call_gemini_api_with_usage(
+        payload=payload,
+        api_key=api_key,
+        model=model,
+        endpoint=endpoint,
+    )
+    record = normalize_and_validate_record(item, raw_extracted)
+    usage_row = {
+        "site_id": site_id,
+        "pages": item["pdf_metrics"].get("page_count"),
+        "is_scanned": is_scanned,
+        "promptTokenCount": int(usage.get("promptTokenCount") or 0),
+        "candidatesTokenCount": int(usage.get("candidatesTokenCount") or 0),
+        "thoughtsTokenCount": int(usage.get("thoughtsTokenCount") or 0),
+    }
+    return record, usage_row
+
+
 def run_extraction(
     manifest_path: Path,
     output_dir: Path,
@@ -697,6 +768,8 @@ def run_extraction(
     resume_from: Path | None = None,
     probe_metrics_path: Path | None = None,
     sandbox_json_path: Path | None = None,
+    max_workers: int = 1,
+    target_records: int | None = None,
 ) -> list[dict[str, Any]]:
     """Run Gemini structured extraction over a manifest and export outputs.
 
@@ -706,12 +779,14 @@ def run_extraction(
         model: Gemini model identifier.
         endpoint: API backend selector ('vertex-express' or 'ai-studio').
         env_path: Optional .env path for GEMINI_API_KEY lookup.
-        limit: Optional cap on number of records to process.
-        delay_seconds: Polite pause between Gemini API calls.
+        limit: Optional cap on number of manifest items considered.
+        delay_seconds: Polite pause between sequential Gemini API calls.
         thinking_budget: Token cap for thinkingConfig (None leaves model default).
-        resume_from: Existing sample.json to reuse matching (site_id, url) rows.
+        resume_from: Existing sample.json or bundle to reuse matching rows.
         probe_metrics_path: Optional probe_metrics.json to embed in sandbox bundle.
         sandbox_json_path: Optional destination for curated static sandbox JSON.
+        max_workers: Bounded concurrency for live Gemini API calls (>= 1).
+        target_records: Optional cap on total valid extracted records to stop early.
 
     Returns:
         List of validated VigilSite record dictionaries.
@@ -721,59 +796,97 @@ def run_extraction(
     if limit is not None:
         manifest = manifest[:limit]
 
-    api_key: str | None = None
-    extracted_records: list[dict[str, Any]] = []
+    output_dir.mkdir(parents=True, exist_ok=True)
+    records_by_idx: dict[int, dict[str, Any]] = {}
+    pending: list[tuple[int, dict[str, Any]]] = []
     errors: list[dict[str, str]] = []
     usage_rows: list[dict[str, Any]] = []
     reused_count = 0
 
-    for item in manifest:
+    for idx, item in enumerate(manifest):
         site_id = str(item.get("site_id") or "")
         doc_url = str(item["selected_document"]["url"])
         cached = existing.get((site_id, doc_url))
         if cached is not None:
-            extracted_records.append(cached)
+            records_by_idx[idx] = cached
             reused_count += 1
-            continue
+        else:
+            pending.append((idx, item))
 
-        if api_key is None:
-            api_key = load_api_key(env_path)
+    def _ordered_records() -> list[dict[str, Any]]:
+        ordered = [records_by_idx[idx] for idx in sorted(records_by_idx)]
+        if target_records is not None:
+            return ordered[:target_records]
+        return ordered
 
-        pdf_path = Path(item["pdf_metrics"]["file_path"])
-        is_scanned = bool(item["pdf_metrics"].get("is_scanned"))
-        try:
-            pdf_text = "" if is_scanned else _extract_native_pdf_text(pdf_path)
-            use_inline = is_scanned or not pdf_text.strip()
-            pdf_bytes = pdf_path.read_bytes() if use_inline else None
-            payload = build_gemini_request_payload(
-                item,
-                pdf_text=pdf_text,
-                pdf_bytes=pdf_bytes,
-                thinking_budget=thinking_budget,
-            )
-            raw_extracted, usage = call_gemini_api_with_usage(
-                payload=payload,
-                api_key=api_key,
-                model=model,
-                endpoint=endpoint,
-            )
-            record = normalize_and_validate_record(item, raw_extracted)
-            extracted_records.append(record)
-            usage_rows.append(
-                {
-                    "site_id": site_id,
-                    "pages": item["pdf_metrics"].get("page_count"),
-                    "is_scanned": is_scanned,
-                    "promptTokenCount": int(usage.get("promptTokenCount") or 0),
-                    "candidatesTokenCount": int(usage.get("candidatesTokenCount") or 0),
-                    "thoughtsTokenCount": int(usage.get("thoughtsTokenCount") or 0),
-                }
-            )
-        except (GeminiExtractionError, SchemaValidationError, OSError) as exc:
-            errors.append({"site_id": site_id, "error": str(exc)})
-        time.sleep(delay_seconds)
+    def _still_needed() -> int:
+        if target_records is None:
+            return len(pending)
+        return max(0, target_records - len(records_by_idx))
 
-    output_dir.mkdir(parents=True, exist_ok=True)
+    if pending and _still_needed() > 0:
+        api_key = load_api_key(env_path)
+        workers = max(1, max_workers)
+        cursor = 0
+        completed_live = 0
+
+        # Process in waves sized to the exact remaining deficit so buffer items
+        # are only sent to Gemini if earlier PDFs fail validation or OCR.
+        while cursor < len(pending) and _still_needed() > 0:
+            wave_size = _still_needed() if target_records is not None else len(pending) - cursor
+            wave = pending[cursor : cursor + wave_size]
+            cursor += len(wave)
+
+            if workers == 1:
+                for idx, item in wave:
+                    site_id = str(item.get("site_id") or "")
+                    try:
+                        rec, usage_row = _extract_single_item(
+                            item, api_key, model, endpoint, thinking_budget
+                        )
+                        records_by_idx[idx] = rec
+                        usage_rows.append(usage_row)
+                    except (GeminiExtractionError, SchemaValidationError, OSError) as exc:
+                        errors.append({"site_id": site_id, "error": str(exc)})
+                    completed_live += 1
+                    if completed_live % 25 == 0:
+                        (output_dir / "sample.json").write_text(
+                            json.dumps(_ordered_records(), indent=2, ensure_ascii=False),
+                            encoding="utf-8",
+                        )
+                    if delay_seconds > 0:
+                        time.sleep(delay_seconds)
+            else:
+                with ThreadPoolExecutor(max_workers=workers) as pool:
+                    future_map = {
+                        pool.submit(
+                            _extract_single_item, item, api_key, model, endpoint, thinking_budget
+                        ): (idx, item)
+                        for idx, item in wave
+                    }
+                    for future in as_completed(future_map):
+                        idx, item = future_map[future]
+                        site_id = str(item.get("site_id") or "")
+                        try:
+                            rec, usage_row = future.result()
+                            records_by_idx[idx] = rec
+                            usage_rows.append(usage_row)
+                        except (GeminiExtractionError, SchemaValidationError, OSError) as exc:
+                            errors.append({"site_id": site_id, "error": str(exc)})
+                        completed_live += 1
+                        if completed_live % 25 == 0:
+                            current = _ordered_records()
+                            (output_dir / "sample.json").write_text(
+                                json.dumps(current, indent=2, ensure_ascii=False),
+                                encoding="utf-8",
+                            )
+                            print(
+                                f"[extract] valid={len(records_by_idx)} "
+                                f"live_done={completed_live} errors={len(errors)}",
+                                flush=True,
+                            )
+
+    extracted_records = _ordered_records()
     (output_dir / "sample.json").write_text(
         json.dumps(extracted_records, indent=2, ensure_ascii=False), encoding="utf-8"
     )
@@ -866,6 +979,18 @@ def _parse_args() -> argparse.Namespace:
         default=None,
         help="Optional output path for the curated static sandbox JSON bundle.",
     )
+    parser.add_argument(
+        "--max-workers",
+        type=int,
+        default=1,
+        help="Number of concurrent Gemini API worker threads (default: 1).",
+    )
+    parser.add_argument(
+        "--target-records",
+        type=int,
+        default=None,
+        help="Stop once this many validated records have been collected.",
+    )
     return parser.parse_args()
 
 
@@ -883,6 +1008,8 @@ def main() -> None:
         resume_from=args.resume_from,
         probe_metrics_path=args.probe_metrics,
         sandbox_json_path=args.sandbox_json,
+        max_workers=args.max_workers,
+        target_records=args.target_records,
     )
     print(f"Extracted and validated {len(records)} records into {args.output_dir}")
 

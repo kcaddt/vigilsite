@@ -83,6 +83,23 @@ DEFAULT_SECTORS: tuple[SectorSpec, ...] = (
     SectorSpec(name="chemicals_agro", rubriques=("3410", "3420", "3642", "2220"), target_count=10),
 )
 
+METROPOLITAN_FRANCE_REGIONS: tuple[tuple[str, str], ...] = (
+    ("11", "region_11_idf"),
+    ("24", "region_24_cvl"),
+    ("27", "region_27_bfc"),
+    ("28", "region_28_normandie"),
+    ("32", "region_32_hdf"),
+    ("44", "region_44_grand_est"),
+    ("52", "region_52_pdl"),
+    ("53", "region_53_bretagne"),
+    ("75", "region_75_naq"),
+    ("76", "region_76_occitanie"),
+    ("84", "region_84_aura"),
+    ("93", "region_93_paca"),
+    ("94", "region_94_corse"),
+)
+MAX_SANDBOX_PDF_BYTES = 15 * 1024 * 1024
+
 
 @dataclass(frozen=True)
 class SelectedDocument:
@@ -350,10 +367,57 @@ def parse_target_counts(raw: str, expected_len: int) -> tuple[int, ...]:
     return counts
 
 
+def is_metropolitan_coords(lat: Any, lon: Any) -> bool:
+    """Return True when coordinates are valid WGS84 floats inside Metropolitan France.
+
+    Args:
+        lat: Raw latitude value from API Georisques.
+        lon: Raw longitude value from API Georisques.
+
+    Returns:
+        True when (lat, lon) lies inside the Metropolitan France and Corsica bounding box.
+    """
+    if isinstance(lat, bool) or isinstance(lon, bool):
+        return False
+    if not isinstance(lat, (int, float)) or not isinstance(lon, (int, float)):
+        return False
+    return 41.0 <= float(lat) <= 51.5 and -5.5 <= float(lon) <= 10.0
+
+
+def compute_region_quotas(needed: int) -> dict[str, int]:
+    """Distribute a target sample size evenly across all 13 metropolitan regions.
+
+    Corsica ('94') is capped proportionally so mainland regions carry balanced coverage.
+
+    Args:
+        needed: Total number of new establishments required beyond any seed manifest.
+
+    Returns:
+        Mapping from INSEE region code to integer target quota.
+    """
+    quotas = {code: 0 for code, _ in METROPOLITAN_FRANCE_REGIONS}
+    if needed <= 0:
+        return quotas
+    if needed <= len(METROPOLITAN_FRANCE_REGIONS):
+        for code, _ in METROPOLITAN_FRANCE_REGIONS[:needed]:
+            quotas[code] = 1
+        return quotas
+
+    corse_quota = min(6, max(1, needed // 30))
+    quotas["94"] = corse_quota
+    mainland = [code for code, _ in METROPOLITAN_FRANCE_REGIONS if code != "94"]
+    remaining = needed - corse_quota
+    base, extra = divmod(remaining, len(mainland))
+    for idx, code in enumerate(mainland):
+        quotas[code] = base + (1 if idx < extra else 0)
+    return quotas
+
+
 def select_priority_document(
     site: dict[str, Any],
     min_year: int = 2025,
     only_enforcement: bool = False,
+    strict_min_year: bool = False,
 ) -> SelectedDocument | None:
     """Pick the highest-value regulatory PDF for discovery sampling.
 
@@ -365,6 +429,7 @@ def select_priority_document(
         min_year: Preferred minimum act year (default 2025).
         only_enforcement: When True, keep only APMD and sanction orders from
             documentsHorsInspection (excluding routine inspection reports).
+        strict_min_year: When True, discard documents older than min_year.
 
     Returns:
         Highest-priority SelectedDocument, or None if no eligible PDF exists.
@@ -376,6 +441,12 @@ def select_priority_document(
             for doc in candidates
             if doc.source_kind == "document_hors_inspection"
             and doc.act_type in ENFORCEMENT_ACT_TYPES
+        ]
+    if strict_min_year:
+        candidates = [
+            doc
+            for doc in candidates
+            if doc.act_date and len(doc.act_date) >= 4 and int(doc.act_date[:4]) >= min_year
         ]
     if not candidates:
         return None
@@ -649,6 +720,25 @@ def fetch_georisques_page(
     params = urllib.parse.urlencode(
         {
             "nomenclature": nomenclature,
+            "debutInspection": debut_inspection,
+            "page": page,
+            "page_size": page_size,
+        }
+    )
+    return _http_get_json(f"{GEORISQUES_V1_URL}?{params}", timeout=timeout)
+
+
+def fetch_georisques_region_page(
+    region: str,
+    debut_inspection: str,
+    page: int,
+    page_size: int = 10,
+    timeout: float = 20.0,
+) -> dict[str, Any]:
+    """Fetch one paginated response from API Georisques v1 filtered by INSEE region."""
+    params = urllib.parse.urlencode(
+        {
+            "region": region,
             "debutInspection": debut_inspection,
             "page": page,
             "page_size": page_size,
@@ -994,6 +1084,229 @@ def run_probe(
     return summary
 
 
+def _collect_region_candidates(
+    region_code: str,
+    region_slug: str,
+    quota: int,
+    selected_aiots: set[str],
+    debut_inspection: str,
+    pages_per_region: int,
+    page_size: int,
+    delay_seconds: float,
+    only_enforcement: bool,
+) -> tuple[list[dict[str, Any]], list[tuple[str, dict[str, Any], SelectedDocument]]]:
+    """Lazily page one INSEE region until enough valid 2025+ enforcement sites are found."""
+    pool_sites: list[dict[str, Any]] = []
+    candidates: list[tuple[tuple[int, int, str], str, dict[str, Any], SelectedDocument]] = []
+    seen_local: set[str] = set()
+    # Stop early once we have a comfortable buffer of valid-SIRET metropolitan candidates.
+    target_buffer = quota + 6
+
+    for page_num in range(1, pages_per_region + 1):
+        payload = fetch_georisques_region_page(
+            region=region_code,
+            debut_inspection=debut_inspection,
+            page=page_num,
+            page_size=page_size,
+        )
+        rows = payload.get("data") or []
+        if not rows:
+            break
+        for site in rows:
+            aiot = str(site.get("codeAIOT") or "")
+            if not aiot or aiot in seen_local:
+                continue
+            seen_local.add(aiot)
+            pool_sites.append(site)
+            if aiot in selected_aiots:
+                continue
+            if not is_metropolitan_coords(site.get("latitude"), site.get("longitude")):
+                continue
+            doc = select_priority_document(
+                site,
+                min_year=2025,
+                only_enforcement=only_enforcement,
+                strict_min_year=True,
+            )
+            if doc is None:
+                continue
+            siret_raw = str(site.get("siret") or "").strip()
+            has_valid_siret = 0 if _SIRET_RE.match(siret_raw) else 1
+            priority = _ACT_PRIORITY.get(doc.act_type, 99)
+            date_str = doc.act_date or "0000-00-00"
+            inv_date = "".join(str(9 - int(c)) if c.isdigit() else c for c in date_str)
+            candidates.append(((has_valid_siret, priority, inv_date), region_slug, site, doc))
+
+        total_pages = int(payload.get("total_pages") or 0)
+        time.sleep(delay_seconds)
+        valid_siret_hits = sum(1 for item in candidates if item[0][0] == 0)
+        if valid_siret_hits >= target_buffer or page_num >= total_pages:
+            break
+
+    candidates.sort(key=lambda item: item[0])
+    return pool_sites, [(slug, site, doc) for _, slug, site, doc in candidates]
+
+
+def run_nationwide_probe(
+    output_dir: Path,
+    total_target: int = 250,
+    seed_manifest_path: Path | None = None,
+    debut_inspection: str = "2025-01-01",
+    pages_per_region: int = 25,
+    page_size: int = 10,
+    delay_seconds: float = 0.22,
+    only_enforcement: bool = True,
+    manifest_name: str = "manifest_250.json",
+    metrics_name: str = "probe_metrics_250.json",
+) -> ProbeSummary:
+    """Collect a balanced nationwide Metropolitan France manifest across all 13 regions.
+
+    Preserves any existing seed manifest records first, then fills remaining capacity
+    evenly across all 13 metropolitan INSEE regions with strict 2025+ enforcement PDFs.
+
+    Args:
+        output_dir: Gitignored output directory for PDFs, manifest, and metrics.
+        total_target: Desired total manifest entries including seed entries.
+        seed_manifest_path: Optional prior manifest JSON whose entries are kept intact.
+        debut_inspection: Minimum inspection date filter (YYYY-MM-DD).
+        pages_per_region: Maximum API pages fetched per INSEE region.
+        page_size: Establishments requested per Georisques API page.
+        delay_seconds: Polite pause between HTTP requests.
+        only_enforcement: Restrict selection strictly to APMD and sanction orders.
+        manifest_name: Output manifest JSON filename inside output_dir.
+        metrics_name: Output metrics JSON filename inside output_dir.
+
+    Returns:
+        Aggregated ProbeSummary written to metrics_name.
+    """
+    output_dir.mkdir(parents=True, exist_ok=True)
+    pdf_dir = output_dir / "pdfs"
+
+    manifest: list[dict[str, Any]] = []
+    pdf_metrics_list: list[PdfMetrics] = []
+    selected_aiots: set[str] = set()
+    download_errors: list[dict[str, str]] = []
+
+    if seed_manifest_path and seed_manifest_path.is_file():
+        seed_entries: list[dict[str, Any]] = json.loads(
+            seed_manifest_path.read_text(encoding="utf-8")
+        )
+        for entry in seed_entries:
+            aiot = str(entry.get("site_id") or "")
+            if not aiot or aiot in selected_aiots:
+                continue
+            selected_aiots.add(aiot)
+            manifest.append(entry)
+            raw_metrics = entry.get("pdf_metrics")
+            if isinstance(raw_metrics, dict):
+                pdf_metrics_list.append(PdfMetrics(**raw_metrics))
+
+    needed = max(0, total_target - len(manifest))
+    quotas = compute_region_quotas(needed)
+    all_pool_by_aiot: dict[str, dict[str, Any]] = {}
+    region_pool_sizes: dict[str, int] = {}
+    spillover: list[tuple[str, dict[str, Any], SelectedDocument]] = []
+
+    def try_materialize(sector_slug: str, site: dict[str, Any], doc: SelectedDocument) -> bool:
+        aiot = str(site.get("codeAIOT") or "")
+        if not aiot or aiot in selected_aiots:
+            return False
+        stem = f"{sector_slug}_{aiot}_{doc.identifiant}"
+        try:
+            pdf_path = download_pdf(doc.url, pdf_dir, stem, overwrite=False)
+            metrics = inspect_pdf(pdf_path)
+        except (UpstreamApiError, PdfInspectionError) as exc:
+            download_errors.append({"site_id": aiot, "doc_id": doc.identifiant, "error": str(exc)})
+            time.sleep(delay_seconds)
+            return False
+
+        # Skip oversized scans that would exceed Gemini inline upload limits.
+        if metrics.size_bytes > MAX_SANDBOX_PDF_BYTES:
+            download_errors.append(
+                {
+                    "site_id": aiot,
+                    "doc_id": doc.identifiant,
+                    "error": f"PDF size {metrics.size_bytes} exceeds sandbox inline cap",
+                }
+            )
+            return False
+
+        dinum: dict[str, Any] | None = None
+        try:
+            dinum = enrich_siret(site.get("siret"))
+        except UpstreamApiError:
+            dinum = None
+
+        selected_aiots.add(aiot)
+        pdf_metrics_list.append(metrics)
+        manifest.append(_build_manifest_entry(sector_slug, site, doc, dinum, metrics))
+        time.sleep(delay_seconds)
+        return True
+
+    for region_code, region_slug in METROPOLITAN_FRANCE_REGIONS:
+        quota = quotas.get(region_code, 0)
+        if quota <= 0 or len(manifest) >= total_target:
+            continue
+        pool_sites, ranked = _collect_region_candidates(
+            region_code=region_code,
+            region_slug=region_slug,
+            quota=quota,
+            selected_aiots=selected_aiots,
+            debut_inspection=debut_inspection,
+            pages_per_region=pages_per_region,
+            page_size=page_size,
+            delay_seconds=delay_seconds,
+            only_enforcement=only_enforcement,
+        )
+        region_pool_sizes[region_slug] = len(pool_sites)
+        for site in pool_sites:
+            aiot = str(site.get("codeAIOT") or "")
+            if aiot:
+                all_pool_by_aiot[aiot] = site
+
+        collected = 0
+        for idx, (slug, site, doc) in enumerate(ranked):
+            if collected >= quota or len(manifest) >= total_target:
+                spillover.extend(ranked[idx:])
+                break
+            if try_materialize(slug, site, doc):
+                collected += 1
+        print(
+            f"[{region_slug}] pool={len(pool_sites)} collected={collected}/{quota} "
+            f"(total={len(manifest)}/{total_target})",
+            flush=True,
+        )
+
+    # Spillover fill if any small region (e.g., Corsica) yielded fewer acts than its quota.
+    for slug, site, doc in spillover:
+        if len(manifest) >= total_target:
+            break
+        try_materialize(slug, site, doc)
+
+    summary = compute_probe_summary(list(all_pool_by_aiot.values()), pdf_metrics_list)
+    selected_by_sector: dict[str, int] = {}
+    for item in manifest:
+        sec = str(item.get("sector") or "unknown")
+        selected_by_sector[sec] = selected_by_sector.get(sec, 0) + 1
+
+    metrics_payload = {
+        "summary": summary.to_dict(),
+        "region_pool_sizes": region_pool_sizes,
+        "selected_by_sector": selected_by_sector,
+        "selected_act_types": _count_manifest_act_types(manifest),
+        "download_errors_count": len(download_errors),
+        "download_errors": download_errors[:25],
+    }
+
+    (output_dir / metrics_name).write_text(
+        json.dumps(metrics_payload, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    (output_dir / manifest_name).write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    return summary
+
+
 def _count_manifest_act_types(manifest: list[dict[str, Any]]) -> dict[str, int]:
     """Count selected document act types across the final 30-site manifest."""
     counts: dict[str, int] = {}
@@ -1051,23 +1364,48 @@ def _parse_args() -> argparse.Namespace:
         default="probe_metrics.json",
         help="Metrics output filename inside --output-dir.",
     )
+    parser.add_argument(
+        "--nationwide-target",
+        type=int,
+        default=None,
+        help="When set, collect a nationwide 13-region manifest up to this total count.",
+    )
+    parser.add_argument(
+        "--seed-manifest",
+        type=Path,
+        default=None,
+        help="Optional prior manifest JSON to preserve before collecting nationwide entries.",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     """CLI entrypoint."""
     args = _parse_args()
-    counts = parse_target_counts(args.target_counts, expected_len=len(DEFAULT_SECTORS))
-    summary = run_probe(
-        output_dir=args.output_dir,
-        debut_inspection=args.debut_inspection,
-        pages_per_rubrique=args.pages_per_rubrique,
-        page_size=args.page_size,
-        target_counts=counts,
-        only_enforcement=args.only_enforcement,
-        manifest_name=args.manifest_name,
-        metrics_name=args.metrics_name,
-    )
+    if args.nationwide_target is not None:
+        summary = run_nationwide_probe(
+            output_dir=args.output_dir,
+            total_target=args.nationwide_target,
+            seed_manifest_path=args.seed_manifest,
+            debut_inspection=args.debut_inspection,
+            pages_per_region=args.pages_per_rubrique,
+            page_size=args.page_size,
+            only_enforcement=args.only_enforcement,
+            manifest_name=args.manifest_name,
+            metrics_name=args.metrics_name,
+        )
+    else:
+        counts = parse_target_counts(args.target_counts, expected_len=len(DEFAULT_SECTORS))
+        summary = run_probe(
+            output_dir=args.output_dir,
+            debut_inspection=args.debut_inspection,
+            pages_per_rubrique=args.pages_per_rubrique,
+            page_size=args.page_size,
+            target_counts=counts,
+            only_enforcement=args.only_enforcement,
+            manifest_name=args.manifest_name,
+            metrics_name=args.metrics_name,
+        )
     print(json.dumps(summary.to_dict(), indent=2))
 
 

@@ -19,8 +19,8 @@ VigilSite transforme les arrêtés préfectoraux ICPE publiés au format PDF non
 
 ## Key URLs
 
-- [Portail interactif & démo (50 arrêtés récents)](https://vigilsite.com/): Carte interactive de France, recherche par SIRET, export portefeuille CSV et aperçu Webhook / JSON / MCP.
-- [Échantillon JSON structuré (50 APMD 2025–2026)](https://vigilsite.com/data/sample_50.json): Jeu de données normalisé (zéro PII, liens PDF Géorisques vérifiés).
+- [Portail interactif & démo (250 arrêtés récents)](https://vigilsite.com/): Carte interactive de France (13 régions métropolitaines, couleurs par type de mise en demeure), recherche par SIRET, export portefeuille CSV et aperçu Webhook / JSON / MCP.
+- [Échantillon JSON structuré (250 APMD 2025–2026)](https://vigilsite.com/data/sample_250.json): Jeu de données normalisé (zéro PII, liens PDF Géorisques vérifiés).
 
 ## Contact
 

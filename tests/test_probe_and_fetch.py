@@ -305,3 +305,50 @@ def test_compute_probe_summary_aggregates_pool_and_pdf_metrics() -> None:
     assert summary.pdf_scanned_pct == 50.0
     assert summary.pdf_pii_present_pct == 100.0
     assert json.loads(json.dumps(summary.to_dict()))["pdf_count"] == 2
+
+
+def test_is_metropolitan_coords_filters_overseas_and_missing() -> None:
+    """Only valid WGS84 coordinates inside Metropolitan France and Corsica pass."""
+    assert pf.is_metropolitan_coords(48.8566, 2.3522) is True  # Paris
+    assert pf.is_metropolitan_coords(41.9192, 8.7386) is True  # Ajaccio, Corsica
+    assert pf.is_metropolitan_coords(-20.882, 55.450) is False  # La Reunion
+    assert pf.is_metropolitan_coords(16.241, -61.533) is False  # Guadeloupe
+    assert pf.is_metropolitan_coords(None, 2.35) is False
+    assert pf.is_metropolitan_coords("48.85", "2.35") is False
+
+
+def test_select_priority_document_strict_min_year_excludes_stale_acts() -> None:
+    """When strict_min_year=True, enforcement documents older than min_year are ignored."""
+    site_old: dict[str, Any] = {
+        "inspections": [],
+        "documentsHorsInspection": [
+            {
+                "identifiantFichier": "old_apmd",
+                "nomFichier": "APMD_2023.pdf",
+                "typeFichier": "Arrêté de mise en demeure",
+                "dateFichier": "2023-06-15",
+                "urlFichier": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/old_apmd",
+            }
+        ],
+    }
+    assert (
+        pf.select_priority_document(
+            site_old, min_year=2025, only_enforcement=True, strict_min_year=True
+        )
+        is None
+    )
+    assert (
+        pf.select_priority_document(
+            site_old, min_year=2025, only_enforcement=True, strict_min_year=False
+        )
+        is not None
+    )
+
+
+def test_compute_region_quotas_covers_all_metropolitan_regions() -> None:
+    """Regional quota allocator distributes targets across all 13 metropolitan regions."""
+    quotas = pf.compute_region_quotas(needed=200)
+    assert len(quotas) == len(pf.METROPOLITAN_FRANCE_REGIONS)
+    assert sum(quotas.values()) == 200
+    assert all(count >= 1 for count in quotas.values())
+    assert quotas["94"] <= 8  # Corsica stays proportionally capped
