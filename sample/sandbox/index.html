@@ -153,7 +153,7 @@
             </div>
             <div class="diagram-connector" aria-hidden="true">
               <span class="connector-stem"></span>
-              <span class="connector-label">↓ Extraction &amp; indexation par SIRET</span>
+              <span class="connector-label">↓ Extraction et indexation par SIRET</span>
             </div>
             <div class="diagram-node is-output">
               <div class="diagram-output-head">
@@ -206,19 +206,177 @@
               <p class="usecase-copy">Pré-qualifier instantanément le passif ICPE d'un site.</p>
             </div>
             <div class="usecase-cell">
-              <h2 class="usecase-title">Assureurs &amp; Courtiers</h2>
+              <h2 class="usecase-title">Assureurs et courtiers</h2>
               <p class="usecase-copy">
                 Soyez mis au courant des mises en demeure incendie (APSAD / 1510).
               </p>
             </div>
             <div class="usecase-cell">
-              <h2 class="usecase-title">Foncières &amp; Investisseurs</h2>
+              <h2 class="usecase-title">Foncières et investisseurs</h2>
               <p class="usecase-copy">Auditer un portefeuille d'actifs par liste de SIRET.</p>
             </div>
             <div class="usecase-cell">
-              <h2 class="usecase-title">Avocats &amp; SaaS EHS</h2>
+              <h2 class="usecase-title">Avocats et SaaS EHS</h2>
               <p class="usecase-copy">Intégrer les actes structurés dans votre flux de travail.</p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BAND 2.5 · APERÇU FICHE COMPLÈTE PAR SIRET (TRIPTYQUE VISUEL) -->
+      <section
+        id="siret-overview"
+        class="siret-overview-band"
+        aria-labelledby="siret-overview-heading"
+      >
+        <div class="container">
+          <div class="overview-header-row">
+            <div class="overview-header">
+              <p class="eyebrow">FICHE COMPLÈTE PAR SIRET</p>
+              <h2 id="siret-overview-heading" class="section-heading">
+                Tout le passif DREAL d'un site à un seul endroit
+              </h2>
+              <p class="overview-lead">
+                Pour chaque établissement, VigilSite rassemble le statut réel des procédures,
+                l'historique des décisions préfectorales et les capacités ICPE autorisées.
+              </p>
+            </div>
+
+            <div
+              class="overview-switcher"
+              role="tablist"
+              aria-label="Exemples de sites ICPE en rotation"
+            >
+              <button
+                type="button"
+                class="overview-switch-btn is-active"
+                role="tab"
+                aria-selected="true"
+                data-specimen-site="0003013111"
+              >
+                <span class="overview-switch-dot is-lifted" aria-hidden="true"></span>
+                <span>Union Investment (68)</span>
+              </button>
+              <button
+                type="button"
+                class="overview-switch-btn"
+                role="tab"
+                aria-selected="false"
+                data-specimen-site="0005205103"
+              >
+                <span class="overview-switch-dot is-open" aria-hidden="true"></span>
+                <span>Arkema Lacq (64)</span>
+              </button>
+              <button
+                type="button"
+                class="overview-switch-btn"
+                role="tab"
+                aria-selected="false"
+                data-specimen-site="0003900069"
+              >
+                <span class="overview-switch-dot is-overdue" aria-hidden="true"></span>
+                <span>Duhamel Logistique (27)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="overview-triptych">
+            <!-- Carte 1 : Compteurs et statut du site -->
+            <article class="overview-pillar-card">
+              <div class="overview-visual" aria-label="Exemple de compteurs et statut vérifié">
+                <div id="overview-specimen-stats" class="overview-specimen">
+                  <div class="overview-specimen-head">
+                    <span class="badge badge-ok">
+                      <span class="status-dot" aria-hidden="true"></span>Levée publiée
+                    </span>
+                    <span class="badge">Autorisation</span>
+                  </div>
+                  <div class="overview-stat-pair">
+                    <div class="overview-stat-cell">
+                      <span class="overview-stat-value">6</span>
+                      <span class="overview-stat-label">Inspections DREAL</span>
+                    </div>
+                    <div class="overview-stat-cell">
+                      <span class="overview-stat-value">10</span>
+                      <span class="overview-stat-label">Actes publiés</span>
+                    </div>
+                  </div>
+                  <p class="overview-specimen-foot">Union Investment (68) · SIRET 48084777100023</p>
+                </div>
+              </div>
+              <div class="overview-card-caption">
+                <h3 class="overview-card-title">Compteurs et statut du site</h3>
+                <p class="overview-card-desc">
+                  Distinguez immédiatement les mises en demeure en cours, levées ou à échéance
+                  dépassée.
+                </p>
+              </div>
+            </article>
+
+            <!-- Carte 2 : Historique des contrôles et arrêtés -->
+            <article class="overview-pillar-card">
+              <div
+                class="overview-visual"
+                aria-label="Exemple d'historique des contrôles et arrêtés"
+              >
+                <div id="overview-specimen-history" class="overview-specimen">
+                  <ol class="overview-mini-timeline">
+                    <li class="overview-mini-step">
+                      <span class="overview-step-dot is-lifted" aria-hidden="true"></span>
+                      <span class="overview-step-date">2026-06-23</span>
+                      <span class="overview-step-label is-lifted">Levée publiée</span>
+                    </li>
+                    <li class="overview-mini-step">
+                      <span class="overview-step-dot is-inspection" aria-hidden="true"></span>
+                      <span class="overview-step-date">2026-04-15</span>
+                      <span class="overview-step-label">Contrôle · 0 NC maj.</span>
+                    </li>
+                    <li class="overview-mini-step">
+                      <span class="overview-step-dot is-apmd" aria-hidden="true"></span>
+                      <span class="overview-step-date">2026-01-12</span>
+                      <span class="overview-step-label">Inspection · 1 NC maj.</span>
+                    </li>
+                  </ol>
+                  <p class="overview-specimen-foot">4 mises en demeure · 3 levées</p>
+                </div>
+              </div>
+              <div class="overview-card-caption">
+                <h3 class="overview-card-title">Historique des contrôles et arrêtés</h3>
+                <p class="overview-card-desc">
+                  Retracez l'enchaînement des rapports DREAL, mises en demeure et décisions de
+                  levée.
+                </p>
+              </div>
+            </article>
+
+            <!-- Carte 3 : Rubriques et capacités autorisées -->
+            <article class="overview-pillar-card">
+              <div
+                class="overview-visual"
+                aria-label="Exemple de rubriques et capacités autorisées"
+              >
+                <div id="overview-specimen-rubriques" class="overview-specimen">
+                  <dl class="overview-cap-list">
+                    <div class="overview-cap-row">
+                      <dt>1510 · Entrepôt</dt>
+                      <dd>1 240 100 m³</dd>
+                    </div>
+                    <div class="overview-cap-row">
+                      <dt>1530 · Papiers / cartons</dt>
+                      <dd>530 000 m³</dd>
+                    </div>
+                  </dl>
+                  <p class="overview-specimen-foot">Autorisation · 5 rubriques ICPE</p>
+                </div>
+              </div>
+              <div class="overview-card-caption">
+                <h3 class="overview-card-title">Rubriques et capacités autorisées</h3>
+                <p class="overview-card-desc">
+                  Identifiez les volumes, surfaces et régimes ICPE déclarés pour chaque
+                  établissement.
+                </p>
+              </div>
+            </article>
           </div>
         </div>
       </section>
@@ -324,7 +482,7 @@
                 class="tab-btn"
                 data-view="dev"
               >
-                Monitoring &amp; Alerting (API)
+                Monitoring et alerting (API)
               </button>
               <span class="result-count" id="result-count">250 / 250 SIRET</span>
             </div>
@@ -483,7 +641,7 @@
         <div class="container">
           <div id="audit-request-box" class="cta-box">
             <div class="cta-copy">
-              <p class="eyebrow">CONTACT &amp; DÉMO</p>
+              <p class="eyebrow">CONTACT ET DÉMO</p>
               <h2 id="cta-heading" class="section-heading">Tester sur votre cas d'usage</h2>
               <p class="muted-note">
                 Laissez vos coordonnées pour tester VigilSite sur votre portefeuille de SIRET ou
@@ -575,8 +733,8 @@
                     <option value="Recherche ponctuelle par SIRET">
                       Recherche ponctuelle par SIRET
                     </option>
-                    <option value="Veille & alertes sur portefeuille">
-                      Veille &amp; alertes sur portefeuille
+                    <option value="Veille et alertes sur portefeuille">
+                      Veille et alertes sur portefeuille
                     </option>
                     <option value="Intégration API / Webhook">Intégration API / Webhook</option>
                   </select>

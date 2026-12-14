@@ -1,27 +1,32 @@
 # VIGILSITE
 
-> Portail de données Géorisques : veille continue et historique réglementaire ICPE (rapports d'inspection DREAL, mises en demeure, levées, sanctions et rubriques autorisées) indexés par SIRET en France.
+> French ICPE regulatory intelligence portal (`"Portail de données Géorisques"`): continuous monitoring and longitudinal regulatory dossiers (DREAL inspection reports, formal notices / APMD, lifting orders, sanctions, and authorized ICPE rubriques) indexed by SIRET across France.
 
-VigilSite transforme les documents réglementaires ICPE publiés au format PDF non structuré ou scanné sur Géorisques en dossiers longitudinaux vérifiables, indexés par numéro SIRET et géolocalisés. Chaque fiche SIRET agrège les statistiques d'inspection et d'actes, le statut de conformité publié (en cours, échéance dépassée sans levée publiée, levée publiée ou sanction), les motifs de mise en demeure avec articles réglementaires, échéances et risques de suspension (article L.171-8 du Code de l'environnement), les synthèses OCR des rapports d'inspection, levées et sanctions 2025–2026, ainsi que les rubriques ICPE quantifiées et les liens HTTPS officiels vers les PDF Géorisques.
+VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on Géorisques into verifiable, geolocated per-SIRET longitudinal dossiers. Every SIRET dossier (`"Fiche complète par SIRET"`) unifies four core pillars:
+
+1. **Longitudinal counters and publication-grounded compliance status** (`"Compteurs et statut du site"`): total DREAL inspections (and 2025–2026 activity), published ICPE acts (APMD, lifting orders, sanctions, APC), OCR document count, and verified status (`"En cours"`, `"Échéance dépassée (sans levée publiée)"`, `"Levée publiée"`, or `"Sanction / Astreinte"`).
+2. **Extracted formal notice grounds** (`"Motifs extraits"`): non-conformity categories, referenced articles, compliance deadlines, and suspension risk signals (Article L.171-8 of the French Environmental Code) with exact PDF page citations.
+3. **Reverse-chronological timeline and Level 2 OCR summaries** (`"Historique des contrôles et arrêtés"`): DREAL inspections (major NC counts and inspector follow-up), formal notices, lifting orders, and sanctions linked directly to official Géorisques HTTPS PDFs.
+4. **Authorized ICPE rubriques and quantified capacities** (`"Rubriques et capacités autorisées"`): regime (`Autorisation`, `Enregistrement`, `Déclaration`), Seveso tier, `"Priorité nationale"` flag, and authorized volumes/tonnages (`m³`, `m²`, `t`).
 
 ## Public Sources & Licensing
 
-- **Upstream Sources:** Ministère de la Transition Écologique (MTE / DREAL) via `API Géorisques` et référentiel légal DINUM `recherche-entreprises.api.gouv.fr`.
+- **Upstream Sources:** French Ministry of Ecological Transition (MTE / DREAL) via `API Géorisques` and DINUM legal registry `recherche-entreprises.api.gouv.fr`.
 - **License:** Licence Ouverte Etalab v2.0.
 - **Privacy (GDPR):** Strictly legal entities (SIRET / SIREN / AIOT) and physical ICPE sites; zero personal data (0 PII).
 
 ## Target B2B Use Cases
 
-- **Bureaux d'études SSP / ICPE:** Pré-qualification instantanée du passif réglementaire d'un site.
-- **Assureurs & Courtiers:** Détection des mises en demeure incendie (APSAD / rubrique 1510) et risques d'arrêt d'exploitation.
-- **Foncières & Investisseurs:** Audit et suivi d'un portefeuille d'actifs industriels ou logistiques par liste de SIRET.
-- **Avocats & Éditeurs SaaS EHS / KYB:** Intégration des actes structurés dans les flux métiers via CSV, API REST JSON, Webhook événementiel (`icpe.apmd.detected`) ou outil MCP.
+- **Environmental & Soil Consultants (`"Bureaux d'études SSP"`):** Instant pre-qualification of a site's ICPE regulatory history.
+- **Insurers and Brokers (`"Assureurs et courtiers"`):** Early detection of fire-safety formal notices (APSAD / rubrique `1510`) and operational suspension risks.
+- **Real Estate Funds and Investors (`"Foncières et investisseurs"`):** Portfolio-wide due diligence and ongoing monitoring by SIRET list.
+- **Environmental Law Firms and EHS / KYB SaaS (`"Avocats et SaaS EHS"`):** Direct workflow integration via CSV export, REST JSON API, event Webhooks (`icpe.apmd.detected`), or MCP tool contract.
 
 ## Key URLs
 
-- [Portail interactif & démo (250 SIRET ICPE suivis)](https://vigilsite.com/): Carte interactive de France (13 régions métropolitaines, couleurs par type de mise en demeure), dossiers SIRET complets (historique réglementaire, synthèses OCR 2025–2026, rubriques quantifiées), export portefeuille CSV et aperçu Webhook / JSON / MCP.
-- [Échantillon JSON structuré (250 SIRET ICPE suivis — 2025–2026)](https://vigilsite.com/data/sample_250.json): 250 SIRET ICPE suivis (historique complet, rapports d'inspection 2025–2026, mises en demeure, levées et sanctions), normalisés avec zéro PII et liens PDF Géorisques vérifiés.
+- [Interactive Portal and Per-SIRET Showcase (`250 SIRET ICPE suivis`)](https://vigilsite.com/): Airy 3-card `"Fiche complète par SIRET"` rotating visual triptych (`#siret-overview` cycling across verified specimens `48084777100023` Union Investment, `31963279000733` Arkema Lacq, and `43218234300017` Duhamel Logistique), interactive France map (`"Carte"` with `"Fiche complète →"` and `"PDF officiel →"` actions), full per-SIRET dossiers (`"Recherche par SIRET"`), multi-SIRET CSV export (`"Suivi multi-SIRET (CSV)"`), and live Webhook / REST JSON / MCP previews.
+- [Structured Sample Dataset (`250 SIRET ICPE suivis` — 2025–2026)](https://vigilsite.com/data/sample_250.json): 250 monitored ICPE SIRETs with longitudinal history, 2025–2026 Level 2 OCR summaries, quantified rubriques, zero PII, and verified Géorisques PDF URLs.
 
 ## Contact
 
-- Formulaire de contact et demande de démonstration : https://vigilsite.com/#audit-request-box
+- Contact & pilot request form (`"Tester sur votre cas d'usage"`): https://vigilsite.com/#audit-request-box

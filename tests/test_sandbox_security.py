@@ -24,6 +24,12 @@ OG_IMAGE_PNG = SANDBOX_DIR / "assets" / "og-image.png"
 ROBOTS_TXT = SANDBOX_DIR / "robots.txt"
 SITEMAP_XML = SANDBOX_DIR / "sitemap.xml"
 LLMS_TXT = SANDBOX_DIR / "llms.txt"
+DESIGN_SYSTEM_MD = SANDBOX_DIR / "DESIGN_SYSTEM.md"
+README_MD = SANDBOX_DIR / "README.md"
+
+_OVERVIEW_SPECIMEN_IDS = ("0003013111", "0005205103", "0003900069")
+_OLD_VERBOSE_MAP_CTA = "Ouvrir la fiche complète (historique & rubriques)"
+_SHORT_MAP_CTA = "Fiche complète →"
 
 _FORBIDDEN_DOM_SINKS = (
     "innerHTML",
@@ -329,3 +335,174 @@ def test_seo_opengraph_jsonld_and_llm_discovery_assets() -> None:
     assets_ignore = (SANDBOX_DIR / ".assetsignore").read_text(encoding="utf-8")
     assert "DESIGN_SYSTEM.md" in assets_ignore
     assert "README.md" in assets_ignore
+
+
+def _extract_media_blocks(css: str, media_query: str) -> list[tuple[int, str]]:
+    """Return all (start_offset, block_text) matches for a CSS @media query via brace parsing."""
+    header = f"@media {media_query}"
+    blocks: list[tuple[int, str]] = []
+    search_from = 0
+    while True:
+        start = css.find(header, search_from)
+        if start == -1:
+            break
+        brace_open = css.find("{", start)
+        assert brace_open != -1, f"Malformed CSS block: {header}"
+        depth = 0
+        end = -1
+        for idx in range(brace_open, len(css)):
+            ch = css[idx]
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    end = idx + 1
+                    break
+        assert end != -1, f"Unclosed CSS block: {header}"
+        blocks.append((start, css[start:end]))
+        search_from = end
+    return blocks
+
+
+def _extract_rule_body(css_fragment: str, selector: str) -> str:
+    """Return the declaration block for an exact CSS selector inside a CSS fragment."""
+    pattern = re.compile(rf"{re.escape(selector)}\s*\{{([^}}]*)\}}", flags=re.DOTALL)
+    match = pattern.search(css_fragment)
+    assert match is not None, f"Missing CSS rule for selector: {selector}"
+    return match.group(1)
+
+
+def test_siret_overview_band_contract_and_static_fallback() -> None:
+    """Band 2.5 (#siret-overview) locks 3-card rotating triptych, copy, zero ampersands, hooks."""
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    normalized_html = " ".join(html.split())
+    css = STYLES_CSS.read_text(encoding="utf-8")
+    js = APP_JS.read_text(encoding="utf-8")
+    bundle = json.loads(DATA_JSON.read_text(encoding="utf-8"))
+    dataset_ids = {rec["site_id"] for rec in bundle["records"]}
+
+    # Strict page band ordering: #use-cases < #siret-overview < #sandbox
+    use_cases_pos = html.index('id="use-cases"')
+    overview_pos = html.index('id="siret-overview"')
+    sandbox_pos = html.index('id="sandbox"')
+    assert use_cases_pos < overview_pos < sandbox_pos
+
+    # Locked DOM IDs and airy 3-card rotating triptych structure (no redundant demo jump button)
+    for elem_id in (
+        "siret-overview",
+        "siret-overview-heading",
+        "overview-specimen-stats",
+        "overview-specimen-history",
+        "overview-specimen-rubriques",
+    ):
+        assert f'id="{elem_id}"' in html, f"Missing Band 2.5 DOM id: #{elem_id}"
+    assert 'id="overview-open-demo-btn"' not in html
+    assert html.count('class="overview-pillar-card"') == 3
+
+    # All 3 rotating verified specimen IDs present in HTML, JS, and dataset
+    for site_id in _OVERVIEW_SPECIMEN_IDS:
+        assert f'data-specimen-site="{site_id}"' in html
+        assert f'"{site_id}"' in js
+        assert site_id in dataset_ids
+
+    # Verified French headings and real fallback data (zero jargon, zero visible ampersands)
+    assert "Tout le passif DREAL d'un site à un seul endroit" in normalized_html
+    assert "Compteurs et statut du site" in normalized_html
+    assert "Historique des contrôles et arrêtés" in normalized_html
+    assert "Rubriques et capacités autorisées" in normalized_html
+    assert "frise chronologique ocr" not in normalized_html.lower()
+    assert "&amp;" not in html, "Prefer plain French 'et' instead of ampersands in index.html"
+    assert "48084777100023" in html
+    assert "1 240 100 m³" in normalized_html
+
+    # Locked JS carousel helpers
+    for fn_name in (
+        "OVERVIEW_SPECIMEN_IDS",
+        "OVERVIEW_ROTATION_MS",
+        "renderOverviewTriptych",
+        "startOverviewRotation",
+        "initSiretOverview",
+    ):
+        assert fn_name in js, f"Missing JS showcase symbol: {fn_name}"
+
+    # Every triptych & carousel CSS selector must be styled in styles.css
+    required_css_selectors = (
+        ".overview-header-row",
+        ".overview-switcher",
+        ".overview-switch-btn",
+        ".overview-triptych",
+        ".overview-pillar-card",
+        ".overview-visual",
+        ".overview-specimen",
+        ".overview-specimen.is-fading",
+        ".overview-stat-pair",
+        ".overview-mini-timeline",
+        ".overview-cap-list",
+        ".overview-card-caption",
+        ".badge-priority",
+    )
+    for selector in required_css_selectors:
+        assert selector in css, f"Missing CSS selector in styles.css: {selector}"
+
+
+def test_shortened_map_cta_replaces_old_verbose_label_everywhere() -> None:
+    """Shortened 'Fiche complète →' CTA is active and the old verbose CTA is completely removed."""
+    js = APP_JS.read_text(encoding="utf-8")
+    assert f'"{_SHORT_MAP_CTA}"' in js
+
+    for path in (INDEX_HTML, APP_JS, DESIGN_SYSTEM_MD, README_MD, LLMS_TXT):
+        text = path.read_text(encoding="utf-8")
+        assert _OLD_VERBOSE_MAP_CTA not in text, f"Leftover old verbose CTA in {path}"
+
+    for doc_path in (DESIGN_SYSTEM_MD, README_MD, LLMS_TXT):
+        assert _SHORT_MAP_CTA in doc_path.read_text(encoding="utf-8"), (
+            f"Missing shortened CTA reference in {doc_path}"
+        )
+
+
+def test_siret_overview_responsive_and_reduced_motion_css() -> None:
+    """Responsive breakpoints (1023px, 767px) and reduced-motion cascade order are locked."""
+    css = STYLES_CSS.read_text(encoding="utf-8")
+
+    # Base desktop: full-width header, centered borderless switcher with green active underline
+    assert "max-width: none;" in _extract_rule_body(css, ".overview-header")
+    switcher_base = _extract_rule_body(css, ".overview-switcher")
+    assert "justify-content: center;" in switcher_base
+    assert "border: none;" in switcher_base
+    assert "border-bottom-color: var(--accent);" in _extract_rule_body(
+        css, ".overview-switch-btn.is-active"
+    )
+
+    # Tablet <= 1023px: 3-card triptych collapses cleanly to 1 column
+    tablet_blocks = _extract_media_blocks(css, "(max-width: 1023px)")
+    assert tablet_blocks, "Missing @media (max-width: 1023px) block"
+    tablet_css = "\n".join(block for _, block in tablet_blocks)
+    assert "grid-template-columns: 1fr;" in _extract_rule_body(tablet_css, ".overview-triptych")
+
+    # Mobile <= 767px: centered header and centered borderless switcher
+    mobile_blocks = _extract_media_blocks(css, "(max-width: 767px)")
+    assert mobile_blocks, "Missing @media (max-width: 767px) block"
+    mobile_css = "\n".join(block for _, block in mobile_blocks)
+    assert "text-align: center;" in _extract_rule_body(mobile_css, ".overview-header")
+    assert "justify-content: center;" in _extract_rule_body(mobile_css, ".overview-switcher")
+
+    # Reduced motion: @media (prefers-reduced-motion: reduce) must appear AFTER base transitions
+    base_transition_match = re.search(
+        r"\.overview-specimen\s*\{[^}]*transition:\s*opacity[^}]*\}",
+        css,
+        flags=re.DOTALL,
+    )
+    assert base_transition_match is not None, "Missing base .overview-specimen transition rule"
+    base_transition_end = base_transition_match.end()
+    reduced_blocks = _extract_media_blocks(css, "(prefers-reduced-motion: reduce)")
+    assert any(
+        start > base_transition_end
+        and ".overview-specimen" in block
+        and ".overview-specimen.is-fading" in block
+        and "transition: none;" in block
+        for start, block in reduced_blocks
+    ), (
+        "@media (prefers-reduced-motion: reduce) must disable .overview-specimen transition "
+        "AFTER the base rule in CSS cascade order"
+    )
