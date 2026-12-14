@@ -3134,6 +3134,10 @@ function wireEventListeners() {
 }
 
 async function init() {
+  const footerYearEl = document.getElementById("footer-year");
+  if (footerYearEl) {
+    footerYearEl.textContent = String(new Date().getFullYear());
+  }
   wireEventListeners();
   try {
     const response = await fetch(DATA_URL, { cache: "no-store" });

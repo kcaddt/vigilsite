@@ -26,6 +26,8 @@ SITEMAP_XML = SANDBOX_DIR / "sitemap.xml"
 LLMS_TXT = SANDBOX_DIR / "llms.txt"
 DESIGN_SYSTEM_MD = SANDBOX_DIR / "DESIGN_SYSTEM.md"
 README_MD = SANDBOX_DIR / "README.md"
+CONFIDENTIALITE_HTML = SANDBOX_DIR / "confidentialite.html"
+SOURCES_HTML = SANDBOX_DIR / "sources.html"
 
 _OVERVIEW_SPECIMEN_IDS = ("0003013111", "0005205103", "0003900069")
 _OLD_VERBOSE_MAP_CTA = "Ouvrir la fiche complète (historique & rubriques)"
@@ -207,6 +209,10 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "Veille réglementaire ICPE" in html
     assert "Portail de données Géorisques" not in html
     assert "Nous contacter →" in html
+    assert "Tous droits réservés." in normalized_html
+    assert 'id="footer-year"' in html
+    assert 'href="./confidentialite.html"' in html
+    assert 'href="./sources.html"' in html
     assert "Une veille continue des arrêtés ICPE, indexés par SIRET." in html
     assert "Plus de 25 000 inspections ICPE publiées chaque année en France." in normalized_html
     assert "Nous monitorons les mises en demeure, motifs, délais" in normalized_html
@@ -509,3 +515,22 @@ def test_siret_overview_responsive_and_reduced_motion_css() -> None:
         "@media (prefers-reduced-motion: reduce) must disable .overview-specimen transition "
         "AFTER the base rule in CSS cascade order"
     )
+
+
+def test_legal_subpages_enforce_strict_csp_and_zero_personal_identity() -> None:
+    """confidentialite.html and sources.html enforce strict CSP, zero ampersands, and zero PII."""
+    for page_path in (CONFIDENTIALITE_HTML, SOURCES_HTML):
+        assert page_path.is_file(), f"Missing static page: {page_path}"
+        html = page_path.read_text(encoding="utf-8")
+        assert 'http-equiv="Content-Security-Policy"' in html
+        assert "default-src 'self'" in html
+        assert "unsafe-inline" not in html
+        assert "unsafe-eval" not in html
+        assert not re.search(r"\son[a-z]+\s*=", html, flags=re.IGNORECASE)
+        assert html.count("<h1") == 1
+        assert "&amp;" not in html
+        assert "Tous droits réservés." in html
+        assert "Licence Ouverte Etalab v2.0" in html
+        assert _EMAIL_RE.findall(html) == []
+        assert "varacca" not in html.lower()
+        assert "./#audit-request-box" in html
