@@ -31,7 +31,7 @@ SOURCES_HTML = SANDBOX_DIR / "sources.html"
 
 _OVERVIEW_SPECIMEN_IDS = ("0003013111", "0005205103", "0003900069")
 _OLD_VERBOSE_MAP_CTA = "Ouvrir la fiche complète (historique & rubriques)"
-_SHORT_MAP_CTA = "Fiche complète →"
+_SHORT_MAP_CTA = "Fiche complète"
 
 _FORBIDDEN_DOM_SINKS = (
     "innerHTML",
@@ -266,6 +266,10 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert 'id="contact-profile"' in html
     assert 'id="contact-need"' in html
     assert "Demander à être contacté" in html
+    assert "Demander à être contacté →" not in html
+    assert "Fiche complète →" not in js
+    assert "PDF officiel →" not in js
+    assert "Tester sur ce SIRET →" not in js
     assert "renderHeroProof" in js
     assert "startHeroRotation" in js
     assert "classifyMapCategory" in js
@@ -459,7 +463,7 @@ def test_siret_overview_band_contract_and_static_fallback() -> None:
 
 
 def test_shortened_map_cta_replaces_old_verbose_label_everywhere() -> None:
-    """Shortened 'Fiche complète →' CTA is active and the old verbose CTA is completely removed."""
+    """Shortened 'Fiche complète' CTA is active and the old verbose CTA is completely removed."""
     js = APP_JS.read_text(encoding="utf-8")
     assert f'"{_SHORT_MAP_CTA}"' in js
 

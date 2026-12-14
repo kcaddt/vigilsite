@@ -24,7 +24,7 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 
 ## Key URLs
 
-- [Interactive Portal and Per-SIRET Showcase (`250 SIRET ICPE suivis`)](https://vigilsite.com/): Airy 3-card `"Fiche complète par SIRET"` rotating visual triptych (`#siret-overview` cycling across verified specimens `48084777100023` Union Investment, `31963279000733` Arkema Lacq, and `43218234300017` Duhamel Logistique), interactive France map (`"Carte"` with `"Fiche complète →"` and `"PDF officiel →"` actions), full per-SIRET dossiers (`"Recherche par SIRET"`), multi-SIRET CSV export (`"Suivi multi-SIRET (CSV)"`), and live Webhook / REST JSON / MCP previews.
+- [Interactive Portal and Per-SIRET Showcase (`250 SIRET ICPE suivis`)](https://vigilsite.com/): Airy 3-card `"Fiche complète par SIRET"` rotating visual triptych (`#siret-overview` cycling across verified specimens `48084777100023` Union Investment, `31963279000733` Arkema Lacq, and `43218234300017` Duhamel Logistique), interactive France map (`"Carte"` with `"Fiche complète"` and `"PDF officiel"` actions), full per-SIRET dossiers (`"Recherche par SIRET"`), multi-SIRET CSV export (`"Suivi multi-SIRET (CSV)"`), and live Webhook / REST JSON / MCP previews.
 - [Structured Sample Dataset (`250 SIRET ICPE suivis` — 2025–2026)](https://vigilsite.com/data/sample_250.json): 250 monitored ICPE SIRETs with longitudinal history, 2025–2026 Level 2 OCR summaries, quantified rubriques, zero PII, and verified Géorisques PDF URLs.
 
 ## Contact

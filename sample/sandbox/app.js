@@ -1521,7 +1521,7 @@ function renderMissingBanner() {
     { class: "missing-banner-body" },
     `${label} ne figure pas dans ces ${state.records.length} exemples publics.`
   );
-  const actionBtn = el("button", { type: "button", class: "btn-primary" }, "Tester sur ce SIRET →");
+  const actionBtn = el("button", { type: "button", class: "btn-primary" }, "Tester sur ce SIRET");
   actionBtn.addEventListener("click", () => prefillRequestAndScroll(looksLikeId ? digits : trimmed));
   banner.replaceChildren(body, actionBtn);
 }
@@ -1993,7 +1993,7 @@ function renderSiteDetail() {
           rel: "noopener noreferrer",
           class: "btn-primary",
         },
-        "PDF officiel →"
+        "PDF officiel"
       )
     );
   }
@@ -2386,7 +2386,7 @@ function renderMapDetailPanel(selected) {
       class: "btn-primary",
       "aria-label": "Ouvrir la fiche complète du SIRET",
     },
-    "Fiche complète →"
+    "Fiche complète"
   );
   openBtn.addEventListener("click", () => {
     state.selectedSiteId = selected.site_id;
@@ -2408,7 +2408,7 @@ function renderMapDetailPanel(selected) {
           rel: "noopener noreferrer",
           class: "btn-secondary",
         },
-        "PDF officiel →"
+        "PDF officiel"
       )
     );
   }
