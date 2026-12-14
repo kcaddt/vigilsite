@@ -213,7 +213,9 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert 'id="footer-year"' in html
     assert 'href="./confidentialite.html"' in html
     assert 'href="./sources.html"' in html
-    assert "Une veille continue des arrêtés ICPE, indexés par SIRET." in html
+    assert (
+        '<h1 id="hero-heading">Une veille continue des arrêtés ICPE, indexés par SIRET</h1>' in html
+    )
     assert "Plus de 25 000 inspections ICPE publiées chaque année en France." in normalized_html
     assert "Nous monitorons les mises en demeure, motifs, délais" in normalized_html
     assert "Explorer des exemples ↓" in normalized_html
@@ -226,7 +228,8 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
         "Consultez les arrêtés en ligne, exportez vos lots (Excel, Power BI, QGIS)"
         in normalized_html
     )
-    assert "250 SIRET SUIVIS (2025–2026)" in normalized_html
+    assert "EXEMPLE SUR 250 SIRET (2025–2026)" in normalized_html
+    assert "DÉMO INTERACTIVE" not in html
     assert "(source MTE)" not in html
     assert "NUMÉRISATION D'ARRÊTÉS PRÉFECTORAUX" in html
     assert 'class="topbar-nav"' not in html
