@@ -485,6 +485,11 @@ def test_siret_overview_responsive_and_reduced_motion_css() -> None:
     assert "border-bottom-color: var(--accent);" in _extract_rule_body(
         css, ".overview-switch-btn.is-active"
     )
+    # Triptych visual band and inner white specimen alignment lock
+    assert "flex: 1;" not in _extract_rule_body(css, ".overview-visual")
+    assert "flex: 1;" in _extract_rule_body(css, ".overview-specimen")
+    assert "flex: 1;" in _extract_rule_body(css, ".overview-card-caption")
+    assert "grid-template-rows: subgrid;" in css
 
     # Tablet <= 1023px: 3-card triptych collapses cleanly to 1 column
     tablet_blocks = _extract_media_blocks(css, "(max-width: 1023px)")
