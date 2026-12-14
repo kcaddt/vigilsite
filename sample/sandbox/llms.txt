@@ -1,6 +1,6 @@
 # VIGILSITE
 
-> French ICPE regulatory intelligence portal (`"Portail de données Géorisques"`): continuous monitoring and longitudinal regulatory dossiers (DREAL inspection reports, formal notices / APMD, lifting orders, sanctions, and authorized ICPE rubriques) indexed by SIRET across France.
+> French ICPE regulatory intelligence platform (`"Veille réglementaire ICPE"`): continuous monitoring and longitudinal regulatory dossiers (DREAL inspection reports, formal notices / APMD, lifting orders, sanctions, and authorized ICPE rubriques) indexed by SIRET across France.
 
 VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on Géorisques into verifiable, geolocated per-SIRET longitudinal dossiers. Every SIRET dossier (`"Fiche complète par SIRET"`) unifies four core pillars:
 

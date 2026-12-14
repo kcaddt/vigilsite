@@ -256,11 +256,22 @@ pre code {
 .topbar-inner {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 16px;
   height: 56px;
 }
 
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
 .brand-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   font-family: var(--font-display);
   font-size: 14px;
   font-weight: 700;
@@ -269,12 +280,21 @@ pre code {
   text-decoration: none;
   color: var(--ink-primary);
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.brand-mark {
+  width: 20px;
+  height: 20px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .brand-sep {
   color: var(--border-strong);
   font-size: 13px;
   user-select: none;
+  flex-shrink: 0;
 }
 
 .brand-tagline {
@@ -284,6 +304,23 @@ pre code {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.topbar-contact-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 6px 0;
+  border-bottom: 1px solid transparent;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.topbar-contact-link:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
 }
 
 /* === BAND 1 · HERO + SCHÉMA PDF -> DONNÉES STRUCTURÉES === */
@@ -2524,13 +2561,17 @@ h1 {
   }
 
   .topbar-inner {
-    justify-content: center;
+    justify-content: space-between;
     height: 52px;
   }
 
   .brand-sep,
   .brand-tagline {
     display: none;
+  }
+
+  .topbar-contact-link {
+    font-size: 12.5px;
   }
 
   .hero-band {
@@ -2973,6 +3014,7 @@ h1 {
   }
 
   .diagram-kv,
+  .topbar-contact-link,
   .overview-pillar-card,
   .overview-specimen,
   .overview-specimen.is-fading,

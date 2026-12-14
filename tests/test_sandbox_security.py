@@ -203,7 +203,10 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     normalized_html = " ".join(html.split())
     js = APP_JS.read_text(encoding="utf-8")
     assert "VIGILSITE" in html
-    assert "Portail de données Géorisques" in html
+    assert 'class="brand-mark"' in html
+    assert "Veille réglementaire ICPE" in html
+    assert "Portail de données Géorisques" not in html
+    assert "Nous contacter →" in html
     assert "Une veille continue des arrêtés ICPE, indexés par SIRET." in html
     assert "Plus de 25 000 inspections ICPE publiées chaque année en France." in normalized_html
     assert "Nous monitorons les mises en demeure, motifs, délais" in normalized_html
