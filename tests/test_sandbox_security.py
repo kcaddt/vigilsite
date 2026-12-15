@@ -705,8 +705,17 @@ def test_index_seo_links_jsonld_website_and_cookieless_attribution() -> None:
         "/fr/solutions/assureurs-courtiers/",
         "/fr/solutions/foncieres-logistique/",
         "/fr/solutions/avocats-environnement/",
+        "/fr/solutions/saas-ehs-esg/",
     ):
         assert f'<a class="usecase-link" href="{solution_href}">' in html
+    assert "Voir la solution" not in html
+    assert "Cas d'usage SSP →" in html
+    assert "Cas d'usage assurance →" in html
+    assert "Cas d'usage foncières →" in html
+    assert "Avocats →" in html
+    assert "SaaS EHS →" in html
+    css = STYLES_CSS.read_text(encoding="utf-8")
+    assert "font-family: var(--font-sans);" in _extract_rule_body(css, ".usecase-link")
 
     assert 'class="footer-directory"' in html
     for directory_href in (
@@ -757,3 +766,61 @@ def test_index_seo_links_jsonld_website_and_cookieless_attribution() -> None:
         assert forbidden_storage not in js, (
             f"Forbidden persistent storage in app.js: {forbidden_storage}"
         )
+
+
+def test_datagouv_open_data_exports_and_sources_enforce_privacy_and_attribution() -> None:
+    """All 5 data.gouv.fr tidy CSVs, combined exports, and sources.html pass privacy gates."""
+    datagouv_dir = SANDBOX_DIR / "data" / "datagouv"
+    expected_csvs = (
+        "barometre_icpe_2026_indicateurs_globaux.csv",
+        "barometre_icpe_2026_categories_nc.csv",
+        "barometre_icpe_2026_delais_nc.csv",
+        "barometre_icpe_2026_rubriques_echantillon.csv",
+        "barometre_icpe_2026_departements_echantillon.csv",
+    )
+    assert datagouv_dir.is_dir(), f"Missing data.gouv.fr tidy CSV dir: {datagouv_dir}"
+
+    bundle = json.loads(DATA_JSON.read_text(encoding="utf-8"))
+    forbidden_sirets = [str(r["siret"]) for r in bundle["records"] if r.get("siret")]
+    forbidden_names = [
+        str(r["establishment_name"]).strip().lower()
+        for r in bundle["records"]
+        if r.get("establishment_name")
+    ]
+
+    csv_paths = [datagouv_dir / name for name in expected_csvs]
+    legacy_csv = SANDBOX_DIR / "data" / "barometre_icpe_2026_agregat.csv"
+    legacy_json = SANDBOX_DIR / "data" / "barometre_icpe_2026_agregat.json"
+    for path in csv_paths + [legacy_csv]:
+        assert path.is_file(), f"Missing exported CSV: {path}"
+        raw = path.read_bytes()
+        assert not raw.startswith(b"\xef\xbb\xbf"), f"Forbidden UTF-8 BOM in {path}"
+        assert b"\r" not in raw, f"Forbidden CRLF line endings in {path}"
+
+    for path in csv_paths + [legacy_csv, legacy_json]:
+        assert path.is_file(), f"Missing exported file: {path}"
+        text = path.read_text(encoding="utf-8")
+        text_lower = text.lower()
+        assert _EMAIL_RE.findall(text) == [], f"Email leak in {path}"
+        assert "varacca" not in text_lower, f"Personal name leak in {path}"
+        for siret in forbidden_sirets:
+            assert siret not in text, f"SIRET leak {siret} in {path}"
+        for name in forbidden_names:
+            assert name not in text_lower, f"Establishment name leak {name!r} in {path}"
+
+    legacy_header = legacy_csv.read_text(encoding="utf-8").splitlines()[0]
+    assert "sites_share_pct" not in legacy_header
+    assert "share_pct" in legacy_header
+    assert "share_denominator" in legacy_header
+
+    sources_html = SOURCES_HTML.read_text(encoding="utf-8")
+    assert "Chaque fiche établissement" in sources_html
+    assert "Chaque fiche SIRET" not in sources_html
+    assert "BRGM" in sources_html
+    assert "INSEE" in sources_html
+    assert "https://www.data.gouv.fr/dataservices/api-georisques" in sources_html
+    assert "https://www.data.gouv.fr/dataservices/api-recherche-dentreprises" in sources_html
+    assert "https://www.georisques.gouv.fr/" in sources_html
+    assert "<code>SIRET</code>" not in sources_html
+    assert "<code>georisques.gouv.fr</code>" not in sources_html
+    assert "&amp;" not in sources_html
