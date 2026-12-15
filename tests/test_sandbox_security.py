@@ -589,43 +589,16 @@ def test_cloudflare_headers_enforce_global_security_route_csp_and_cache() -> Non
     ):
         assert required_header in global_headers, f"Missing global header: {required_header}"
 
-    expected_subpage_hosts = {
-        "static.cloudflareinsights.com",
-        "cloudflareinsights.com",
-    }
+    # Cloudflare Workers Static Assets evaluates exact paths (/) before wildcard (/*),
+    # so emitting a second CSP on / would intersect with /* and break CARTO/Web3Forms.
+    # Enforce HTTP-only frame-ancestors 'none' globally via /* while each HTML page's
+    # <meta http-equiv="Content-Security-Policy"> enforces its exact route-specific policy.
     global_csp_lines = [h for h in global_headers if h.startswith("Content-Security-Policy:")]
-    assert len(global_csp_lines) == 1, "Expected strict default CSP header on /*"
-    global_csp = global_csp_lines[0]
-    assert "frame-ancestors 'none'" in global_csp
-    assert "unsafe-inline" not in global_csp
-    assert "unsafe-eval" not in global_csp
-    assert set(re.findall(r"https://([^/\s;'\"]+)", global_csp)) == expected_subpage_hosts
-
-    expected_home_hosts = {
-        "a.basemaps.cartocdn.com",
-        "b.basemaps.cartocdn.com",
-        "c.basemaps.cartocdn.com",
-        "d.basemaps.cartocdn.com",
-        "api.web3forms.com",
-        "static.cloudflareinsights.com",
-        "cloudflareinsights.com",
-    }
-    for route in ("/", "/index.html"):
-        route_headers = blocks.get(route, [])
-        assert "! Content-Security-Policy" in route_headers, (
-            f"Route {route} must detach default /* CSP before applying root CSP"
-        )
-        csp_lines = [h for h in route_headers if h.startswith("Content-Security-Policy:")]
-        assert len(csp_lines) == 1, f"Expected single CSP header on {route}"
-        csp_val = csp_lines[0]
-        assert "frame-ancestors 'none'" in csp_val
-        assert "unsafe-inline" not in csp_val
-        assert "unsafe-eval" not in csp_val
-        hosts = set(re.findall(r"https://([^/\s;'\"]+)", csp_val))
-        assert hosts == expected_home_hosts
-        assert "Cache-Control: public, max-age=3600, must-revalidate" in route_headers
+    assert global_csp_lines == ["Content-Security-Policy: frame-ancestors 'none'"]
 
     for route in (
+        "/",
+        "/index.html",
         "/fr/*",
         "/confidentialite",
         "/confidentialite.html",
@@ -635,7 +608,7 @@ def test_cloudflare_headers_enforce_global_security_route_csp_and_cache() -> Non
     ):
         route_headers = blocks.get(route, [])
         assert not any(h.startswith("Content-Security-Policy:") for h in route_headers), (
-            f"Route {route} should inherit strict CSP from /* without duplicating headers"
+            f"Route {route} must not duplicate Content-Security-Policy over /*"
         )
         assert "Cache-Control: public, max-age=3600, must-revalidate" in route_headers
 
