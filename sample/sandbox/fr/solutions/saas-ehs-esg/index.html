@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none';"
+    />
+    <meta
+      name="description"
+      content="Intégrez les arrêtés ICPE structurés dans votre SaaS EHS, ESG ou KYB sans maintenir l'OCR des 90,4 % de scans ni le secours ToUnicode des PDF DREAL."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#143d2b" />
+    <link rel="canonical" href="https://vigilsite.com/fr/solutions/saas-ehs-esg/" />
+    <link rel="alternate" hreflang="fr" href="https://vigilsite.com/fr/solutions/saas-ehs-esg/" />
+    <link rel="alternate" hreflang="x-default" href="https://vigilsite.com/fr/solutions/saas-ehs-esg/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="VIGILSITE" />
+    <meta property="og:url" content="https://vigilsite.com/fr/solutions/saas-ehs-esg/" />
+    <meta property="og:title" content="Flux API ICPE et Géorisques pour SaaS EHS et ESG · VIGILSITE" />
+    <meta property="og:description" content="Intégrez les arrêtés ICPE structurés dans votre SaaS EHS, ESG ou KYB sans maintenir l'OCR des 90,4 % de scans ni le secours ToUnicode des PDF DREAL." />
+    <meta property="og:image" content="https://vigilsite.com/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Flux API ICPE et Géorisques pour SaaS EHS et ESG · VIGILSITE" />
+    <meta name="twitter:description" content="Intégrez les arrêtés ICPE structurés dans votre SaaS EHS, ESG ou KYB sans maintenir l'OCR des 90,4 % de scans ni le secours ToUnicode des PDF DREAL." />
+    <meta name="twitter:image" content="https://vigilsite.com/assets/og-image.png" />
+    <title>Flux API ICPE et Géorisques pour SaaS EHS et ESG · VIGILSITE</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://vigilsite.com/#organization",
+      "name": "VIGILSITE",
+      "url": "https://vigilsite.com/",
+      "logo": "https://vigilsite.com/favicon.svg"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://vigilsite.com/fr/solutions/saas-ehs-esg/#page",
+      "url": "https://vigilsite.com/fr/solutions/saas-ehs-esg/",
+      "name": "Flux API ICPE et Géorisques pour SaaS EHS et ESG · VIGILSITE",
+      "headline": "Intégrer un flux ICPE structuré dans votre SaaS EHS, ESG ou KYB",
+      "description": "Intégrez les arrêtés ICPE structurés dans votre SaaS EHS, ESG ou KYB sans maintenir l'OCR des 90,4 % de scans ni le secours ToUnicode des PDF DREAL.",
+      "inLanguage": "fr-FR",
+      "datePublished": "2026-12-15",
+      "dateModified": "2026-12-15",
+      "isPartOf": {
+        "@id": "https://vigilsite.com/#website"
+      },
+      "publisher": {
+        "@id": "https://vigilsite.com/#organization"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Accueil",
+          "item": "https://vigilsite.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Solutions",
+          "item": "https://vigilsite.com/#use-cases"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Éditeurs SaaS EHS et ESG",
+          "item": "https://vigilsite.com/fr/solutions/saas-ehs-esg/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Existe-t-il déjà un portail en libre-service pour générer une clé API ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Non. Les contrats OpenAPI 3.1 et MCP sont publiés en prévisualisation pilote (pilot-preview). L'accès API et les Webhooks sur portefeuille sont ouverts sur demande dans le cadre d'un cadrage pilote B2B."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Quelles licences encadrent la réutilisation des données dans un SaaS commercial ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Les sources amont (MTE / DREAL API Géorisques et DINUM API Recherche d'entreprises) sont publiées sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale sous réserve de mention de la source, de la date de mise à jour et de non-dénaturation. Zéro donnée personnelle n'est transmise."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Comment gérez-vous les 6,8 % de rapports DREAL natifs dont l'extraction texte est corrompue ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Le pipeline évalue la lisibilité alphabétique du texte retourné par pdftotext. Lorsque la table ToUnicode du PDF génère une proportion anormale de symboles, le document est automatiquement redirigé vers l'extraction OCR multimodale afin de préserver la qualité des synthèses."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Le schéma est-il figé ou déjà compatible avec d'autres pays européens (IED 2.0) ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Le schéma canonique v1 inclut nativement country_code et regime_framework (FR_ICPE, DE_BIMSCHG, ES_AAI, IT_AIA, EU_IED) afin de préparer l'ajout ultérieur d'autres registres industriels européens sans casser vos modèles de données."
+          }
+        }
+      ]
+    }
+  ]
+}
+    </script>
+  </head>
+  <body class="seo-page">
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="topbar-brand">
+          <a class="brand-wordmark" href="/">
+            <svg
+              class="brand-mark"
+              width="20"
+              height="20"
+              viewBox="0 0 32 32"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect width="32" height="32" rx="6" fill="#143D2B" />
+              <path
+                d="M9.5 10L16 23L22.5 10"
+                stroke="#FFFFFF"
+                stroke-width="2.8"
+                stroke-linecap="square"
+                stroke-linejoin="miter"
+              />
+            </svg>
+            <span>VIGILSITE</span>
+          </a>
+          <span class="brand-sep" aria-hidden="true">·</span>
+          <span class="brand-tagline">Veille réglementaire ICPE</span>
+        </div>
+        <a class="topbar-contact-link" href="/#sandbox">Accéder à la démo →</a>
+      </div>
+    </header>
+
+    <main>
+      <div class="seo-main">
+        <div class="container">
+      <nav class="breadcrumb-nav" aria-label="Fil d'Ariane">
+        <ol class="breadcrumb-list">
+          <li class="breadcrumb-item"><a href="/">Accueil</a></li>
+          <li class="breadcrumb-sep" aria-hidden="true">/</li>
+          <li class="breadcrumb-item"><a href="/#use-cases">Solutions</a></li>
+          <li class="breadcrumb-sep" aria-hidden="true">/</li>
+          <li class="breadcrumb-item"><span aria-current="page">Éditeurs SaaS EHS et ESG</span></li>
+        </ol>
+      </nav>
+
+      <div class="seo-top-band">
+      <header class="seo-hero">
+        <p class="eyebrow">SOLUTIONS · ÉDITEURS SAAS EHS, ESG ET KYB</p>
+        <h1 class="seo-title">Intégrer un flux ICPE structuré dans votre SaaS EHS, ESG ou KYB</h1>
+        <p class="seo-lead">Évitez de maintenir un pipeline de scraping Géorisques, d'OCR sur des arrêtés scannés et de résolution de statuts en interne : consommez un schéma JSON v1 normalisé, des Webhooks par SIRET et un contrat MCP prêt à l'emploi.</p>
+        <div class="seo-meta-row">
+          <span>Observatoire VigilSite</span>
+          <span aria-hidden="true">·</span>
+          <span>Mis à jour le 15 décembre 2026</span>
+          <span aria-hidden="true">·</span>
+          <span>Source : API Géorisques (Etalab v2.0)</span>
+        </div>
+      </header>
+      <section class="seo-kpi-strip" aria-label="Indicateurs clés">
+        <div class="seo-kpi-cell">
+          <span class="seo-kpi-value">90,4 %</span>
+          <span class="seo-kpi-label">de PDF APMD scannés exigeant un pipeline OCR dédié (226 sur 250)</span>
+        </div>
+        <div class="seo-kpi-cell">
+          <span class="seo-kpi-value">6,8 %</span>
+          <span class="seo-kpi-label">de PDF DREAL natifs à table ToUnicode corrompue (21 sur 311, passe OCR Niveau 2)</span>
+        </div>
+        <div class="seo-kpi-cell">
+          <span class="seo-kpi-value">96,41 %</span>
+          <span class="seo-kpi-label">de couverture SIRET mesurée sur 2 700 sites ICPE sondés</span>
+        </div>
+        <div class="seo-kpi-cell">
+          <span class="seo-kpi-value">0 PII</span>
+          <span class="seo-kpi-label">données strictement personnes morales sous Licence Ouverte Etalab v2.0</span>
+        </div>
+      </section>
+      </div>
+
+      <article class="prose-article">
+        <section class="seo-section">
+          <h2 class="seo-section-heading">Les quatre pièges techniques de l'ingestion directe d'API Géorisques</h2>
+          <p>Sur le papier, brancher une plateforme EHS, un outil de conformité CSRD ou un moteur de scoring fournisseur KYB sur l'API publique Géorisques paraît trivial. En exploitation réelle, la collecte et l'exploitation fiable des arrêtés ICPE mobilisent une maintenance continue éloignée du cœur métier d'un éditeur SaaS.</p>
+          <p>Les sondes techniques exécutées par VIGILSITE sur 2 700 établissements ICPE et 250 dossiers enrichis documentent quatre frictions récurrentes que notre couche d'ingestion absorbe avant exposition JSON.</p>
+          <ul class="prose-list">
+            <li>Mur OCR des arrêtés préfectoraux : 90,4 % des mises en demeure primaires (226 sur 250, 4,0 pages en moyenne sur les 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont des scans image sans couche texte.</li>
+            <li>Corruptions silencieuses des PDF natifs : lors de la passe d'enrichissement OCR Niveau 2, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21 sur 311) embarquent une table de police ToUnicode défectueuse qui produit des suites illisibles sous pdftotext, imposant une détection automatique de ratio alphabétique et un basculement OCR.</li>
+            <li>Instabilités réseau amont et écrasement d'horodatage : le proxy F5 BIG-IP d'API Géorisques v1 coupe ponctuellement les réponses chunked volumineuses (IncompleteRead), et le champ date_maj est écrasé à chaque mise à jour sans historique natif de première apparition.</li>
+            <li>Cycle de vie procédural non calculé : la source publique ne fournit aucun indicateur consolidé distinguant une mise en demeure en cours (26,0 %), une échéance dépassée sans levée publiée (68,0 %) ou une levée publiée (6,0 %).</li>
+          </ul>
+        </section>
+        <section class="seo-section">
+          <h2 class="seo-section-heading">Comparatif technique : intégration brute vs flux structuré VIGILSITE</h2>
+          <p>Le tableau ci-dessous résume l'écart fonctionnel entre une consommation directe d'API Géorisques et le contrat de données normalisé VIGILSITE v1.</p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Capacité produit pour vos clients</th><th>API Géorisques brute</th><th>Flux JSON, Webhook et MCP VIGILSITE</th></tr></thead>
+            <tbody>
+            <tr><td>Clé d'entrée SIRET à 14 chiffres</td><td>Présent sur 96,41 % des sites, pas de contrôle batch dédié</td><td>Consultation unitaire par SIRET et contrôle batch multi-SIRET</td></tr>
+            <tr><td>Contenu des APMD scannés (90,4 %)</td><td>Lien PDF image non indexé</td><td>10 catégories structurées, sévérité, délai, article visé et page PDF</td></tr>
+            <tr><td>Rapports DREAL à police ToUnicode brisée (6,8 %)</td><td>Texte corrompu sous extracteurs classiques</td><td>Détection automatique et secours OCR multimodal Niveau 2</td></tr>
+            <tr><td>Statut administratif (en cours, dépassé, levé)</td><td>Non calculé</td><td>Résolveur déterministe basé sur les arrêtés et levées publiés</td></tr>
+            <tr><td>Alerte événementielle portefeuille</td><td>Aucun Webhook natif (polling requis)</td><td>Événement Webhook signé icpe.apmd.detected par SIRET surveillé</td></tr>
+            <tr><td>Ouverture européenne future</td><td>Spécifique France</td><td>Schéma Europe-ready (country_code, regime_framework FR_ICPE / EU_IED)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        </section>
+        <section class="seo-section">
+          <h2 class="seo-section-heading">Schéma JSON Europe-ready et intégration sans friction RGPD</h2>
+          <p>Le contrat v1 (industrial-regulatory-act.schema.json) est conçu dès l'origine pour éviter toute refonte lors d'une extension européenne (champs country_code ISO 3166-1 et regime_framework supportant FR_ICPE, DE_BIMSCHG, ES_AAI, IT_AIA et EU_IED). Il repose exclusivement sur des données publiques ouvertes sous Licence Ouverte Etalab v2.0 (MTE / DREAL et DINUM), avec filtrage des données personnelles incidentes.</p>
+          <p>Les contrats techniques API REST, Webhook et MCP sont publiés en prévisualisation pilote (accès pilote sur demande, sans portail libre-service actif à ce stade) afin de permettre à vos équipes produit et ingénierie de valider le modèle de données avant intégration.</p>
+          <div class="code-card">
+            <div class="code-card-head"><span>Extrait Webhook icpe.apmd.detected (aperçu pilote)</span></div>
+            <pre class="code-block"><code>{
+  "event_type": "icpe.apmd.detected",
+  "portfolio_match": {
+    "siret": "99999999900014",
+    "establishment_name": "EXEMPLE LOGISTIQUE NORD SAS"
+  },
+  "enforcement_status": {
+    "code": "OPEN",
+    "earliest_deadline_date": "2027-01-15"
+  },
+  "risk_summary": {
+    "non_conformity_count": 1,
+    "suspension_risk": true,
+    "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID"
+  }
+}</code></pre>
+          </div>
+          <ul class="prose-list">
+            <li><a href="/fr/api/">Consulter la documentation API REST et Webhooks</a></li>
+            <li><a href="/fr/guides/api-georisques-pdf-scannes-ocr/">Lire le guide technique API Géorisques, PDF scannés et OCR</a></li>
+          </ul>
+        </section>
+        <section class="seo-section">
+          <h2 class="seo-section-heading">Conformité juridique pour vos clients finaux</h2>
+          <p>Chaque objet retourné embarque explicitement l'attribution Licence Ouverte Etalab v2.0, l'URL HTTPS officielle du document sur georisques.gouv.fr et la mention de non-opposabilité (seul l'arrêté PDF officiel fait foi). Vous pouvez ainsi afficher un lien direct de vérification dans votre interface EHS, ESG ou KYB tout en maîtrisant la traçabilité réglementaire.</p>
+          <aside class="callout-rail"><p>Vous pouvez inspecter immédiatement le schéma JSON Schema 2020-12 complet et tester le format sur le jeu public de 250 SIRET avant tout cadrage OEM.</p></aside>
+        </section>
+      </article>
+
+      <section class="seo-section" aria-labelledby="faq-heading">
+        <h2 id="faq-heading" class="seo-section-heading">Questions fréquentes</h2>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary class="faq-summary">Existe-t-il déjà un portail en libre-service pour générer une clé API ?</summary>
+            <div class="faq-answer"><p>Non. Les contrats OpenAPI 3.1 et MCP sont publiés en prévisualisation pilote (pilot-preview). L'accès API et les Webhooks sur portefeuille sont ouverts sur demande dans le cadre d'un cadrage pilote B2B.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-summary">Quelles licences encadrent la réutilisation des données dans un SaaS commercial ?</summary>
+            <div class="faq-answer"><p>Les sources amont (MTE / DREAL API Géorisques et DINUM API Recherche d'entreprises) sont publiées sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale sous réserve de mention de la source, de la date de mise à jour et de non-dénaturation. Zéro donnée personnelle n'est transmise.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-summary">Comment gérez-vous les 6,8 % de rapports DREAL natifs dont l'extraction texte est corrompue ?</summary>
+            <div class="faq-answer"><p>Le pipeline évalue la lisibilité alphabétique du texte retourné par pdftotext. Lorsque la table ToUnicode du PDF génère une proportion anormale de symboles, le document est automatiquement redirigé vers l'extraction OCR multimodale afin de préserver la qualité des synthèses.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-summary">Le schéma est-il figé ou déjà compatible avec d'autres pays européens (IED 2.0) ?</summary>
+            <div class="faq-answer"><p>Le schéma canonique v1 inclut nativement country_code et regime_framework (FR_ICPE, DE_BIMSCHG, ES_AAI, IT_AIA, EU_IED) afin de préparer l'ajout ultérieur d'autres registres industriels européens sans casser vos modèles de données.</p></div>
+          </details>
+        </div>
+      </section>
+
+      <section class="seo-section" aria-labelledby="related-heading">
+        <h2 id="related-heading" class="seo-section-heading">Ressources associées</h2>
+        <div class="related-links-grid">
+          <a class="related-link-card" href="/fr/api/">
+            <strong>Contrat API REST et Webhooks</strong>
+            <span>Endpoints pilotes, schéma JSON v1, signature Webhook et spécification OpenAPI 3.1.</span>
+          </a>
+          <a class="related-link-card" href="/fr/mcp/">
+            <strong>Serveur MCP ICPE</strong>
+            <span>Exposition des outils ICPE structurés pour assistants IA et agents métier.</span>
+          </a>
+          <a class="related-link-card" href="/fr/guides/api-georisques-pdf-scannes-ocr/">
+            <strong>Guide API Géorisques et PDF scannés</strong>
+            <span>Analyse technique de v1 vs v2, IncompleteRead, scans 90,4 % et bug ToUnicode.</span>
+          </a>
+        </div>
+      </section>
+        </div>
+      </div>
+      <section class="seo-cta-band" aria-labelledby="cta-heading">
+        <div class="container">
+          <div class="seo-cta-box">
+            <div class="seo-cta-copy">
+              <p class="eyebrow">CADRAGE PILOTE · ÉDITEURS SAAS</p>
+              <h2 id="cta-heading" class="seo-section-heading">Valider le schéma JSON sur votre cas d'intégration</h2>
+              <p>Partagez vos volumes de SIRET cibles et vos besoins Webhook ou API pour définir un pilote technique adapté à votre produit.</p>
+            </div>
+            <div class="seo-cta-actions">
+              <a class="btn-primary" href="/?from=solutions-saas#audit-request-box">Demander un accès pilote API</a>
+              <a class="btn-secondary" href="/?tab=dev#sandbox">Inspecter les payloads JSON dans la démo</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-top">
+          <div class="footer-copy">
+            <svg
+              class="footer-mark"
+              width="16"
+              height="16"
+              viewBox="0 0 32 32"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect width="32" height="32" rx="6" fill="#143D2B" />
+              <path
+                d="M9.5 10L16 23L22.5 10"
+                stroke="#FFFFFF"
+                stroke-width="2.8"
+                stroke-linecap="square"
+                stroke-linejoin="miter"
+              />
+            </svg>
+            <span>© 2026 VIGILSITE. Tous droits réservés.</span>
+          </div>
+          <nav
+            class="footer-directory"
+            aria-label="Navigation et informations réglementaires"
+          >
+            <a href="/fr/icpe/">Observatoire</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Baromètre 2026</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/solutions/bureaux-etudes-ssp/">Solutions SSP</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/solutions/assureurs-courtiers/">Assureurs</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/api/">API</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/mcp/">MCP</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/confidentialite.html">Confidentialité</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/sources.html">Sources et licence</a>
+          </nav>
+        </div>
+        <p class="footer-note">
+          Données publiques MTE / DREAL et DINUM réutilisées sous
+          <strong>Licence Ouverte Etalab v2.0</strong>.<br />
+          Synthèse automatisée à titre indicatif — seul l'arrêté PDF officiel fait foi.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

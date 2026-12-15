@@ -1,0 +1,190 @@
+# VigilSite Data-PR & Trade Association Playbook
+
+> **Scope:** Off-site editorial PR and professional working-group outreach kit for `01-vigilsite-icpe`.
+> **Language discipline:** Operational playbook in English; press fact sheet and pitches clearly labeled `[FR Market Copy]` (founder-voiced for external send, zero `&` in French prose).
+> **Strict PII & Hygiene Rule:** **ZERO** journalist names, personal emails, direct phone numbers, or prospect lists may ever be committed to Git. Maintain any working press contact sheet strictly outside Git in gitignored `data/01-vigilsite-icpe/press_contacts_local.csv`.
+> **Explicit Exclusions:** No LinkedIn editorial calendar and no recurring newsletter template (excluded from Wave 1).
+
+---
+
+## 1. Distribution Framework & Editorial Guardrails
+
+### Core Principle: Data Asset First, Zero Product Pitch
+
+French specialized B2B trade journalists and technical working-group chairs immediately discard startup press releases. Every pitch in this kit leads exclusively with **verifiable empirical numbers** computed from public MTE / DREAL data (`sample_250.json`, snapshot `2026-12-11`) and offers open, strictly aggregated CSV/JSON tables (`https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/`).
+
+### Operational Rules
+
+1. **Zero invented metrics or ROI claims:** Quote **only** the verified empirical figures in Section 2 below. Never claim "time saved percentages", "99% accuracy", or commercial traction metrics.
+2. **Zero attachments on first touch:** Send plain-text emails from the clean outbound domain with zero PDF attachments and at most one canonical URL (`https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/`). Share `barometre_icpe_2026_agregat.csv` / `.json` or custom department/rubrique slices only upon reply.
+3. **Neutrality on individual companies:** In press briefings and trade association readouts, stay strictly at the **aggregated sectoral, regional, and thematic level**. Never name-and-shame individual industrial operators in pitches; remind interlocutors that only the official PDF decree on `georisques.gouv.fr` has legal force.
+4. **Target Editorial Desks (Generic Categories Only — Zero Personal PII):**
+   - **Environmental trade press:** *Actu-Environnement* (rubrique Risques industriels / ICPE / Droit de l'environnement), *Environnement Magazine* (rédaction Industrie et Réglementation).
+   - **Insurance & risk-management press:** *L'Argus de l'Assurance* (rubrique Risques d'entreprises / Dommages aux biens / Prévention).
+   - **Logistics real estate & supply chain press:** *Business Immo* (rubrique Logistique / Immobilier industriel), *Supply Chain Magazine* (rubrique Entrepôts / Immobilier logistique).
+   - **Trade association technical commissions:** `UPDS` (Union des Professionnels de la Dépollution des Sites — commissions réglementation / SSP), `AFILOG` (Association de la filière logistique — groupes de travail réglementation ICPE `1510` / incendie), `AMRAE` (Association pour le Management des Risques et des Assurances de l'Entreprise — commissions risques industriels / prévention), `CNPP` (pôles prévention incendie / APSAD / risques environnementaux).
+
+### Sequencing Cadence (2 Weeks)
+
+| Window | Action | Success Criterion |
+|---|---|---|
+| **Day 1 (Post-Deploy)** | Confirm `https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/` and CSV/JSON exports return `HTTP 200`; publish `data.gouv.fr` Réutilisation first so journalists see official open-data grounding. | Live URL + `data.gouv.fr` link verified. |
+| **Days 2–4** | Send Pitch (a) to environmental press, Pitch (b) to insurance press, and Pitch (c) to logistics real estate press (`1` clean touch per desk). | At least `1–2` editorial replies requesting the CSV table or methodology exchange. |
+| **Days 4–7** | Send Pitch (d) tailored per association (`UPDS`, `AFILOG`, `AMRAE`, `CNPP`) offering an anonymized 15-minute empirical data presentation to their technical working group. | At least `1` technical working-group introduction or citation. |
+| **Days 8–10** | Single factual follow-up (`<= 60` words) only for unanswered high-fit desks, adding one fresh sectoral cut (e.g., top departments or rubrique `1510` fire/retention split). Stop after 1 follow-up. | Zero spam footprint; preserve domain reputation. |
+
+---
+
+## 2. Fiche Presse : « 5 Chiffres Clés du Baromètre ICPE 2025–2026 » `[FR Market Copy]`
+
+> **Usage:** Ready-to-quote press fact sheet (attach or paste upon journalist reply). Every figure is deterministically verified against `sample_250.json` (instantané Géorisques du `11 décembre 2026`, actes primaires datés du `21 janvier 2025` au `7 décembre 2026`).
+
+### Baromètre APMD ICPE 2025–2026 — 5 chiffres clés (Observatoire VigilSite)
+
+**Source publique amont :** Données ouvertes du Ministère de la Transition écologique (MTE / DREAL — API Géorisques) et de la DINUM (API Recherche d'entreprises), réutilisées sous Licence Ouverte Etalab v2.0. Instantané du `11 décembre 2026`. Synthèse statistique à valeur strictement informative : seul l'arrêté préfectoral PDF officiel publié sur `georisques.gouv.fr` fait foi.
+
+1. **`2 700` sites sondés et `96,41 %` de SIRET exploitables — `250` dossiers suivis sur `66` départements :** Le sondage initial couvre `2 700` installations classées sur les `13` régions de France métropolitaine (`2 603` SIRET valides à 14 chiffres, soit `96,41 %`). L'échantillon longitudinal enrichi suit `250` SIRET répartis sur `66` départements (`149` Autorisation, `101` Enregistrement), dont **`30` sites Seveso** (`15` Seuil Haut, `15` Seuil Bas), **`62` sites IED** et **`94` sites Priorité nationale**, totalisant `3 136` événements chronologiques (`1 202` inspections DREAL et `1 934` actes).
+2. **`90,4 %` d'arrêtés APMD en PDF scannés et `6,8 %` de PDF DREAL natifs corrompus :** Sur les `250` arrêtés préfectoraux de mise en demeure analysés, **`226` (`90,4 %`)** sont des documents scannés en image (`4,0` pages en moyenne sur les `250` APMD ; `4,02` pages et `0,966 Mo` sur les `262` PDF sondés en amont dans `probe_summary`) dépourvus de couche texte exploitable. En parallèle, **`6,8 %`** (`21 / 311`) des rapports DREAL natifs testés lors de la passe d'enrichissement documentaire de niveau 2 (`enrich_history.py`) présentent une table de polices `ToUnicode` corrompue qui casse les extracteurs texte standards (`pdftotext`).
+3. **`544` non-conformités structurées dominées par l'incendie (`151`) et la rétention (`60`) :** La sécurité incendie et le sprinklage représentent le premier motif (`151` occurrences), devant les autres écarts techniques (`96`), les régularisations administratives (`75`), la rétention et le confinement des eaux d'extinction (`60`), les rejets aqueux (`46`), les déchets (`40`), les stockages irréguliers (`33`), les émissions atmosphériques (`28`), le bruit (`9`) et les substances dangereuses ou PFAS (`6`). Incendie et rétention cumulent `211` non-conformités sur `544` (`38,8 %`).
+4. **`24,0 %` d'exposition explicite au risque de suspension (`L. 171-8`) et `68,0 %` d'échéances dépassées sans levée publiée :** **`60` dossiers sur `250` (`24,0 %`)** rappellent expressément le risque de suspension d'activité prévu par l'article `L. 171-8` du Code de l'environnement. À la date de l'instantané, **`170` dossiers (`68,0 %`)** affichent une échéance dépassée sans arrêté de levée publié sur Géorisques (`26,0 %` en cours, `6,0 %` avec levée publiée), soulignant l'asymétrie de publication des clôtures.
+5. **`47` sites classés rubrique `1510` (entrepôts couverts) en tête des rubriques exposées :** La rubrique `1510` arrive en première position de l'échantillon avec **`47` établissements** suivis (`38` non-conformités incendie ou sprinklage et `12` non-conformités rétention sur ce segment, `41 / 47` arrêtés scannés, `29 / 47` en échéance dépassée sans levée publiée), devant les rubriques `4510` (`42` sites) et `2921` (`41` sites).
+
+**Jeux agrégés en accès libre (zéro nom d'entreprise, zéro donnée personnelle) :**
+`https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/`
+
+---
+
+## 3. Four Tailored Editorial & Working-Group Pitches `[FR Market Copy]`
+
+> **Instructions before sending:** Replace `[Prénom Nom]`, `[email professionnel]`, and `[Téléphone professionnel]` locally right before sending. **Never** commit real contact details to this repository. Every pitch below is strictly verified at `<= 180` words.
+
+### Pitch (a) — Environnement : *Actu-Environnement* / *Environnement Magazine*
+
+**Cible éditoriale :** Rédaction Risques industriels, ICPE et Droit de l'environnement.
+**Angle :** Angle mort de l'open data ICPE (`90,4 %` de PDF scannés, `6,8 %` de tables `ToUnicode` corrompues, `68,0 %` d'échéances sans arrêté de levée publié).
+
+```text
+Objet : Open data ICPE : 90,4 % des mises en demeure sur Géorisques restent des PDF scannés
+
+Bonjour,
+
+Nous publions un baromètre empirique issu de 2 700 sites ICPE sondés via l'API Géorisques (96,41 % de SIRET valides) et 250 dossiers suivis sur 66 départements, dont 30 Seveso et 62 IED.
+
+Trois constats chiffrés ressortent sur les arrêtés de mise en demeure (2025–2026) :
+- 90,4 % des arrêtés (226 sur 250, 4,0 pages en moyenne) sont des PDF scannés non indexables, et 6,8 % des rapports DREAL natifs testés en niveau 2 (21 sur 311) ont une table ToUnicode corrompue.
+- Sur 544 non-conformités extraites, l'incendie (151) et la rétention (60) dominent devant les régularisations (75) et l'eau (46).
+- 24,0 % mentionnent un risque de suspension L. 171-8 et 68,0 % affichent une échéance dépassée sans levée publiée.
+
+Étude et CSV agrégés ouverts (sans noms d'entreprises) :
+https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/
+
+Disponible pour partager la méthodologie ou un découpage sectoriel.
+
+Cordialement,
+[Prénom Nom]
+Fondateur, VigilSite
+[email professionnel]
+```
+
+---
+
+### Pitch (b) — Assurance : *L'Argus de l'Assurance*
+
+**Cible éditoriale :** Rédaction Dommages aux biens, Risques industriels et Prévention.
+**Angle :** Sinistralité incendie et rétention enfouie dans les PDF scannés entre deux renouvellements de police (`151` incendie, `60` rétention, `24,0 %` risque `L. 171-8`).
+
+```text
+Objet : Risques industriels : incendie et rétention cumulent 211 non-conformités dans notre baromètre ICPE
+
+Bonjour,
+
+Entre deux visites de prévention ou deux renouvellements, les mises en demeure ICPE constituent un signal avancé de vulnérabilité industrielle rarement suivi en continu.
+
+Dans notre baromètre portant sur 250 SIRET suivis sur 66 départements (issus de 2 700 sites sondés sur Géorisques, dont 30 Seveso et 62 IED), l'analyse de 544 non-conformités montre que :
+- la défense incendie et le sprinklage (151 occurrences) ainsi que la rétention (60) dominent les griefs préfectoraux ;
+- 47 sites relèvent de la rubrique 1510 (entrepôts couverts) ;
+- 24,0 % des arrêtés rappellent un risque de suspension L. 171-8 ;
+- 90,4 % sont publiés en PDF scannés non interrogeables automatiquement et 68,0 % restent sans levée publiée après échéance.
+
+Méthodologie et données agrégées ouvertes :
+https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/
+
+Je peux vous envoyer le tableau CSV agrégé si le sujet intéresse la rédaction.
+
+Cordialement,
+[Prénom Nom]
+Fondateur, VigilSite
+[email professionnel]
+```
+
+---
+
+### Pitch (c) — Immobilier logistique et Supply Chain : *Business Immo* / *Supply Chain Magazine*
+
+**Cible éditoriale :** Rédaction Immobilier logistique, Entrepôts et Gestion d'actifs industriels.
+**Angle :** Exposition spécifique de la rubrique `1510` (`47` entrepôts dans le baromètre, défauts incendie/rétention et opacité des levées sur actifs loués).
+
+```text
+Objet : Entrepôts rubrique 1510 : les enseignements d'un baromètre sur 250 mises en demeure ICPE
+
+Bonjour,
+
+Les entrepôts couverts (rubrique 1510) arrivent en tête des installations représentées dans notre baromètre empirique des mises en demeure ICPE 2025–2026, fondé sur 2 700 sites sondés sur Géorisques et 250 dossiers analysés sur 66 départements.
+
+Sur les 47 sites 1510 de l'échantillon :
+- 38 non-conformités portent sur l'incendie ou le sprinklage et 12 sur la rétention ;
+- 41 arrêtés sur 47 sont des PDF scannés non indexables par recherche texte ;
+- 29 dossiers sur 47 présentent une échéance dépassée sans arrêté de levée publié.
+
+Sur l'ensemble du baromètre (544 non-conformités), 90,4 % des APMD sont scannés, 24,0 % mentionnent un risque de suspension L. 171-8 et 68,0 % n'affichent aucune levée publiée après échéance.
+
+Étude et données agrégées ouvertes (sans noms d'exploitants) :
+https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/
+
+Disponible pour un échange bref ou un extrait chiffré dédié à la logistique.
+
+Cordialement,
+[Prénom Nom]
+Fondateur, VigilSite
+[email professionnel]
+```
+
+---
+
+### Pitch (d) — Groupes de travail professionnels : `UPDS`, `AFILOG`, `AMRAE` et `CNPP`
+
+**Cible institutionnelle :** Secrétariats techniques et présidents de commissions réglementaires (`UPDS` pour les bureaux SSP, `AFILOG` pour les foncières et exploitants `1510`, `AMRAE` et `CNPP` pour les risk managers, préventionnistes et assureurs).
+**Angle :** Partage non commercial d'un benchmark empirique open data + proposition de restitution technique anonymisée de 15 minutes en commission.
+
+*(Adapter uniquement le segment entre crochets selon l'association destinataire : `[bureaux SSP / UPDS]`, `[logistique 1510 / AFILOG]`, ou `[prévention et gestion des risques / AMRAE ou CNPP]`.)*
+
+```text
+Objet : Données ouvertes : baromètre empirique sur 250 mises en demeure ICPE (2025–2026)
+
+Bonjour,
+
+Nous publions un baromètre ouvert issu de l'API Géorisques (Licence Etalab v2.0) portant sur 2 700 sites sondés (96,41 % de SIRET valides) et 250 dossiers suivis sur 66 départements, dont 47 sites 1510, 30 Seveso et 62 IED.
+
+Trois résultats intéressent directement les commissions [bureaux SSP / logistique 1510 / prévention et risques] :
+- 90,4 % des mises en demeure sont des PDF scannés (4,0 pages en moyenne), et 6,8 % des rapports DREAL natifs testés en niveau 2 (21 sur 311) ont une table ToUnicode corrompue ;
+- 544 non-conformités structurées dominées par l'incendie (151), les régularisations (75), la rétention (60) et l'eau (46) ;
+- 24,0 % de risque de suspension L. 171-8 et 68,0 % d'échéances dépassées sans levée publiée.
+
+Données agrégées ouvertes (zéro nom d'entreprise) :
+https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/
+
+Si cela éclaire vos travaux, je peux présenter cette méthodologie en 15 minutes à votre groupe de travail, sans démarche commerciale.
+
+Cordialement,
+[Prénom Nom]
+Fondateur, VigilSite
+[email professionnel]
+```
+
+---
+
+## 4. Attribution & Reply Handling Checklist
+
+- **If a journalist requests the raw data:** Share the public links to `barometre_icpe_2026_agregat.csv` and `barometre_icpe_2026_agregat.json`. Explain transparently that individual establishment names are excluded from the public aggregate release because `sample_250.json` is a dated snapshot (`2026-12-11`) and only the official PDF decree on `georisques.gouv.fr` has legal force.
+- **If a journalist requests a quote:** Keep quotes analytical and strictly tied to observable public-data friction (PDF scans, `ToUnicode` font corruption, lifting-order publication lag), never attacking DREAL inspectors or naming specific companies negatively.
+- **Tracking:** Log pitch date, outlet category, response status, and published backlink URL inside a local gitignored tracker (`data/01-vigilsite-icpe/pr_tracker_local.csv`) and record resulting referral traffic in `growth/SEO_OPERATIONS_RUNBOOK.md`.

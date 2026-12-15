@@ -4,29 +4,58 @@
 
 VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on Géorisques into verifiable, geolocated per-SIRET longitudinal dossiers. Every SIRET dossier (`"Fiche complète par SIRET"`) unifies four core pillars:
 
-1. **Longitudinal counters and publication-grounded compliance status** (`"Compteurs et statut du site"`): total DREAL inspections (and 2025–2026 activity), published ICPE acts (APMD, lifting orders, sanctions, APC), OCR document count, and verified status (`"En cours"`, `"Échéance dépassée (sans levée publiée)"`, `"Levée publiée"`, or `"Sanction / Astreinte"`).
+1. **Longitudinal counters and publication-grounded compliance status** (`"Compteurs et statut du site"`): total DREAL inspections (and 2025-2026 activity), published ICPE acts, OCR document count, and verified status (`"En cours"`, `"Échéance dépassée (sans levée publiée)"`, `"Levée publiée"`, or `"Sanction / Astreinte"`).
 2. **Extracted formal notice grounds** (`"Motifs extraits"`): non-conformity categories, referenced articles, compliance deadlines, and suspension risk signals (Article L.171-8 of the French Environmental Code) with exact PDF page citations.
-3. **Reverse-chronological timeline and Level 2 OCR summaries** (`"Historique des contrôles et arrêtés"`): DREAL inspections (major NC counts and inspector follow-up), formal notices, lifting orders, and sanctions linked directly to official Géorisques HTTPS PDFs.
-4. **Authorized ICPE rubriques and quantified capacities** (`"Rubriques et capacités autorisées"`): regime (`Autorisation`, `Enregistrement`, `Déclaration`), Seveso tier, `"Priorité nationale"` flag, and authorized volumes/tonnages (`m³`, `m²`, `t`).
+3. **Reverse-chronological timeline and Level 2 OCR summaries** (`"Historique des contrôles et arrêtés"`): DREAL inspections, formal notices, lifting orders, and sanctions linked directly to official Géorisques HTTPS PDFs.
+4. **Authorized ICPE rubriques and quantified capacities** (`"Rubriques et capacités autorisées"`): regime, Seveso tier, national priority flag, and authorized capacities.
 
-## Public Sources & Licensing
+## Empirical Snapshot Metrics (Verified from sample_250.json)
+
+- **Upstream pool scanned:** 2 700 ICPE sites (2 603 valid 14-digit SIRETs = 96.41%, 15 099 acts).
+- **Enriched sample:** 250 monitored SIRETs across 66 departments (149 Autorisation, 101 Enregistrement, 30 Seveso, 62 IED, 94 Priorité nationale).
+- **Scanned PDF barrier:** 226/250 (90.4%) primary APMD PDFs are scanned images (4.00 mean pages on N=250; 4.02 mean pages and 0.966 MB on the N=262 upstream probe).
+- **Structured findings:** 544 extracted non-conformities (2.18/site), 60/250 (24.0%) citing L.171-8 suspension risk, 170 OVERDUE (68.0%), 65 OPEN (26.0%), 15 LIFTED (6.0%).
+
+## Public Sources and Licensing
 
 - **Upstream Sources:** French Ministry of Ecological Transition (MTE / DREAL) via `API Géorisques` and DINUM legal registry `recherche-entreprises.api.gouv.fr`.
-- **License:** Licence Ouverte Etalab v2.0.
-- **Privacy (GDPR):** Strictly legal entities (SIRET / SIREN / AIOT) and physical ICPE sites; zero personal data (0 PII).
+- **License:** Licence Ouverte / Open Licence Etalab v2.0 (https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
+- **Privacy (GDPR):** Strictly legal entities (SIRET / SIREN / AIOT) and physical ICPE sites; zero personal data (0 PII). Only the official Géorisques PDF order has legal force.
 
-## Target B2B Use Cases
+## Interactive Portal and Open Data
 
-- **Environmental & Soil Consultants (`"Bureaux d'études SSP"`):** Instant pre-qualification of a site's ICPE regulatory history.
-- **Insurers and Brokers (`"Assureurs et courtiers"`):** Early detection of fire-safety formal notices (APSAD / rubrique `1510`) and operational suspension risks.
-- **Real Estate Funds and Investors (`"Foncières et investisseurs"`):** Portfolio-wide due diligence and ongoing monitoring by SIRET list.
-- **Environmental Law Firms and EHS / KYB SaaS (`"Avocats et SaaS EHS"`):** Direct workflow integration via CSV export, REST JSON API, event Webhooks (`icpe.apmd.detected`), or MCP tool contract.
+- [Interactive Portal and Per-SIRET Showcase (250 SIRET ICPE suivis)](https://vigilsite.com/): Interactive France map (`"Carte"` with `"Fiche complète"` and `"PDF officiel"` actions), per-SIRET search, multi-SIRET CSV export, and developer previews.
+- [Structured Sample Dataset (250 SIRET ICPE suivis)](https://vigilsite.com/data/sample_250.json): Full enriched sample JSON.
+- [Baromètre APMD ICPE France 2025-2026](https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/): Empirical study with inline SVG charts and methodology.
+- [Baromètre Aggregated CSV (Etalab v2.0, zero company names)](https://vigilsite.com/data/barometre_icpe_2026_agregat.csv)
+- [Baromètre Aggregated JSON (Etalab v2.0, zero company names)](https://vigilsite.com/data/barometre_icpe_2026_agregat.json)
+- [Observatoire ICPE France (32 aggregated hubs: 4 motifs, 10 rubriques, 17 departments)](https://vigilsite.com/fr/icpe/)
 
-## Key URLs
+## Target B2B Vertical Solutions
 
-- [Interactive Portal and Per-SIRET Showcase (`250 SIRET ICPE suivis`)](https://vigilsite.com/): Airy 3-card `"Fiche complète par SIRET"` rotating visual triptych (`#siret-overview` cycling across verified specimens `48084777100023` Union Investment, `31963279000733` Arkema Lacq, and `43218234300017` Duhamel Logistique), interactive France map (`"Carte"` with `"Fiche complète"` and `"PDF officiel"` actions), full per-SIRET dossiers (`"Recherche par SIRET"`), multi-SIRET CSV export (`"Suivi multi-SIRET (CSV)"`), and live Webhook / REST JSON / MCP previews.
-- [Structured Sample Dataset (`250 SIRET ICPE suivis` — 2025–2026)](https://vigilsite.com/data/sample_250.json): 250 monitored ICPE SIRETs with longitudinal history, 2025–2026 Level 2 OCR summaries, quantified rubriques, zero PII, and verified Géorisques PDF URLs.
+- [Bureaux d'études SSP](https://vigilsite.com/fr/solutions/bureaux-etudes-ssp/): Phase 1 SSP historical ICPE liability pre-qualification by SIRET.
+- [Assureurs et courtiers](https://vigilsite.com/fr/solutions/assureurs-courtiers/): Fire-safety (APSAD / rubrique 1510) and L.171-8 suspension monitoring.
+- [Foncières et logistique](https://vigilsite.com/fr/solutions/foncieres-logistique/): Tenant-operated 1510 warehouse compliance and lifting order tracking.
+- [Avocats en droit de l'environnement](https://vigilsite.com/fr/solutions/avocats-environnement/): Page-cited L.171-7 / L.171-8 orders and longitudinal DREAL timelines.
+- [Éditeurs SaaS EHS et ESG](https://vigilsite.com/fr/solutions/saas-ehs-esg/): OEM OCR-structured ICPE data feed via REST JSON, Webhook, or MCP.
 
-## Contact
+## Developer API, MCP and Machine-Readable Schemas
 
-- Contact & pilot request form (`"Tester sur votre cas d'usage"`): https://vigilsite.com/#audit-request-box
+- [API REST JSON et Webhooks v1 (Pilot Preview)](https://vigilsite.com/fr/api/): Contract overview for per-SIRET lookup, portfolio batching, and `icpe.apmd.detected` webhooks.
+- [Serveur MCP Conformité ICPE (Pilot Preview)](https://vigilsite.com/fr/mcp/): OCR-structured ICPE tools for AI assistants.
+- [OpenAPI 3.1 Contract](https://vigilsite.com/schemas/openapi.json)
+- [MCP Tool Manifest](https://vigilsite.com/schemas/mcp-tools.json)
+- [Industrial Regulatory Act JSON Schema v1](https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json)
+
+## Reference Pillar Guides
+
+- [Arrêté de mise en demeure ICPE (L.171-7 et L.171-8)](https://vigilsite.com/fr/guides/mise-en-demeure-icpe-l171-8/)
+- [Rubrique 1510 : entrepôts couverts et sécurité incendie](https://vigilsite.com/fr/guides/rubrique-1510-entrepot-incendie/)
+- [API Géorisques, PDF scannés et pipeline OCR](https://vigilsite.com/fr/guides/api-georisques-pdf-scannes-ocr/)
+- [Audit passif ICPE en due diligence SSP et cession](https://vigilsite.com/fr/guides/audit-icpe-due-diligence-ssp-ma/)
+
+## Legal and Contact
+
+- [Sources et licence Etalab v2.0](https://vigilsite.com/sources.html)
+- [Confidentialité RGPD](https://vigilsite.com/confidentialite.html)
+- Pilot contact form: https://vigilsite.com/#audit-request-box

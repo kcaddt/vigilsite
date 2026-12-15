@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none';"
+    />
+    <meta
+      name="description"
+      content="Contrat OpenAPI 3.1 pilote et schéma JSON v1 de VIGILSITE : consultation par SIRET, audit batch multi-SIRET et alertes Webhook icpe.apmd.detected."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#143d2b" />
+    <link rel="canonical" href="https://vigilsite.com/fr/api/" />
+    <link rel="alternate" hreflang="fr" href="https://vigilsite.com/fr/api/" />
+    <link rel="alternate" hreflang="x-default" href="https://vigilsite.com/fr/api/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="article" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="VIGILSITE" />
+    <meta property="og:url" content="https://vigilsite.com/fr/api/" />
+    <meta property="og:title" content="API ICPE REST JSON et Webhooks par SIRET · VIGILSITE" />
+    <meta property="og:description" content="Contrat OpenAPI 3.1 pilote et schéma JSON v1 de VIGILSITE : consultation par SIRET, audit batch multi-SIRET et alertes Webhook icpe.apmd.detected." />
+    <meta property="og:image" content="https://vigilsite.com/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="API ICPE REST JSON et Webhooks par SIRET · VIGILSITE" />
+    <meta name="twitter:description" content="Contrat OpenAPI 3.1 pilote et schéma JSON v1 de VIGILSITE : consultation par SIRET, audit batch multi-SIRET et alertes Webhook icpe.apmd.detected." />
+    <meta name="twitter:image" content="https://vigilsite.com/assets/og-image.png" />
+    <title>API ICPE REST JSON et Webhooks par SIRET · VIGILSITE</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://vigilsite.com/#organization",
+      "name": "VIGILSITE",
+      "url": "https://vigilsite.com/",
+      "logo": "https://vigilsite.com/favicon.svg"
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://vigilsite.com/fr/api/#page",
+      "url": "https://vigilsite.com/fr/api/",
+      "name": "API ICPE REST JSON et Webhooks par SIRET · VIGILSITE",
+      "headline": "API ICPE REST JSON et Webhooks structurés par SIRET",
+      "description": "Contrat OpenAPI 3.1 pilote et schéma JSON v1 de VIGILSITE : consultation par SIRET, audit batch multi-SIRET et alertes Webhook icpe.apmd.detected.",
+      "inLanguage": "fr-FR",
+      "datePublished": "2026-12-15",
+      "dateModified": "2026-12-15",
+      "isPartOf": {
+        "@id": "https://vigilsite.com/#website"
+      },
+      "publisher": {
+        "@id": "https://vigilsite.com/#organization"
+      },
+      "author": {
+        "@id": "https://vigilsite.com/#organization"
+      },
+      "mainEntityOfPage": "https://vigilsite.com/fr/api/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Accueil",
+          "item": "https://vigilsite.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Solutions",
+          "item": "https://vigilsite.com/#use-cases"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "API REST et Webhooks",
+          "item": "https://vigilsite.com/fr/api/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Puis-je obtenir immédiatement une clé API en libre-service ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Non. L'API v1 est actuellement au stade de contrat de prévisualisation pilote (pilot-preview). Vous pouvez télécharger librement le contrat OpenAPI 3.1, le schéma JSON v1 et l'échantillon public de 250 SIRET, puis demander un cadrage pilote via le formulaire de contact."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Comment tester la compatibilité de nos modèles de données avant un pilote ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Téléchargez le schéma canonique /schemas/v1/industrial-regulatory-act.schema.json ainsi que /data/sample_250.json (250 dossiers réels enrichis avec historique DREAL et synthèses OCR Niveau 2) pour valider vos parseurs JSON sans aucune inscription."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Comment sont authentifiés et sécurisés les Webhooks icpe.apmd.detected ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Chaque livraison Webhook inclut un identifiant de livraison dédié (X-VigilSite-Delivery-Id), le nom d'événement (X-VigilSite-Event) et une signature HMAC-SHA256 calculée sur le corps brut JSON (X-VigilSite-Signature) avec un secret partagé lors du cadrage pilote."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Les champs retournés garantissent-ils l'absence de données personnelles RGPD ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Oui. Les flux couvrent exclusivement des personnes morales (SIRET, SIREN), des codes AIOT et des prescriptions techniques issues de données publiques ouvertes (Licence Ouverte Etalab v2.0), avec filtrage des coordonnées personnelles incidentes présentes dans certains PDF."
+          }
+        }
+      ]
+    }
+  ]
+}
+    </script>
+  </head>
+  <body class="seo-page">
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="topbar-brand">
+          <a class="brand-wordmark" href="/">
+            <svg
+              class="brand-mark"
+              width="20"
+              height="20"
+              viewBox="0 0 32 32"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect width="32" height="32" rx="6" fill="#143D2B" />
+              <path
+                d="M9.5 10L16 23L22.5 10"
+                stroke="#FFFFFF"
+                stroke-width="2.8"
+                stroke-linecap="square"
+                stroke-linejoin="miter"
+              />
+            </svg>
+            <span>VIGILSITE</span>
+          </a>
+          <span class="brand-sep" aria-hidden="true">·</span>
+          <span class="brand-tagline">Veille réglementaire ICPE</span>
+        </div>
+        <a class="topbar-contact-link" href="/#sandbox">Accéder à la démo →</a>
+      </div>
+    </header>
+
+    <main>
+      <div class="seo-main">
+        <div class="container">
+      <nav class="breadcrumb-nav" aria-label="Fil d'Ariane">
+        <ol class="breadcrumb-list">
+          <li class="breadcrumb-item"><a href="/">Accueil</a></li>
+          <li class="breadcrumb-sep" aria-hidden="true">/</li>
+          <li class="breadcrumb-item"><a href="/#use-cases">Solutions</a></li>
+          <li class="breadcrumb-sep" aria-hidden="true">/</li>
+          <li class="breadcrumb-item"><span aria-current="page">API REST et Webhooks</span></li>
+        </ol>
+      </nav>
+
+      <div class="seo-top-band">
+      <header class="seo-hero">
+        <p class="eyebrow">DÉVELOPPEURS · CONTRAT API V1 (ACCÈS PILOTE SUR DEMANDE)</p>
+        <h1 class="seo-title">API ICPE REST JSON et Webhooks structurés par SIRET</h1>
+        <p class="seo-lead">Contrat API v1 · Accès pilote sur demande. Consultez les spécifications OpenAPI 3.1 et JSON Schema 2020-12 pour intégrer les dossiers ICPE, non-conformités OCR et alertes Webhook icpe.apmd.detected dans vos systèmes.</p>
+        <div class="seo-meta-row">
+          <span>Observatoire VigilSite</span>
+          <span aria-hidden="true">·</span>
+          <span>Mis à jour le 15 décembre 2026</span>
+          <span aria-hidden="true">·</span>
+          <span>Source : API Géorisques (Etalab v2.0)</span>
+        </div>
+      </header>
+      <section class="seo-kpi-strip" aria-label="Indicateurs clés">
+        <div class="seo-kpi-cell">
+          <span class="seo-kpi-value">OpenAPI 3.1</span>
+          <span class="seo-kpi-label">contrat pilote validé aligné 1:1 sur le schéma v1</span>
+        </div>
+        <div class="seo-kpi-cell">
+          <span class="seo-kpi-value">3 routes + 1</span>
+          <span class="seo-kpi-label">endpoints REST et événement Webhook signé HMAC-SHA256</span>
+        </div>
+        <div class="seo-kpi-cell">
+          <span class="seo-kpi-value">90,4 %</span>
+          <span class="seo-kpi-label">d'APMD scannés structurés avec page PDF et article visé</span>
+        </div>
+        <div class="seo-kpi-cell">
+          <span class="seo-kpi-value">Pilote</span>
+          <span class="seo-kpi-label">accès sur demande (aucun portail libre-service ouvert)</span>
+        </div>
+      </section>
+      </div>
+
+      <article class="prose-article">
+        <section class="seo-section">
+          <h2 class="seo-section-heading">Statut du contrat API v1 et accès pilote</h2>
+          <p>Le contrat OpenAPI 3.1 publié sur cette page documente l'interface technique cible de VIGILSITE (statut x-status: pilot-preview). Aucun portail libre-service de création de clés API n'est ouvert à ce stade : les accès pilotes sont provisionnés sur demande lors du cadrage B2B, et le jeu d'essai public de 250 SIRET (sample_250.json) permet de valider immédiatement votre désérialisation contre des données réelles.</p>
+          <p>L'ensemble des payloads suit strictement le schéma canonique JSON Schema 2020-12 industrial-regulatory-act.schema.json, garantissant une cohérence complète entre les exports CSV/JSON, l'API REST, les alertes Webhook et le serveur MCP.</p>
+          <aside class="callout-rail"><p>Contrat API v1 · Accès pilote sur demande. Toutes les réponses proviennent des données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0), sans donnée personnelle. Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi.</p></aside>
+          <ul class="prose-list">
+            <li><a href="/schemas/openapi.json">Télécharger la spécification OpenAPI 3.1 (/schemas/openapi.json)</a></li>
+            <li><a href="/schemas/v1/industrial-regulatory-act.schema.json">Consulter le schéma canonique v1 (/schemas/v1/industrial-regulatory-act.schema.json)</a></li>
+            <li><a href="/data/sample_250.json">Inspecter le jeu public de 250 SIRET (/data/sample_250.json)</a></li>
+          </ul>
+        </section>
+        <section class="seo-section">
+          <h2 class="seo-section-heading">Surface fonctionnelle : endpoints REST et Webhook</h2>
+          <p>L'interface couvre les trois opérations de consultation les plus demandées par les équipes risque, assurance, foncières et éditeurs SaaS, complétées par une notification Webhook signée.</p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Opération</th><th>Méthode et chemin</th><th>Rôle et paramètres principaux</th></tr></thead>
+            <tbody>
+            <tr><td>Fiche complète par SIRET</td><td>GET /v1/sites/{siret}</td><td>Retourne le dossier ICPE longitudinal complet : statut administratif, non-conformités OCR, rubriques quantifiées et timeline DREAL.</td></tr>
+            <tr><td>Audit portefeuille batch</td><td>POST /v1/portfolios/batch</td><td>Contrôle jusqu'à 500 SIRET par requête avec filtres sur catégories OCR, statuts administratifs et mention de suspension L.171-8.</td></tr>
+            <tr><td>Recherche transversale d'actes</td><td>GET /v1/acts</td><td>Liste paginée par curseur filtrable par département, rubrique (ex. 1510), catégorie, statut, date minimale ou risque de suspension.</td></tr>
+            <tr><td>Alerte temps réel Webhook</td><td>POST icpe.apmd.detected</td><td>Notification HTTP signée HMAC-SHA256 (X-VigilSite-Signature) lors de la détection d'une nouvelle mise en demeure sur un SIRET suivi.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        </section>
+        <section class="seo-section">
+          <h2 class="seo-section-heading">Exemples de requêtes REST (aperçu pilote)</h2>
+          <p>Les requêtes authentifiées utilisent un jeton Bearer provisionné lors du pilote. Pour le contrôle multi-SIRET, l'endpoint POST /v1/portfolios/batch privilégie un corps JSON typé plutôt que des chaînes de requête complexes.</p>
+          <div class="code-card">
+            <div class="code-card-head"><span>cURL · Consultation d'un SIRET et contrôle batch (aperçu pilote)</span></div>
+            <pre class="code-block"><code># 1. Consultation d'un dossier ICPE par SIRET (14 chiffres)
+curl -X GET "https://api.vigilsite.com/v1/sites/99999999900014" \
+  -H "Authorization: Bearer VOTRE_JETON_PILOTE" \
+  -H "Accept: application/json"
+
+# 2. Contrôle batch d'un portefeuille multi-SIRET
+curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
+  -H "Authorization: Bearer VOTRE_JETON_PILOTE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sirets": ["99999999900014", "88888888800027"],
+    "categories": ["FIRE_SAFETY_SPRINKLER", "RETENTION_CONTAINMENT"],
+    "enforcement_statuses": ["OPEN", "OVERDUE"],
+    "include_timeline": false
+  }'</code></pre>
+          </div>
+        </section>
+        <section class="seo-section">
+          <h2 class="seo-section-heading">Contrat Webhook icpe.apmd.detected et vérification de signature</h2>
+          <p>Lorsqu'un nouvel arrêté préfectoral de mise en demeure ou de sanction est publié sur Géorisques pour un SIRET surveillé, VIGILSITE effectue l'extraction OCR (y compris sur les 90,4 % de PDF scannés et les 6,8 % de PDF DREAL à table ToUnicode corrompue), calcule le statut factuel et émet un événement JSON icpe.apmd.detected signé par en-tête X-VigilSite-Signature (HMAC-SHA256 sur le corps brut).</p>
+          <div class="code-card">
+            <div class="code-card-head"><span>JSON · Payload Webhook icpe.apmd.detected (exemple synthétique)</span></div>
+            <pre class="code-block"><code>{
+  "event_id": "evt_icpe_0009900001_2026-10-15",
+  "event_type": "icpe.apmd.detected",
+  "delivered_at": "2026-12-11T15:26:11Z",
+  "portfolio_match": {
+    "siret": "99999999900014",
+    "siren": "999999999",
+    "establishment_name": "EXEMPLE LOGISTIQUE NORD SAS"
+  },
+  "enforcement_status": {
+    "code": "OPEN",
+    "label_fr": "En cours (sans levée publiée)",
+    "earliest_deadline_date": "2027-01-15"
+  },
+  "risk_summary": {
+    "act_type": "APMD_FORMAL_NOTICE",
+    "act_date": "2026-10-15",
+    "non_conformity_count": 1,
+    "suspension_risk": true,
+    "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID"
+  },
+  "non_conformities": [
+    {
+      "category": "FIRE_SAFETY_SPRINKLER",
+      "severity": "MAJOR",
+      "summary": "Débit simultané insuffisant sur les poteaux incendie et justificatif d'extinction automatique manquant.",
+      "compliance_deadline_date": "2027-01-15",
+      "referenced_article": "Point 13 de l'annexe II de l'arrêté ministériel du 11 avril 2017",
+      "source_pdf_page": 2
+    }
+  ],
+  "source_attribution": "Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)",
+  "disclaimer": "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi."
+}</code></pre>
+          </div>
+        </section>
+        <section class="seo-section">
+          <h2 class="seo-section-heading">Garanties de schéma et traçabilité réglementaire</h2>
+          <p>Chaque enregistrement expose les 10 valeurs d'énumération de non_conformities[].category (FIRE_SAFETY_SPRINKLER, RETENTION_CONTAINMENT, WATER_DISCHARGE_VLE, AIR_EMISSIONS_VLE, PFAS_HAZARDOUS_SUBSTANCES, UNLABELED_OR_ILLEGAL_STORAGE, WASTE_MANAGEMENT, NOISE_NUISANCE, ADMINISTRATIVE_DECLARATION, OTHER) et les 4 statuts déterministes d'enforcement_status.code (OPEN, OVERDUE, LIFTED, SANCTIONED).</p>
+          <p>L'intégralité des URLs sources pointe exclusivement vers georisques.gouv.fr afin que tout système consommateur puisse présenter le PDF administratif officiel à l'utilisateur final.</p>
+          <ul class="prose-list">
+            <li>Identifiants stables : site_id (Code AIOT / S3IC), siret (14 chiffres) et siren (9 chiffres).</li>
+            <li>Attribution systématique Licence Ouverte Etalab v2.0 et avertissement de non-opposabilité dans l'enveloppe meta.</li>
+            <li>Zéro donnée personnelle : seules les personnes morales et installations industrielles physiques sont exposées.</li>
+          </ul>
+        </section>
+      </article>
+
+      <section class="seo-section" aria-labelledby="faq-heading">
+        <h2 id="faq-heading" class="seo-section-heading">Questions fréquentes</h2>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary class="faq-summary">Puis-je obtenir immédiatement une clé API en libre-service ?</summary>
+            <div class="faq-answer"><p>Non. L'API v1 est actuellement au stade de contrat de prévisualisation pilote (pilot-preview). Vous pouvez télécharger librement le contrat OpenAPI 3.1, le schéma JSON v1 et l'échantillon public de 250 SIRET, puis demander un cadrage pilote via le formulaire de contact.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-summary">Comment tester la compatibilité de nos modèles de données avant un pilote ?</summary>
+            <div class="faq-answer"><p>Téléchargez le schéma canonique /schemas/v1/industrial-regulatory-act.schema.json ainsi que /data/sample_250.json (250 dossiers réels enrichis avec historique DREAL et synthèses OCR Niveau 2) pour valider vos parseurs JSON sans aucune inscription.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-summary">Comment sont authentifiés et sécurisés les Webhooks icpe.apmd.detected ?</summary>
+            <div class="faq-answer"><p>Chaque livraison Webhook inclut un identifiant de livraison dédié (X-VigilSite-Delivery-Id), le nom d'événement (X-VigilSite-Event) et une signature HMAC-SHA256 calculée sur le corps brut JSON (X-VigilSite-Signature) avec un secret partagé lors du cadrage pilote.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-summary">Les champs retournés garantissent-ils l'absence de données personnelles RGPD ?</summary>
+            <div class="faq-answer"><p>Oui. Les flux couvrent exclusivement des personnes morales (SIRET, SIREN), des codes AIOT et des prescriptions techniques issues de données publiques ouvertes (Licence Ouverte Etalab v2.0), avec filtrage des coordonnées personnelles incidentes présentes dans certains PDF.</p></div>
+          </details>
+        </div>
+      </section>
+
+      <section class="seo-section" aria-labelledby="related-heading">
+        <h2 id="related-heading" class="seo-section-heading">Ressources associées</h2>
+        <div class="related-links-grid">
+          <a class="related-link-card" href="/fr/mcp/">
+            <strong>Serveur MCP ICPE</strong>
+            <span>Manifeste d'outils MCP pour brancher Claude, Cursor ou vos agents IA sur le même schéma.</span>
+          </a>
+          <a class="related-link-card" href="/fr/solutions/saas-ehs-esg/">
+            <strong>Solution Éditeurs SaaS EHS et ESG</strong>
+            <span>Cas d'usage OEM et analyse des coûts cachés de maintenance d'API Géorisques.</span>
+          </a>
+          <a class="related-link-card" href="/fr/guides/api-georisques-pdf-scannes-ocr/">
+            <strong>Guide technique API Géorisques et OCR</strong>
+            <span>Retour d'ingénierie sur v1 vs v2, coupures chunked, scans 90,4 % et bug ToUnicode.</span>
+          </a>
+        </div>
+      </section>
+        </div>
+      </div>
+      <section class="seo-cta-band" aria-labelledby="cta-heading">
+        <div class="container">
+          <div class="seo-cta-box">
+            <div class="seo-cta-copy">
+              <p class="eyebrow">ACCÈS PILOTE · API ET WEBHOOKS</p>
+              <h2 id="cta-heading" class="seo-section-heading">Cadrer un pilote API ou Webhook sur vos SIRET</h2>
+              <p>Présentez votre volumétrie de SIRET et votre mode de consommation cible (REST batch ou Webhook) pour ouvrir un accès pilote dédié.</p>
+            </div>
+            <div class="seo-cta-actions">
+              <a class="btn-primary" href="/?from=api#audit-request-box">Demander un accès pilote API</a>
+              <a class="btn-secondary" href="/?tab=dev#sandbox">Tester les formats JSON et Webhook dans la démo</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-top">
+          <div class="footer-copy">
+            <svg
+              class="footer-mark"
+              width="16"
+              height="16"
+              viewBox="0 0 32 32"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect width="32" height="32" rx="6" fill="#143D2B" />
+              <path
+                d="M9.5 10L16 23L22.5 10"
+                stroke="#FFFFFF"
+                stroke-width="2.8"
+                stroke-linecap="square"
+                stroke-linejoin="miter"
+              />
+            </svg>
+            <span>© 2026 VIGILSITE. Tous droits réservés.</span>
+          </div>
+          <nav
+            class="footer-directory"
+            aria-label="Navigation et informations réglementaires"
+          >
+            <a href="/fr/icpe/">Observatoire</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Baromètre 2026</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/solutions/bureaux-etudes-ssp/">Solutions SSP</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/solutions/assureurs-courtiers/">Assureurs</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/api/">API</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/mcp/">MCP</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/confidentialite.html">Confidentialité</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/sources.html">Sources et licence</a>
+          </nav>
+        </div>
+        <p class="footer-note">
+          Données publiques MTE / DREAL et DINUM réutilisées sous
+          <strong>Licence Ouverte Etalab v2.0</strong>.<br />
+          Synthèse automatisée à titre indicatif — seul l'arrêté PDF officiel fait foi.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -28,6 +28,8 @@ DESIGN_SYSTEM_MD = SANDBOX_DIR / "DESIGN_SYSTEM.md"
 README_MD = SANDBOX_DIR / "README.md"
 CONFIDENTIALITE_HTML = SANDBOX_DIR / "confidentialite.html"
 SOURCES_HTML = SANDBOX_DIR / "sources.html"
+HEADERS_FILE = SANDBOX_DIR / "_headers"
+NOT_FOUND_HTML = SANDBOX_DIR / "404.html"
 
 _OVERVIEW_SPECIMEN_IDS = ("0003013111", "0005205103", "0003900069")
 _OLD_VERBOSE_MAP_CTA = "Ouvrir la fiche complète (historique & rubriques)"
@@ -546,3 +548,239 @@ def test_legal_subpages_enforce_strict_csp_and_zero_personal_identity() -> None:
         assert _EMAIL_RE.findall(html) == []
         assert "varacca" not in html.lower()
         assert "./#audit-request-box" in html
+
+
+def _parse_headers_blocks(text: str) -> dict[str, list[str]]:
+    """Parse Cloudflare Workers Static Assets _headers file into route -> header lines."""
+    blocks: dict[str, list[str]] = {}
+    current_route: str | None = None
+    for raw_line in text.splitlines():
+        if not raw_line.strip() or raw_line.lstrip().startswith("#"):
+            continue
+        if not raw_line[0].isspace():
+            current_route = raw_line.strip()
+            blocks.setdefault(current_route, [])
+        else:
+            assert current_route is not None, f"Indented header without route: {raw_line!r}"
+            blocks[current_route].append(raw_line.strip())
+    return blocks
+
+
+def test_wrangler_config_enforces_clean_routing_and_404_page() -> None:
+    """wrangler.jsonc locks trailing-slash canonicalization and custom 404 page handling."""
+    wrangler_cfg = json.loads(Path("wrangler.jsonc").read_text(encoding="utf-8"))
+    assets = wrangler_cfg["assets"]
+    assert assets["html_handling"] == "auto-trailing-slash"
+    assert assets["not_found_handling"] == "404-page"
+
+
+def test_cloudflare_headers_enforce_global_security_route_csp_and_cache() -> None:
+    """_headers sets global security + default strict CSP, root override, and font caching."""
+    assert HEADERS_FILE.is_file(), f"Missing Cloudflare headers file: {HEADERS_FILE}"
+    blocks = _parse_headers_blocks(HEADERS_FILE.read_text(encoding="utf-8"))
+
+    global_headers = blocks.get("/*", [])
+    for required_header in (
+        "X-Frame-Options: DENY",
+        "X-Content-Type-Options: nosniff",
+        "Referrer-Policy: strict-origin-when-cross-origin",
+        "Permissions-Policy: camera=(), microphone=(), geolocation=()",
+        "Strict-Transport-Security: max-age=31536000; includeSubDomains",
+    ):
+        assert required_header in global_headers, f"Missing global header: {required_header}"
+
+    expected_subpage_hosts = {
+        "static.cloudflareinsights.com",
+        "cloudflareinsights.com",
+    }
+    global_csp_lines = [h for h in global_headers if h.startswith("Content-Security-Policy:")]
+    assert len(global_csp_lines) == 1, "Expected strict default CSP header on /*"
+    global_csp = global_csp_lines[0]
+    assert "frame-ancestors 'none'" in global_csp
+    assert "unsafe-inline" not in global_csp
+    assert "unsafe-eval" not in global_csp
+    assert set(re.findall(r"https://([^/\s;'\"]+)", global_csp)) == expected_subpage_hosts
+
+    expected_home_hosts = {
+        "a.basemaps.cartocdn.com",
+        "b.basemaps.cartocdn.com",
+        "c.basemaps.cartocdn.com",
+        "d.basemaps.cartocdn.com",
+        "api.web3forms.com",
+        "static.cloudflareinsights.com",
+        "cloudflareinsights.com",
+    }
+    for route in ("/", "/index.html"):
+        route_headers = blocks.get(route, [])
+        assert "! Content-Security-Policy" in route_headers, (
+            f"Route {route} must detach default /* CSP before applying root CSP"
+        )
+        csp_lines = [h for h in route_headers if h.startswith("Content-Security-Policy:")]
+        assert len(csp_lines) == 1, f"Expected single CSP header on {route}"
+        csp_val = csp_lines[0]
+        assert "frame-ancestors 'none'" in csp_val
+        assert "unsafe-inline" not in csp_val
+        assert "unsafe-eval" not in csp_val
+        hosts = set(re.findall(r"https://([^/\s;'\"]+)", csp_val))
+        assert hosts == expected_home_hosts
+        assert "Cache-Control: public, max-age=3600, must-revalidate" in route_headers
+
+    for route in (
+        "/fr/*",
+        "/confidentialite",
+        "/confidentialite.html",
+        "/sources",
+        "/sources.html",
+        "/404.html",
+    ):
+        route_headers = blocks.get(route, [])
+        assert not any(h.startswith("Content-Security-Policy:") for h in route_headers), (
+            f"Route {route} should inherit strict CSP from /* without duplicating headers"
+        )
+        assert "Cache-Control: public, max-age=3600, must-revalidate" in route_headers
+
+    font_headers = blocks.get("/assets/fonts/*", [])
+    assert "! Cache-Control" in font_headers
+    assert "Cache-Control: public, max-age=31536000, immutable" in font_headers
+    assert "Cache-Control: public, max-age=86400" in blocks.get("/assets/*", [])
+    assert "Cache-Control: public, max-age=86400" in blocks.get("/schemas/*", [])
+    assert "Cache-Control: public, max-age=3600, must-revalidate" in blocks.get("/data/*", [])
+
+
+def test_robots_txt_explicitly_allows_search_and_ai_crawlers() -> None:
+    """robots.txt explicitly allows all major search and AI retrieval crawlers."""
+    robots_text = ROBOTS_TXT.read_text(encoding="utf-8")
+    for bot in (
+        "*",
+        "Bingbot",
+        "OAI-SearchBot",
+        "GPTBot",
+        "PerplexityBot",
+        "ClaudeBot",
+        "Claude-SearchBot",
+        "Google-Extended",
+        "Applebot-Extended",
+    ):
+        assert re.search(
+            rf"^User-agent:\s*{re.escape(bot)}\s*\nAllow:\s*/\s*$",
+            robots_text,
+            flags=re.MULTILINE,
+        ), f"Missing explicit Allow: / rule for {bot} in robots.txt"
+    assert "Sitemap: https://vigilsite.com/sitemap.xml" in robots_text
+
+
+def test_404_page_enforces_strict_csp_noindex_and_recovery_links() -> None:
+    """404.html is zero-JS, strict-CSP, noindex/follow, zero PII, and provides recovery links."""
+    assert NOT_FOUND_HTML.is_file(), f"Missing custom 404 page: {NOT_FOUND_HTML}"
+    html = NOT_FOUND_HTML.read_text(encoding="utf-8")
+    assert "<script" not in html.lower()
+    assert 'http-equiv="Content-Security-Policy"' in html
+    assert "default-src 'self'" in html
+    assert "frame-ancestors" not in html
+    assert "unsafe-inline" not in html
+    assert "unsafe-eval" not in html
+    assert "cartocdn" not in html
+    assert "web3forms" not in html
+    assert 'name="robots" content="noindex, follow"' in html
+    assert 'href="/styles.css"' in html
+    assert 'href="/favicon.svg"' in html
+    assert html.count("<h1") == 1
+    assert "&amp;" not in html
+    assert not re.search(r"\son[a-z]+\s*=", html, flags=re.IGNORECASE)
+    assert not re.search(r"\sstyle\s*=", html, flags=re.IGNORECASE)
+    assert _EMAIL_RE.findall(html) == []
+    assert "varacca" not in html.lower()
+    for recovery_href in (
+        "/",
+        "/fr/icpe/",
+        "/fr/etudes/barometre-apmd-icpe-2026/",
+        "/fr/api/",
+        "/#audit-request-box",
+    ):
+        assert f'href="{recovery_href}"' in html, f"Missing 404 recovery link: {recovery_href}"
+
+    # frame-ancestors is enforced via HTTP _headers + X-Frame-Options, never in <meta> CSP
+    for page_path in (INDEX_HTML, NOT_FOUND_HTML, CONFIDENTIALITE_HTML, SOURCES_HTML):
+        page_html = page_path.read_text(encoding="utf-8")
+        assert "frame-ancestors" not in page_html, (
+            f"Ignored <meta> frame-ancestors directive found in {page_path}"
+        )
+
+
+def test_index_seo_links_jsonld_website_and_cookieless_attribution() -> None:
+    """index.html links Wave 1 verticals/directory and app.js runs cookieless attribution."""
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    assert "<title>VIGILSITE · Veille ICPE et mises en demeure par SIRET</title>" in html
+
+    ld_match = re.search(
+        r'<script type="application/ld\+json">(.*?)</script>',
+        html,
+        flags=re.DOTALL,
+    )
+    assert ld_match is not None
+    ld_data = json.loads(ld_match.group(1))
+    nodes_by_type = {node.get("@type"): node for node in ld_data.get("@graph", [])}
+    assert "WebSite" in nodes_by_type
+    assert nodes_by_type["WebSite"].get("inLanguage") == "fr-FR"
+    assert nodes_by_type["WebSite"].get("publisher") == {
+        "@id": "https://vigilsite.com/#organization"
+    }
+    assert nodes_by_type["Organization"].get("logo") == "https://vigilsite.com/favicon.svg"
+
+    for solution_href in (
+        "/fr/solutions/bureaux-etudes-ssp/",
+        "/fr/solutions/assureurs-courtiers/",
+        "/fr/solutions/foncieres-logistique/",
+        "/fr/solutions/avocats-environnement/",
+    ):
+        assert f'<a class="usecase-link" href="{solution_href}">' in html
+
+    assert 'class="footer-directory"' in html
+    for directory_href in (
+        "/fr/icpe/",
+        "/fr/etudes/barometre-apmd-icpe-2026/",
+        "/fr/guides/mise-en-demeure-icpe-l171-8/",
+        "/fr/solutions/saas-ehs-esg/",
+        "/fr/api/",
+        "/fr/mcp/",
+    ):
+        assert f'href="{directory_href}"' in html
+
+    js = APP_JS.read_text(encoding="utf-8")
+    for required_js_symbol in (
+        "readUrlContext",
+        "FROM_SLUG_PRESETS",
+        "resolveFromPreset",
+        "FRENCH_DEPT_CODE_RE",
+        "normalizeText(loc.department) === q",
+        'normalized.includes("fire")',
+        'normalized.includes("admin")',
+        '"lookup_icpe_by_siret"',
+        "solutions-ssp",
+        "solutions-assureurs",
+        "solutions-foncieres",
+        "solutions-avocats",
+        "solutions-saas",
+        "barometre",
+        "observatoire",
+        "obs-",
+        "guide-l171-8",
+        "guide-1510",
+        "guide-api-ocr",
+        "guide-due-diligence",
+        "source_page",
+        "utm_source",
+        "utm_medium",
+        "utm_campaign",
+        "referrer_host",
+    ):
+        assert required_js_symbol in js, (
+            f"Missing cookieless attribution hook: {required_js_symbol}"
+        )
+
+    assert "vigilsite_get_icpe_risk" not in js, "Stale MCP preview tool name left in app.js"
+
+    for forbidden_storage in ("document.cookie", "localStorage", "sessionStorage"):
+        assert forbidden_storage not in js, (
+            f"Forbidden persistent storage in app.js: {forbidden_storage}"
+        )

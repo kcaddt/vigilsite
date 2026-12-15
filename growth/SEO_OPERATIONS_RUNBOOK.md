@@ -1,0 +1,291 @@
+# VigilSite SEO, AI Visibility (GEO) & Wave 2 Operations Runbook
+
+> **Scope:** Post-deploy search engine registration, IndexNow automation, cookieless attribution verification, monthly AI visibility audit protocol, and post-`GO_GRADUATE` Wave 2 scale roadmap for `https://vigilsite.com/` (`01-vigilsite-icpe`).
+> **Lab Mode Guardrail:** Wave 1 runs `100%` on static Cloudflare Workers Static Assets (`0 EUR` infra cost, `47` canonical URLs). **Do not** provision databases, daily cron pollers, live API Workers, or paid ads until Day-14 `GO_GRADUATE` (`>= 3` signed priced LOIs or paid pilots).
+> **Explicit Exclusions:** No LinkedIn posting calendar and no recurring newsletter cadence are part of this runbook.
+
+---
+
+## 1. Post-Deploy Technical Sanity Gate (Run First)
+
+Immediately after deploying Wave 1 to `https://vigilsite.com/` via Cloudflare Workers Static Assets (`npx wrangler deploy` or approved Git push), verify edge routing, HTTP security headers, caching, and crawler rules before registering in search consoles:
+
+```bash
+# 1. Verify root HTML headers (CSP with CARTO/Web3Forms, frame-ancestors 'none', HSTS, Cache-Control)
+curl -sI https://vigilsite.com/ | grep -iE '^(http/|content-security-policy|x-frame-options|strict-transport-security|cache-control)'
+
+# 2. Verify /fr/* strict subpage CSP and trailing-slash canonicalization (zero 307 redirect on canonical URL)
+curl -sI https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/ | grep -iE '^(http/|content-security-policy|cache-control)'
+curl -sI https://vigilsite.com/fr/icpe/ | grep -iE '^(http/|content-security-policy|cache-control)'
+
+# 3. Verify immutable font caching
+curl -sI https://vigilsite.com/assets/fonts/InterVariable.woff2 | grep -iE '^(http/|cache-control)'
+
+# 4. Verify custom 404 page returns HTTP 404 (not 200 soft-404)
+curl -sI https://vigilsite.com/fr/page-inexistante-verification-404/ | head -n 5
+
+# 5. Verify robots.txt explicitly allows major search & AI retrieval crawlers + sitemap pointer
+curl -sS https://vigilsite.com/robots.txt
+
+# 6. Verify sitemap.xml exposes exactly 47 canonical URLs
+curl -sS https://vigilsite.com/sitemap.xml | grep -c '<loc>'
+```
+
+**Expected pass state:**
+- `HTTP/2 200` on `/`, `/fr/etudes/barometre-apmd-icpe-2026/`, `/fr/icpe/`, and `/assets/fonts/InterVariable.woff2`.
+- `HTTP/2 404` on nonexistent paths (serving custom `404.html`).
+- `Cache-Control: public, max-age=31536000, immutable` on `/assets/fonts/*`.
+- `sitemap.xml` count equals `47`.
+- `robots.txt` includes explicit `Allow: /` rules for `Bingbot`, `OAI-SearchBot`, `GPTBot`, `PerplexityBot`, `ClaudeBot`, `Claude-SearchBot`, `Google-Extended`, and `Applebot-Extended`.
+
+---
+
+## 2. Google Search Console (`vigilsite.com` Domain Property)
+
+### 2.1 Domain Property Verification via Cloudflare DNS `TXT`
+
+Use a **Domain Property** (`vigilsite.com`) rather than a URL-prefix property so apex, `www` redirects, and all `/fr/` subpaths aggregate under one canonical view.
+
+1. Open [Google Search Console](https://search.google.com/search-console) -> **Add property** -> choose **Domain** -> enter `vigilsite.com`.
+2. Copy the generated `google-site-verification=<TOKEN>` TXT record value.
+3. In the **Cloudflare Dashboard** (`vigilsite.com` -> **DNS** -> **Records**):
+   - **Type:** `TXT`
+   - **Name:** `@` (root domain `vigilsite.com`)
+   - **TTL:** `Auto`
+   - **Content:** `google-site-verification=<TOKEN>`
+   - Save the record.
+4. Confirm DNS propagation locally before clicking Verify:
+   ```bash
+   dig +short TXT vigilsite.com
+   ```
+5. Return to Google Search Console and click **Verify**. Keep the `TXT` record permanently in Cloudflare DNS.
+
+### 2.2 Sitemap Submission (`47` Canonical URLs)
+
+1. In Google Search Console -> **Indexing** -> **Sitemaps**.
+2. Submit `https://vigilsite.com/sitemap.xml`.
+3. Verify status turns **Success** and **Discovered pages** reads `47` (allow up to 24 hours on a newly verified domain).
+
+### 2.3 Top-10 Priority URL Inspection Warm-Up
+
+On a fresh domain, do not spam all 47 URLs at once; manually inspect and click **Request Indexing** on the 10 highest-leverage hub, study, vertical, and developer URLs first so Googlebot discovers the full internal link graph cleanly:
+
+| Priority | Canonical URL | Role in Crawl & Conversion Graph |
+|---:|---|---|
+| 1 | `https://vigilsite.com/` | Root interactive 250-SIRET sandbox + Band 2 + footer directory |
+| 2 | `https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/` | Flagship empirical study (`Article` + `Dataset` + SVG charts + open CSV/JSON) |
+| 3 | `https://vigilsite.com/fr/icpe/` | Master Observatory hub linking to all 4 motifs, 10 rubriques, 17 departments |
+| 4 | `https://vigilsite.com/fr/solutions/bureaux-etudes-ssp/` | BOFU vertical #1 (Phase 1 SSP due diligence) |
+| 5 | `https://vigilsite.com/fr/solutions/assureurs-courtiers/` | BOFU vertical #2 (fire/APSAD/sprinkler mid-policy monitoring) |
+| 6 | `https://vigilsite.com/fr/solutions/foncieres-logistique/` | BOFU vertical #3 (rubrique `1510` warehouse portfolios) |
+| 7 | `https://vigilsite.com/fr/solutions/avocats-environnement/` | BOFU vertical #4 (environmental litigation & M&A due diligence) |
+| 8 | `https://vigilsite.com/fr/solutions/saas-ehs-esg/` | BOFU vertical #5 (OEM ICPE data feed for EHS/ESG/KYB SaaS) |
+| 9 | `https://vigilsite.com/fr/guides/mise-en-demeure-icpe-l171-8/` | Core legal pillar guide (`L.171-7` / `L.171-8` / `R.171-1`) |
+| 10 | `https://vigilsite.com/fr/api/` | Developer PLG page linking to `/fr/mcp/` and static `/schemas/*.json` |
+
+*(48 hours later, if crawl quota allows, inspect the remaining 5 editorial/technical hubs: `/fr/mcp/`, `/fr/guides/rubrique-1510-entrepot-incendie/`, `/fr/guides/api-georisques-pdf-scannes-ocr/`, `/fr/guides/audit-icpe-due-diligence-ssp-ma/`, and `/fr/icpe/rubrique/1510/`.)*
+
+### 2.4 Weekly GSC Triage Checklist
+
+- **Pages (Indexing):** Track `Indexed / 47` and inspect any URL stuck in `Discovered - currently not indexed` or `Crawled - currently not indexed`.
+- **Canonical integrity:** Confirm Google selects the exact trailing-slash URL declared in `<link rel="canonical">` with zero duplicate non-trailing-slash variants.
+- **Enhancements / Structured Data:** Check zero errors on `BreadcrumbList`, `FAQPage`, and `Dataset` schemas.
+- **Core Web Vitals:** Confirm `100%` Good URLs on mobile and desktop (static HTML + self-hosted WOFF2 fonts + zero third-party JS on `/fr/*`).
+
+---
+
+## 3. Bing Webmaster Tools & IndexNow (Critical for ChatGPT Search & Copilot)
+
+Bing Webmaster Tools is mandatory for Wave 1 because **ChatGPT Search** and **Microsoft Copilot** rely heavily on Bing's crawl index and IndexNow freshness notifications.
+
+### 3.1 Bing Webmaster Tools Onboarding
+
+1. Open [Bing Webmaster Tools](https://www.bing.com/webmasters) and sign in.
+2. Select **Import your sites from Google Search Console** (fastest verified path once Section 2.1 succeeds) and import `vigilsite.com`.
+   - *Fallback if importing is unavailable:* Add `https://vigilsite.com/` manually and verify via Cloudflare DNS `CNAME` or `TXT` record (never edit HTML `<meta>` tags unnecessarily).
+3. Go to **Sitemaps** -> submit `https://vigilsite.com/sitemap.xml`.
+4. Confirm Bing's **URL Inspection** reports clean crawling on `/` and `/fr/etudes/barometre-apmd-icpe-2026/`.
+
+### 3.2 IndexNow Static Key Verification File Protocol
+
+IndexNow requires hosting a static UTF-8 text file containing a single hexadecimal key (`8–128` characters) at the domain root.
+
+1. Generate a 32-character hex key locally (do **not** reuse any secret or API token — IndexNow keys are intentionally public verification files):
+   ```bash
+   uv run python -c 'import secrets; print(secrets.token_hex(16))'
+   ```
+2. Save the exact output string (single line, no trailing text) to:
+   `niches/01-vigilsite-icpe/sample/sandbox/<INDEXNOW_KEY>.txt`
+   *(Replace `<INDEXNOW_KEY>` with the generated 32-char hex string.)*
+3. Deploy the static site and verify the key file is served publicly with `HTTP 200`:
+   ```bash
+   export INDEXNOW_KEY="<your-32-char-hex-key>"
+   curl -sS -w "\nHTTP %{http_code}\n" "https://vigilsite.com/${INDEXNOW_KEY}.txt"
+   ```
+
+### 3.3 Exact Post-Deploy IndexNow `curl` Ping Commands
+
+**Option A — Explicit Batch `curl` Ping (Flagship URLs):**
+
+```bash
+export INDEXNOW_KEY="<your-32-char-hex-key>"
+
+curl -sS -i -X POST "https://api.indexnow.org/indexnow" \
+  -H "Content-Type: application/json; charset=utf-8" \
+  -d "{
+    \"host\": \"vigilsite.com\",
+    \"key\": \"${INDEXNOW_KEY}\",
+    \"keyLocation\": \"https://vigilsite.com/${INDEXNOW_KEY}.txt\",
+    \"urlList\": [
+      \"https://vigilsite.com/\",
+      \"https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/\",
+      \"https://vigilsite.com/fr/icpe/\",
+      \"https://vigilsite.com/fr/solutions/bureaux-etudes-ssp/\",
+      \"https://vigilsite.com/fr/solutions/assureurs-courtiers/\",
+      \"https://vigilsite.com/fr/solutions/foncieres-logistique/\",
+      \"https://vigilsite.com/fr/solutions/avocats-environnement/\",
+      \"https://vigilsite.com/fr/solutions/saas-ehs-esg/\",
+      \"https://vigilsite.com/fr/api/\",
+      \"https://vigilsite.com/fr/mcp/\"
+    ]
+  }"
+```
+
+**Option B — Full `47`-URL Sitemap Batch Ping (Run After Any Wave 1 Content Rebuild):**
+
+```bash
+export INDEXNOW_KEY="<your-32-char-hex-key>"
+
+uv run python -c '
+import json, os, xml.etree.ElementTree as ET
+from pathlib import Path
+
+key = os.environ["INDEXNOW_KEY"]
+tree = ET.parse(Path("niches/01-vigilsite-icpe/sample/sandbox/sitemap.xml"))
+ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+urls = [el.text.strip() for el in tree.findall("sm:url/sm:loc", ns) if el.text]
+payload = {
+    "host": "vigilsite.com",
+    "key": key,
+    "keyLocation": f"https://vigilsite.com/{key}.txt",
+    "urlList": urls,
+}
+print(json.dumps(payload, ensure_ascii=False))
+' | curl -sS -i -X POST "https://api.indexnow.org/indexnow" \
+      -H "Content-Type: application/json; charset=utf-8" \
+      --data-binary @-
+```
+
+**Expected response:** `HTTP/2 200` (URLs accepted and key verified) or `HTTP/2 202` (accepted, key validation pending). Any `403` means `${INDEXNOW_KEY}.txt` does not match the payload `key`; any `422` means a URL host mismatches `vigilsite.com`.
+
+---
+
+## 4. Cookieless Attribution Verification & Cloudflare Web Analytics KPI Dashboard
+
+### 4.1 How Cookieless Attribution Works (`app.js`)
+
+`app.js` reads URL parameters (`from`, `profil`, `besoin`, `filter`, `tab`, `q`, `utm_source`, `utm_medium`, `utm_campaign`) and the hostname of `document.referrer` strictly **in memory** during the active page view — **zero cookies, zero `localStorage`, zero browser fingerprinting**, preserving CNIL cookie-consent exemption (`confidentialite.html`). On lead form submission, `handleContactSubmit()` appends five attribution fields to the JSON payload posted to `Web3Forms`:
+
+- `source_page` (value of `?from=` slug or `window.location.pathname`)
+- `utm_source`
+- `utm_medium`
+- `utm_campaign`
+- `referrer_host` (external domain hostname, `internal:<pathname>`, or `direct`)
+
+### 4.2 End-to-End Verification Procedure (Run Once After Deploy)
+
+1. **Internal subpage flow test:**
+   - Open `https://vigilsite.com/fr/solutions/bureaux-etudes-ssp/` in a private browser window.
+   - Click the primary CTA (`/?from=solutions-ssp#audit-request-box`).
+   - Confirm `#contact-profile` pre-selects `Bureau d'études SSP / ICPE` and `#contact-need` pre-selects `Recherche ponctuelle par SIRET`.
+2. **External campaign / UTM flow test:**
+   - Open `https://vigilsite.com/?from=barometre&utm_source=datagouv&utm_medium=referral&utm_campaign=barometre-2026#audit-request-box`.
+   - Submit one clearly marked `[TEST ATTRIBUTION]` B2B contact entry via the form.
+   - Open the configured VigilSite B2B destination mailbox (Web3Forms delivery) and confirm all five fields arrive cleanly:
+     - `source_page: barometre`
+     - `utm_source: datagouv`
+     - `utm_medium: referral`
+     - `utm_campaign: barometre-2026`
+     - `referrer_host: direct` *(or the originating external hostname when clicked from an external site)*
+3. **Zero-cookie check:** Open browser DevTools -> **Application** -> **Cookies** and **Local Storage** on `https://vigilsite.com/`. Confirm both are completely empty.
+
+### 4.3 Cloudflare Web Analytics Setup & Weekly KPI Dashboard Template
+
+Enable **Cloudflare Web Analytics** (Automatic Setup on `vigilsite.com` zone or static beacon — `static.cloudflareinsights.com` and `cloudflareinsights.com` are already allow-listed in `_headers` CSP).
+
+Log weekly metrics every Monday (keep detailed lead logs in gitignored `data/01-vigilsite-icpe/weekly_kpi_log.md` so no prospect PII enters Git):
+
+| Week (ISO) | GSC Indexed (`/47`) | GSC Impressions | GSC Clicks | Bing Indexed (`/47`) | CF Visits (Total) | Top `/fr/` Landing Pages | Top Referrer Hosts (`data.gouv.fr`, press, AI) | B2B Form Leads (by `source_page`) | Qualified Discovery Calls Booked |
+|---|---:|---:|---:|---:|---:|---|---|---:|---:|
+| `2026-W51` | `0 / 47` | `0` | `0` | `0 / 47` | `0` | — | — | `0` | `0` |
+| `2026-W52` | — | — | — | — | — | — | — | — | — |
+| `2027-W01` | — | — | — | — | — | — | — | — | — |
+
+---
+
+## 5. Monthly AI Assistant Visibility Audit Protocol (GEO)
+
+### 5.1 Methodological Rules (Zero Invented Scores)
+
+Run this audit on the **first Monday of every month** in clean, logged-out or memory-disabled sessions (France locale, French language) across four AI answer engines:
+
+1. **ChatGPT** (web search enabled)
+2. **Perplexity**
+3. **Claude** (web search enabled)
+4. **Google AI Overviews** (France `gl=fr`, `hl=fr`)
+
+**Hard honesty rules:**
+- Run the **8 exact French queries below verbatim** without coaching or mentioning `VigilSite` in the prompt.
+- Record **only binary and factual observations** per query and engine: whether `vigilsite.com` is cited (`Yes`/`No`), exact URL cited, whether `VigilSite` is mentioned in prose (`Yes`/`No`), top competing domains cited, and whether any quoted Baromètre statistic is factually accurate (`Accurate` / `Distorted` / `Not quoted`).
+- **NEVER** fabricate or report a composite "AI visibility score" (e.g., no synthetic `0–100` GEO score). Report raw citation counts (`X / 8 queries cited on Engine Y`) honestly.
+
+### 5.2 The 8 Exact Verbatim French Buyer Queries
+
+| ID | Target Buyer Intent / Page Cluster | Exact Verbatim French Query to Test |
+|---:|---|---|
+| `Q1` | Core BOFU (`/` + `/fr/guides/audit-icpe-due-diligence-ssp-ma/`) | `Comment vérifier les arrêtés de mise en demeure ICPE d'un site industriel par SIRET en France ?` |
+| `Q2` | Empirical Study (`/fr/etudes/barometre-apmd-icpe-2026/`) | `Quelle part des arrêtés de mise en demeure ICPE sur Géorisques sont des PDF scannés ?` |
+| `Q3` | Technical / SaaS CTO (`/fr/guides/api-georisques-pdf-scannes-ocr/` + `/fr/api/`) | `Quelles sont les limites de l'API Géorisques pour la veille automatisée des arrêtés ICPE ?` |
+| `Q4` | Insurers & Logistics REITs (`/fr/solutions/assureurs-courtiers/` + `/fr/guides/rubrique-1510-entrepot-incendie/`) | `Comment surveiller les mises en demeure incendie et sprinklage sur un portefeuille d'entrepôts rubrique 1510 ?` |
+| `Q5` | Legal & Compliance (`/fr/guides/mise-en-demeure-icpe-l171-8/` + `/fr/solutions/avocats-environnement/`) | `Que risque un exploitant ICPE en cas d'échéance dépassée d'une mise en demeure L.171-8 sans arrêté de levée publié ?` |
+| `Q6` | SSP Consultancies (`/fr/solutions/bureaux-etudes-ssp/`) | `Existe-t-il un outil ou une API pour auditer le passif DREAL et ICPE en due diligence Phase 1 SSP ?` |
+| `Q7` | Developer / AI PLG (`/fr/mcp/`) | `Existe-t-il un serveur MCP pour interroger les données ICPE Géorisques et les arrêtés de mise en demeure ?` |
+| `Q8` | Empirical Benchmark (`/fr/etudes/barometre-apmd-icpe-2026/` + `/fr/icpe/`) | `Statistiques 2025 2026 des mises en demeure ICPE en France par motif de non-conformité` |
+
+### 5.3 Monthly Audit Recording Table Template
+
+Copy this table into a dated monthly note (e.g., local `data/01-vigilsite-icpe/ai_visibility_YYYY-MM.md`):
+
+| Query ID | Engine | `vigilsite.com` Cited (`Yes`/`No`) | Exact URL Cited | Brand Mentioned (`Yes`/`No`) | Top Competing Sources Cited | Stat Accuracy (`Accurate`/`Distorted`/`N/A`) | Notes / Action |
+|---|---|---|---|---|---|---|---|
+| `Q1` | ChatGPT | `No` | — | `No` | — | `N/A` | — |
+| `Q1` | Perplexity | `No` | — | `No` | — | `N/A` | — |
+| `Q1` | Claude | `No` | — | `No` | — | `N/A` | — |
+| `Q1` | Google AI Overviews | `No` | — | `No` | — | `N/A` | — |
+| *(repeat for `Q2`–`Q8`)* | | | | | | | |
+
+---
+
+## 6. Wave 2 Post-`GO_GRADUATE` Scale Roadmap (Strictly Gated)
+
+### 6.1 Mandatory Pre-Committed Gate (`NICHE_BRIEF.md`)
+
+**Do NOT start any Wave 2 task below until all four Day-14 `GO_GRADUATE` criteria are met and recorded in `niches/01-vigilsite-icpe/VERDICT.md`:**
+
+1. `>= 15` completed 20-minute discovery interviews (from `50+` targeted contacts).
+2. `>= 60%` recurring pain proof (concrete `< 12m` incident or operational cost) in at least `1` buyer archetype.
+3. **`>= 3` signed priced Letters of Intent (LOIs) or paid pilots** at `>= 300 EUR/mo` (or `>= 1,500 EUR/yr`).
+4. Delivery fit verified as API / Webhook / CSV / MCP buildable by a solo founder in `< 6` weeks (no human legal advisory or unlimited liability demanded).
+
+If the verdict is `NO_GO_KILL`, freeze Wave 1 assets as a clean static archive, log learnings in `VERDICT.md` + `docs/memory/`, and move sequentially to `02-gridcarta-grid`.
+
+### 6.2 Ordered Wave 2 Execution Sequence (Only After `GO_GRADUATE`)
+
+| Stage | Milestone | Architecture & Guardrails |
+|---|---|---|
+| **Stage 1** | **Dedicated Production Repo Spin-Out** | Graduate `01-vigilsite-icpe` out of `daas-labs` into a standalone `vigilsite` Git repository with CI/CD, strict secrets management, customer auth/API keys, and commercial T&Cs (explicit official-PDF non-opposability clause). Stop exploring `D2`/`D3`. |
+| **Stage 2** | **Daily Géorisques Poller + PostgreSQL/PostGIS + Batch OCR** | Provision daily `API Géorisques v1/v2` delta poller (`page_size=10`, `Connection: close`, bounded retries for F5 BIG-IP `IncompleteRead`, storing first-seen `dateMaj` snapshots before upstream overwrites) + PostgreSQL/PostGIS (`~4–6 GB` MVP hot DB) + Cloudflare R2 cold PDF archive (`~24–35 GB/yr`) + Batch multimodal OCR (`~14–29 EUR/mo` verified cost at `4.02` mean pages/PDF across `262` probed PDFs; `4.00` mean pages across `250` primary APMDs) with automatic `ToUnicode` CMap readability fallback and zero-PII stripping. |
+| **Stage 3** | **Cloudflare Worker Live Single-SIRET Free Checker (PLG Wedge)** | Deploy a lightweight edge Worker behind rate limiting (respecting upstream `5 req/s` Géorisques v1 limit + edge cache) allowing any prospect to enter a 14-digit SIRET and immediately see live official metadata plus the exact OCR gap (`"X actes détectés dont Y PDF scannés"`), converting directly into paid portfolio monitoring and structured extraction. |
+| **Stage 4** | **Live-Synced Individual SIRET Pages (`/fr/icpe/siret/<siret>/`)** | Unlock programmatic per-SIRET pages **only** for sites with verified OCR extraction and daily Géorisques sync (eliminating Wave 1 staleness and reputational risk). Automatically reflect newly published lifting orders (`arrêtés de levée`) within 24 hours. Architect via dynamic SSR + Cloudflare edge caching (or stay within Cloudflare Paid `100,000` asset cap for `~41,000` Autorisation/Enregistrement sites). |
+| **Stage 5** | **Public `vigilsite-mcp` Launch (PyPI & GitHub)** | Execute `niches/01-vigilsite-icpe/growth/mcp_blueprint/README.md`: publish open-source `vigilsite-mcp` (`uvx vigilsite-mcp`) backed by the live read-only API, include Claude Desktop / Cursor / VS Code snippets, freemium API-key upgrade hook, and submit to Smithery, Glama, `mcp.so`, and `awesome-mcp-servers`. |
+| **Stage 6** | **Narrow Exact-Match Search Ads Test** | Run a tightly capped (`300–500 EUR/mo`) exact-match Google Ads test targeting **only** the winning buyer archetype validated during discovery interviews (e.g. `[audit passif ICPE SIRET]`, `[veille mise en demeure ICPE]`, `[API Géorisques ICPE]`). Measure cost per qualified pilot lead end-to-end via cookieless `utm_*` attribution before expanding budget. |

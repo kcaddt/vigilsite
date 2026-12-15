@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: https://a.basemaps.cartocdn.com https://b.basemaps.cartocdn.com https://c.basemaps.cartocdn.com https://d.basemaps.cartocdn.com; font-src 'self'; connect-src 'self' https://api.web3forms.com https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none';"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: https://a.basemaps.cartocdn.com https://b.basemaps.cartocdn.com https://c.basemaps.cartocdn.com https://d.basemaps.cartocdn.com; font-src 'self'; connect-src 'self' https://api.web3forms.com https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none';"
     />
     <meta
       name="description"
@@ -46,7 +46,7 @@
       content="Motifs, délais et risques de suspension extraits des arrêtés préfectoraux Géorisques pour chaque établissement."
     />
     <meta name="twitter:image" content="https://vigilsite.com/assets/og-image.png" />
-    <title>VIGILSITE · Veille réglementaire ICPE</title>
+    <title>VIGILSITE · Veille ICPE et mises en demeure par SIRET</title>
     <link rel="stylesheet" href="./styles.css" />
     <script type="application/ld+json">
       {
@@ -57,6 +57,7 @@
             "@id": "https://vigilsite.com/#organization",
             "name": "VIGILSITE",
             "url": "https://vigilsite.com/",
+            "logo": "https://vigilsite.com/favicon.svg",
             "contactPoint": {
               "@type": "ContactPoint",
               "contactType": "sales",
@@ -64,6 +65,14 @@
               "availableLanguage": ["fr", "en"]
             },
             "description": "Veille réglementaire ICPE : suivi continu et structuration des arrêtés préfectoraux par SIRET en France."
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://vigilsite.com/#website",
+            "name": "VIGILSITE",
+            "url": "https://vigilsite.com/",
+            "inLanguage": "fr-FR",
+            "publisher": { "@id": "https://vigilsite.com/#organization" }
           },
           {
             "@type": "SoftwareApplication",
@@ -226,20 +235,24 @@
             <div class="usecase-cell">
               <h2 class="usecase-title">Bureaux d'études SSP</h2>
               <p class="usecase-copy">Pré-qualifier instantanément le passif ICPE d'un site.</p>
+              <a class="usecase-link" href="/fr/solutions/bureaux-etudes-ssp/">Voir la solution →</a>
             </div>
             <div class="usecase-cell">
               <h2 class="usecase-title">Assureurs et courtiers</h2>
               <p class="usecase-copy">
                 Soyez mis au courant des mises en demeure incendie (APSAD / 1510).
               </p>
+              <a class="usecase-link" href="/fr/solutions/assureurs-courtiers/">Voir la solution →</a>
             </div>
             <div class="usecase-cell">
               <h2 class="usecase-title">Foncières et investisseurs</h2>
               <p class="usecase-copy">Auditer un portefeuille d'actifs par liste de SIRET.</p>
+              <a class="usecase-link" href="/fr/solutions/foncieres-logistique/">Voir la solution →</a>
             </div>
             <div class="usecase-cell">
               <h2 class="usecase-title">Avocats et SaaS EHS</h2>
               <p class="usecase-copy">Intégrer les actes structurés dans votre flux de travail.</p>
+              <a class="usecase-link" href="/fr/solutions/avocats-environnement/">Voir la solution →</a>
             </div>
           </div>
         </div>
@@ -798,7 +811,22 @@
             </svg>
             <span>© <span id="footer-year">2026</span> VIGILSITE. Tous droits réservés.</span>
           </div>
-          <nav class="footer-links" aria-label="Informations réglementaires">
+          <nav
+            class="footer-directory"
+            aria-label="Navigation et informations réglementaires"
+          >
+            <a href="/fr/icpe/">Observatoire</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Baromètre 2026</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/solutions/saas-ehs-esg/">SaaS EHS</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/api/">API</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/mcp/">MCP</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
             <a href="./confidentialite.html">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="./sources.html">Sources et licence</a>

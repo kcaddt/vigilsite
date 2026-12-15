@@ -1,0 +1,1060 @@
+{
+  "openapi": "3.1.0",
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "info": {
+    "title": "VigilSite ICPE Regulatory Intelligence API",
+    "version": "1.0.0-pilot",
+    "x-status": "pilot-preview",
+    "x-availability": "Accès pilote sur demande uniquement (https://vigilsite.com/#audit-request-box). Aucun portail libre-service de création de clés API n'est ouvert à ce stade.",
+    "summary": "Contrat OpenAPI 3.1 (aperçu pilote) pour les dossiers ICPE structurés par SIRET, l'audit de portefeuilles multi-SIRET et les alertes Webhook.",
+    "description": "Contrat technique de prévisualisation pilote (pilot-preview) aligné 1:1 sur le schéma canonique IndustrialRegulatoryAct v1 de VIGILSITE. Les données proviennent des sources publiques MTE / DREAL (API Géorisques) et DINUM (API Recherche d'entreprises), réutilisées sous Licence Ouverte Etalab v2.0. Zéro donnée personnelle (personnes morales, SIRET, SIREN et installations ICPE uniquement). Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel publié sur georisques.gouv.fr fait foi.",
+    "contact": {
+      "name": "Équipe VigilSite",
+      "url": "https://vigilsite.com/#audit-request-box"
+    },
+    "license": {
+      "name": "Licence Ouverte / Open Licence Etalab v2.0 (données publiques amont)",
+      "url": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"
+    }
+  },
+  "externalDocs": {
+    "description": "Documentation API pilote et schéma canonique JSON Schema 2020-12",
+    "url": "https://vigilsite.com/fr/api/"
+  },
+  "servers": [
+    {
+      "url": "https://api.vigilsite.com",
+      "description": "Point d'entrée API pilote v1 (accès pilote sur demande, environnement provisionné lors du cadrage B2B)",
+      "x-status": "pilot-preview"
+    }
+  ],
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Sites",
+      "description": "Consultation du dossier ICPE longitudinal complet par identifiant SIRET à 14 chiffres."
+    },
+    {
+      "name": "Portfolios",
+      "description": "Contrôle par lot (batch) d'un portefeuille multi-SIRET pour assureurs, foncières, bureaux SSP et plateformes SaaS."
+    },
+    {
+      "name": "Acts",
+      "description": "Filtrage transversal des arrêtés préfectoraux structurés par département, rubrique ICPE, catégorie de non-conformité ou statut."
+    },
+    {
+      "name": "Webhooks",
+      "description": "Notifications HTTP push signées émises lors de la détection et structuration d'un nouvel arrêté de mise en demeure ICPE."
+    }
+  ],
+  "paths": {
+    "/v1/sites/{siret}": {
+      "get": {
+        "operationId": "getSiteBySiret",
+        "tags": ["Sites"],
+        "x-status": "pilot-preview",
+        "summary": "Récupérer le dossier ICPE structuré d'un établissement par SIRET",
+        "description": "Retourne la fiche ICPE complète d'un établissement identifié par son numéro SIRET à 14 chiffres : statut administratif calculé, motifs de non-conformité extraits par OCR avec citation de page PDF, exposition financière ou risque de suspension L.171-8, rubriques quantifiées et frise chronologique des inspections DREAL et arrêtés publiés.",
+        "parameters": [
+          {
+            "name": "siret",
+            "in": "path",
+            "required": true,
+            "description": "Identifiant SIRET français à 14 chiffres de l'établissement industriel ou logistique.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{14}$"
+            },
+            "example": "99999999900014"
+          },
+          {
+            "name": "include_timeline",
+            "in": "query",
+            "required": false,
+            "description": "Inclure la frise chronologique dédupliquée des inspections DREAL et arrêtés préfectoraux.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "include_rubriques_detailed",
+            "in": "query",
+            "required": false,
+            "description": "Inclure le détail quantifié des rubriques ICPE autorisées (volumes, surfaces, tonnages).",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dossier ICPE structuré trouvé pour le SIRET demandé.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteDossierResponse"
+                },
+                "example": {
+                  "data": {
+                    "country_code": "FR",
+                    "regime_framework": "FR_ICPE",
+                    "site_id": "0009900001",
+                    "siret": "99999999900014",
+                    "siren": "999999999",
+                    "parent_group_name": "EXEMPLE HOLDING INDUSTRIE",
+                    "establishment_name": "EXEMPLE LOGISTIQUE NORD SAS",
+                    "location": {
+                      "address": "12 rue de l'Entrepôt",
+                      "postal_code": "59000",
+                      "municipality": "Lille",
+                      "insee_code": "59350",
+                      "department": "59",
+                      "latitude": 50.62925,
+                      "longitude": 3.057256
+                    },
+                    "classification": {
+                      "regime": "AUTORISATION",
+                      "seveso_status": "NON_SEVESO",
+                      "is_ied": false,
+                      "rubriques": ["1510", "2925"]
+                    },
+                    "act_type": "APMD_FORMAL_NOTICE",
+                    "act_date": "2026-10-15",
+                    "non_conformities": [
+                      {
+                        "category": "FIRE_SAFETY_SPRINKLER",
+                        "severity": "MAJOR",
+                        "summary": "Absence de justificatif de conformité du système d'extinction automatique et débit simultané insuffisant sur les poteaux incendie.",
+                        "compliance_deadline_date": "2027-01-15",
+                        "compliance_deadline_months": 3,
+                        "referenced_article": "Point 13 de l'annexe II de l'arrêté ministériel du 11 avril 2017",
+                        "source_pdf_page": 2
+                      }
+                    ],
+                    "financial_exposure": {
+                      "has_fine_or_astreinte": false,
+                      "administrative_fine_eur": null,
+                      "daily_astreinte_eur": null,
+                      "suspension_risk": true
+                    },
+                    "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID",
+                    "source_pdf_pages": 4,
+                    "source_pdf_is_scanned": true,
+                    "georisques_date_maj": "2026-10-20",
+                    "verbatim_excerpt": "La société Exemple Logistique Nord SAS est mise en demeure de respecter sous trois mois les prescriptions de défense incendie.",
+                    "extracted_at": "2026-12-11T15:26:11Z",
+                    "site_profile": {
+                      "activity_status": "En exploitation avec titre",
+                      "is_national_priority": false,
+                      "dreal_service": "DREAL Hauts-de-France",
+                      "naf_code": "52"
+                    },
+                    "rubriques_detailed": [
+                      {
+                        "code": "1510",
+                        "alinea": "2.a",
+                        "nature": "Entrepôts couverts de matières combustibles",
+                        "regime": "AUTORISATION",
+                        "quantity": 950000,
+                        "unit": "m3",
+                        "status_date": "2021-06-14"
+                      }
+                    ],
+                    "site_stats": {
+                      "inspections_total": 5,
+                      "inspections_2025_2026": 2,
+                      "acts_total": 8,
+                      "apmd_total": 1,
+                      "lifting_total": 0,
+                      "sanction_total": 0,
+                      "apc_total": 2,
+                      "last_inspection_date": "2026-09-10",
+                      "first_record_date": "2021-06-14",
+                      "ocr_documents_count": 2,
+                      "latest_inspection_major_nc": 2
+                    },
+                    "enforcement_status": {
+                      "code": "OPEN",
+                      "label_fr": "En cours (sans levée publiée)",
+                      "earliest_deadline_date": "2027-01-15",
+                      "lifted_date": null,
+                      "sanction_date": null,
+                      "evidence_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID"
+                    },
+                    "timeline": [
+                      {
+                        "date": "2026-10-15",
+                        "act_type": "APMD_FORMAL_NOTICE",
+                        "title": "Arrêté préfectoral de mise en demeure",
+                        "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID",
+                        "ocr_status": "PRIMARY_APMD",
+                        "source_pdf_pages": 4,
+                        "source_pdf_is_scanned": true,
+                        "ocr_summary": null
+                      }
+                    ]
+                  },
+                  "meta": {
+                    "api_status": "pilot-preview",
+                    "schema_url": "https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json",
+                    "source_attribution": "Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)",
+                    "disclaimer": "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel publié sur georisques.gouv.fr fait foi."
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/v1/portfolios/batch": {
+      "post": {
+        "operationId": "checkPortfolioBatch",
+        "tags": ["Portfolios"],
+        "x-status": "pilot-preview",
+        "summary": "Auditer un portefeuille de SIRET en un appel batch",
+        "description": "Soumet jusqu'à 500 numéros SIRET dans un corps JSON unique afin d'identifier les sites soumis à une mise en demeure active, à échéance dépassée sans levée publiée, ou exposés à un risque de suspension L.171-8.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortfolioBatchRequest"
+              },
+              "example": {
+                "sirets": ["99999999900014", "88888888800027"],
+                "categories": ["FIRE_SAFETY_SPRINKLER", "RETENTION_CONTAINMENT"],
+                "enforcement_statuses": ["OPEN", "OVERDUE"],
+                "suspension_risk_only": false,
+                "include_timeline": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Synthèse agrégée du portefeuille et liste des dossiers ICPE correspondants.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioBatchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/v1/acts": {
+      "get": {
+        "operationId": "listRegulatoryActs",
+        "tags": ["Acts"],
+        "x-status": "pilot-preview",
+        "summary": "Lister et filtrer les arrêtés ICPE structurés",
+        "description": "Retourne une liste paginée par curseur d'arrêtés préfectoraux ICPE structurés, filtrables par département, rubrique nomenclature, catégorie de non-conformité, type d'acte, statut administratif, mention de suspension L.171-8 ou date de publication minimale.",
+        "parameters": [
+          {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "description": "Code département français (ex. 59, 77, 2A).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9A-Z]{2,3}$"
+            }
+          },
+          {
+            "name": "rubrique",
+            "in": "query",
+            "required": false,
+            "description": "Code rubrique ICPE à 4 chiffres (ex. 1510, 2921, 4510).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}$"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "Catégorie structurée de non-conformité extraite du PDF.",
+            "schema": {
+              "$ref": "#/components/schemas/NonConformityCategory"
+            }
+          },
+          {
+            "name": "act_type",
+            "in": "query",
+            "required": false,
+            "description": "Type d'acte administratif ICPE.",
+            "schema": {
+              "$ref": "#/components/schemas/ActType"
+            }
+          },
+          {
+            "name": "enforcement_status",
+            "in": "query",
+            "required": false,
+            "description": "Statut factuel calculé à partir des arrêtés publiés sur Géorisques.",
+            "schema": {
+              "$ref": "#/components/schemas/EnforcementStatusCode"
+            }
+          },
+          {
+            "name": "suspension_risk",
+            "in": "query",
+            "required": false,
+            "description": "Filtrer uniquement les actes mentionnant un risque de suspension L.171-8.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "Date minimale de l'acte (format ISO YYYY-MM-DD).",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Nombre maximal de résultats par page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Curseur opaque renvoyé par l'appel précédent pour la pagination.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page d'arrêtés ICPE structurés correspondant aux critères.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActsListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "icpe.apmd.detected": {
+      "post": {
+        "operationId": "onIcpeApmdDetected",
+        "tags": ["Webhooks"],
+        "x-status": "pilot-preview",
+        "summary": "Alerte Webhook lors de la détection d'une mise en demeure ICPE",
+        "description": "Événement HTTP POST envoyé vers le point de réception du client dès qu'un nouvel arrêté de mise en demeure (APMD) ou de sanction correspondant à un SIRET surveillé est détecté sur Géorisques et structuré par OCR. Chaque envoi est signé par en-tête HMAC-SHA256 (X-VigilSite-Signature).",
+        "security": [
+          {
+            "WebhookSignature": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-VigilSite-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "icpe.apmd.detected"
+            }
+          },
+          {
+            "name": "X-VigilSite-Delivery-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-VigilSite-Signature",
+            "in": "header",
+            "required": true,
+            "description": "Signature HMAC-SHA256 du corps brut JSON préfixée par sha256=.",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IcpeApmdDetectedWebhookEvent"
+              },
+              "example": {
+                "event_id": "evt_icpe_0009900001_2026-10-15",
+                "event_type": "icpe.apmd.detected",
+                "delivered_at": "2026-12-11T15:26:11Z",
+                "portfolio_match": {
+                  "siret": "99999999900014",
+                  "siren": "999999999",
+                  "establishment_name": "EXEMPLE LOGISTIQUE NORD SAS"
+                },
+                "enforcement_status": {
+                  "code": "OPEN",
+                  "label_fr": "En cours (sans levée publiée)",
+                  "earliest_deadline_date": "2027-01-15",
+                  "lifted_date": null,
+                  "sanction_date": null,
+                  "evidence_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID"
+                },
+                "site_stats": {
+                  "inspections_total": 5,
+                  "inspections_2025_2026": 2,
+                  "acts_total": 8,
+                  "apmd_total": 1,
+                  "lifting_total": 0,
+                  "sanction_total": 0,
+                  "apc_total": 2,
+                  "last_inspection_date": "2026-09-10",
+                  "first_record_date": "2021-06-14",
+                  "ocr_documents_count": 2,
+                  "latest_inspection_major_nc": 2
+                },
+                "risk_summary": {
+                  "act_type": "APMD_FORMAL_NOTICE",
+                  "act_date": "2026-10-15",
+                  "non_conformity_count": 1,
+                  "suspension_risk": true,
+                  "earliest_deadline": "2027-01-15",
+                  "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID"
+                },
+                "latest_ocr_event": {
+                  "date": "2026-09-10",
+                  "act_type": "INSPECTION_REPORT",
+                  "summary": "Visite DREAL constatant deux non-conformités majeures sur la défense incendie et proposant une mise en demeure.",
+                  "inspector_followup": "PROPOSED_APMD",
+                  "source_pdf_page": 2
+                },
+                "non_conformities": [
+                  {
+                    "category": "FIRE_SAFETY_SPRINKLER",
+                    "severity": "MAJOR",
+                    "summary": "Absence de justificatif de conformité du système d'extinction automatique et débit simultané insuffisant sur les poteaux incendie.",
+                    "compliance_deadline_date": "2027-01-15",
+                    "compliance_deadline_months": 3,
+                    "referenced_article": "Point 13 de l'annexe II de l'arrêté ministériel du 11 avril 2017",
+                    "source_pdf_page": 2
+                  }
+                ],
+                "source_attribution": "Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)",
+                "disclaimer": "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Notification Webhook acquittée par le serveur client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "received": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Notification Webhook acquittée sans corps de réponse."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "VigilSite Pilot Token",
+        "description": "Jeton Bearer attribué manuellement lors de l'ouverture d'un accès pilote B2B (aucun portail libre-service actif)."
+      },
+      "WebhookSignature": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-VigilSite-Signature",
+        "description": "Signature HMAC-SHA256 calculée sur le corps brut de la requête Webhook avec le secret partagé lors du cadrage pilote."
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Paramètre invalide (format SIRET, date ou filtre non conforme).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Jeton pilote absent, expiré ou invalide.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Aucun établissement ICPE ou arrêté correspondant n'a été trouvé pour ce SIRET.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "UnprocessableEntity": {
+        "description": "Corps JSON valide mais règle métier non respectée (ex. plus de 500 SIRET dans un appel batch).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Quota de requêtes temporairement atteint pour le jeton pilote.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "RegimeFramework": {
+        "type": "string",
+        "enum": ["FR_ICPE", "DE_BIMSCHG", "ES_AAI", "IT_AIA", "EU_IED"],
+        "description": "Cadre réglementaire national ou européen."
+      },
+      "RegimeType": {
+        "type": ["string", "null"],
+        "enum": ["AUTORISATION", "ENREGISTREMENT", "DECLARATION", "UNKNOWN", null]
+      },
+      "SevesoStatus": {
+        "type": ["string", "null"],
+        "enum": ["SEUIL_HAUT", "SEUIL_BAS", "NON_SEVESO", null]
+      },
+      "ActType": {
+        "type": "string",
+        "enum": [
+          "APMD_FORMAL_NOTICE",
+          "SANCTION_FINE_OR_SUSPENSION",
+          "INSPECTION_REPORT",
+          "APC_COMPLEMENTARY_ORDER",
+          "AUTHORIZATION_ORDER",
+          "LIFTING_ORDER"
+        ]
+      },
+      "NonConformityCategory": {
+        "type": "string",
+        "enum": [
+          "FIRE_SAFETY_SPRINKLER",
+          "RETENTION_CONTAINMENT",
+          "WATER_DISCHARGE_VLE",
+          "AIR_EMISSIONS_VLE",
+          "PFAS_HAZARDOUS_SUBSTANCES",
+          "UNLABELED_OR_ILLEGAL_STORAGE",
+          "WASTE_MANAGEMENT",
+          "NOISE_NUISANCE",
+          "ADMINISTRATIVE_DECLARATION",
+          "OTHER"
+        ]
+      },
+      "NonConformitySeverity": {
+        "type": "string",
+        "enum": ["CRITICAL", "MAJOR", "MINOR"]
+      },
+      "EnforcementStatusCode": {
+        "type": "string",
+        "enum": ["OPEN", "OVERDUE", "LIFTED", "SANCTIONED"]
+      },
+      "TimelineOcrStatus": {
+        "type": "string",
+        "default": "NOT_SELECTED",
+        "enum": ["PRIMARY_APMD", "EXTRACTED", "NOT_SELECTED", "SKIPPED_OVERSIZED", "FAILED"]
+      },
+      "InspectorFollowup": {
+        "type": "string",
+        "enum": ["PROPOSED_APMD", "ADMIN_FOLLOWUP", "COMPLIANT", "UNKNOWN"]
+      },
+      "SiteLocation": {
+        "type": "object",
+        "properties": {
+          "address": { "type": ["string", "null"] },
+          "postal_code": { "type": ["string", "null"] },
+          "municipality": { "type": ["string", "null"] },
+          "insee_code": { "type": ["string", "null"] },
+          "department": { "type": ["string", "null"] },
+          "latitude": { "type": ["number", "null"] },
+          "longitude": { "type": ["number", "null"] }
+        }
+      },
+      "SiteClassification": {
+        "type": "object",
+        "properties": {
+          "regime": { "$ref": "#/components/schemas/RegimeType" },
+          "seveso_status": { "$ref": "#/components/schemas/SevesoStatus" },
+          "is_ied": { "type": "boolean" },
+          "rubriques": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Codes rubriques ICPE ou IED applicables (ex. 1510, 2714, 3510)."
+          }
+        }
+      },
+      "NonConformity": {
+        "type": "object",
+        "required": ["category", "severity", "summary"],
+        "properties": {
+          "category": { "$ref": "#/components/schemas/NonConformityCategory" },
+          "severity": { "$ref": "#/components/schemas/NonConformitySeverity" },
+          "summary": { "type": "string" },
+          "compliance_deadline_date": { "type": ["string", "null"], "format": "date" },
+          "compliance_deadline_months": { "type": ["number", "null"] },
+          "referenced_article": { "type": ["string", "null"] },
+          "source_pdf_page": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "description": "Numéro de page (base 1) dans l'arrêté PDF officiel étayant cette non-conformité."
+          }
+        }
+      },
+      "FinancialExposure": {
+        "type": "object",
+        "properties": {
+          "has_fine_or_astreinte": { "type": "boolean" },
+          "administrative_fine_eur": { "type": ["number", "null"] },
+          "daily_astreinte_eur": { "type": ["number", "null"] },
+          "suspension_risk": { "type": "boolean" }
+        }
+      },
+      "SiteProfile": {
+        "type": "object",
+        "description": "Profil opérationnel de l'établissement issu d'API Géorisques v1.",
+        "properties": {
+          "activity_status": { "type": ["string", "null"] },
+          "is_national_priority": { "type": "boolean" },
+          "dreal_service": { "type": ["string", "null"] },
+          "naf_code": { "type": ["string", "null"] }
+        }
+      },
+      "RubriqueDetailed": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "code": { "type": "string" },
+          "alinea": { "type": ["string", "null"] },
+          "nature": { "type": ["string", "null"] },
+          "regime": { "$ref": "#/components/schemas/RegimeType" },
+          "quantity": { "type": ["number", "null"] },
+          "unit": { "type": ["string", "null"] },
+          "status_date": { "type": ["string", "null"], "format": "date" }
+        }
+      },
+      "SiteStats": {
+        "type": "object",
+        "description": "Compteurs longitudinaux agrégés des inspections DREAL, actes publiés et documents OCR.",
+        "properties": {
+          "inspections_total": { "type": "integer", "minimum": 0 },
+          "inspections_2025_2026": { "type": "integer", "minimum": 0 },
+          "acts_total": { "type": "integer", "minimum": 0 },
+          "apmd_total": { "type": "integer", "minimum": 0 },
+          "lifting_total": { "type": "integer", "minimum": 0 },
+          "sanction_total": { "type": "integer", "minimum": 0 },
+          "apc_total": { "type": "integer", "minimum": 0 },
+          "last_inspection_date": { "type": ["string", "null"], "format": "date" },
+          "first_record_date": { "type": ["string", "null"], "format": "date" },
+          "ocr_documents_count": { "type": "integer", "minimum": 0 },
+          "latest_inspection_major_nc": { "type": ["integer", "null"], "minimum": 0 }
+        }
+      },
+      "EnforcementStatus": {
+        "type": "object",
+        "description": "Statut factuel calculé de manière déterministe à partir des publications Géorisques.",
+        "required": ["code", "label_fr"],
+        "properties": {
+          "code": { "$ref": "#/components/schemas/EnforcementStatusCode" },
+          "label_fr": { "type": "string" },
+          "earliest_deadline_date": { "type": ["string", "null"], "format": "date" },
+          "lifted_date": { "type": ["string", "null"], "format": "date" },
+          "sanction_date": { "type": ["string", "null"], "format": "date" },
+          "evidence_pdf_url": { "type": ["string", "null"], "format": "uri" }
+        }
+      },
+      "TimelineOcrSummary": {
+        "type": ["object", "null"],
+        "properties": {
+          "summary": { "type": "string", "maxLength": 240 },
+          "major_non_conformities_count": { "type": ["integer", "null"], "minimum": 0 },
+          "minor_observations_count": { "type": ["integer", "null"], "minimum": 0 },
+          "inspector_followup": { "$ref": "#/components/schemas/InspectorFollowup" },
+          "themes": {
+            "type": "array",
+            "maxItems": 3,
+            "items": { "type": "string" }
+          },
+          "lifted_apmd_date": { "type": ["string", "null"], "format": "date" },
+          "sanction_amount_eur": { "type": ["number", "null"] },
+          "daily_astreinte_eur": { "type": ["number", "null"] },
+          "source_pdf_page": { "type": ["integer", "null"], "minimum": 1 }
+        }
+      },
+      "TimelineItem": {
+        "type": "object",
+        "required": ["act_type", "source_pdf_url"],
+        "properties": {
+          "date": { "type": ["string", "null"], "format": "date" },
+          "act_type": { "$ref": "#/components/schemas/ActType" },
+          "title": { "type": "string" },
+          "source_pdf_url": { "type": "string", "format": "uri" },
+          "ocr_status": { "$ref": "#/components/schemas/TimelineOcrStatus" },
+          "source_pdf_pages": { "type": ["integer", "null"], "minimum": 1 },
+          "source_pdf_is_scanned": { "type": ["boolean", "null"] },
+          "ocr_summary": { "$ref": "#/components/schemas/TimelineOcrSummary" }
+        }
+      },
+      "IndustrialRegulatoryAct": {
+        "type": "object",
+        "x-canonical-schema-url": "https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json",
+        "description": "Dossier réglementaire industriel normalisé aligné 1:1 avec industrial-regulatory-act.schema.json (v1).",
+        "required": [
+          "country_code",
+          "regime_framework",
+          "site_id",
+          "establishment_name",
+          "act_type",
+          "act_date",
+          "source_pdf_url",
+          "extracted_at"
+        ],
+        "properties": {
+          "country_code": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "description": "Code pays ISO 3166-1 alpha-2 (ex. FR, DE, ES, IT)."
+          },
+          "regime_framework": { "$ref": "#/components/schemas/RegimeFramework" },
+          "site_id": {
+            "type": "string",
+            "description": "Identifiant national canonique de l'installation (Code AIOT / S3IC en France)."
+          },
+          "siret": {
+            "type": ["string", "null"],
+            "description": "Identifiant SIRET à 14 chiffres (nullable hors France ou si absent dans GUNenv)."
+          },
+          "siren": {
+            "type": ["string", "null"],
+            "description": "Identifiant SIREN à 9 chiffres de la personne morale."
+          },
+          "parent_group_name": {
+            "type": ["string", "null"],
+            "description": "Nom du groupe ou de la société mère lorsqu'il est explicitement mentionné ou résolu par données ouvertes."
+          },
+          "establishment_name": { "type": "string" },
+          "location": { "$ref": "#/components/schemas/SiteLocation" },
+          "classification": { "$ref": "#/components/schemas/SiteClassification" },
+          "act_type": { "$ref": "#/components/schemas/ActType" },
+          "act_date": { "type": "string", "format": "date" },
+          "non_conformities": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/NonConformity" }
+          },
+          "financial_exposure": { "$ref": "#/components/schemas/FinancialExposure" },
+          "source_pdf_url": { "type": "string", "format": "uri" },
+          "source_pdf_pages": { "type": ["integer", "null"] },
+          "source_pdf_is_scanned": {
+            "type": ["boolean", "null"],
+            "description": "Vrai lorsque le PDF source ne dispose pas de couche texte exploitable."
+          },
+          "georisques_date_maj": {
+            "type": ["string", "null"],
+            "description": "Date de dernière mise à jour déclarée par API Géorisques."
+          },
+          "verbatim_excerpt": {
+            "type": ["string", "null"],
+            "description": "Court extrait textuel vérifiable de l'arrêté préfectoral (zéro donnée personnelle)."
+          },
+          "extracted_at": { "type": "string", "format": "date-time" },
+          "site_profile": { "$ref": "#/components/schemas/SiteProfile" },
+          "rubriques_detailed": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/RubriqueDetailed" }
+          },
+          "site_stats": { "$ref": "#/components/schemas/SiteStats" },
+          "enforcement_status": { "$ref": "#/components/schemas/EnforcementStatus" },
+          "timeline": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TimelineItem" }
+          }
+        }
+      },
+      "ResponseMeta": {
+        "type": "object",
+        "required": ["api_status", "schema_url", "source_attribution", "disclaimer"],
+        "properties": {
+          "api_status": {
+            "type": "string",
+            "const": "pilot-preview"
+          },
+          "schema_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "source_attribution": {
+            "type": "string"
+          },
+          "disclaimer": {
+            "type": "string"
+          }
+        }
+      },
+      "SiteDossierResponse": {
+        "type": "object",
+        "required": ["data", "meta"],
+        "properties": {
+          "data": { "$ref": "#/components/schemas/IndustrialRegulatoryAct" },
+          "meta": { "$ref": "#/components/schemas/ResponseMeta" }
+        }
+      },
+      "PortfolioBatchRequest": {
+        "type": "object",
+        "required": ["sirets"],
+        "properties": {
+          "sirets": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9]{14}$"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/NonConformityCategory" }
+          },
+          "enforcement_statuses": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/EnforcementStatusCode" }
+          },
+          "suspension_risk_only": {
+            "type": "boolean",
+            "default": false
+          },
+          "include_timeline": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "PortfolioBatchSummary": {
+        "type": "object",
+        "required": [
+          "requested_count",
+          "matched_count",
+          "unmatched_sirets",
+          "with_active_apmd_count",
+          "with_suspension_risk_count"
+        ],
+        "properties": {
+          "requested_count": { "type": "integer", "minimum": 1 },
+          "matched_count": { "type": "integer", "minimum": 0 },
+          "unmatched_sirets": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "with_active_apmd_count": { "type": "integer", "minimum": 0 },
+          "with_suspension_risk_count": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "PortfolioBatchResponse": {
+        "type": "object",
+        "required": ["summary", "records", "meta"],
+        "properties": {
+          "summary": { "$ref": "#/components/schemas/PortfolioBatchSummary" },
+          "records": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/IndustrialRegulatoryAct" }
+          },
+          "meta": { "$ref": "#/components/schemas/ResponseMeta" }
+        }
+      },
+      "PaginationInfo": {
+        "type": "object",
+        "required": ["limit", "next_cursor", "total_matched"],
+        "properties": {
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+          "next_cursor": { "type": ["string", "null"] },
+          "total_matched": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "ActsListResponse": {
+        "type": "object",
+        "required": ["items", "pagination", "meta"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/IndustrialRegulatoryAct" }
+          },
+          "pagination": { "$ref": "#/components/schemas/PaginationInfo" },
+          "meta": { "$ref": "#/components/schemas/ResponseMeta" }
+        }
+      },
+      "IcpeApmdDetectedWebhookEvent": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "event_type",
+          "delivered_at",
+          "portfolio_match",
+          "risk_summary",
+          "non_conformities",
+          "source_attribution",
+          "disclaimer"
+        ],
+        "properties": {
+          "event_id": { "type": "string" },
+          "event_type": { "type": "string", "const": "icpe.apmd.detected" },
+          "delivered_at": { "type": "string", "format": "date-time" },
+          "portfolio_match": {
+            "type": "object",
+            "required": ["siret", "establishment_name"],
+            "properties": {
+              "siret": { "type": ["string", "null"] },
+              "siren": { "type": ["string", "null"] },
+              "establishment_name": { "type": "string" }
+            }
+          },
+          "enforcement_status": { "$ref": "#/components/schemas/EnforcementStatus" },
+          "site_stats": { "$ref": "#/components/schemas/SiteStats" },
+          "risk_summary": {
+            "type": "object",
+            "required": [
+              "act_type",
+              "act_date",
+              "non_conformity_count",
+              "suspension_risk",
+              "source_pdf_url"
+            ],
+            "properties": {
+              "act_type": { "$ref": "#/components/schemas/ActType" },
+              "act_date": { "type": "string", "format": "date" },
+              "non_conformity_count": { "type": "integer", "minimum": 0 },
+              "suspension_risk": { "type": "boolean" },
+              "earliest_deadline": { "type": ["string", "null"] },
+              "source_pdf_url": { "type": ["string", "null"], "format": "uri" }
+            }
+          },
+          "latest_ocr_event": {
+            "type": ["object", "null"],
+            "properties": {
+              "date": { "type": ["string", "null"], "format": "date" },
+              "act_type": { "$ref": "#/components/schemas/ActType" },
+              "summary": { "type": "string" },
+              "inspector_followup": { "$ref": "#/components/schemas/InspectorFollowup" },
+              "source_pdf_page": { "type": ["integer", "null"], "minimum": 1 }
+            }
+          },
+          "non_conformities": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/NonConformity" }
+          },
+          "source_attribution": { "type": "string" },
+          "disclaimer": { "type": "string" }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": { "type": "string" },
+              "message": { "type": "string" },
+              "request_id": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

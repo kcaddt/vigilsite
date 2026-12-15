@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none';"
+    />
+    <meta
+      name="description"
+      content="Limites réelles de l'API Géorisques v1 et v2 : taux SIRET 96,41 %, coupures F5 BIG-IP, 90,4 % de PDF scannés et tables ToUnicode CMap corrompues."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#143d2b" />
+    <link rel="canonical" href="https://vigilsite.com/fr/guides/api-georisques-pdf-scannes-ocr/" />
+    <link rel="alternate" hreflang="fr" href="https://vigilsite.com/fr/guides/api-georisques-pdf-scannes-ocr/" />
+    <link rel="alternate" hreflang="x-default" href="https://vigilsite.com/fr/guides/api-georisques-pdf-scannes-ocr/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="article" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="VIGILSITE" />
+    <meta property="og:url" content="https://vigilsite.com/fr/guides/api-georisques-pdf-scannes-ocr/" />
+    <meta property="og:title" content="API Géorisques et PDF scannés ICPE : guide OCR · VIGILSITE" />
+    <meta property="og:description" content="Limites réelles de l'API Géorisques v1 et v2 : taux SIRET 96,41 %, coupures F5 BIG-IP, 90,4 % de PDF scannés et tables ToUnicode CMap corrompues." />
+    <meta property="og:image" content="https://vigilsite.com/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="API Géorisques et PDF scannés ICPE : guide OCR · VIGILSITE" />
+    <meta name="twitter:description" content="Limites réelles de l'API Géorisques v1 et v2 : taux SIRET 96,41 %, coupures F5 BIG-IP, 90,4 % de PDF scannés et tables ToUnicode CMap corrompues." />
+    <meta name="twitter:image" content="https://vigilsite.com/assets/og-image.png" />
+    <title>API Géorisques et PDF scannés ICPE : guide OCR · VIGILSITE</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://vigilsite.com/#organization",
+      "name": "VIGILSITE",
+      "url": "https://vigilsite.com/",
+      "logo": "https://vigilsite.com/favicon.svg"
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://vigilsite.com/fr/guides/api-georisques-pdf-scannes-ocr/#page",
+      "url": "https://vigilsite.com/fr/guides/api-georisques-pdf-scannes-ocr/",
+      "name": "API Géorisques et PDF scannés ICPE : guide OCR · VIGILSITE",
+      "headline": "API Géorisques et PDF scannés ICPE : architecture d'ingestion, pièges terrain et pipeline OCR",
+      "description": "Limites réelles de l'API Géorisques v1 et v2 : taux SIRET 96,41 %, coupures F5 BIG-IP, 90,4 % de PDF scannés et tables ToUnicode CMap corrompues.",
+      "inLanguage": "fr-FR",
+      "datePublished": "2026-12-15",
+      "dateModified": "2026-12-15",
+      "isPartOf": {
+        "@id": "https://vigilsite.com/#website"
+      },
+      "publisher": {
+        "@id": "https://vigilsite.com/#organization"
+      },
+      "author": {
+        "@id": "https://vigilsite.com/#organization"
+      },
+      "mainEntityOfPage": "https://vigilsite.com/fr/guides/api-georisques-pdf-scannes-ocr/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Accueil",
+          "item": "https://vigilsite.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Observatoire ICPE",
+          "item": "https://vigilsite.com/fr/icpe/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "API Géorisques et PDF scannés (OCR)",
+          "item": "https://vigilsite.com/fr/guides/api-georisques-pdf-scannes-ocr/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "L'API Géorisques v1 est-elle gratuite et sans clé d'authentification ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Oui. Le point de terminaison /api/v1/installations_classees est librement accessible sans clé API sous Licence Ouverte Etalab v2.0 (avec une limite annoncée de 5 requêtes par seconde). En revanche, la version /api/v2/installations_classees renvoie un code HTTP 401 sans jeton obtenu après inscription gratuite."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Pourquoi pdftotext renvoie-t-il du texte illisible sur certains rapports DREAL natifs ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sur 6,8 % (21/311) des rapports d'inspection natifs traités lors de notre passe d'enrichissement OCR Niveau 2, les polices embarquées dans le PDF contiennent une table ToUnicode CMap corrompue ou incomplète. Le fichier possède bien une couche texte, mais les glyphes sont décodés en symboles incohérents (ratio alphabétique de 0,05 à 0,20), imposant une bascule automatique vers l'OCR."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Comment éviter les erreurs IncompleteRead lors de la collecte sur API Géorisques ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Les coupures chunked surviennent principalement sur les réponses volumineuses derrière le proxy F5 BIG-IP. Limiter page_size à 10 (ou 5 par codeAIOT), envoyer l'en-tête Connection: close et mettre en place 3 tentatives bornées avec temporisation linéaire élimine la quasi-totalité des échecs transitoires."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Peut-on réutiliser commercialement les données et arrêtés PDF issus de Géorisques ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Oui, dans le cadre de l'article L.321-1 du Code des relations entre le public et l'administration et de la Licence Ouverte Etalab v2.0, sous réserve de mentionner la source et la date de dernière mise à jour, de ne pas dénaturer le sens des actes et de filtrer toute donnée personnelle incidente."
+          }
+        }
+      ]
+    }
+  ]
+}
+    </script>
+  </head>
+  <body class="seo-page">
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="topbar-brand">
+          <a class="brand-wordmark" href="/">
+            <svg
+              class="brand-mark"
+              width="20"
+              height="20"
+              viewBox="0 0 32 32"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect width="32" height="32" rx="6" fill="#143D2B" />
+              <path
+                d="M9.5 10L16 23L22.5 10"
+                stroke="#FFFFFF"
+                stroke-width="2.8"
+                stroke-linecap="square"
+                stroke-linejoin="miter"
+              />
+            </svg>
+            <span>VIGILSITE</span>
+          </a>
+          <span class="brand-sep" aria-hidden="true">·</span>
+          <span class="brand-tagline">Veille réglementaire ICPE</span>
+        </div>
+        <a class="topbar-contact-link" href="/#sandbox">Accéder à la démo →</a>
+      </div>
+    </header>
+
+    <main>
+      <div class="seo-main">
+        <div class="container">
+      <nav class="breadcrumb-nav" aria-label="Fil d'Ariane">
+        <ol class="breadcrumb-list">
+          <li class="breadcrumb-item"><a href="/">Accueil</a></li>
+          <li class="breadcrumb-sep" aria-hidden="true">/</li>
+          <li class="breadcrumb-item"><a href="/fr/icpe/">Observatoire ICPE</a></li>
+          <li class="breadcrumb-sep" aria-hidden="true">/</li>
+          <li class="breadcrumb-item"><span aria-current="page">API Géorisques et PDF scannés (OCR)</span></li>
+        </ol>
+      </nav>
+
+      <div class="seo-top-band">
+      <header class="seo-hero">
+        <p class="eyebrow">GUIDE TECHNIQUE · OBSERVATOIRE VIGILSITE</p>
+        <h1 class="seo-title">API Géorisques et PDF scannés ICPE : architecture d'ingestion, pièges terrain et pipeline OCR</h1>
+        <p class="seo-lead">L'API Géorisques fournit un socle ouvert remarquable pour référencer les installations classées en France, mais passer d'un script de découverte à un flux fiable d'alertes conformité révèle quatre obstacles concrets : coupures proxy F5 BIG-IP, écrasement de date_maj, 90,4 % d'arrêtés scannés image et 6,8 % de rapports DREAL natifs à table ToUnicode corrompue.</p>
+        <div class="seo-meta-row">
+          <span>Observatoire VigilSite</span>
+          <span aria-hidden="true">·</span>
+          <span>Mis à jour le 15 décembre 2026</span>
+          <span aria-hidden="true">·</span>
+          <span>Source : API Géorisques (Etalab v2.0)</span>
+        </div>
+      </header>
+      <section class="seo-kpi-strip" aria-label="Indicateurs clés">
+        <div class="seo-kpi-cell">
+          <span class="seo-kpi-value">96,41 %</span>
+          <span class="seo-kpi-label">SIRET valides mesurés sur 2 700 sites sondés (2 603/2 700)</span>
+        </div>
+        <div class="seo-kpi-cell">
+          <span class="seo-kpi-value">90,4 %</span>
+          <span class="seo-kpi-label">PDF APMD principaux scannés image sans texte (226/250)</span>
+        </div>
+        <div class="seo-kpi-cell">
+          <span class="seo-kpi-value">6,8 %</span>
+          <span class="seo-kpi-label">Rapports DREAL natifs à CMap ToUnicode corrompue (21/311, passe OCR L2)</span>
+        </div>
+        <div class="seo-kpi-cell">
+          <span class="seo-kpi-value">4,02 p.</span>
+          <span class="seo-kpi-label">Pagination moyenne sur 262 PDF sondés (0,966 Mo ; 4,0 p. sur 250 APMD)</span>
+        </div>
+      </section>
+      </div>
+
+      <article class="prose-article">
+        <section class="seo-section">
+          <h2 class="seo-section-heading">1. API Géorisques v1 libre contre v2 authentifiée : comportement réel mesuré</h2>
+          <p>Le Ministère de la Transition écologique expose les données des installations classées (ICPE) sous Licence Ouverte Etalab v2.0 via deux versions de son interface REST. Sur le terrain, la distinction d'accès est immédiate : le point de terminaison /api/v1/installations_classees est librement accessible sans clé API (cadence annoncée de 5 requêtes par seconde), tandis que /api/v2/installations_classees renvoie un code HTTP 401 tant qu'un jeton issu d'une inscription gratuite sur le portail Géorisques n'est pas fourni.</p>
+          <p>L'API v1 expose directement les champs structurés clés de chaque établissement : codeAIOT, siret, régime, statut Seveso, indicateur IED, liste détaillée des rubriques, liste des inspections et liste documentsHorsInspection contenant des liens directs HTTP 200 (application/pdf) vers les arrêtés préfectoraux. Sur une sonde de 2 700 sites répartis dans les 13 régions métropolitaines, 2 603 établissements disposent d'un SIRET valide à 14 chiffres, soit un taux de remplissage de 96,41 %. Ce taux permet un rapprochement fiable avec l'API Recherche d'entreprises de la DINUM (accès libre, 7 requêtes par seconde par IP) pour normaliser le SIREN et vérifier l'état actif de l'entité juridique.</p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Dimension technique</th><th>API Géorisques v1</th><th>API Géorisques v2</th><th>Pipeline structuré VigilSite</th></tr></thead>
+            <tbody>
+            <tr><td>Authentification</td><td>Libre sans clé (5 req/s)</td><td>Jeton requis (HTTP 401 sinon)</td><td>Contrat API v1 pilote sur demande</td></tr>
+            <tr><td>Métadonnées site et SIRET</td><td>Oui (96,41 % SIRET sur 2 700 sites)</td><td>Oui</td><td>Oui, enrichi DINUM (SIREN, statut)</td></tr>
+            <tr><td>Contenu des APMD et délais</td><td>Absent (liens PDF uniquement)</td><td>Absent (liens PDF uniquement)</td><td>Motifs, articles, délais et citation de page</td></tr>
+            <tr><td>Historique de première apparition</td><td>Non (date_maj écrasé en place)</td><td>Non (snapshot courant)</td><td>Suivi chronologique et statut OPEN/OVERDUE/LIFTED</td></tr>
+            </tbody>
+          </table>
+        </div>
+        </section>
+        <section class="seo-section">
+          <h2 class="seo-section-heading">2. Deux pièges d'ingestion amont : coupures F5 BIG-IP et écrasement de date_maj</h2>
+          <p>Les premiers tests d'ingestion en volume sur l'API Géorisques v1 révèlent deux comportements opérationnels absents des documentations rapides. Premièrement, l'infrastructure amont située derrière un proxy F5 BIG-IP interrompt périodiquement les flux HTTP/1.1 en transfert chunked lorsque la charge utile est volumineuse : des erreurs http.client.IncompleteRead surviennent régulièrement dès page_size=25 sur les départements riches en historiques d'actes.</p>
+          <p>La remédiation validée en production consiste à réduire la pagination à page_size=10 (ou page_size=5 sur les appels ciblés par codeAIOT), à forcer l'en-tête HTTP Connection: close afin d'éviter la réutilisation de connexions refermées côté proxy, et à encadrer chaque requête par des retries bornés avec temporisation linéaire.</p>
+          <p>Deuxièmement, le champ date_maj renvoyé pour chaque établissement ne constitue pas un historique de publication par document : il est écrasé en place à chaque mise à jour de la fiche. Sur 4 726 actes analysés dans le pool initial, l'écart médian entre date_maj et la date de signature d'un acte atteint 215 jours précisément à cause de cet écrasement, alors que les arrêtés récents de fin 2026 apparaissent en pratique sur l'API sous 0 à 11 jours. Sans relevé périodique persistant la date de première observation de chaque URL PDF, il est impossible de distinguer un arrêté fraîchement publié d'une reprise d'archive.</p>
+        </section>
+        <section class="seo-section">
+          <h2 class="seo-section-heading">3. Le mur des 90,4 % de PDF APMD scannés image et sa volumétrie réelle</h2>
+          <p>Pour un éditeur SaaS EHS, un bureau d'études ou un assureur, la valeur métier ne réside pas dans le titre générique de l'acte mais dans son dispositif : quelle prescription est méconnue, sous quel délai, avec quel risque de suspension L.171-8 et à quelle page du PDF officiel. Or, sur les 250 arrêtés de mise en demeure principaux de l'échantillon VigilSite, 226 documents (90,4 %) sont des PDF scannés image contenant des tampons préfectoraux et des signatures manuscrites.</p>
+          <p>Passés dans un extracteur texte classique comme pdftotext, ces documents renvoient littéralement zéro caractère exploitable (seuil de détection fixé à moins de 100 caractères par page). En revanche, la mesure réelle de la pagination rassure sur l'économie d'un pipeline OCR mutualisé : la sonde initiale sur 262 PDF mesure une moyenne de 4,02 pages (médiane 4 pages) et 0,966 Mo (4,00 pages en moyenne sur les 250 APMD principaux retenus). À l'échelle nationale française (environ 30 000 à 45 000 nouveaux documents ICPE publiés chaque année entre inspections et arrêtés), cela représente 127 000 à 190 000 pages annuelles, un ordre de grandeur maîtrisable sous réserve d'appliquer des garde-fous stricts sur les documents hors norme (au-delà de 15 Mo ou 40 pages).</p>
+        </section>
+        <section class="seo-section">
+          <h2 class="seo-section-heading">4. Le piège des 6,8 % de rapports DREAL natifs à table ToUnicode CMap corrompue</h2>
+          <p>Un second défaut, beaucoup plus insidieux que l'absence totale de texte, affecte les PDF qui semblent pourtant natifs. Lors de la passe d'enrichissement OCR Niveau 2 (portant sur 311 rapports d'inspection DREAL natifs extraits de la chronologie des 250 SIRET), 21 documents — soit 6,8 % — présentaient une couche texte embarquée volumineuse mais totalement illisible après extraction via pdftotext.</p>
+          <p>La cause technique est connue des moteurs PDF : certaines chaînes bureautiques ou pilotes d'impression génèrent des polices embarquées dont la table de correspondance ToUnicode CMap est absente ou corrompue. L'extracteur texte émet alors des milliers de symboles et de ponctuations au lieu de mots français : le ratio de caractères alphabétiques chute entre 0,05 et 0,20, contre au moins 0,85 sur un rapport natif sain. Un test naïf limité à la longueur du texte laisse passer ce bruit vers l'étape d'analyse suivante sans lever d'exception.</p>
+          <p>La parade consiste à intercaler un filtre déterministe de lisibilité avant de décider entre voie texte natif et bascule OCR multimodal, combiné aux en-têtes résilients côté HTTP :</p>
+          <div class="code-card">
+            <div class="code-card-head"><span>Python · Garde-fou CMap ToUnicode et appel résilient API Géorisques v1</span></div>
+            <pre class="code-block"><code>import http.client
+import json
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+
+def is_readable_native_text(
+    text: str,
+    min_chars: int = 100,
+    min_alpha_ratio: float = 0.50,
+) -&gt; bool:
+    """Rejette les PDF scannés et les CMap ToUnicode corrompues (ratio 0.05-0.20)."""
+    non_ws = "".join(text.split())
+    if len(non_ws) &lt; min_chars:
+        return False
+    alpha_count = sum(1 for ch in non_ws if ch.isalpha())
+    return (alpha_count / len(non_ws)) &gt;= min_alpha_ratio
+
+
+def fetch_georisques_site(code_aiot: str, max_retries: int = 3) -&gt; dict:
+    params = urllib.parse.urlencode({"codeAIOT": code_aiot, "page_size": 5})
+    url = f"https://georisques.gouv.fr/api/v1/installations_classees?{params}"
+    req = urllib.request.Request(
+        url,
+        headers={"Accept": "application/json", "Connection": "close"},
+    )
+    for attempt in range(1, max_retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError):
+            if attempt == max_retries:
+                raise
+            time.sleep(0.8 * attempt)</code></pre>
+          </div>
+        </section>
+        <section class="seo-section">
+          <h2 class="seo-section-heading">5. Contrat de sortie JSON, traçabilité à la page et hygiène zéro donnée personnelle</h2>
+          <p>Une fois l'OCR résolu, l'exploitabilité B2B du flux dépend de trois disciplines d'ingénierie. La première est la traçabilité probante : chaque non-conformité extraite doit référencer sa catégorie normalisée, l'article réglementaire visé, son échéance, le numéro de page exact dans le PDF source (source_pdf_page) et l'URL publique officielle sur georisques.gouv.fr. La seconde est la gouvernance des données personnelles : sur 262 PDF sondés, 10 documents (3,82 %) contenaient des adresses électroniques ou numéros de téléphone nominatifs incidents. Un filtrage systématique en aval garantit une sortie strictement centrée sur la personne morale (SIRET, SIREN, Code AIOT).</p>
+          <p>La troisième discipline consiste à calculer un statut de cycle de vie déterministe (OPEN, OVERDUE, LIFTED ou SANCTIONED) à partir de l'ensemble de la chronologie du site plutôt que du seul dernier PDF, comme l'illustre l'extrait de schéma fictif ci-dessous :</p>
+          <div class="code-card">
+            <div class="code-card-head"><span>JSON · Extrait de contrat normalisé (exemple fictif anonymisé)</span></div>
+            <pre class="code-block"><code>{
+  "country_code": "FR",
+  "regime_framework": "FR_ICPE",
+  "site_id": "0000000000",
+  "siret": "00000000000000",
+  "act_type": "APMD_FORMAL_NOTICE",
+  "act_date": "2026-10-15",
+  "source_pdf_pages": 4,
+  "source_pdf_is_scanned": true,
+  "enforcement_status": {
+    "code": "OPEN",
+    "label_fr": "Mise en demeure en cours",
+    "earliest_deadline_date": "2027-01-15"
+  },
+  "non_conformities": [
+    {
+      "category": "FIRE_SAFETY_SPRINKLER",
+      "severity": "MAJOR",
+      "summary": "Justification manquante des débits simultanés incendie et transmission au SDIS.",
+      "compliance_deadline_months": 3,
+      "referenced_article": "AM 11/04/2017 annexe II, point 13",
+      "source_pdf_page": 2
+    }
+  ]
+}</code></pre>
+          </div>
+        </section>
+        <section class="seo-section">
+          <h2 class="seo-section-heading">6. Construire son pipeline interne ou consommer un contrat API et MCP</h2>
+          <p>Pour une équipe produit EHS, ESG ou assurance, le coût caché d'une intégration Géorisques ne vient pas du premier appel REST mais du maintien dans la durée : gestion des coupures proxy, file d'attente de polling quotidien pour pallier l'écrasement de date_maj, routage hybride natif/OCR, détection des polices CMap cassées, déduplication des arrêtés de levée et filtrage PII. VigilSite documente son contrat d'API REST, de Webhooks et d'outils MCP v1 (accès pilote sur demande) afin d'exposer directement ces actes normalisés et cités à la page.</p>
+          <aside class="callout-rail"><p>Cadre juridique et disponibilité : les flux VigilSite réutilisent les données publiques MTE / DREAL et DINUM sous Licence Ouverte Etalab v2.0. Le contrat API v1 et le serveur MCP sont proposés en accès pilote sur demande ; les extraits structurés restent indicatifs, seul l'arrêté PDF officiel faisant foi.</p></aside>
+          <ul class="prose-list">
+            <li><a href="/fr/api/">Consulter le contrat API REST et Webhook v1</a></li>
+            <li><a href="/fr/mcp/">Découvrir la spécification MCP VigilSite</a></li>
+          </ul>
+        </section>
+      </article>
+
+      <section class="seo-section" aria-labelledby="faq-heading">
+        <h2 id="faq-heading" class="seo-section-heading">Questions fréquentes</h2>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary class="faq-summary">L'API Géorisques v1 est-elle gratuite et sans clé d'authentification ?</summary>
+            <div class="faq-answer"><p>Oui. Le point de terminaison /api/v1/installations_classees est librement accessible sans clé API sous Licence Ouverte Etalab v2.0 (avec une limite annoncée de 5 requêtes par seconde). En revanche, la version /api/v2/installations_classees renvoie un code HTTP 401 sans jeton obtenu après inscription gratuite.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-summary">Pourquoi pdftotext renvoie-t-il du texte illisible sur certains rapports DREAL natifs ?</summary>
+            <div class="faq-answer"><p>Sur 6,8 % (21/311) des rapports d'inspection natifs traités lors de notre passe d'enrichissement OCR Niveau 2, les polices embarquées dans le PDF contiennent une table ToUnicode CMap corrompue ou incomplète. Le fichier possède bien une couche texte, mais les glyphes sont décodés en symboles incohérents (ratio alphabétique de 0,05 à 0,20), imposant une bascule automatique vers l'OCR.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-summary">Comment éviter les erreurs IncompleteRead lors de la collecte sur API Géorisques ?</summary>
+            <div class="faq-answer"><p>Les coupures chunked surviennent principalement sur les réponses volumineuses derrière le proxy F5 BIG-IP. Limiter page_size à 10 (ou 5 par codeAIOT), envoyer l'en-tête Connection: close et mettre en place 3 tentatives bornées avec temporisation linéaire élimine la quasi-totalité des échecs transitoires.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-summary">Peut-on réutiliser commercialement les données et arrêtés PDF issus de Géorisques ?</summary>
+            <div class="faq-answer"><p>Oui, dans le cadre de l'article L.321-1 du Code des relations entre le public et l'administration et de la Licence Ouverte Etalab v2.0, sous réserve de mentionner la source et la date de dernière mise à jour, de ne pas dénaturer le sens des actes et de filtrer toute donnée personnelle incidente.</p></div>
+          </details>
+        </div>
+      </section>
+
+      <section class="seo-section" aria-labelledby="related-heading">
+        <h2 id="related-heading" class="seo-section-heading">Ressources associées</h2>
+        <div class="related-links-grid">
+          <a class="related-link-card" href="/fr/api/">
+            <strong>Documentation API REST et Webhooks</strong>
+            <span>Contrat OpenAPI 3.1 pilote, schéma JSON v1 et format d'événement Webhook.</span>
+          </a>
+          <a class="related-link-card" href="/fr/mcp/">
+            <strong>Serveur MCP VigilSite</strong>
+            <span>Outils MCP structurés par SIRET pour agents d'analyse réglementaire.</span>
+          </a>
+          <a class="related-link-card" href="/fr/solutions/saas-ehs-esg/">
+            <strong>Solution Éditeurs SaaS EHS et ESG</strong>
+            <span>Intégration en marque blanche du flux ICPE structuré sans maintenir l'OCR en interne.</span>
+          </a>
+        </div>
+      </section>
+        </div>
+      </div>
+      <section class="seo-cta-band" aria-labelledby="cta-heading">
+        <div class="container">
+          <div class="seo-cta-box">
+            <div class="seo-cta-copy">
+              <p class="eyebrow">API JSON, WEBHOOKS ET MCP</p>
+              <h2 id="cta-heading" class="seo-section-heading">Tester le flux structuré sur un lot de SIRET</h2>
+              <p>Évaluez notre contrat JSON v1, la qualité d'extraction sur les PDF scannés et la gestion des tables CMap corrompues directement sur vos établissements cibles.</p>
+            </div>
+            <div class="seo-cta-actions">
+              <a class="btn-primary" href="/?from=guide-api-ocr#audit-request-box">Demander un accès pilote API</a>
+              <a class="btn-secondary" href="/?tab=dev#sandbox">Inspecter les payloads JSON et MCP</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-top">
+          <div class="footer-copy">
+            <svg
+              class="footer-mark"
+              width="16"
+              height="16"
+              viewBox="0 0 32 32"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect width="32" height="32" rx="6" fill="#143D2B" />
+              <path
+                d="M9.5 10L16 23L22.5 10"
+                stroke="#FFFFFF"
+                stroke-width="2.8"
+                stroke-linecap="square"
+                stroke-linejoin="miter"
+              />
+            </svg>
+            <span>© 2026 VIGILSITE. Tous droits réservés.</span>
+          </div>
+          <nav
+            class="footer-directory"
+            aria-label="Navigation et informations réglementaires"
+          >
+            <a href="/fr/icpe/">Observatoire</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Baromètre 2026</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/solutions/bureaux-etudes-ssp/">Solutions SSP</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/solutions/assureurs-courtiers/">Assureurs</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/api/">API</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/mcp/">MCP</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/confidentialite.html">Confidentialité</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/sources.html">Sources et licence</a>
+          </nav>
+        </div>
+        <p class="footer-note">
+          Données publiques MTE / DREAL et DINUM réutilisées sous
+          <strong>Licence Ouverte Etalab v2.0</strong>.<br />
+          Synthèse automatisée à titre indicatif — seul l'arrêté PDF officiel fait foi.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

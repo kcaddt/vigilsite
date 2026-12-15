@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json",
+  "title": "VigilSite Industrial Regulatory Act (v1 Mock Schema)",
+  "description": "Europe-ready normalized schema for industrial environmental permits, inspection reports, formal notices (APMD), and administrative sanctions.",
+  "type": "object",
+  "required": [
+    "country_code",
+    "regime_framework",
+    "site_id",
+    "establishment_name",
+    "act_type",
+    "act_date",
+    "source_pdf_url",
+    "extracted_at"
+  ],
+  "properties": {
+    "country_code": {
+      "type": "string",
+      "description": "ISO 3166-1 alpha-2 country code (e.g., FR, DE, ES, IT).",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "regime_framework": {
+      "type": "string",
+      "enum": ["FR_ICPE", "DE_BIMSCHG", "ES_AAI", "IT_AIA", "EU_IED"],
+      "description": "National or EU statutory regime."
+    },
+    "site_id": {
+      "type": "string",
+      "description": "Canonical national installation identifier (e.g., French Code AIOT / S3IC)."
+    },
+    "siret": {
+      "type": ["string", "null"],
+      "description": "French 14-digit establishment identifier (nullable outside FR or if missing in GUNenv)."
+    },
+    "siren": {
+      "type": ["string", "null"],
+      "description": "French 9-digit legal entity identifier."
+    },
+    "parent_group_name": {
+      "type": ["string", "null"],
+      "description": "Resolved corporate parent or holding name when explicitly stated in the act (note: not natively exposed by recherche-entreprises.api.gouv.fr)."
+    },
+    "establishment_name": {
+      "type": "string"
+    },
+    "location": {
+      "type": "object",
+      "properties": {
+        "address": { "type": ["string", "null"] },
+        "postal_code": { "type": ["string", "null"] },
+        "municipality": { "type": ["string", "null"] },
+        "insee_code": { "type": ["string", "null"] },
+        "department": { "type": ["string", "null"] },
+        "latitude": { "type": ["number", "null"] },
+        "longitude": { "type": ["number", "null"] }
+      }
+    },
+    "classification": {
+      "type": "object",
+      "properties": {
+        "regime": {
+          "type": ["string", "null"],
+          "enum": ["AUTORISATION", "ENREGISTREMENT", "DECLARATION", "UNKNOWN", null]
+        },
+        "seveso_status": {
+          "type": ["string", "null"],
+          "enum": ["SEUIL_HAUT", "SEUIL_BAS", "NON_SEVESO", null]
+        },
+        "is_ied": { "type": "boolean" },
+        "rubriques": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Applicable ICPE / IED activity codes (e.g., 1510, 2714, 3510)."
+        }
+      }
+    },
+    "act_type": {
+      "type": "string",
+      "enum": [
+        "APMD_FORMAL_NOTICE",
+        "SANCTION_FINE_OR_SUSPENSION",
+        "INSPECTION_REPORT",
+        "APC_COMPLEMENTARY_ORDER",
+        "AUTHORIZATION_ORDER",
+        "LIFTING_ORDER"
+      ]
+    },
+    "act_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "non_conformities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["category", "severity", "summary"],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "FIRE_SAFETY_SPRINKLER",
+              "RETENTION_CONTAINMENT",
+              "WATER_DISCHARGE_VLE",
+              "AIR_EMISSIONS_VLE",
+              "PFAS_HAZARDOUS_SUBSTANCES",
+              "UNLABELED_OR_ILLEGAL_STORAGE",
+              "WASTE_MANAGEMENT",
+              "NOISE_NUISANCE",
+              "ADMINISTRATIVE_DECLARATION",
+              "OTHER"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["CRITICAL", "MAJOR", "MINOR"]
+          },
+          "summary": { "type": "string" },
+          "compliance_deadline_date": { "type": ["string", "null"], "format": "date" },
+          "compliance_deadline_months": { "type": ["number", "null"] },
+          "referenced_article": { "type": ["string", "null"] },
+          "source_pdf_page": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "description": "1-based PDF page number supporting this non-conformity."
+          }
+        }
+      }
+    },
+    "financial_exposure": {
+      "type": "object",
+      "properties": {
+        "has_fine_or_astreinte": { "type": "boolean" },
+        "administrative_fine_eur": { "type": ["number", "null"] },
+        "daily_astreinte_eur": { "type": ["number", "null"] },
+        "suspension_risk": { "type": "boolean" }
+      }
+    },
+    "source_pdf_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "source_pdf_pages": {
+      "type": ["integer", "null"]
+    },
+    "source_pdf_is_scanned": {
+      "type": ["boolean", "null"],
+      "description": "True when the source PDF lacks an embedded text layer (< 100 chars/page via pdftotext)."
+    },
+    "georisques_date_maj": {
+      "type": ["string", "null"],
+      "description": "Establishment last-updated timestamp reported by API Georisques (YYYY-MM-DD or raw date_maj string)."
+    },
+    "verbatim_excerpt": {
+      "type": ["string", "null"],
+      "description": "Exact short verbatim quote from the administrative order backing the structured extraction (zero personal PII)."
+    },
+    "extracted_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "site_profile": {
+      "type": "object",
+      "description": "Establishment-level operational profile from API Georisques v1.",
+      "properties": {
+        "activity_status": { "type": ["string", "null"] },
+        "is_national_priority": { "type": "boolean" },
+        "dreal_service": { "type": ["string", "null"] },
+        "naf_code": { "type": ["string", "null"] }
+      }
+    },
+    "rubriques_detailed": {
+      "type": "array",
+      "description": "Quantified ICPE nomenclature entries and authorized capacities.",
+      "items": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "code": { "type": "string" },
+          "alinea": { "type": ["string", "null"] },
+          "nature": { "type": ["string", "null"] },
+          "regime": {
+            "type": ["string", "null"],
+            "enum": ["AUTORISATION", "ENREGISTREMENT", "DECLARATION", "UNKNOWN", null]
+          },
+          "quantity": { "type": ["number", "null"] },
+          "unit": { "type": ["string", "null"] },
+          "status_date": { "type": ["string", "null"], "format": "date" }
+        }
+      }
+    },
+    "site_stats": {
+      "type": "object",
+      "description": "Aggregated longitudinal inspection, administrative act, and OCR counts.",
+      "properties": {
+        "inspections_total": { "type": "integer", "minimum": 0 },
+        "inspections_2025_2026": { "type": "integer", "minimum": 0 },
+        "acts_total": { "type": "integer", "minimum": 0 },
+        "apmd_total": { "type": "integer", "minimum": 0 },
+        "lifting_total": { "type": "integer", "minimum": 0 },
+        "sanction_total": { "type": "integer", "minimum": 0 },
+        "apc_total": { "type": "integer", "minimum": 0 },
+        "last_inspection_date": { "type": ["string", "null"], "format": "date" },
+        "first_record_date": { "type": ["string", "null"], "format": "date" },
+        "ocr_documents_count": { "type": "integer", "minimum": 0 },
+        "latest_inspection_major_nc": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "enforcement_status": {
+      "type": "object",
+      "description": "Deterministic publication-grounded enforcement lifecycle status.",
+      "required": ["code", "label_fr"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": ["OPEN", "OVERDUE", "LIFTED", "SANCTIONED"]
+        },
+        "label_fr": { "type": "string" },
+        "earliest_deadline_date": { "type": ["string", "null"], "format": "date" },
+        "lifted_date": { "type": ["string", "null"], "format": "date" },
+        "sanction_date": { "type": ["string", "null"], "format": "date" },
+        "evidence_pdf_url": { "type": ["string", "null"], "format": "uri" }
+      }
+    },
+    "timeline": {
+      "type": "array",
+      "description": "Reverse-chronological deduplicated timeline of Georisques regulatory PDFs.",
+      "items": {
+        "type": "object",
+        "required": ["act_type", "source_pdf_url"],
+        "properties": {
+          "date": { "type": ["string", "null"], "format": "date" },
+          "act_type": {
+            "type": "string",
+            "enum": [
+              "APMD_FORMAL_NOTICE",
+              "SANCTION_FINE_OR_SUSPENSION",
+              "INSPECTION_REPORT",
+              "APC_COMPLEMENTARY_ORDER",
+              "AUTHORIZATION_ORDER",
+              "LIFTING_ORDER"
+            ]
+          },
+          "title": { "type": "string" },
+          "source_pdf_url": { "type": "string", "format": "uri" },
+          "ocr_status": {
+            "type": "string",
+            "default": "NOT_SELECTED",
+            "enum": [
+              "PRIMARY_APMD",
+              "EXTRACTED",
+              "NOT_SELECTED",
+              "SKIPPED_OVERSIZED",
+              "FAILED"
+            ]
+          },
+          "source_pdf_pages": { "type": ["integer", "null"], "minimum": 1 },
+          "source_pdf_is_scanned": { "type": ["boolean", "null"] },
+          "ocr_summary": {
+            "type": ["object", "null"],
+            "properties": {
+              "summary": { "type": "string", "maxLength": 240 },
+              "major_non_conformities_count": { "type": ["integer", "null"], "minimum": 0 },
+              "minor_observations_count": { "type": ["integer", "null"], "minimum": 0 },
+              "inspector_followup": {
+                "type": "string",
+                "enum": ["PROPOSED_APMD", "ADMIN_FOLLOWUP", "COMPLIANT", "UNKNOWN"]
+              },
+              "themes": {
+                "type": "array",
+                "maxItems": 3,
+                "items": { "type": "string" }
+              },
+              "lifted_apmd_date": { "type": ["string", "null"], "format": "date" },
+              "sanction_amount_eur": { "type": ["number", "null"] },
+              "daily_astreinte_eur": { "type": ["number", "null"] },
+              "source_pdf_page": { "type": ["integer", "null"], "minimum": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

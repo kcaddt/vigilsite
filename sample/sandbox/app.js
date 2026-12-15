@@ -173,6 +173,66 @@ const FILTER_TO_MAP_CATEGORY = {
   ADMIN: "admin",
 };
 
+const ALLOWED_URL_FILTERS = new Set(["ALL", "FIRE", "WATER_AIR", "WASTE", "ADMIN", "SUSPENSION"]);
+const ALLOWED_URL_TABS = new Set(["map", "risk", "portfolio", "dev"]);
+const FRENCH_DEPT_CODE_RE = /^(?:0[1-9]|[1-8]\d|9[0-5]|2[ab])$/i;
+
+// Single-parameter ?from= presets prevent multi-param &amp; links in static SEO HTML.
+const FROM_SLUG_PRESETS = {
+  "solutions-ssp": {
+    profile: "Bureau d'études SSP / ICPE",
+    need: "Recherche ponctuelle par SIRET",
+  },
+  "solutions-assureurs": {
+    profile: "Assureur / Courtier",
+    need: "Veille et alertes sur portefeuille",
+  },
+  "solutions-foncieres": {
+    profile: "Foncière / Investisseur",
+    need: "Veille et alertes sur portefeuille",
+  },
+  "solutions-avocats": {
+    profile: "Avocat / Conseil",
+    need: "Recherche ponctuelle par SIRET",
+  },
+  "solutions-saas": {
+    profile: "Éditeur SaaS EHS / KYB",
+    need: "Intégration API / Webhook",
+  },
+  api: {
+    profile: "Éditeur SaaS EHS / KYB",
+    need: "Intégration API / Webhook",
+  },
+  mcp: {
+    profile: "Éditeur SaaS EHS / KYB",
+    need: "Intégration API / Webhook",
+  },
+  barometre: {
+    profile: "Bureau d'études SSP / ICPE",
+    need: "Veille et alertes sur portefeuille",
+  },
+  observatoire: {
+    profile: "Bureau d'études SSP / ICPE",
+    need: "Veille et alertes sur portefeuille",
+  },
+  "guide-l171-8": {
+    profile: "Avocat / Conseil",
+    need: "Veille et alertes sur portefeuille",
+  },
+  "guide-1510": {
+    profile: "Foncière / Investisseur",
+    need: "Veille et alertes sur portefeuille",
+  },
+  "guide-api-ocr": {
+    profile: "Éditeur SaaS EHS / KYB",
+    need: "Intégration API / Webhook",
+  },
+  "guide-due-diligence": {
+    profile: "Bureau d'études SSP / ICPE",
+    need: "Recherche ponctuelle par SIRET",
+  },
+};
+
 const TILE_SIZE = 256;
 const DEFAULT_MAP_VIEW = {
   centerLat: 46.35,
@@ -201,6 +261,7 @@ const state = {
   mapZoom: DEFAULT_MAP_VIEW.zoom,
   mapUserZoomed: false,
   mapSuppressClick: false,
+  urlContext: null,
 };
 
 const HERO_FLAGSHIP_KEYS = ["arkema", "lubrizol", "roquette"];
@@ -699,8 +760,12 @@ function matchesSearchQuery(rec, rawQuery) {
   if (!q) {
     return true;
   }
-  const digitsOnly = q.replace(/\s+/g, "");
   const loc = rec.location || {};
+  // Exact 2-character department match avoids nationwide SIRET/postal-code substring false positives.
+  if (FRENCH_DEPT_CODE_RE.test(q)) {
+    return normalizeText(loc.department) === q;
+  }
+  const digitsOnly = q.replace(/\s+/g, "");
   const cls = rec.classification || {};
   const profile = rec.site_profile || {};
   const enforcement = rec.enforcement_status || {};
@@ -1379,8 +1444,170 @@ function collectContactLead() {
   };
 }
 
+/**
+ * Read cookieless attribution and allow-listed deep-link parameters strictly in memory.
+ * Stateless across page loads with zero persistent client storage.
+ * @returns {{
+ *   filter: string,
+ *   query: string,
+ *   tab: string,
+ *   profil: string,
+ *   besoin: string,
+ *   fromSlug: string,
+ *   sourcePage: string,
+ *   utmSource: string,
+ *   utmMedium: string,
+ *   utmCampaign: string,
+ *   referrerHost: string,
+ * }}
+ */
+function readUrlContext() {
+  const params = new URLSearchParams(window.location.search);
+  let referrerHost = "direct";
+  if (document.referrer) {
+    try {
+      const parsed = new URL(document.referrer);
+      if (parsed.hostname && parsed.hostname !== window.location.hostname) {
+        referrerHost = parsed.hostname.slice(0, 120);
+      } else if (parsed.hostname === window.location.hostname) {
+        referrerHost = `internal:${(parsed.pathname || "/").slice(0, 120)}`;
+      }
+    } catch {
+      referrerHost = "unknown";
+    }
+  }
+
+  const rawFilter = (params.get("filter") || "").trim().toUpperCase();
+  const rawTab = (params.get("tab") || "").trim().toLowerCase();
+  const fromSlug = (params.get("from") || "").trim().slice(0, 120);
+  const sourcePage = fromSlug || (window.location.pathname || "/").slice(0, 120);
+
+  return {
+    filter: ALLOWED_URL_FILTERS.has(rawFilter) ? rawFilter : "",
+    query: (params.get("q") || "").trim().slice(0, 120),
+    tab: ALLOWED_URL_TABS.has(rawTab) ? rawTab : "",
+    profil: (params.get("profil") || "").trim().slice(0, 120),
+    besoin: (params.get("besoin") || "").trim().slice(0, 120),
+    fromSlug,
+    sourcePage,
+    utmSource: (params.get("utm_source") || "").trim().slice(0, 80),
+    utmMedium: (params.get("utm_medium") || "").trim().slice(0, 80),
+    utmCampaign: (params.get("utm_campaign") || "").trim().slice(0, 80),
+    referrerHost,
+  };
+}
+
+/**
+ * Resolve a ?from= slug (including dynamic obs-* observatory hubs) to default form selects.
+ * @param {string} fromSlug
+ * @returns {{ profile: string, need: string } | null}
+ */
+function resolveFromPreset(fromSlug) {
+  const normalized = String(fromSlug || "").trim().toLowerCase();
+  if (!normalized) {
+    return null;
+  }
+  if (FROM_SLUG_PRESETS[normalized]) {
+    return FROM_SLUG_PRESETS[normalized];
+  }
+  if (normalized.startsWith("obs-")) {
+    if (normalized.includes("1510")) {
+      return {
+        profile: "Foncière / Investisseur",
+        need: "Veille et alertes sur portefeuille",
+      };
+    }
+    if (normalized.includes("fire") || normalized.includes("incendie")) {
+      return {
+        profile: "Assureur / Courtier",
+        need: "Veille et alertes sur portefeuille",
+      };
+    }
+    if (
+      normalized.includes("admin") ||
+      normalized.includes("regularisation") ||
+      normalized.includes("suspension")
+    ) {
+      return {
+        profile: "Avocat / Conseil",
+        need: "Veille et alertes sur portefeuille",
+      };
+    }
+    return {
+      profile: "Bureau d'études SSP / ICPE",
+      need: "Veille et alertes sur portefeuille",
+    };
+  }
+  return null;
+}
+
+/**
+ * Assign a select value strictly when it matches an existing option in the DOM.
+ * @param {HTMLSelectElement | null} selectEl
+ * @param {string} targetValue
+ */
+function applySelectOption(selectEl, targetValue) {
+  if (!selectEl || !targetValue) {
+    return;
+  }
+  const hasMatch = Array.from(selectEl.options).some((opt) => opt.value === targetValue);
+  if (hasMatch) {
+    selectEl.value = targetValue;
+  }
+}
+
+/**
+ * Pre-select #contact-profile and #contact-need from ?from= presets or explicit query params.
+ * @param {ReturnType<typeof readUrlContext> | null} ctx
+ */
+function applyUrlContextToForm(ctx) {
+  if (!ctx) {
+    return;
+  }
+  const profileSelect = document.getElementById("contact-profile");
+  const needSelect = document.getElementById("contact-need");
+  const preset = resolveFromPreset(ctx.fromSlug);
+  if (preset) {
+    applySelectOption(profileSelect, preset.profile);
+    applySelectOption(needSelect, preset.need);
+  }
+  if (ctx.profil) {
+    applySelectOption(profileSelect, ctx.profil);
+  }
+  if (ctx.besoin) {
+    applySelectOption(needSelect, ctx.besoin);
+  }
+}
+
+/**
+ * Apply allow-listed ?filter=, ?q=, and ?tab= query parameters to the interactive sandbox.
+ * @param {ReturnType<typeof readUrlContext> | null} ctx
+ */
+function applyUrlContextToSandbox(ctx) {
+  if (!ctx) {
+    return;
+  }
+  if (ctx.filter && ALLOWED_URL_FILTERS.has(ctx.filter)) {
+    state.activeFilter = ctx.filter;
+    document.querySelectorAll(".filter-chip").forEach((chip) => {
+      chip.classList.toggle("is-active", chip.dataset.filter === ctx.filter);
+    });
+  }
+  if (ctx.query) {
+    state.query = ctx.query;
+    const searchInput = document.getElementById("search-input");
+    if (searchInput) {
+      searchInput.value = ctx.query;
+    }
+  }
+  if (ctx.tab && ALLOWED_URL_TABS.has(ctx.tab)) {
+    switchView(ctx.tab);
+  }
+}
+
 function buildRequestText(lead) {
   const fullName = [lead.firstName, lead.lastName].filter(Boolean).join(" ");
+  const ctx = state.urlContext || readUrlContext();
   const lines = [
     "Bonjour,",
     "",
@@ -1394,6 +1621,17 @@ function buildRequestText(lead) {
   ];
   if (state.requestedSiret) {
     lines.push(`SIRET / Recherche testée : ${state.requestedSiret}`);
+  }
+  lines.push(`Page source : ${ctx.sourcePage || "/"}`);
+  lines.push(`Référent : ${ctx.referrerHost || "direct"}`);
+  if (ctx.utmSource) {
+    lines.push(`utm_source : ${ctx.utmSource}`);
+  }
+  if (ctx.utmMedium) {
+    lines.push(`utm_medium : ${ctx.utmMedium}`);
+  }
+  if (ctx.utmCampaign) {
+    lines.push(`utm_campaign : ${ctx.utmCampaign}`);
   }
   return lines.join("\n");
 }
@@ -1435,6 +1673,7 @@ async function handleContactSubmit(event) {
     }
     setFormFeedback("");
     try {
+      const ctx = state.urlContext || readUrlContext();
       const response = await fetch(WEB3FORMS_ENDPOINT, {
         method: "POST",
         headers: {
@@ -1453,6 +1692,11 @@ async function handleContactSubmit(event) {
           profil: lead.profile,
           besoin_principal: lead.need,
           siret_recherche: state.requestedSiret || "Non précisé",
+          source_page: ctx.sourcePage || "/",
+          utm_source: ctx.utmSource || "",
+          utm_medium: ctx.utmMedium || "",
+          utm_campaign: ctx.utmCampaign || "",
+          referrer_host: ctx.referrerHost || "direct",
         }),
       });
       const payload = await response.json();
@@ -2744,11 +2988,11 @@ function buildDevPayload(rec, format) {
     return JSON.stringify(
       {
         mcp_tool_call: {
-          name: "vigilsite_get_icpe_risk",
+          name: "lookup_icpe_by_siret",
           arguments: {
             siret: rec.siret,
-            include_non_conformities: true,
             include_timeline: true,
+            include_rubriques_detailed: true,
           },
         },
         mcp_tool_response: {
@@ -3138,7 +3382,10 @@ async function init() {
   if (footerYearEl) {
     footerYearEl.textContent = String(new Date().getFullYear());
   }
+  state.urlContext = readUrlContext();
+  applyUrlContextToForm(state.urlContext);
   wireEventListeners();
+  applyUrlContextToSandbox(state.urlContext);
   try {
     const response = await fetch(DATA_URL, { cache: "no-store" });
     if (!response.ok) {
@@ -3153,7 +3400,12 @@ async function init() {
     startHeroRotation();
     initSiretOverview();
     renderAllViews();
-    window.requestAnimationFrame(renderFranceMap);
+    if (state.activeView === "map") {
+      if (state.query && state.filtered.length === 1) {
+        focusMapOnRecord(state.filtered[0], 10);
+      }
+      window.requestAnimationFrame(renderFranceMap);
+    }
   } catch {
     const errorBanner = document.getElementById("load-error-banner");
     errorBanner.hidden = false;

@@ -1,0 +1,1117 @@
+"""Unit and integration tests for the VigilSite static SEO page generator."""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Any
+
+import build_seo_pages as bsp
+import pytest
+
+REPO_SAMPLE_DIR = Path("niches/01-vigilsite-icpe/sample")
+REAL_SANDBOX_DIR = REPO_SAMPLE_DIR / "sandbox"
+REAL_DATASET_PATH = REAL_SANDBOX_DIR / "data" / "sample_250.json"
+REAL_SCHEMA_PATH = REPO_SAMPLE_DIR / "schema.json"
+
+_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+
+_EXPECTED_VERTICAL_SLUGS = (
+    "fr/solutions/bureaux-etudes-ssp",
+    "fr/solutions/assureurs-courtiers",
+    "fr/solutions/foncieres-logistique",
+    "fr/solutions/avocats-environnement",
+    "fr/solutions/saas-ehs-esg",
+    "fr/api",
+    "fr/mcp",
+)
+_EXPECTED_GUIDE_SLUGS = (
+    "fr/guides/mise-en-demeure-icpe-l171-8",
+    "fr/guides/rubrique-1510-entrepot-incendie",
+    "fr/guides/api-georisques-pdf-scannes-ocr",
+    "fr/guides/audit-icpe-due-diligence-ssp-ma",
+)
+_EXPECTED_MOTIF_SLUGS = (
+    "fr/icpe/motif/incendie-apsad-retention",
+    "fr/icpe/motif/eau-air-pfas",
+    "fr/icpe/motif/dechets-stockage",
+    "fr/icpe/motif/regularisation-suspension",
+)
+_EXPECTED_RUBRIQUE_CODES = (
+    "1510",
+    "4510",
+    "2921",
+    "2925",
+    "2515",
+    "4718",
+    "2713",
+    "2714",
+    "4331",
+    "2663",
+)
+_EXPECTED_DEPT_SLUGS = (
+    "77-seine-et-marne",
+    "28-eure-et-loir",
+    "76-seine-maritime",
+    "62-pas-de-calais",
+    "80-somme",
+    "29-finistere",
+    "11-aude",
+    "06-alpes-maritimes",
+    "31-haute-garonne",
+    "59-nord",
+    "60-oise",
+    "38-isere",
+    "18-cher",
+    "21-cote-d-or",
+    "56-morbihan",
+    "33-gironde",
+    "83-var",
+)
+
+
+def _make_mock_page(
+    slug: str,
+    schema_type: str,
+    title: str,
+    breadcrumb_label: str,
+    parent_label: str,
+    parent_href: str,
+    from_slug: str,
+    *,
+    include_code: bool = False,
+    include_links: bool = False,
+    include_optional_nulls: bool = False,
+) -> dict[str, Any]:
+    """Build a schema-valid mock page payload for verticals.json or guides.json."""
+    section_one: dict[str, Any] = {
+        "heading": f"Enjeux opérationnels pour {breadcrumb_label}",
+        "paragraphs": [
+            (
+                "Les arrêtés préfectoraux publiés sur Géorisques sont majoritairement scannés "
+                "(90,4 % sur l'échantillon de 250 SIRET). Seul l'arrêté PDF officiel fait foi."
+            ),
+        ],
+        "bullets": [
+            "Extraction structurée par SIRET des motifs, délais et articles cités.",
+            "Réutilisation encadrée sous Licence Ouverte Etalab v2.0.",
+        ],
+        "callout": "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi.",
+        "table": {
+            "headers": ["Indicateur", "Valeur observée"],
+            "rows": [
+                ["SIRET suivis", "250"],
+                ["PDF APMD scannés", "90,4 %"],
+            ],
+        },
+    }
+    if include_code:
+        section_one["code_block"] = {
+            "label": "Python",
+            "code": (
+                "def is_scanned(chars_per_page: int) -> bool:\n    return chars_per_page < 100\n"
+            ),
+        }
+    if include_links:
+        section_one["links"] = [
+            {"label": "Contrat OpenAPI v1", "href": "/schemas/openapi.json"},
+            {
+                "label": "Schéma JSON Industrial Regulatory Act",
+                "href": "/schemas/v1/industrial-regulatory-act.schema.json",
+            },
+        ]
+
+    section_two: dict[str, Any] = {
+        "heading": f"Intégration dans vos flux {breadcrumb_label}",
+        "paragraphs": [
+            "Chaque dossier consolide l'historique des inspections DREAL et les arrêtés publiés."
+        ],
+    }
+    if include_optional_nulls:
+        section_two["bullets"] = None
+        section_two["callout"] = None
+        section_two["table"] = None
+        section_two["code_block"] = None
+        section_two["links"] = None
+
+    return {
+        "slug": slug,
+        "schema_type": schema_type,
+        "eyebrow": f"DOSSIER · {breadcrumb_label.upper()}",
+        "title": title,
+        "meta_description": (
+            f"Veille ICPE et arrêtés de mise en demeure par SIRET : {breadcrumb_label.lower()} "
+            "sur données publiques Géorisques Etalab v2.0."
+        ),
+        "h1": f"Veille ICPE structurée : {breadcrumb_label}",
+        "lead": (
+            f"Analyse et suivi des arrêtés préfectoraux ICPE par SIRET dédiés à : "
+            f"{breadcrumb_label}."
+        ),
+        "breadcrumb_parent": {"label": parent_label, "href": parent_href},
+        "breadcrumb_label": breadcrumb_label,
+        "published_date": "2026-12-15",
+        "kpis": [
+            {"value": "250", "label": "SIRET ICPE suivis"},
+            {"value": "90,4 %", "label": "PDF APMD scannés"},
+            {"value": "544", "label": "Non-conformités extraites"},
+        ],
+        "sections": [section_one, section_two],
+        "faqs": [
+            {
+                "question": f"Quelles sources alimentent le dossier {breadcrumb_label} ?",
+                "answer": (
+                    "Les données proviennent de l'API Géorisques (MTE / DREAL) et de l'API "
+                    "Recherche d'entreprises (DINUM) sous Licence Ouverte Etalab v2.0."
+                ),
+            },
+            {
+                "question": f"L'extraction {breadcrumb_label} a-t-elle valeur juridique ?",
+                "answer": (
+                    "Non. Les fiches structurées accélèrent la veille, mais seul l'arrêté PDF "
+                    "officiel publié sur Géorisques fait foi."
+                ),
+            },
+        ],
+        "related_links": [
+            {
+                "label": "Observatoire ICPE France",
+                "href": "/fr/icpe/",
+                "description": "Vue agrégée par motif, rubrique et département.",
+            },
+            {
+                "label": "Baromètre APMD ICPE 2025-2026",
+                "href": "/fr/etudes/barometre-apmd-icpe-2026/",
+                "description": "Étude empirique sur 250 SIRET et 544 non-conformités.",
+            },
+        ],
+        "cta": {
+            "eyebrow": "ACCÈS PILOTE",
+            "heading": f"Tester VigilSite pour {breadcrumb_label}",
+            "copy": "Évaluez le suivi automatisé sur un lot représentatif de SIRET industriels.",
+            "primary_label": "Demander un test pilote",
+            "primary_href": f"/?from={from_slug}#audit-request-box",
+            "secondary_label": "Explorer les 250 SIRET",
+            "secondary_href": "/#sandbox",
+        },
+    }
+
+
+@pytest.fixture()
+def real_bundle() -> dict[str, Any]:
+    """Load the real committed sample_250.json dataset."""
+    loaded: dict[str, Any] = json.loads(REAL_DATASET_PATH.read_text(encoding="utf-8"))
+    return loaded
+
+
+@pytest.fixture()
+def mock_workspace(tmp_path: Path) -> dict[str, Path]:
+    """Create an isolated sandbox + mock seo_content workspace in tmp_path."""
+    sandbox_dir = tmp_path / "sandbox"
+    content_dir = tmp_path / "seo_content"
+    (sandbox_dir / "data").mkdir(parents=True)
+    (sandbox_dir / "schemas").mkdir(parents=True)
+    content_dir.mkdir(parents=True)
+
+    # Seed minimal existing root assets so internal-link validation checks real targets.
+    (sandbox_dir / "index.html").write_text("<!DOCTYPE html><html></html>", encoding="utf-8")
+    (sandbox_dir / "confidentialite.html").write_text(
+        "<!DOCTYPE html><html></html>", encoding="utf-8"
+    )
+    (sandbox_dir / "sources.html").write_text("<!DOCTYPE html><html></html>", encoding="utf-8")
+    (sandbox_dir / "styles.css").write_text("body {}", encoding="utf-8")
+    (sandbox_dir / "favicon.svg").write_text("<svg></svg>", encoding="utf-8")
+    (sandbox_dir / "schemas" / "openapi.json").write_text('{"openapi":"3.1.0"}', encoding="utf-8")
+    (sandbox_dir / "schemas" / "mcp-tools.json").write_text('{"tools":[]}', encoding="utf-8")
+    dataset_copy = sandbox_dir / "data" / "sample_250.json"
+    dataset_copy.write_bytes(REAL_DATASET_PATH.read_bytes())
+
+    verticals_pages = [
+        _make_mock_page(
+            "fr/solutions/bureaux-etudes-ssp",
+            "WebPage",
+            "Audit passif ICPE par SIRET bureaux SSP · VIGILSITE",
+            "Bureaux d'études SSP",
+            "Solutions",
+            "/#use-cases",
+            "solutions-ssp",
+            include_optional_nulls=True,
+        ),
+        _make_mock_page(
+            "fr/solutions/assureurs-courtiers",
+            "WebPage",
+            "Veille mise en demeure incendie ICPE · VIGILSITE",
+            "Assureurs et courtiers",
+            "Solutions",
+            "/#use-cases",
+            "solutions-assureurs",
+        ),
+        _make_mock_page(
+            "fr/solutions/foncieres-logistique",
+            "WebPage",
+            "Veille ICPE entrepôts 1510 foncières · VIGILSITE",
+            "Foncières et logistique",
+            "Solutions",
+            "/#use-cases",
+            "solutions-foncieres",
+        ),
+        _make_mock_page(
+            "fr/solutions/avocats-environnement",
+            "WebPage",
+            "Veille arrêtés ICPE avocats environnement · VIGILSITE",
+            "Avocats en droit de l'environnement",
+            "Solutions",
+            "/#use-cases",
+            "solutions-avocats",
+        ),
+        _make_mock_page(
+            "fr/solutions/saas-ehs-esg",
+            "WebPage",
+            "Flux données ICPE pour SaaS EHS et ESG · VIGILSITE",
+            "Éditeurs SaaS EHS et ESG",
+            "Solutions",
+            "/#use-cases",
+            "solutions-saas",
+        ),
+        _make_mock_page(
+            "fr/api",
+            "TechArticle",
+            "API Géorisques ICPE structurée v1 · VIGILSITE",
+            "API REST et Webhooks",
+            "Développeurs",
+            "/fr/api/",
+            "api",
+            include_code=True,
+            include_links=True,
+        ),
+        _make_mock_page(
+            "fr/mcp",
+            "TechArticle",
+            "Serveur MCP conformité ICPE France · VIGILSITE",
+            "Serveur MCP ICPE",
+            "Développeurs",
+            "/fr/api/",
+            "mcp",
+            include_code=True,
+        ),
+    ]
+    guides_pages = [
+        _make_mock_page(
+            "fr/guides/mise-en-demeure-icpe-l171-8",
+            "Article",
+            "Mise en demeure ICPE L.171-8 : guide complet · VIGILSITE",
+            "Mise en demeure ICPE L.171-8",
+            "Observatoire ICPE",
+            "/fr/icpe/",
+            "guide-l171-8",
+        ),
+        _make_mock_page(
+            "fr/guides/rubrique-1510-entrepot-incendie",
+            "Article",
+            "Rubrique 1510 entrepôt et incendie · VIGILSITE",
+            "Rubrique 1510 et incendie",
+            "Observatoire ICPE",
+            "/fr/icpe/",
+            "guide-1510",
+        ),
+        _make_mock_page(
+            "fr/guides/api-georisques-pdf-scannes-ocr",
+            "TechArticle",
+            "API Géorisques et PDF scannés OCR · VIGILSITE",
+            "API Géorisques et OCR PDF",
+            "Observatoire ICPE",
+            "/fr/icpe/",
+            "guide-api-ocr",
+            include_code=True,
+        ),
+        _make_mock_page(
+            "fr/guides/audit-icpe-due-diligence-ssp-ma",
+            "Article",
+            "Audit ICPE due diligence SSP par SIRET · VIGILSITE",
+            "Audit ICPE due diligence SSP",
+            "Observatoire ICPE",
+            "/fr/icpe/",
+            "guide-due-diligence",
+        ),
+    ]
+
+    (content_dir / "verticals.json").write_text(
+        json.dumps({"pages": verticals_pages}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    (content_dir / "guides.json").write_text(
+        json.dumps({"pages": guides_pages}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    return {
+        "sandbox_dir": sandbox_dir,
+        "content_dir": content_dir,
+        "schema_path": REAL_SCHEMA_PATH,
+        "dataset_path": dataset_copy,
+    }
+
+
+def test_compute_observatory_metrics_matches_sample_250_ground_truth(
+    real_bundle: dict[str, Any],
+) -> None:
+    """Computed metrics match every verified empirical figure in sample_250.json with zero leaks."""
+    metrics = bsp.compute_observatory_metrics(real_bundle)
+
+    assert metrics.snapshot_date == "2026-12-11"
+    assert metrics.pool_sites_scanned == 2700
+    assert metrics.pool_sites_with_valid_siret == 2603
+    assert metrics.pool_siret_fill_rate_pct == 96.41
+    assert metrics.total_sites == 250
+    assert metrics.departments_covered == 66
+    assert metrics.autorisation_count == 149
+    assert metrics.enregistrement_count == 101
+    assert metrics.seveso_seuil_haut_count == 15
+    assert metrics.seveso_seuil_bas_count == 15
+    assert metrics.seveso_total_count == 30
+    assert metrics.ied_count == 62
+    assert metrics.national_priority_count == 94
+    assert metrics.primary_pdf_scanned_count == 226
+    assert metrics.primary_pdf_scanned_pct == 90.4
+    assert metrics.primary_pdf_mean_pages == 4.0
+    assert metrics.probe_pdf_count == 262
+    assert metrics.pdf_mean_pages == 4.02
+    assert metrics.pdf_mean_mb == 0.966
+    assert metrics.ncs_per_site == 2.18
+    assert metrics.short_deadline_ncs_count == 333
+    assert metrics.short_deadline_ncs_pct == 61.2
+    assert metrics.timeline_events_total == 3136
+    assert metrics.timeline_inspections_total == 1202
+    assert metrics.timeline_acts_total == 1934
+    assert metrics.l2_ocr_documents_extracted == 426
+    assert metrics.l2_ocr_sites_covered == 248
+    assert metrics.total_non_conformities == 544
+    assert metrics.suspension_risk_count == 60
+    assert metrics.suspension_risk_pct == 24.0
+    assert metrics.overdue_count == 170
+    assert metrics.open_count == 65
+    assert metrics.lifted_count == 15
+    assert metrics.sanctioned_count == 0
+
+    cat_counts = {item.code: item.count for item in metrics.categories}
+    assert cat_counts == {
+        "FIRE_SAFETY_SPRINKLER": 151,
+        "OTHER": 96,
+        "ADMINISTRATIVE_DECLARATION": 75,
+        "RETENTION_CONTAINMENT": 60,
+        "WATER_DISCHARGE_VLE": 46,
+        "WASTE_MANAGEMENT": 40,
+        "UNLABELED_OR_ILLEGAL_STORAGE": 33,
+        "AIR_EMISSIONS_VLE": 28,
+        "NOISE_NUISANCE": 9,
+        "PFAS_HAZARDOUS_SUBSTANCES": 6,
+    }
+
+    motif_by_key = {m.key: m for m in metrics.motifs}
+    assert set(motif_by_key) == {"FIRE", "WATER_AIR", "WASTE", "ADMIN"}
+    assert (motif_by_key["FIRE"].sites_count, motif_by_key["FIRE"].non_conformities_count) == (
+        129,
+        211,
+    )
+    assert (
+        motif_by_key["WATER_AIR"].sites_count,
+        motif_by_key["WATER_AIR"].non_conformities_count,
+    ) == (63, 80)
+    assert (motif_by_key["WASTE"].sites_count, motif_by_key["WASTE"].non_conformities_count) == (
+        63,
+        73,
+    )
+    assert (motif_by_key["ADMIN"].sites_count, motif_by_key["ADMIN"].non_conformities_count) == (
+        122,
+        180,
+    )
+
+    assert tuple(r.code for r in metrics.top_rubriques) == _EXPECTED_RUBRIQUE_CODES
+    assert metrics.top_rubriques[0].sites_count == 47
+    assert tuple(d.slug for d in metrics.top_departments) == _EXPECTED_DEPT_SLUGS
+    assert len(metrics.top_departments) == 17
+    assert metrics.top_departments[0].code == "77"
+    assert metrics.top_departments[0].dreal_authority == "DRIEAT Île-de-France"
+
+    # Metrics DTO itself must never hold any establishment_name or SIRET.
+    serialized_metrics = repr(metrics).lower()
+    for rec in real_bundle["records"]:
+        assert str(rec["siret"]) not in serialized_metrics
+        assert str(rec["establishment_name"]).lower() not in serialized_metrics
+
+
+def test_sanitize_csv_cell_neutralizes_formula_prefixes() -> None:
+    """CSV formula prefixes are neutralized while plain values pass cleanly."""
+    assert bsp.sanitize_csv_cell("=SUM(A1:A2)") == "'=SUM(A1:A2)"
+    assert bsp.sanitize_csv_cell("+cmd|' /C calc'!A0") == "'+cmd|' /C calc'!A0"
+    assert bsp.sanitize_csv_cell("-2+3") == "'-2+3"
+    assert bsp.sanitize_csv_cell("@SUM(1,2)") == "'@SUM(1,2)"
+    assert bsp.sanitize_csv_cell("  =HYPERLINK()") == "'  =HYPERLINK()"
+    assert bsp.sanitize_csv_cell("\t=1+1") == "'\t=1+1"
+    assert bsp.sanitize_csv_cell("Rubrique 1510") == "Rubrique 1510"
+    assert bsp.sanitize_csv_cell(250) == "250"
+    assert bsp.sanitize_csv_cell(None) == ""
+
+
+@pytest.mark.parametrize(
+    "bad_snippet",
+    [
+        "<p>Due diligence M&A</p>",
+        "<p>Due diligence M&amp;A</p>",
+        "<p>Texte&nbsp;insécable</p>",
+        "<p>l&#x27;arrêté</p>",
+        '<div style="color:red">alerte</div>',
+        '<button onclick="alert(1)">ok</button>',
+        "<meta content=\"script-src 'unsafe-inline'\">",
+        "<meta content=\"script-src 'unsafe-eval'\">",
+        "<p>Contact : test@example.com</p>",
+        "<p>Auteur : Lucien Varacca</p>",
+    ],
+)
+def test_validate_rendered_html_rejects_security_and_ampersand_violations(
+    bad_snippet: str,
+) -> None:
+    """validate_rendered_html raises ValueError on &, &amp;, style=, on*=, unsafe-*, and PII."""
+    with pytest.raises(ValueError):
+        bsp.validate_rendered_html(bad_snippet, context="unit-test")
+
+
+def test_validate_rendered_html_allows_escaped_angle_brackets_in_code() -> None:
+    """Escaped angle brackets (&lt; / &gt;) inside code snippets pass while &amp; fails."""
+    safe_html = '<pre class="code-block"><code>if count &lt; 100 and x &gt; 0: pass</code></pre>'
+    bsp.validate_rendered_html(safe_html, context="safe-code")
+
+
+def test_render_content_page_rejects_ampersands_and_oversized_meta() -> None:
+    """Content renderer raises ValueError on raw &, title > 65 chars, or description > 160 chars."""
+    bad_amp = _make_mock_page(
+        "fr/solutions/test",
+        "WebPage",
+        "Solution M&A · VIGILSITE",
+        "Test",
+        "Solutions",
+        "/#use-cases",
+        "test",
+    )
+    with pytest.raises(ValueError):
+        bsp.render_content_page(bad_amp)
+
+    bad_title = _make_mock_page(
+        "fr/solutions/test",
+        "WebPage",
+        "Titre beaucoup trop long dépassant largement la limite de soixante-cinq caractères",
+        "Test",
+        "Solutions",
+        "/#use-cases",
+        "test",
+    )
+    with pytest.raises(ValueError):
+        bsp.render_content_page(bad_title)
+
+    bad_desc = _make_mock_page(
+        "fr/solutions/test",
+        "WebPage",
+        "Titre court · VIGILSITE",
+        "Test",
+        "Solutions",
+        "/#use-cases",
+        "test",
+    )
+    bad_desc["meta_description"] = "A" * 161
+    with pytest.raises(ValueError):
+        bsp.render_content_page(bad_desc)
+
+
+def test_barometre_svg_charts_are_csp_safe_and_accessible(real_bundle: dict[str, Any]) -> None:
+    """Baromètre SVG bar charts use CSS classes only (zero style=), valid roles, exact values."""
+    metrics = bsp.compute_observatory_metrics(real_bundle)
+    cat_svg, status_svg = bsp.render_barometre_svg_charts(metrics)
+
+    for svg_html in (cat_svg, status_svg):
+        assert 'class="bar-chart-card"' in svg_html
+        assert 'class="bar-chart-svg"' in svg_html
+        assert 'role="img"' in svg_html
+        assert "aria-label=" in svg_html
+        assert "bar-svg-track" in svg_html
+        assert "bar-svg-label" in svg_html
+        assert "bar-svg-val" in svg_html
+        assert "style=" not in svg_html.lower()
+        assert "&" not in svg_html
+
+    assert "bar-svg-fill-fire" in cat_svg
+    assert "151" in cat_svg
+    assert "60" in cat_svg
+    assert "bar-svg-fill-ok" in status_svg
+    assert "170" in status_svg
+    assert "65" in status_svg
+    assert "15" in status_svg
+
+
+def _resolve_internal_href(sandbox_dir: Path, href: str) -> Path:
+    """Map a root-relative internal href (ignoring query/fragment) to its file under sandbox_dir."""
+    clean = href.split("#", 1)[0].split("?", 1)[0]
+    assert clean.startswith("/"), f"Expected root-relative link, got {href!r}"
+    rel = clean.lstrip("/")
+    if not rel:
+        return sandbox_dir / "index.html"
+    candidate = sandbox_dir / rel
+    if clean.endswith("/") or candidate.is_dir():
+        return candidate / "index.html"
+    return candidate
+
+
+def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invariants(
+    mock_workspace: dict[str, Path],
+    real_bundle: dict[str, Any],
+) -> None:
+    """End-to-end build in tmp_path produces 44 valid HTML pages, exports, schema, sitemap, llms."""
+    sandbox_dir = mock_workspace["sandbox_dir"]
+    report = bsp.build_all(
+        sandbox_dir=sandbox_dir,
+        content_dir=mock_workspace["content_dir"],
+        schema_path=mock_workspace["schema_path"],
+        dataset_path=mock_workspace["dataset_path"],
+        published_date="2026-12-15",
+    )
+
+    assert len(report.generated_html_paths) == 44
+
+    # Verify exact URL paths generated.
+    expected_slugs: set[str] = set()
+    expected_slugs.update(_EXPECTED_VERTICAL_SLUGS)
+    expected_slugs.update(_EXPECTED_GUIDE_SLUGS)
+    expected_slugs.add("fr/etudes/barometre-apmd-icpe-2026")
+    expected_slugs.add("fr/icpe")
+    expected_slugs.update(_EXPECTED_MOTIF_SLUGS)
+    expected_slugs.update(f"fr/icpe/rubrique/{code}" for code in _EXPECTED_RUBRIQUE_CODES)
+    expected_slugs.update(f"fr/icpe/departement/{slug}" for slug in _EXPECTED_DEPT_SLUGS)
+    assert len(expected_slugs) == 44
+
+    actual_slugs = {
+        path.parent.relative_to(sandbox_dir).as_posix() for path in report.generated_html_paths
+    }
+    assert actual_slugs == expected_slugs
+
+    seen_titles: set[str] = set()
+    seen_descriptions: set[str] = set()
+
+    for html_path in report.generated_html_paths:
+        assert html_path.is_file()
+        html = html_path.read_text(encoding="utf-8")
+        rel_slug = html_path.parent.relative_to(sandbox_dir).as_posix()
+        expected_canonical = f"https://vigilsite.com/{rel_slug}/"
+
+        # Security & CSP invariants (frame-ancestors enforced via HTTP _headers, not <meta>).
+        assert bsp.SUBPAGE_CSP in html
+        assert "frame-ancestors" not in html
+        assert "unsafe-inline" not in html
+        assert "unsafe-eval" not in html
+        assert not re.search(r"\sstyle\s*=", html, flags=re.IGNORECASE)
+        assert not re.search(r"\son[a-z]+\s*=", html, flags=re.IGNORECASE)
+        assert not re.search(r'<script[^>]+src="https?://', html, flags=re.IGNORECASE)
+        assert not re.search(
+            r'<link[^>]+rel="stylesheet"[^>]+href="https?://', html, flags=re.IGNORECASE
+        )
+        assert "&amp;" not in html.lower()
+        assert not re.search(r"&(?!(?:lt|gt|quot);)", html)
+        assert _EMAIL_RE.findall(html) == []
+        assert "varacca" not in html.lower()
+
+        # Root-relative assets and chrome aligned with styles.css.
+        assert 'href="/styles.css"' in html
+        assert 'href="/favicon.svg"' in html
+        assert 'href="/confidentialite.html"' in html
+        assert 'href="/sources.html"' in html
+        assert 'class="footer-directory"' in html
+        assert '<span aria-current="page">' in html
+        assert 'class="seo-cta-band"' in html
+
+        # Technical SEO metadata.
+        assert html.count("<h1") == 1
+        assert f'<link rel="canonical" href="{expected_canonical}" />' in html
+        assert f'<link rel="alternate" hreflang="fr" href="{expected_canonical}" />' in html
+        assert f'<link rel="alternate" hreflang="x-default" href="{expected_canonical}" />' in html
+
+        title_match = re.search(r"<title>([^<]+)</title>", html)
+        assert title_match is not None
+        title_text = title_match.group(1)
+        assert len(title_text) <= 65, (
+            f"Title too long ({len(title_text)}) on {rel_slug}: {title_text}"
+        )
+        assert title_text not in seen_titles, f"Duplicate title: {title_text}"
+        seen_titles.add(title_text)
+
+        desc_match = re.search(r'<meta\s+name="description"\s+content="([^"]+)"\s*/?>', html)
+        assert desc_match is not None
+        desc_text = desc_match.group(1)
+        assert len(desc_text) <= 160, f"Meta description too long ({len(desc_text)}) on {rel_slug}"
+        assert desc_text not in seen_descriptions, f"Duplicate description on {rel_slug}"
+        seen_descriptions.add(desc_text)
+
+        # Valid JSON-LD structured data + visible FAQPage parity.
+        ld_match = re.search(
+            r'<script type="application/ld\+json">(.*?)</script>', html, flags=re.DOTALL
+        )
+        assert ld_match is not None, f"Missing JSON-LD on {rel_slug}"
+        ld_obj = json.loads(ld_match.group(1))
+        graph = ld_obj["@graph"]
+        types = {node.get("@type") for node in graph}
+        assert "BreadcrumbList" in types
+
+        faq_nodes = [node for node in graph if node.get("@type") == "FAQPage"]
+        if faq_nodes:
+            visible_summaries = re.findall(
+                r'<details class="faq-item">\s*<summary class="faq-summary">(.*?)</summary>',
+                html,
+                flags=re.DOTALL,
+            )
+            ld_questions = [item["name"] for item in faq_nodes[0]["mainEntity"]]
+            assert len(ld_questions) >= 2
+            assert visible_summaries == ld_questions, f"FAQPage mismatch on {rel_slug}"
+
+        # Every internal link must resolve to an existing file in sandbox_dir.
+        for href in re.findall(r'href="(/[^"]*)"', html):
+            target = _resolve_internal_href(sandbox_dir, href)
+            assert target.is_file(), f"Broken internal link {href!r} on {rel_slug} -> {target}"
+
+    # Generator-authored data pages (Baromètre + 32 Observatory hubs) have literally ZERO '&'.
+    barometre_path = sandbox_dir / "fr" / "etudes" / "barometre-apmd-icpe-2026" / "index.html"
+    barometre_html = barometre_path.read_text(encoding="utf-8")
+    assert "&" not in barometre_html
+    assert barometre_html.count('class="bar-chart-svg"') == 2
+    assert "/data/barometre_icpe_2026_agregat.csv" in barometre_html
+    assert "/data/barometre_icpe_2026_agregat.json" in barometre_html
+    baro_ld_match = re.search(
+        r'<script type="application/ld\+json">(.*?)</script>', barometre_html, flags=re.DOTALL
+    )
+    assert baro_ld_match is not None
+    baro_ld = json.loads(baro_ld_match.group(1))
+    baro_types = {node.get("@type") for node in baro_ld["@graph"]}
+    assert {"Article", "Dataset", "BreadcrumbList", "FAQPage"}.issubset(baro_types)
+
+    obs_master_html = (sandbox_dir / "fr" / "icpe" / "index.html").read_text(encoding="utf-8")
+    assert "&" not in obs_master_html
+    for slug in _EXPECTED_MOTIF_SLUGS:
+        assert f'href="/{slug}/"' in obs_master_html
+    for code in _EXPECTED_RUBRIQUE_CODES:
+        assert f'href="/fr/icpe/rubrique/{code}/"' in obs_master_html
+    for slug in _EXPECTED_DEPT_SLUGS:
+        assert f'href="/fr/icpe/departement/{slug}/"' in obs_master_html
+    for guide_slug in _EXPECTED_GUIDE_SLUGS:
+        assert f'href="/{guide_slug}/"' in obs_master_html
+    assert 'href="/fr/etudes/barometre-apmd-icpe-2026/"' in obs_master_html
+
+    # Strict ZERO establishment_name and ZERO siret leak across all 32 /fr/icpe/ hubs,
+    # the Baromètre page, and the aggregated CSV + JSON benchmark exports.
+    zero_leak_files = sorted((sandbox_dir / "fr" / "icpe").rglob("*.html")) + [
+        barometre_path,
+        report.csv_path,
+        report.json_path,
+    ]
+    assert len(zero_leak_files) == 35  # 32 observatory hubs + 1 barometre + csv + json
+
+    forbidden_sirets = [str(r["siret"]) for r in real_bundle["records"] if r.get("siret")]
+    forbidden_names = [
+        str(r["establishment_name"]).strip().lower()
+        for r in real_bundle["records"]
+        if r.get("establishment_name")
+    ]
+    for file_path in zero_leak_files:
+        text = file_path.read_text(encoding="utf-8")
+        if file_path.suffix == ".html":
+            assert "&" not in text, f"Unexpected '&' in generator-authored page {file_path}"
+        text_lower = text.lower()
+        for siret in forbidden_sirets:
+            assert siret not in text, f"SIRET leak {siret} in {file_path}"
+        for name in forbidden_names:
+            assert name not in text_lower, f"Establishment name leak {name!r} in {file_path}"
+
+    # Verify aggregated CSV (UTF-8 BOM + structure + accuracy).
+    csv_raw = report.csv_path.read_bytes()
+    assert csv_raw.startswith(b"\xef\xbb\xbf")
+    csv_rows = list(csv.DictReader(io.StringIO(csv_raw.decode("utf-8-sig"))))
+    sections = {row["section"] for row in csv_rows}
+    assert sections == {"GLOBAL", "CATEGORY", "MOTIF", "RUBRIQUE", "DEPARTMENT", "DEADLINE_BUCKET"}
+    global_map = {row["code"]: row for row in csv_rows if row["section"] == "GLOBAL"}
+    assert global_map["ENRICHED_SAMPLE_SIRETS"]["sites_count"] == "250"
+    assert global_map["NON_CONFORMITIES_TOTAL"]["non_conformities_count"] == "544"
+
+    # Verify aggregated JSON metadata & slices.
+    agg_json = json.loads(report.json_path.read_text(encoding="utf-8"))
+    assert "Etalab" in agg_json["license"]
+    assert agg_json["global_metrics"]["total_sites"] == 250
+    assert agg_json["global_metrics"]["total_non_conformities"] == 544
+    assert len(agg_json["categories"]) == 10
+    assert len(agg_json["motifs"]) == 4
+    assert len(agg_json["top_rubriques"]) == 10
+    assert len(agg_json["top_departments"]) == 17
+
+    # Verify schema.json synced byte-for-byte.
+    assert report.schema_copy_path == (
+        sandbox_dir / "schemas" / "v1" / "industrial-regulatory-act.schema.json"
+    )
+    assert report.schema_copy_path.read_bytes() == REAL_SCHEMA_PATH.read_bytes()
+
+    # Verify deterministic sitemap.xml with exact 47 URLs.
+    sitemap_path = sandbox_dir / "sitemap.xml"
+    root = ET.fromstring(sitemap_path.read_text(encoding="utf-8"))
+    ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    locs = [elem.text for elem in root.findall("sm:url/sm:loc", ns)]
+    assert len(locs) == 47
+    assert len(set(locs)) == 47
+    assert "https://vigilsite.com/" in locs
+    assert "https://vigilsite.com/confidentialite.html" in locs
+    assert "https://vigilsite.com/sources.html" in locs
+    for slug in expected_slugs:
+        assert f"https://vigilsite.com/{slug}/" in locs
+
+    # Verify llms.txt preserves all test_sandbox_security.py markers and indexes new routes.
+    llms_text = report.llms_path.read_text(encoding="utf-8")
+    for required in (
+        "VIGILSITE",
+        "https://vigilsite.com/",
+        "sample_250.json",
+        "Etalab",
+        "Fiche complète",
+        "https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/",
+        "https://vigilsite.com/fr/icpe/",
+        "https://vigilsite.com/fr/api/",
+        "https://vigilsite.com/fr/mcp/",
+        "https://vigilsite.com/schemas/openapi.json",
+        "https://vigilsite.com/schemas/mcp-tools.json",
+        "https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json",
+        "https://vigilsite.com/data/barometre_icpe_2026_agregat.csv",
+    ):
+        assert required in llms_text, f"Missing marker {required!r} in llms.txt"
+    assert "Ouvrir la fiche complète (historique & rubriques)" not in llms_text
+    assert _EMAIL_RE.findall(llms_text) == []
+    assert "varacca" not in llms_text.lower()
+
+
+def test_french_date_and_pluralization_helpers() -> None:
+    """French date formatting and singular/plural helpers enforce idiomatic agreement."""
+    assert bsp.format_french_date("2026-12-15") == "15 décembre 2026"
+    assert bsp.format_french_date("2026-12-11") == "11 décembre 2026"
+    assert bsp.format_french_date("2025-01-21") == "21 janvier 2025"
+    assert bsp.format_french_date("2026-01-01") == "1er janvier 2026"
+
+    assert bsp.fr_count(0, "risque L.171-8", "risques L.171-8") == "0 risque L.171-8"
+    assert bsp.fr_count(1, "risque L.171-8", "risques L.171-8") == "1 risque L.171-8"
+    assert bsp.fr_count(2, "risque L.171-8", "risques L.171-8") == "2 risques L.171-8"
+    assert bsp.fr_count(0, "levée publiée", "levées publiées") == "0 levée publiée"
+    assert bsp.fr_count(1, "levée publiée", "levées publiées") == "1 levée publiée"
+    assert bsp.fr_count(3, "levée publiée", "levées publiées") == "3 levées publiées"
+
+
+def test_observatory_hubs_enforce_french_grammar_legal_accuracy_and_depth(
+    real_bundle: dict[str, Any],
+    tmp_path: Path,
+) -> None:
+    """Generated Baromètre and 32 Observatory hubs pass legal, French grammar, and depth gates."""
+    metrics = bsp.compute_observatory_metrics(real_bundle)
+    baro_meta, baro_html = bsp.render_barometre_page(metrics, published_date="2026-12-15")
+    obs_pages = bsp.render_observatory_pages(metrics, published_date="2026-12-15")
+    csv_path, json_path = bsp.export_datagouv_aggregates(metrics, tmp_path, "2026-12-15")
+
+    all_generated = [(baro_meta, baro_html)] + obs_pages
+    page_by_slug = {meta.slug: html for meta, html in all_generated}
+
+    # Legal accuracy checks: R.171-1 on Baromètre, zero abrogated AM 14/10/2010 on 2714/exports.
+    assert "site internet des services de l'État dans le département" in baro_html
+    assert "4,00 pages" in baro_html
+    assert "262 PDF" in baro_html
+    assert "14 octobre 2010" not in csv_path.read_text(encoding="utf-8")
+    assert "14 octobre 2010" not in json_path.read_text(encoding="utf-8")
+    rub_2714_html = page_by_slug["fr/icpe/rubrique/2714"]
+    assert "14 octobre 2010" not in rub_2714_html
+    assert "6 juin 2018" in rub_2714_html
+    assert "/fr/guides/rubrique-1510-entrepot-incendie/" not in rub_2714_html
+
+    # Uppercase PFAS in motif hub metadata and prose.
+    pfas_html = page_by_slug["fr/icpe/motif/eau-air-pfas"]
+    assert "eau, air et PFAS" in pfas_html
+    assert "eau, air et pfas" not in pfas_html
+
+    # Locative French prepositions on departments that failed naive 'en {dept}'.
+    expected_locatives = {
+        "fr/icpe/departement/59-nord": "dans le Nord",
+        "fr/icpe/departement/62-pas-de-calais": "dans le Pas-de-Calais",
+        "fr/icpe/departement/29-finistere": "dans le Finistère",
+        "fr/icpe/departement/18-cher": "dans le Cher",
+        "fr/icpe/departement/56-morbihan": "dans le Morbihan",
+        "fr/icpe/departement/83-var": "dans le Var",
+        "fr/icpe/departement/80-somme": "dans la Somme",
+        "fr/icpe/departement/11-aude": "dans l'Aude",
+        "fr/icpe/departement/60-oise": "dans l'Oise",
+        "fr/icpe/departement/06-alpes-maritimes": "dans les Alpes-Maritimes",
+        "fr/icpe/departement/77-seine-et-marne": "en Seine-et-Marne",
+    }
+    for slug, expected_phrase in expected_locatives.items():
+        assert expected_phrase in page_by_slug[slug], f"Missing {expected_phrase!r} on {slug}"
+
+    # Global grammar, CSP meta, visible French dates, and zero fallback nomenclature checks.
+    bad_grammar_patterns = (
+        r"\ben (Nord|Pas-de-Calais|Finistère|Cher|Var|Morbihan|Somme|Oise|Aude|Alpes-Maritimes)\b",
+        r"\b[01] (risques|levées|dossiers|sites|installations|échéances|arrêtés|établissements|"
+        r"non-conformités)\b",
+        r"<td>Rubrique ICPE \d{4}</td>",
+        r"Mis à jour le \d{4}-\d{2}-\d{2}",
+        r"Instantané du \d{4}-\d{2}-\d{2}",
+        r"DRIEAT Île-de-France \(région Île-de-France\)",
+        r"\bworkflows\b",
+    )
+    for meta, html in all_generated:
+        assert "frame-ancestors" not in html, f"frame-ancestors in <meta> on {meta.slug}"
+        assert "Mis à jour le 15 décembre 2026" in html
+        for pattern in bad_grammar_patterns:
+            assert not re.search(pattern, html), f"Pattern {pattern!r} matched on {meta.slug}"
+
+    # Anti-thin-content depth (>= 480 <main> words), >= 2 visible FAQs + FAQPage JSON-LD,
+    # and pairwise 4-gram Jaccard < 0.30 across all 17 department hubs and 10 rubrique hubs.
+    def _main_words(html_doc: str) -> list[str]:
+        m = re.search(r"<main>(.*?)</main>", html_doc, flags=re.DOTALL)
+        assert m is not None
+        stripped = re.sub(r"<[^>]+>", " ", m.group(1))
+        return re.findall(r"[A-Za-zÀ-ÿ0-9]+", stripped.lower())
+
+    def _jaccard4(w1: list[str], w2: list[str]) -> float:
+        s1 = {tuple(w1[i : i + 4]) for i in range(len(w1) - 3)}
+        s2 = {tuple(w2[i : i + 4]) for i in range(len(w2) - 3)}
+        return len(s1 & s2) / len(s1 | s2) if (s1 | s2) else 0.0
+
+    dept_word_lists: dict[str, list[str]] = {}
+    rub_word_lists: dict[str, list[str]] = {}
+    for meta, html in obs_pages:
+        if not meta.slug.startswith(("fr/icpe/departement/", "fr/icpe/rubrique/")):
+            continue
+        words = _main_words(html)
+        assert len(words) >= 480, f"Thin hub ({len(words)} words) on {meta.slug}"
+        ld_match = re.search(
+            r'<script type="application/ld\+json">(.*?)</script>', html, flags=re.DOTALL
+        )
+        assert ld_match is not None
+        ld_graph = json.loads(ld_match.group(1))["@graph"]
+        faq_nodes = [node for node in ld_graph if node.get("@type") == "FAQPage"]
+        assert len(faq_nodes) == 1, f"Missing FAQPage JSON-LD on {meta.slug}"
+        ld_questions = [item["name"] for item in faq_nodes[0]["mainEntity"]]
+        visible_questions = re.findall(
+            r'<details class="faq-item">\s*<summary class="faq-summary">(.*?)</summary>',
+            html,
+            flags=re.DOTALL,
+        )
+        assert len(ld_questions) >= 2
+        assert visible_questions == ld_questions
+        if meta.slug.startswith("fr/icpe/departement/"):
+            dept_word_lists[meta.slug] = words
+        else:
+            rub_word_lists[meta.slug] = words
+
+    for group_name, group_map in (("departement", dept_word_lists), ("rubrique", rub_word_lists)):
+        slugs = list(group_map)
+        for i in range(len(slugs)):
+            for j in range(i + 1, len(slugs)):
+                sim = _jaccard4(group_map[slugs[i]], group_map[slugs[j]])
+                assert sim < 0.30, (
+                    f"High 4-gram Jaccard ({sim:.3f}) between {group_name} hubs "
+                    f"{slugs[i]} and {slugs[j]}"
+                )
+
+
+def test_cli_main_is_deterministic_across_runs(mock_workspace: dict[str, Path]) -> None:
+    """Running the CLI twice produces byte-identical HTML, sitemap.xml, CSV, JSON, and llms.txt."""
+    argv = [
+        "--sandbox-dir",
+        str(mock_workspace["sandbox_dir"]),
+        "--content-dir",
+        str(mock_workspace["content_dir"]),
+        "--schema-path",
+        str(mock_workspace["schema_path"]),
+        "--dataset-path",
+        str(mock_workspace["dataset_path"]),
+        "--published-date",
+        "2026-12-15",
+    ]
+    assert bsp.main(argv) == 0
+
+    def _snapshot(root: Path) -> dict[str, bytes]:
+        return {
+            p.relative_to(root).as_posix(): p.read_bytes()
+            for p in sorted(root.rglob("*"))
+            if p.is_file()
+        }
+
+    first = _snapshot(mock_workspace["sandbox_dir"])
+    assert bsp.main(argv) == 0
+    second = _snapshot(mock_workspace["sandbox_dir"])
+    assert first == second
+
+
+def _resolve_page_internal_href(sandbox_dir: Path, page_path: Path, href: str) -> Path | None:
+    """Resolve an internal link href from page_path to its target file, or None if external."""
+    if href.startswith(("http://", "https://", "mailto:", "tel:", "#")):
+        return None
+    clean = href.split("#", 1)[0].split("?", 1)[0]
+    if not clean:
+        return page_path
+    if clean.startswith("/"):
+        return _resolve_internal_href(sandbox_dir, clean)
+    candidate = (page_path.parent / clean).resolve()
+    sandbox_root = sandbox_dir.resolve()
+    assert candidate.is_relative_to(sandbox_root), f"Link escapes sandbox: {href!r}"
+    if clean.endswith("/") or candidate.is_dir():
+        return candidate / "index.html"
+    return candidate
+
+
+def _sitemap_loc_to_file(sandbox_dir: Path, loc: str) -> Path:
+    """Map an absolute https://vigilsite.com/... sitemap URL to its expected file on disk."""
+    prefix = f"{bsp.SITE_BASE_URL}"
+    assert loc.startswith(prefix), f"Unexpected sitemap origin: {loc}"
+    rel_url = loc[len(prefix) :]
+    return _resolve_internal_href(sandbox_dir, rel_url)
+
+
+def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
+    real_bundle: dict[str, Any],
+) -> None:
+    """Verify the real committed sample/sandbox/ build meets every SEO, link, and leak gate."""
+    sandbox_dir = REAL_SANDBOX_DIR
+    all_deployed_files = [p for p in sandbox_dir.rglob("*") if p.is_file()]
+    assert len(all_deployed_files) < 100, (
+        f"Expected < 100 deployed files in sandbox, found {len(all_deployed_files)}"
+    )
+
+    all_html_files = sorted(sandbox_dir.rglob("*.html"))
+    generated_fr_html = sorted((sandbox_dir / "fr").rglob("*.html"))
+    assert len(generated_fr_html) == 44
+    assert len(all_html_files) == 48  # index, confidentialite, sources, 404 + 44 /fr/ pages
+
+    # 1. Exact 47-URL sitemap parity against on-disk HTML pages (excluding 404.html).
+    sitemap_root = ET.fromstring((sandbox_dir / "sitemap.xml").read_text(encoding="utf-8"))
+    ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    sitemap_locs = [elem.text for elem in sitemap_root.findall("sm:url/sm:loc", ns) if elem.text]
+    assert len(sitemap_locs) == 47
+    assert len(set(sitemap_locs)) == 47
+
+    sitemap_files = {_sitemap_loc_to_file(sandbox_dir, loc).resolve() for loc in sitemap_locs}
+    for target_file in sitemap_files:
+        assert target_file.is_file(), f"Sitemap URL missing on disk: {target_file}"
+    expected_indexed_files = {p.resolve() for p in all_html_files if p.name != "404.html"}
+    assert sitemap_files == expected_indexed_files
+
+    # 2. Global HTML hygiene, zero broken internal links, JSON-LD, and FAQPage parity.
+    seen_titles: set[str] = set()
+    seen_descriptions: set[str] = set()
+    for html_path in all_html_files:
+        html = html_path.read_text(encoding="utf-8")
+        rel_path = html_path.relative_to(sandbox_dir).as_posix()
+
+        assert "&amp;" not in html.lower(), f"Forbidden '&amp;' in {rel_path}"
+        found_emails = _EMAIL_RE.findall(html)
+        if rel_path == "index.html":
+            # index.html contains only the fictional contact-form input placeholder.
+            assert set(found_emails).issubset({"camille.durand@entreprise.fr"}), (
+                f"Unexpected email leak in {rel_path}: {found_emails}"
+            )
+        else:
+            assert found_emails == [], f"Email leak in {rel_path}: {found_emails}"
+        assert "varacca" not in html.lower(), f"Personal name leak in {rel_path}"
+        assert not re.search(r"\sstyle\s*=", html, flags=re.IGNORECASE), (
+            f"Inline style= in {rel_path}"
+        )
+        assert not re.search(r"\son[a-z]+\s*=", html, flags=re.IGNORECASE), (
+            f"Inline event handler in {rel_path}"
+        )
+        assert "unsafe-inline" not in html
+        assert "unsafe-eval" not in html
+        assert html.count("<h1") == 1, f"Expected single <h1> in {rel_path}"
+
+        for href in re.findall(r'<a\b[^>]*\bhref="([^"]+)"', html):
+            resolved = _resolve_page_internal_href(sandbox_dir, html_path, href)
+            if resolved is not None:
+                assert resolved.is_file(), (
+                    f"Broken internal link {href!r} in {rel_path} -> {resolved}"
+                )
+
+        if html_path.name == "404.html":
+            continue
+
+        title_match = re.search(r"<title>([^<]+)</title>", html)
+        assert title_match is not None
+        title_text = title_match.group(1)
+        assert title_text not in seen_titles, f"Duplicate <title> in {rel_path}: {title_text}"
+        seen_titles.add(title_text)
+
+        desc_match = re.search(r'<meta\s+name="description"\s+content="([^"]+)"', html)
+        assert desc_match is not None
+        desc_text = desc_match.group(1)
+        assert desc_text not in seen_descriptions, f"Duplicate meta description in {rel_path}"
+        seen_descriptions.add(desc_text)
+
+        if rel_path.startswith("fr/"):
+            assert len(title_text) <= 65, f"Title > 65 chars ({len(title_text)}) in {rel_path}"
+            assert len(desc_text) <= 160, f"Desc > 160 chars ({len(desc_text)}) in {rel_path}"
+            assert not re.search(r"&(?!(?:lt|gt|quot);)", html), f"Forbidden raw '&' in {rel_path}"
+            expected_slug = html_path.parent.relative_to(sandbox_dir).as_posix()
+            expected_canonical = f"{bsp.SITE_BASE_URL}/{expected_slug}/"
+            assert f'<link rel="canonical" href="{expected_canonical}" />' in html
+
+        ld_match = re.search(
+            r'<script type="application/ld\+json">(.*?)</script>', html, flags=re.DOTALL
+        )
+        if rel_path.startswith("fr/") or rel_path == "index.html":
+            assert ld_match is not None, f"Missing JSON-LD in {rel_path}"
+            ld_obj = json.loads(ld_match.group(1))
+            graph = ld_obj["@graph"]
+            faq_nodes = [node for node in graph if node.get("@type") == "FAQPage"]
+            if faq_nodes:
+                visible_summaries = re.findall(
+                    r'<details class="faq-item">\s*<summary class="faq-summary">(.*?)</summary>',
+                    html,
+                    flags=re.DOTALL,
+                )
+                ld_questions = [item["name"] for item in faq_nodes[0]["mainEntity"]]
+                assert len(ld_questions) >= 2
+                assert visible_summaries == ld_questions, f"FAQPage mismatch in {rel_path}"
+
+    # 3. Zero establishment_name or SIRET leaks across all 32 /fr/icpe/ hubs, Baromètre, CSV, JSON.
+    csv_path = sandbox_dir / "data" / "barometre_icpe_2026_agregat.csv"
+    json_path = sandbox_dir / "data" / "barometre_icpe_2026_agregat.json"
+    barometre_path = sandbox_dir / "fr" / "etudes" / "barometre-apmd-icpe-2026" / "index.html"
+    obs_hubs = sorted((sandbox_dir / "fr" / "icpe").rglob("*.html"))
+    assert len(obs_hubs) == 32
+    assert csv_path.is_file()
+    assert json_path.is_file()
+
+    forbidden_sirets = [str(r["siret"]) for r in real_bundle["records"] if r.get("siret")]
+    forbidden_names = [
+        str(r["establishment_name"]).strip().lower()
+        for r in real_bundle["records"]
+        if r.get("establishment_name")
+    ]
+    for artifact_path in obs_hubs + [barometre_path, csv_path, json_path]:
+        text = artifact_path.read_text(encoding="utf-8")
+        text_lower = text.lower()
+        for siret in forbidden_sirets:
+            assert siret not in text, f"SIRET leak {siret} in {artifact_path}"
+        for name in forbidden_names:
+            assert name not in text_lower, f"Company name leak {name!r} in {artifact_path}"
+
+    # 4. Schema byte-parity and live llms.txt checks.
+    schema_copy = sandbox_dir / "schemas" / "v1" / "industrial-regulatory-act.schema.json"
+    assert schema_copy.read_bytes() == REAL_SCHEMA_PATH.read_bytes()
+    llms_text = (sandbox_dir / "llms.txt").read_text(encoding="utf-8")
+    for marker in (
+        "VIGILSITE",
+        "https://vigilsite.com/",
+        "sample_250.json",
+        "Etalab",
+        "Fiche complète",
+        "https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/",
+        "https://vigilsite.com/fr/icpe/",
+    ):
+        assert marker in llms_text
