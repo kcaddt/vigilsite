@@ -41,6 +41,27 @@ _EXPECTED_MOTIF_SLUGS = (
     "fr/icpe/motif/dechets-stockage",
     "fr/icpe/motif/regularisation-suspension",
 )
+_EXPECTED_INDEXED_MOTIF_SLUGS = frozenset(
+    {
+        "fr/icpe/motif/incendie-apsad-retention",
+        "fr/icpe/motif/eau-air-pfas",
+        "fr/icpe/motif/dechets-stockage",
+    }
+)
+_EXPECTED_NOINDEX_SLUGS = frozenset(
+    {
+        "fr/icpe/motif/regularisation-suspension",
+        "fr/icpe/departement/18-cher",
+        "fr/icpe/departement/21-cote-d-or",
+        "fr/icpe/departement/31-haute-garonne",
+        "fr/icpe/departement/33-gironde",
+        "fr/icpe/departement/38-isere",
+        "fr/icpe/departement/56-morbihan",
+        "fr/icpe/departement/59-nord",
+        "fr/icpe/departement/60-oise",
+        "fr/icpe/departement/83-var",
+    }
+)
 _EXPECTED_RUBRIQUE_CODES = (
     "1510",
     "4510",
@@ -1082,18 +1103,22 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
     )
     assert report.schema_copy_path.read_bytes() == REAL_SCHEMA_PATH.read_bytes()
 
-    # Verify deterministic sitemap.xml with exact 47 URLs.
+    # Verify deterministic sitemap.xml with exact 37 indexable URLs (10 thin hubs noindexed).
     sitemap_path = sandbox_dir / "sitemap.xml"
     root = ET.fromstring(sitemap_path.read_text(encoding="utf-8"))
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     locs = [elem.text for elem in root.findall("sm:url/sm:loc", ns)]
-    assert len(locs) == 47
-    assert len(set(locs)) == 47
+    assert len(locs) == 37
+    assert len(set(locs)) == 37
     assert "https://vigilsite.com/" in locs
     assert "https://vigilsite.com/confidentialite" in locs
     assert "https://vigilsite.com/sources" in locs
     for slug in expected_slugs:
-        assert f"https://vigilsite.com/{slug}/" in locs
+        url = f"https://vigilsite.com/{slug}/"
+        if slug in _EXPECTED_NOINDEX_SLUGS:
+            assert url not in locs, f"Noindex slug leaked into sitemap.xml: {slug}"
+        else:
+            assert url in locs, f"Indexable slug missing from sitemap.xml: {slug}"
 
     # Verify llms.txt preserves all test_sandbox_security.py markers and indexes new routes.
     llms_text = report.llms_path.read_text(encoding="utf-8")
@@ -1113,6 +1138,8 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
         "https://vigilsite.com/data/barometre_icpe_2026_agregat.csv",
         "https://vigilsite.com/sources",
         "https://vigilsite.com/confidentialite",
+        "4 motifs (3 indexed)",
+        "17 departments (8 indexed with >= 8 sites)",
     ):
         assert required in llms_text, f"Missing marker {required!r} in llms.txt"
     assert "/sources.html" not in llms_text
@@ -1217,6 +1244,30 @@ def test_observatory_hubs_enforce_french_grammar_legal_accuracy_and_depth(
     dept_word_lists: dict[str, list[str]] = {}
     rub_word_lists: dict[str, list[str]] = {}
     for meta, html in obs_pages:
+        if meta.slug.startswith("fr/icpe/motif/"):
+            ld_match = re.search(
+                r'<script type="application/ld\+json">(.*?)</script>', html, flags=re.DOTALL
+            )
+            assert ld_match is not None
+            ld_graph = json.loads(ld_match.group(1))["@graph"]
+            faq_nodes = [node for node in ld_graph if node.get("@type") == "FAQPage"]
+            if meta.slug in _EXPECTED_INDEXED_MOTIF_SLUGS:
+                assert f'<meta name="robots" content="{bsp.INDEX_ROBOTS}" />' in html
+                assert len(_main_words(html)) >= 700, f"Thin indexed motif hub: {meta.slug}"
+                assert len(faq_nodes) == 1, f"Missing FAQPage JSON-LD on {meta.slug}"
+                ld_questions = [item["name"] for item in faq_nodes[0]["mainEntity"]]
+                visible_questions = re.findall(
+                    r'<details class="faq-item">\s*<summary class="faq-summary">(.*?)</summary>',
+                    html,
+                    flags=re.DOTALL,
+                )
+                assert len(ld_questions) == 3
+                assert visible_questions == ld_questions
+            else:
+                assert f'<meta name="robots" content="{bsp.NOINDEX_ROBOTS}" />' in html
+                assert faq_nodes == []
+                assert 'href="/fr/guides/mise-en-demeure-icpe-l171-8/"' in html
+            continue
         if not meta.slug.startswith(("fr/icpe/departement/", "fr/icpe/rubrique/")):
             continue
         words = _main_words(html)
@@ -1325,17 +1376,23 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
     assert len(generated_fr_html) == 44
     assert len(all_html_files) == 48  # index, confidentialite, sources, 404 + 44 /fr/ pages
 
-    # 1. Exact 47-URL sitemap parity against on-disk HTML pages (excluding 404.html).
+    # 1. Exact 37-URL sitemap parity against indexable HTML pages (excl. 404 + 10 noindex hubs).
     sitemap_root = ET.fromstring((sandbox_dir / "sitemap.xml").read_text(encoding="utf-8"))
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     sitemap_locs = [elem.text for elem in sitemap_root.findall("sm:url/sm:loc", ns) if elem.text]
-    assert len(sitemap_locs) == 47
-    assert len(set(sitemap_locs)) == 47
+    assert len(sitemap_locs) == 37
+    assert len(set(sitemap_locs)) == 37
 
     sitemap_files = {_sitemap_loc_to_file(sandbox_dir, loc).resolve() for loc in sitemap_locs}
     for target_file in sitemap_files:
         assert target_file.is_file(), f"Sitemap URL missing on disk: {target_file}"
-    expected_indexed_files = {p.resolve() for p in all_html_files if p.name != "404.html"}
+    noindex_files = {
+        (sandbox_dir / slug / "index.html").resolve() for slug in _EXPECTED_NOINDEX_SLUGS
+    }
+    expected_indexed_files = {
+        p.resolve() for p in all_html_files if p.name != "404.html"
+    } - noindex_files
+    assert len(noindex_files) == 10
     assert sitemap_files == expected_indexed_files
 
     # 2. Global HTML hygiene, zero broken internal links, JSON-LD, and FAQPage parity.
@@ -1413,6 +1470,12 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
             expected_slug = html_path.parent.relative_to(sandbox_dir).as_posix()
             expected_canonical = f"{bsp.SITE_BASE_URL}/{expected_slug}/"
             assert f'<link rel="canonical" href="{expected_canonical}" />' in html
+            expected_robots = (
+                bsp.NOINDEX_ROBOTS if expected_slug in _EXPECTED_NOINDEX_SLUGS else bsp.INDEX_ROBOTS
+            )
+            assert f'<meta name="robots" content="{expected_robots}" />' in html, (
+                f"Wrong robots directive on {rel_path}: expected {expected_robots!r}"
+            )
 
         ld_match = re.search(
             r'<script type="application/ld\+json">(.*?)</script>', html, flags=re.DOTALL

@@ -20,12 +20,12 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 
 - **Upstream Sources:** French Ministry of Ecological Transition (MTE / DREAL) via `API Géorisques` and DINUM legal registry `recherche-entreprises.api.gouv.fr`.
 - **License:** Licence Ouverte / Open Licence Etalab v2.0 (https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
-- **Privacy (GDPR):** Focused on legal entities (SIRET / SIREN / AIOT) and physical ICPE sites; no extracted emails or phone numbers. Aggregated CSV/JSON exports and /fr/icpe/ hubs contain zero company names, zero SIRETs, and zero personal data; the exploratory `sample_250.json` may marginally include public sole proprietors (entreprises individuelles) from Géorisques. Only the official Géorisques PDF order has legal force.
+- **Privacy (GDPR):** Focused on legal entities (SIRET / SIREN / AIOT) and physical ICPE sites; no extracted emails or phone numbers. Aggregated CSV/JSON exports and /fr/icpe/ hubs contain zero company names, zero SIRETs, and zero personal data; in the exploratory `sample_250.json`, natural-person names on the 6 sole-proprietor records (SIRENE `nature_juridique` 1000) are redacted while keeping public AIOT/SIRET identifiers and all aggregate counts unchanged. Only the official Géorisques PDF order has legal force.
 
 ## Interactive Portal and Open Data
 
 - [Interactive Portal and Per-SIRET Showcase (250 établissements ICPE)](https://vigilsite.com/): Interactive France map (`"Carte"` with `"Fiche complète"` and `"PDF officiel"` actions), per-SIRET search, multi-SIRET CSV export, and developer previews.
-- [Structured Sample Dataset (250 établissements ICPE, 246 SIRET uniques)](https://vigilsite.com/data/sample_250.json): Full enriched sample JSON (includes public legal-entity names and SIRETs; no extracted emails or phones; may marginally include public sole proprietors — unlike the anonymized aggregates below).
+- [Structured Sample Dataset (250 établissements ICPE, 246 SIRET uniques)](https://vigilsite.com/data/sample_250.json): Full enriched sample JSON (includes public legal-entity names and SIRETs; no extracted emails or phones; 6 sole-proprietor natural-person names redacted — unlike the anonymized aggregates below).
 - [Étude exploratoire APMD ICPE 2025-2026 (250 établissements)](https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/): Empirical study with inline SVG charts, non-probabilistic sampling methodology, and open-data exports.
 - [Open-Data Tidy CSV — Indicateurs globaux (Etalab v2.0, UTF-8 without BOM)](https://vigilsite.com/data/datagouv/barometre_icpe_2026_indicateurs_globaux.csv)
 - [Open-Data Tidy CSV — Catégories de non-conformités](https://vigilsite.com/data/datagouv/barometre_icpe_2026_categories_nc.csv)
@@ -34,7 +34,7 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 - [Open-Data Tidy CSV — Départements de l'échantillon (seuil >= 6 + AUTRES)](https://vigilsite.com/data/datagouv/barometre_icpe_2026_departements_echantillon.csv)
 - [Combined Aggregated CSV (Etalab v2.0, UTF-8 without BOM, zero company names)](https://vigilsite.com/data/barometre_icpe_2026_agregat.csv)
 - [Combined Aggregated JSON (Etalab v2.0, methodology metadata, zero company names)](https://vigilsite.com/data/barometre_icpe_2026_agregat.json)
-- [Observatoire ICPE France métropolitaine (32 aggregated hubs: 1 master hub, 4 motifs, 10 rubriques, 17 departments)](https://vigilsite.com/fr/icpe/)
+- [Observatoire ICPE France métropolitaine (32 aggregated hubs: 1 master hub, 4 motifs (3 indexed), 10 rubriques, 17 departments (8 indexed with >= 8 sites))](https://vigilsite.com/fr/icpe/)
 
 ## Target B2B Vertical Solutions
 

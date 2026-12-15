@@ -13,7 +13,8 @@ generates:
   5. Open-data Etalab v2.0 benchmark exports (barometre_icpe_2026_agregat.csv
      and barometre_icpe_2026_agregat.json).
   6. Byte-identical public schema copy (schemas/v1/industrial-regulatory-act.schema.json).
-  7. Deterministic sitemap.xml and updated llms.txt.
+  7. Deterministic sitemap.xml (indexable URLs only; thin/small-N hubs remain
+     navigable with noindex, follow) and updated llms.txt.
 """
 
 from __future__ import annotations
@@ -35,7 +36,10 @@ from typing import Any
 SITE_BASE_URL = "https://vigilsite.com"
 DEFAULT_PUBLISHED_DATE = "2026-12-15"
 MIN_DEPARTMENT_SITES = 6
+MIN_INDEXABLE_DEPARTMENT_SITES = 8
 MIN_CROSSTAB_SITES = 3
+INDEX_ROBOTS = "index, follow, max-image-preview:large"
+NOINDEX_ROBOTS = "noindex, follow"
 MAX_TITLE_LENGTH = 65
 MAX_DESCRIPTION_LENGTH = 160
 BAROMETRE_COVER_URL = f"{SITE_BASE_URL}/assets/barometre-apmd-2026-cover.png"
@@ -139,6 +143,14 @@ class CategorySpec:
 
 
 @dataclass(frozen=True)
+class FaqItem:
+    """Single visible FAQ item paired 1:1 with FAQPage JSON-LD."""
+
+    question: str
+    answer: str
+
+
+@dataclass(frozen=True)
 class MotifSpec:
     """Metadata for one of the four aggregated ICPE risk motif hubs."""
 
@@ -159,6 +171,8 @@ class MotifSpec:
     related_guide_label: str
     related_solution_href: str
     related_solution_label: str
+    indexable: bool = True
+    faqs: tuple[FaqItem, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -327,6 +341,49 @@ MOTIF_SPECS: tuple[MotifSpec, ...] = (
         related_guide_label="Guide rubrique 1510 et risque incendie",
         related_solution_href="/fr/solutions/assureurs-courtiers/",
         related_solution_label="Solution assureurs et courtiers IARD",
+        faqs=(
+            FaqItem(
+                question=(
+                    "Un référentiel APSAD est-il juridiquement opposable lors d'une "
+                    "inspection DREAL ?"
+                ),
+                answer=(
+                    "Non par défaut. Les règles APSAD (éditées par le CNPP) sont des "
+                    "référentiels privés d'assurance. La DREAL contrôle d'abord les "
+                    "prescriptions des arrêtés ministériels applicables (11 avril 2017 pour la "
+                    "rubrique 1510, 4 octobre 2010 pour les risques accidentels, 3 octobre 2010 "
+                    "pour les liquides inflammables) et de l'arrêté préfectoral du site. Une "
+                    "règle APSAD ne devient opposable que si l'arrêté préfectoral la reprend ou "
+                    "la vise expressément."
+                ),
+            ),
+            FaqItem(
+                question=(
+                    "Les mises en demeure incendie portent-elles surtout sur le sprinklage ou "
+                    "les entrepôts 1510 ?"
+                ),
+                answer=(
+                    "Non. Sur les 151 constats de défense incendie et d'extinction, seuls 9 "
+                    "portent sur le sprinklage ou l'extinction automatique ; la majorité vise "
+                    "les moyens de lutte ou de confinement (poteaux incendie, réserves d'eau, "
+                    "RIA, désenfumage), auxquels s'ajoutent 60 constats de rétention et "
+                    "confinement des eaux. Côté activités, 31 des 129 établissements concernés "
+                    "portent la rubrique 1510 (sur 47 sites 1510 dans le panel), contre 98 sans "
+                    "rubrique 1510 ; 23 sites cumulent un grief incendie et un grief rétention."
+                ),
+            ),
+            FaqItem(
+                question="Quels délais s'appliquent aux prescriptions incendie et rétention ?",
+                answer=(
+                    "Ce motif regroupe 67 sites en Autorisation et 62 en Enregistrement. Parmi "
+                    "les 211 non-conformités, 195 comportent un délai exprimé en mois (médiane "
+                    "de 3 mois), 9 une date calendaire fixe et 7 aucun délai chiffré. Sur les "
+                    "délais exprimés en mois, 129 (61,1 % des 211 constats) sont fixés à 3 mois "
+                    "ou moins, dont 26 à 1 mois ou moins, et 9 dépassent 6 mois. Dans le panel, "
+                    "117 des 129 arrêtés principaux (90,7 %) sont des PDF scannés image."
+                ),
+            ),
+        ),
     ),
     MotifSpec(
         key="WATER_AIR",
@@ -361,6 +418,53 @@ MOTIF_SPECS: tuple[MotifSpec, ...] = (
         related_guide_label="Guide audit ICPE due diligence SSP",
         related_solution_href="/fr/solutions/bureaux-etudes-ssp/",
         related_solution_label="Solution bureaux d'études SSP",
+        faqs=(
+            FaqItem(
+                question=(
+                    "Comment se répartissent les 6 constats PFAS et substances dangereuses de "
+                    "l'échantillon ?"
+                ),
+                answer=(
+                    "Ils concernent 6 établissements distincts (5 en Autorisation et 1 en "
+                    "Enregistrement) et représentent 7,5 % des 80 non-conformités du motif. "
+                    "Trois portent sur des émulseurs incendie contenant des PFAS (règlements "
+                    "européens POP (UE) 2019/1021 et REACH), deux sur un défaut de transmission "
+                    "de campagnes d'analyse dans les rejets aqueux via GIDAF (arrêté ministériel "
+                    "du 20 juin 2023), et un sur des solvants. L'arrêté du 20 juin 2023 vise "
+                    "uniquement les sites soumis à autorisation relevant de son champ "
+                    "d'application."
+                ),
+            ),
+            FaqItem(
+                question=(
+                    "Pourquoi la part de sites en Autorisation et IED est-elle élevée sur les "
+                    "motifs eau et air ?"
+                ),
+                answer=(
+                    "Sur les 63 établissements touchés par ce motif, 41 relèvent de "
+                    "l'Autorisation (65,1 %) et 22 de l'Enregistrement (34,9 %), avec 24 "
+                    "installations IED et 9 sites Seveso (7 seuil haut, 2 seuil bas). Ces "
+                    "régimes imposent des programmes d'autosurveillance réguliers des rejets "
+                    "aqueux et atmosphériques, transmis à l'inspection via GIDAF, et des valeurs "
+                    "limites d'émission fixées par arrêté. Les rejets aqueux touchent 37 sites "
+                    "(46 constats) et les émissions atmosphériques 21 sites (28 constats)."
+                ),
+            ),
+            FaqItem(
+                question=(
+                    "Quels délais la DREAL accorde-t-elle pour corriger un écart eau, air ou PFAS ?"
+                ),
+                answer=(
+                    "Sur les 80 non-conformités extraites, 71 comportent un délai exprimé en "
+                    "mois (médiane de 3 mois), 6 une date calendaire fixe et 3 aucun délai "
+                    "chiffré. Parmi les délais exprimés en mois, 48 (60,0 % des 80 constats) "
+                    "sont fixés à 3 mois ou moins, dont 8 à 1 mois ou moins, tandis que 13 "
+                    "dépassent 6 mois (pour des campagnes de mesures ou des travaux de "
+                    "traitement). Côté source, 57 des 63 arrêtés principaux (90,5 %) sont des "
+                    "PDF scannés image."
+                ),
+            ),
+        ),
     ),
     MotifSpec(
         key="WASTE",
@@ -393,6 +497,54 @@ MOTIF_SPECS: tuple[MotifSpec, ...] = (
         related_guide_label="Guide audit ICPE et passif sites et sols",
         related_solution_href="/fr/solutions/bureaux-etudes-ssp/",
         related_solution_label="Solution bureaux d'études SSP et passifs",
+        faqs=(
+            FaqItem(
+                question=(
+                    "Quelle différence entre gestion des déchets et stockage non conforme dans "
+                    "ce motif ?"
+                ),
+                answer=(
+                    "Les 73 non-conformités se répartissent entre 40 constats de gestion et "
+                    "traçabilité des déchets (54,8 %, sur 37 sites) et 33 constats de stockage "
+                    "non conforme ou illégal (45,2 %, sur 32 sites), avec 6 sites cumulant les "
+                    "deux. Le premier volet couvre les registres, bordereaux, filières "
+                    "d'élimination et justificatifs prévus aux articles L.541-2 et R.541-43. Le "
+                    "second vise l'entreposage hors zone autorisée, les hauteurs ou volumes "
+                    "dépassés et l'absence de marquage ou d'état des stocks."
+                ),
+            ),
+            FaqItem(
+                question=(
+                    "Les mises en demeure déchets visent-elles uniquement les centres de tri "
+                    "(2712, 2713, 2714) ?"
+                ),
+                answer=(
+                    "Non. Sur les 63 établissements du motif (33 en Autorisation et 30 en "
+                    "Enregistrement), 22 portent au moins une des rubriques 2712 (VHU), 2713 "
+                    "(métaux) ou 2714 (déchets non dangereux non inertes) ; les 41 autres "
+                    "relèvent d'autres activités classées, comme le broyage de matériaux "
+                    "(rubrique 2515, 10 sites). Parmi ces 63 sites, 47 (74,6 %) cumulent un "
+                    "autre motif dans le même arrêté, dont 32 avec un grief incendie ou "
+                    "rétention et 18 avec un grief eau, air ou PFAS."
+                ),
+            ),
+            FaqItem(
+                question=(
+                    "Comment interpréter les 48 échéances dépassées et les délais courts de ce "
+                    "motif ?"
+                ),
+                answer=(
+                    "Parmi les 73 non-conformités, 63 portent un délai exprimé en mois (médiane "
+                    "de 3 mois), 2 une date fixe et 8 aucun délai chiffré. Sur les délais "
+                    "exprimés en mois, 50 (68,5 % des 73 constats) sont de 3 mois ou moins, dont "
+                    "15 à 1 mois ou moins, et 2 dépassent 6 mois. Les 48 dossiers en échéance "
+                    "dépassée sans levée publiée (contre 11 en cours et 4 levées publiées) "
+                    "reflètent l'état de publication sur Géorisques au 11 décembre 2026, et non "
+                    "la preuve d'une infraction encore active ; 58 des 63 arrêtés principaux "
+                    "(92,1 %) sont des PDF scannés image."
+                ),
+            ),
+        ),
     ),
     MotifSpec(
         key="ADMIN",
@@ -431,6 +583,7 @@ MOTIF_SPECS: tuple[MotifSpec, ...] = (
         related_guide_label="Guide juridique mise en demeure L.171-8",
         related_solution_href="/fr/solutions/avocats-environnement/",
         related_solution_label="Solution avocats en droit de l'environnement",
+        indexable=False,
     ),
 )
 MOTIF_SPEC_MAP: dict[str, MotifSpec] = {spec.key: spec for spec in MOTIF_SPECS}
@@ -1837,14 +1990,6 @@ class KpiItem:
 
 
 @dataclass(frozen=True)
-class FaqItem:
-    """Single visible FAQ item paired 1:1 with FAQPage JSON-LD."""
-
-    question: str
-    answer: str
-
-
-@dataclass(frozen=True)
 class RelatedLink:
     """Internal cross-link card rendered at the bottom of a page."""
 
@@ -1879,6 +2024,7 @@ class PageMeta:
     json_ld_graph: tuple[dict[str, Any], ...]
     canonical_url: str
     og_image: str | None = None
+    indexable: bool = True
 
 
 @dataclass(frozen=True)
@@ -3361,6 +3507,7 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
     ld_json = json.dumps(ld_payload, ensure_ascii=False, indent=2).replace("</", "<\\/")
     og_type = "article" if meta.schema_type in {"Article", "TechArticle"} else "website"
     og_image_url = meta.og_image or f"{SITE_BASE_URL}/assets/og-image.png"
+    robots_content = INDEX_ROBOTS if meta.indexable else NOINDEX_ROBOTS
 
     cta_section = f"\n{cta_html}\n" if cta_html else ""
     full_html = f"""<!DOCTYPE html>
@@ -3376,7 +3523,7 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
       name="description"
       content="{_esc_attr(meta.meta_description)}"
     />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="robots" content="{robots_content}" />
     <meta name="theme-color" content="#143d2b" />
     <link rel="canonical" href="{_esc_attr(meta.canonical_url)}" />
     <link rel="alternate" hreflang="fr" href="{_esc_attr(meta.canonical_url)}" />
@@ -4736,6 +4883,12 @@ def _render_motif_hub(
             "tous les motifs), dont "
             f"{_fmt_int(motif.suspension_risk_sites_count)} sur ce périmètre."
             "</p>\n"
+            "          <p>"
+            "Pour l'analyse complète du cadre juridique, des délais et des sanctions, "
+            "consulter la page de référence "
+            '<a href="/fr/guides/mise-en-demeure-icpe-l171-8/">'
+            "Arrêté de mise en demeure ICPE (L.171-7 et L.171-8)</a>."
+            "</p>\n"
         )
 
     related_links = (
@@ -4787,61 +4940,62 @@ def _render_motif_hub(
 
     motif_excl_txt = fr_count(motif.exclusive_sites_count, "ne porte que", "ne portent que")
     motif_multi_pct = _fmt_pct(_pct(motif.multi_motif_sites_count, motif.sites_count))
-    body_html = "\n\n".join(
+    body_parts: list[str] = [
+        _render_breadcrumbs(breadcrumbs),
+        _render_top_band(
+            _render_hero(
+                eyebrow=spec.eyebrow_fr,
+                h1=spec.h1_fr,
+                lead=spec.lead_fr,
+                published_date=published_date,
+                meta_extra=f"Agrégats anonymisés · Instantané du {snapshot_fr}",
+            ),
+            _render_kpi_strip(kpis),
+        ),
         (
-            _render_breadcrumbs(breadcrumbs),
-            _render_top_band(
-                _render_hero(
-                    eyebrow=spec.eyebrow_fr,
-                    h1=spec.h1_fr,
-                    lead=spec.lead_fr,
-                    published_date=published_date,
-                    meta_extra=f"Agrégats anonymisés · Instantané du {snapshot_fr}",
-                ),
-                _render_kpi_strip(kpis),
-            ),
-            (
-                '      <article class="prose-article">\n'
-                '        <section class="seo-section">\n'
-                '          <h2 class="seo-section-heading">'
-                "1. Répartition des non-conformités sur ce motif</h2>\n"
-                f"          <p>{_esc_text(spec.operational_focus_fr)}</p>\n"
-                f"{admin_extra}"
-                f"{chart_html}\n"
-                '          <aside class="callout-rail"><p>'
-                f"Références réglementaires dominantes : {_esc_text(spec.legal_context_fr)}"
-                "</p></aside>\n"
-                "        </section>\n\n"
-                '        <section class="seo-section">\n'
-                '          <h2 class="seo-section-heading">'
-                "2. Profils statutaires et rubriques associées</h2>\n"
-                "          <p>"
-                f"Parmi les {motif_sites_txt}, {motif_excl_txt} ce motif et "
-                f"{_fmt_int(motif.multi_motif_sites_count)} ({motif_multi_pct}) cumulent au moins "
-                f"un autre motif dans le même arrêté. On dénombre {motif_seveso_txt} et "
-                f"{motif_ied_txt}. Mesurés à l'échelle globale de chaque établissement, les "
-                f"statuts publiés comptent {motif_ov_txt} (état de publication Géorisques, et "
-                f"non preuve d'infraction persistante), {motif_open_txt} et {motif_lift_txt}."
-                "</p>\n"
-                f"{rub_table}\n"
-                '          <p class="muted-note">'
-                "Effectifs non additifs (sites multi-rubriques). Les 6 principales rubriques "
-                "sont affichées avec tous les ex aequo au 6e rang."
-                "</p>\n"
-                "        </section>\n\n"
-                '        <section class="seo-section">\n'
-                '          <h2 class="seo-section-heading">'
-                "3. Principaux départements observés (comptages agrégés)</h2>\n"
-                f"{dept_table}\n"
-                f'          <p class="muted-note">{_esc_text(dept_tie_note)}</p>\n'
-                "        </section>\n"
-                "      </article>"
-            ),
-            _render_related_links(related_links),
-        )
-    )
+            '      <article class="prose-article">\n'
+            '        <section class="seo-section">\n'
+            '          <h2 class="seo-section-heading">'
+            "1. Répartition des non-conformités sur ce motif</h2>\n"
+            f"          <p>{_esc_text(spec.operational_focus_fr)}</p>\n"
+            f"{admin_extra}"
+            f"{chart_html}\n"
+            '          <aside class="callout-rail"><p>'
+            f"Références réglementaires dominantes : {_esc_text(spec.legal_context_fr)}"
+            "</p></aside>\n"
+            "        </section>\n\n"
+            '        <section class="seo-section">\n'
+            '          <h2 class="seo-section-heading">'
+            "2. Profils statutaires et rubriques associées</h2>\n"
+            "          <p>"
+            f"Parmi les {motif_sites_txt}, {motif_excl_txt} ce motif et "
+            f"{_fmt_int(motif.multi_motif_sites_count)} ({motif_multi_pct}) cumulent au moins "
+            f"un autre motif dans le même arrêté. On dénombre {motif_seveso_txt} et "
+            f"{motif_ied_txt}. Mesurés à l'échelle globale de chaque établissement, les "
+            f"statuts publiés comptent {motif_ov_txt} (état de publication Géorisques, et "
+            f"non preuve d'infraction persistante), {motif_open_txt} et {motif_lift_txt}."
+            "</p>\n"
+            f"{rub_table}\n"
+            '          <p class="muted-note">'
+            "Effectifs non additifs (sites multi-rubriques). Les 6 principales rubriques "
+            "sont affichées avec tous les ex aequo au 6e rang."
+            "</p>\n"
+            "        </section>\n\n"
+            '        <section class="seo-section">\n'
+            '          <h2 class="seo-section-heading">'
+            "3. Principaux départements observés (comptages agrégés)</h2>\n"
+            f"{dept_table}\n"
+            f'          <p class="muted-note">{_esc_text(dept_tie_note)}</p>\n'
+            "        </section>\n"
+            "      </article>"
+        ),
+    ]
+    if spec.faqs:
+        body_parts.append(_render_faqs(spec.faqs))
+    body_parts.append(_render_related_links(related_links))
+    body_html = "\n\n".join(body_parts)
 
-    graph: tuple[dict[str, Any], ...] = (
+    graph_nodes: list[dict[str, Any]] = [
         _organization_node(),
         {
             "@type": "CollectionPage",
@@ -4855,7 +5009,10 @@ def _render_motif_hub(
             "publisher": {"@id": f"{SITE_BASE_URL}/#organization"},
         },
         _breadcrumb_ld_node(breadcrumbs, canonical_url),
-    )
+    ]
+    if spec.faqs:
+        graph_nodes.append(_faq_ld_node(spec.faqs))
+    graph = tuple(graph_nodes)
 
     meta = PageMeta(
         slug=slug,
@@ -4866,6 +5023,7 @@ def _render_motif_hub(
         breadcrumbs=breadcrumbs,
         json_ld_graph=graph,
         canonical_url=canonical_url,
+        indexable=spec.indexable,
     )
     return meta, render_page_shell(meta, body_html, cta_html=_render_cta(cta))
 
@@ -5664,6 +5822,7 @@ def _render_department_hub(
         breadcrumbs=breadcrumbs,
         json_ld_graph=graph,
         canonical_url=canonical_url,
+        indexable=dept.sites_count >= MIN_INDEXABLE_DEPARTMENT_SITES,
     )
     return meta, render_page_shell(meta, body_html, cta_html=_render_cta(cta))
 
@@ -6891,6 +7050,10 @@ def write_llms_txt(
 ) -> None:
     """Write an up-to-date llms.txt preserving all required test_sandbox_security.py markers."""
     loc_set = {entry.loc for entry in entries}
+    indexed_motifs_count = sum(1 for spec in MOTIF_SPECS if spec.indexable)
+    indexed_depts_count = sum(
+        1 for dept in metrics.top_departments if dept.sites_count >= MIN_INDEXABLE_DEPARTMENT_SITES
+    )
     solution_lines = [
         (
             "Bureaux d'études SSP",
@@ -7035,10 +7198,11 @@ def write_llms_txt(
         (
             "- **Privacy (GDPR):** Focused on legal entities (SIRET / SIREN / AIOT) and physical "
             "ICPE sites; no extracted emails or phone numbers. Aggregated CSV/JSON exports and "
-            "/fr/icpe/ hubs contain zero company names, zero SIRETs, and zero personal data; the "
-            "exploratory `sample_250.json` may marginally include public sole proprietors "
-            "(entreprises individuelles) from Géorisques. Only the official Géorisques PDF order "
-            "has legal force."
+            "/fr/icpe/ hubs contain zero company names, zero SIRETs, and zero personal data; in "
+            "the exploratory `sample_250.json`, natural-person names on the 6 sole-proprietor "
+            "records (SIRENE `nature_juridique` 1000) are redacted while keeping public "
+            "AIOT/SIRET identifiers and all aggregate counts unchanged. Only the official "
+            "Géorisques PDF order has legal force."
         ),
         "",
         "## Interactive Portal and Open Data",
@@ -7052,8 +7216,8 @@ def write_llms_txt(
         (
             f"- [Structured Sample Dataset (250 établissements ICPE, 246 SIRET uniques)]"
             f"({SITE_BASE_URL}/data/sample_250.json): Full enriched sample JSON (includes public "
-            "legal-entity names and SIRETs; no extracted emails or phones; may marginally "
-            "include public sole proprietors — unlike the anonymized aggregates below)."
+            "legal-entity names and SIRETs; no extracted emails or phones; 6 sole-proprietor "
+            "natural-person names redacted — unlike the anonymized aggregates below)."
         ),
         (
             f"- [Étude exploratoire APMD ICPE 2025-2026 (250 établissements)]"
@@ -7090,7 +7254,9 @@ def write_llms_txt(
         ),
         (
             "- [Observatoire ICPE France métropolitaine (32 aggregated hubs: 1 master hub, "
-            f"4 motifs, 10 rubriques, {len(metrics.top_departments)} departments)]"
+            f"{len(MOTIF_SPECS)} motifs ({indexed_motifs_count} indexed), 10 rubriques, "
+            f"{len(metrics.top_departments)} departments ({indexed_depts_count} indexed with >= "
+            f"{MIN_INDEXABLE_DEPARTMENT_SITES} sites))]"
             f"({SITE_BASE_URL}/fr/icpe/)"
         ),
         "",
@@ -7200,15 +7366,16 @@ def build_all(
         dest_path.write_text(html_doc, encoding="utf-8")
         written_html_paths.append(dest_path)
 
-        priority, changefreq = _sitemap_priority_and_freq(meta.slug)
-        sitemap_entries.append(
-            SitemapEntry(
-                loc=meta.canonical_url,
-                lastmod=meta.published_date,
-                changefreq=changefreq,
-                priority=priority,
+        if meta.indexable:
+            priority, changefreq = _sitemap_priority_and_freq(meta.slug)
+            sitemap_entries.append(
+                SitemapEntry(
+                    loc=meta.canonical_url,
+                    lastmod=meta.published_date,
+                    changefreq=changefreq,
+                    priority=priority,
+                )
             )
-        )
 
     csv_path, json_path = export_datagouv_aggregates(
         metrics, sandbox_dir / "data", published_date=published_date

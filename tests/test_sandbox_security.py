@@ -44,6 +44,22 @@ _FORBIDDEN_DOM_SINKS = (
     "new Function",
 )
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_CIVILITY_WORD_RE = re.compile(
+    r"\b(?:Mr\.?|Mme\.?|Mlle\.?|Monsieur|Madame)\s+[A-ZÉÈÊËÀÂÄÔÖÙÛÜÇ]",
+    flags=re.IGNORECASE,
+)
+_MONSIEUR_ABBR_RE = re.compile(r"\bM\.\s+[A-ZÉÈÊËÀÂÄÔÖÙÛÜÇ]")
+_REDACTED_SOLE_PROPRIETOR_SITE_IDS = frozenset(
+    {
+        "0003301518",
+        "0003303141",
+        "0003704053",
+        "0003900123",
+        "0003902544",
+        "0005501666",
+    }
+)
+_REDACTED_SOLE_PROPRIETOR_NAME = "Exploitant individuel (masqué)"
 
 
 def test_sandbox_files_exist() -> None:
@@ -112,17 +128,25 @@ def test_sandbox_dataset_has_250_verified_enforcement_acts_with_zero_pii() -> No
     raw_text = DATA_JSON.read_text(encoding="utf-8")
     assert DATA_JSON.stat().st_size <= 1_800_000
     assert _EMAIL_RE.findall(raw_text) == []
+    assert _CIVILITY_WORD_RE.findall(raw_text) == []
+    assert _MONSIEUR_ABBR_RE.findall(raw_text) == []
 
     bundle = json.loads(raw_text)
     records = bundle["records"]
     assert len(records) == 250
 
     seen_ids: set[str] = set()
+    redacted_ei_seen: set[str] = set()
     departments: set[str] = set()
     sites_with_l2_ocr = 0
     for rec in records:
         assert es.validate_record(rec) == []
         assert eh.validate_enriched_record(rec) == []
+        if rec["site_id"] in _REDACTED_SOLE_PROPRIETOR_SITE_IDS:
+            assert rec["establishment_name"] == _REDACTED_SOLE_PROPRIETOR_NAME, (
+                f"Unredacted sole proprietor name on site_id={rec['site_id']}"
+            )
+            redacted_ei_seen.add(rec["site_id"])
         assert rec["act_type"] in {"APMD_FORMAL_NOTICE", "SANCTION_FINE_OR_SUSPENSION"}
         assert len(rec.get("non_conformities") or []) >= 1
         assert rec["source_pdf_url"].startswith(
@@ -158,6 +182,7 @@ def test_sandbox_dataset_has_250_verified_enforcement_acts_with_zero_pii() -> No
         assert 41.0 <= loc["latitude"] <= 51.5
         assert -5.5 <= loc["longitude"] <= 10.0
 
+    assert redacted_ei_seen == _REDACTED_SOLE_PROPRIETOR_SITE_IDS
     assert len(departments) >= 50
     assert sites_with_l2_ocr >= 200
     serialized = json.dumps(records, ensure_ascii=False)
