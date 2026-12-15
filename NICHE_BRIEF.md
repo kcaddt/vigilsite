@@ -46,4 +46,4 @@
 | Willingness to Pay (priced LOIs / paid pilots) | **`>= 3`** at **`>= 300 EUR/mo`** (or `>= 1,500 EUR/yr`) | `1–2` or UI-only demand | `0` paid commitments / LOIs |
 | Delivery fit (`< 6w` solo MVP) | API / Webhook / CSV / MCP | Specific SaaS connector | Human legal advisory or unlimited liability demanded |
 
-**Stop-Rule:** If `GO_GRADUATE`, spin out into a dedicated `vigilsite` repo and **do not start `D2`/`D3`**. If `NO_GO_KILL`, log post-mortem in `VERDICT.md` + `docs/memory/` and start Day 1 on `02-nodalindex-grid`.
+**Stop-Rule:** If `GO_GRADUATE`, spin out into a dedicated `vigilsite` repo and **do not start `D2`/`D3`**. If `NO_GO_KILL`, log post-mortem in `VERDICT.md` + `docs/memory/` and start Day 1 on `02-gridcarta-grid`.
