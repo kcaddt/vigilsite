@@ -771,6 +771,10 @@ def _resolve_internal_href(sandbox_dir: Path, href: str) -> Path:
     candidate = sandbox_dir / rel
     if clean.endswith("/") or candidate.is_dir():
         return candidate / "index.html"
+    if not candidate.is_file() and not candidate.suffix:
+        html_fallback = candidate.with_suffix(".html")
+        if html_fallback.is_file():
+            return html_fallback
     return candidate
 
 
@@ -834,8 +838,8 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
         # Root-relative assets and chrome aligned with styles.css.
         assert 'href="/styles.css"' in html
         assert 'href="/favicon.svg"' in html
-        assert 'href="/confidentialite.html"' in html
-        assert 'href="/sources.html"' in html
+        assert 'href="/confidentialite"' in html
+        assert 'href="/sources"' in html
         assert 'class="footer-directory"' in html
         assert '<span aria-current="page">' in html
         assert 'class="seo-cta-band"' in html
@@ -922,8 +926,8 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
         "Autres prescriptions techniques",
         "0 arrêté de sanction distinct",
         "21 sur 308 rapports d'inspection DREAL natifs",
-        "L. 171-8",
-        "R. 171-1",
+        "L.171-8",
+        "R.171-1",
         "Explorer la carte (250 établissements)",
     ):
         assert expected_disclosure in barometre_html, (
@@ -1023,6 +1027,17 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
     for row in csv_rows:
         if row["section"] in {"CATEGORY", "DEADLINE_BUCKET"}:
             assert row["share_denominator"] == "non_conformities_544"
+    dept_csv_rows = [row for row in csv_rows if row["section"] == "DEPARTMENT"]
+    assert any(row["code"] == "AUTRES" and row["sites_count"] == "114" for row in dept_csv_rows)
+    assert sum(int(row["sites_count"]) for row in dept_csv_rows) == 250
+    assert sum(int(row["non_conformities_count"]) for row in dept_csv_rows) == 544
+    unspec_row = next(
+        row
+        for row in csv_rows
+        if row["section"] == "DEADLINE_BUCKET" and row["code"] == "UNSPECIFIED"
+    )
+    assert "hors délais exprimés en mois" in unspec_row["notes"]
+    assert "(délais exprimés en mois)" not in unspec_row["notes"]
 
     # Verify aggregated JSON metadata, sampling design, and privacy filtering.
     agg_json = json.loads(report.json_path.read_text(encoding="utf-8"))
@@ -1075,8 +1090,8 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
     assert len(locs) == 47
     assert len(set(locs)) == 47
     assert "https://vigilsite.com/" in locs
-    assert "https://vigilsite.com/confidentialite.html" in locs
-    assert "https://vigilsite.com/sources.html" in locs
+    assert "https://vigilsite.com/confidentialite" in locs
+    assert "https://vigilsite.com/sources" in locs
     for slug in expected_slugs:
         assert f"https://vigilsite.com/{slug}/" in locs
 
@@ -1096,8 +1111,12 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
         "https://vigilsite.com/schemas/mcp-tools.json",
         "https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json",
         "https://vigilsite.com/data/barometre_icpe_2026_agregat.csv",
+        "https://vigilsite.com/sources",
+        "https://vigilsite.com/confidentialite",
     ):
         assert required in llms_text, f"Missing marker {required!r} in llms.txt"
+    assert "/sources.html" not in llms_text
+    assert "/confidentialite.html" not in llms_text
     assert "Ouvrir la fiche complète (historique & rubriques)" not in llms_text
     assert not _FORBIDDEN_ENTITY_MISCOUNT_RE.search(llms_text)
     assert _EMAIL_RE.findall(llms_text) == []
@@ -1276,6 +1295,10 @@ def _resolve_page_internal_href(sandbox_dir: Path, page_path: Path, href: str) -
     assert candidate.is_relative_to(sandbox_root), f"Link escapes sandbox: {href!r}"
     if clean.endswith("/") or candidate.is_dir():
         return candidate / "index.html"
+    if not candidate.is_file() and not candidate.suffix:
+        html_fallback = candidate.with_suffix(".html")
+        if html_fallback.is_file():
+            return html_fallback
     return candidate
 
 
@@ -1372,6 +1395,21 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
             assert len(title_text) <= 65, f"Title > 65 chars ({len(title_text)}) in {rel_path}"
             assert len(desc_text) <= 160, f"Desc > 160 chars ({len(desc_text)}) in {rel_path}"
             assert not re.search(r"&(?!(?:lt|gt|quot);)", html), f"Forbidden raw '&' in {rel_path}"
+            assert not re.search(r"\b[LR]\.\s+\d", html), (
+                f"Spaced code article (Decision 3A) in {rel_path}"
+            )
+            assert "siret valide" not in html.lower(), f"Forbidden 'SIRET valide' in {rel_path}"
+            if rel_path.startswith("fr/icpe/rubrique/"):
+                assert not re.search(r"parmi \d+ installations? IED", html), (
+                    f"Impossible 'parmi N IED' wording in {rel_path}"
+                )
+            if rel_path == "fr/icpe/motif/regularisation-suspension/index.html":
+                assert "filter=SUSPENSION" not in html
+                assert "filter=ADMIN" in html
+            if rel_path == "fr/icpe/rubrique/2921/index.html":
+                for match in re.finditer(r"bimensuel", html, flags=re.IGNORECASE):
+                    window = html[max(0, match.start() - 120) : match.end() + 120]
+                    assert "100 000" in window, f"Unqualified 'bimensuel' in {rel_path}"
             expected_slug = html_path.parent.relative_to(sandbox_dir).as_posix()
             expected_canonical = f"{bsp.SITE_BASE_URL}/{expected_slug}/"
             assert f'<link rel="canonical" href="{expected_canonical}" />' in html
@@ -1427,11 +1465,12 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
         for name in forbidden_names:
             assert name not in text_lower, f"Company name leak {name!r} in {artifact_path}"
 
-    # 3b. Content sources (guides.json, verticals.json, sources.html) stay entity-accurate.
+    # 3b. Content sources (guides.json, verticals.json, sources.html, mcp-tools.json).
     for content_file in (
         REPO_SAMPLE_DIR / "seo_content" / "guides.json",
         REPO_SAMPLE_DIR / "seo_content" / "verticals.json",
         sandbox_dir / "sources.html",
+        sandbox_dir / "schemas" / "mcp-tools.json",
     ):
         content_text = content_file.read_text(encoding="utf-8")
         assert not _FORBIDDEN_ENTITY_MISCOUNT_RE.search(content_text), (

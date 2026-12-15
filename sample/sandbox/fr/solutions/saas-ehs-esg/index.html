@@ -99,7 +99,7 @@
           "name": "Quelles licences encadrent la réutilisation des données dans un SaaS commercial ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Les sources amont (MTE / DREAL API Géorisques et DINUM API Recherche d'entreprises) sont publiées sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale sous réserve de mention de la source, de la date de mise à jour et de non-dénaturation. Zéro donnée personnelle n'est transmise."
+            "text": "Les sources amont (MTE / DREAL via l'API Géorisques et DINUM via l'API Recherche d'entreprises) sont publiées sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale sous réserve de mention de la source, de la date de mise à jour et de non-dénaturation. Les données sont centrées sur les personnes morales et installations physiques, sans extraction d'emails ni de téléphones (les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles ; voir /confidentialite)."
           }
         },
         {
@@ -172,7 +172,7 @@
       <header class="seo-hero">
         <p class="eyebrow">SOLUTIONS · ÉDITEURS SAAS EHS, ESG ET KYB</p>
         <h1 class="seo-title">Intégrer un flux ICPE structuré dans votre SaaS EHS, ESG ou KYB</h1>
-        <p class="seo-lead">Évitez de maintenir un pipeline de scraping Géorisques, d'OCR sur des arrêtés scannés et de résolution de statuts en interne : consommez un schéma JSON v1 normalisé, des Webhooks par SIRET et un contrat MCP prêt à l'emploi.</p>
+        <p class="seo-lead">Évitez de maintenir un pipeline de scraping Géorisques, d'OCR sur des arrêtés scannés et de résolution de statuts en interne : consommez un schéma JSON v1 normalisé, des Webhooks par SIRET et un contrat MCP documenté (accès pilote sur demande).</p>
         <div class="seo-meta-row">
           <span>Observatoire VigilSite</span>
           <span aria-hidden="true">·</span>
@@ -195,34 +195,34 @@
           <span class="seo-kpi-label">de couverture SIRET mesurée sur 2 700 sites ICPE sondés</span>
         </div>
         <div class="seo-kpi-cell">
-          <span class="seo-kpi-value">0 PII</span>
-          <span class="seo-kpi-label">données strictement personnes morales sous Licence Ouverte Etalab v2.0</span>
+          <span class="seo-kpi-value">B2B</span>
+          <span class="seo-kpi-label">données centrées personnes morales sous Licence Ouverte Etalab v2.0</span>
         </div>
       </section>
       </div>
 
       <article class="prose-article">
         <section class="seo-section">
-          <h2 class="seo-section-heading">Les quatre pièges techniques de l'ingestion directe d'API Géorisques</h2>
+          <h2 class="seo-section-heading">Les quatre pièges techniques de l'ingestion directe de l'API Géorisques</h2>
           <p>Sur le papier, brancher une plateforme EHS, un outil de conformité CSRD ou un moteur de scoring fournisseur KYB sur l'API publique Géorisques paraît trivial. En exploitation réelle, la collecte et l'exploitation fiable des arrêtés ICPE mobilisent une maintenance continue éloignée du cœur métier d'un éditeur SaaS.</p>
-          <p>Les sondes techniques exécutées par VIGILSITE sur 2 700 établissements ICPE et 250 dossiers enrichis documentent quatre frictions récurrentes que notre couche d'ingestion absorbe avant exposition JSON.</p>
+          <p>Les sondes techniques exécutées par VigilSite sur 2 700 établissements ICPE et 250 dossiers enrichis documentent quatre frictions récurrentes que notre couche d'ingestion absorbe avant exposition JSON.</p>
           <ul class="prose-list">
             <li>Mur OCR des arrêtés préfectoraux : 90,4 % des mises en demeure primaires (226 sur 250, 4,0 pages en moyenne sur les 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont des scans image sans couche texte.</li>
             <li>Corruptions silencieuses des PDF natifs : lors de l'analyse complémentaire des documents récents, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21 sur 308 rapports ; 21 sur 311 documents natifs en incluant 3 levées) embarquent une table de police ToUnicode défectueuse qui produit des suites illisibles sous pdftotext, imposant une détection automatique de ratio alphabétique et un basculement OCR.</li>
-            <li>Instabilités réseau amont et écrasement d'horodatage : le proxy F5 BIG-IP d'API Géorisques v1 coupe ponctuellement les réponses chunked volumineuses (IncompleteRead), et le champ date_maj est écrasé à chaque mise à jour sans historique natif de première apparition.</li>
-            <li>Cycle de vie procédural non calculé : la source publique ne fournit aucun indicateur consolidé distinguant une mise en demeure en cours (26,0 %), une échéance dépassée sans levée publiée (68,0 %) ou une levée publiée (6,0 %).</li>
+            <li>Instabilités réseau amont et écrasement d'horodatage : le proxy F5 BIG-IP de l'API Géorisques v1 coupe ponctuellement les réponses chunked volumineuses (IncompleteRead), et le champ date_maj est écrasé à chaque mise à jour sans historique natif de première apparition.</li>
+            <li>Cycle de vie procédural non calculé : la source publique ne fournit aucun indicateur consolidé distinguant, dans l'échantillon exploratoire de 250 sites, une mise en demeure en cours (26,0 %), une échéance dépassée sans levée publiée (68,0 %) ou une levée publiée (6,0 %).</li>
           </ul>
         </section>
         <section class="seo-section">
-          <h2 class="seo-section-heading">Comparatif technique : intégration brute vs flux structuré VIGILSITE</h2>
-          <p>Le tableau ci-dessous résume l'écart fonctionnel entre une consommation directe d'API Géorisques et le contrat de données normalisé VIGILSITE v1.</p>
+          <h2 class="seo-section-heading">Comparatif technique : intégration brute vs flux structuré VigilSite</h2>
+          <p>Voici ce que le contrat VigilSite v1 ajoute par rapport à une consommation directe de l'API Géorisques.</p>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Capacité produit pour vos clients</th><th>API Géorisques brute</th><th>Flux JSON, Webhook et MCP VIGILSITE</th></tr></thead>
+            <thead><tr><th>Capacité produit pour vos clients</th><th>API Géorisques brute</th><th>Flux JSON, Webhook et MCP VigilSite</th></tr></thead>
             <tbody>
             <tr><td>Clé d'entrée SIRET à 14 chiffres</td><td>Présent sur 96,41 % des sites, pas de contrôle batch dédié</td><td>Consultation unitaire par SIRET et contrôle batch multi-SIRET</td></tr>
             <tr><td>Contenu des APMD scannés (90,4 %)</td><td>Lien PDF image non indexé</td><td>10 catégories structurées, sévérité, délai, article visé et page PDF</td></tr>
-            <tr><td>Rapports DREAL à police ToUnicode brisée (6,8 %)</td><td>Texte corrompu sous extracteurs classiques</td><td>Détection automatique et secours OCR multimodal complémentaire</td></tr>
+            <tr><td>Rapports DREAL natifs à police ToUnicode brisée (6,8 %)</td><td>Texte corrompu sous extracteurs classiques</td><td>Détection automatique et secours OCR multimodal complémentaire</td></tr>
             <tr><td>Statut administratif (en cours, dépassé, levé)</td><td>Non calculé</td><td>Résolveur déterministe basé sur les arrêtés et levées publiés</td></tr>
             <tr><td>Alerte événementielle portefeuille</td><td>Aucun Webhook natif (polling requis)</td><td>Événement Webhook signé icpe.apmd.detected par SIRET surveillé</td></tr>
             <tr><td>Ouverture européenne future</td><td>Spécifique France</td><td>Schéma Europe-ready (country_code, regime_framework FR_ICPE / EU_IED)</td></tr>
@@ -231,11 +231,11 @@
         </div>
         </section>
         <section class="seo-section">
-          <h2 class="seo-section-heading">Schéma JSON Europe-ready et intégration sans friction RGPD</h2>
-          <p>Le contrat v1 (industrial-regulatory-act.schema.json) est conçu dès l'origine pour éviter toute refonte lors d'une extension européenne (champs country_code ISO 3166-1 et regime_framework supportant FR_ICPE, DE_BIMSCHG, ES_AAI, IT_AIA et EU_IED). Il repose exclusivement sur des données publiques ouvertes sous Licence Ouverte Etalab v2.0 (MTE / DREAL et DINUM), avec filtrage des données personnelles incidentes.</p>
+          <h2 class="seo-section-heading">Schéma JSON prêt pour l'Europe et périmètre RGPD maîtrisé</h2>
+          <p>Le contrat v1 (industrial-regulatory-act.schema.json) est conçu dès l'origine pour éviter toute refonte lors d'une extension européenne (champs country_code ISO 3166-1 et regime_framework supportant FR_ICPE, DE_BIMSCHG, ES_AAI, IT_AIA et EU_IED). Il repose exclusivement sur des données publiques ouvertes sous Licence Ouverte Etalab v2.0 (MTE / DREAL et DINUM), centrées sur les personnes morales et sans extraction d'emails ni de téléphones (voir /confidentialite).</p>
           <p>Les contrats techniques API REST, Webhook et MCP sont publiés en prévisualisation pilote (accès pilote sur demande, sans portail libre-service actif à ce stade) afin de permettre à vos équipes produit et ingénierie de valider le modèle de données avant intégration.</p>
           <div class="code-card">
-            <div class="code-card-head"><span>Extrait Webhook icpe.apmd.detected (aperçu pilote)</span></div>
+            <div class="code-card-head"><span>Extrait abrégé · Webhook icpe.apmd.detected (champs requis complets sur /fr/api/)</span></div>
             <pre class="code-block"><code>{
   "event_type": "icpe.apmd.detected",
   "portfolio_match": {
@@ -260,7 +260,7 @@
         </section>
         <section class="seo-section">
           <h2 class="seo-section-heading">Conformité juridique pour vos clients finaux</h2>
-          <p>Chaque objet retourné embarque explicitement l'attribution Licence Ouverte Etalab v2.0, l'URL HTTPS officielle du document sur georisques.gouv.fr et la mention de non-opposabilité (seul l'arrêté PDF officiel fait foi). Vous pouvez ainsi afficher un lien direct de vérification dans votre interface EHS, ESG ou KYB tout en maîtrisant la traçabilité réglementaire.</p>
+          <p>Chaque réponse API (dans l'enveloppe meta) et chaque événement Webhook (à la racine) inclut l'attribution Licence Ouverte Etalab v2.0 et la mention de non-opposabilité ; chaque dossier trouvé embarque l'URL HTTPS officielle du document sur georisques.gouv.fr. Vous pouvez afficher un lien direct de vérification dans votre interface EHS, ESG ou KYB tout en maîtrisant la traçabilité réglementaire.</p>
           <aside class="callout-rail"><p>Vous pouvez inspecter immédiatement le schéma JSON Schema 2020-12 complet et tester le format sur le jeu public de 250 établissements avant tout cadrage OEM.</p></aside>
         </section>
       </article>
@@ -274,7 +274,7 @@
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Quelles licences encadrent la réutilisation des données dans un SaaS commercial ?</summary>
-            <div class="faq-answer"><p>Les sources amont (MTE / DREAL API Géorisques et DINUM API Recherche d'entreprises) sont publiées sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale sous réserve de mention de la source, de la date de mise à jour et de non-dénaturation. Zéro donnée personnelle n'est transmise.</p></div>
+            <div class="faq-answer"><p>Les sources amont (MTE / DREAL via l'API Géorisques et DINUM via l'API Recherche d'entreprises) sont publiées sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale sous réserve de mention de la source, de la date de mise à jour et de non-dénaturation. Les données sont centrées sur les personnes morales et installations physiques, sans extraction d'emails ni de téléphones (les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles ; voir /confidentialite).</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Comment gérez-vous les 6,8 % de rapports DREAL natifs dont l'extraction texte est corrompue ?</summary>
@@ -316,7 +316,7 @@
             </div>
             <div class="seo-cta-actions">
               <a class="btn-primary" href="/?from=solutions-saas#audit-request-box">Demander un accès pilote API</a>
-              <a class="btn-secondary" href="/?tab=dev#sandbox">Inspecter les payloads JSON dans la démo</a>
+              <a class="btn-secondary" href="/?tab=dev#sandbox">Explorer les aperçus simplifiés dans la démo</a>
             </div>
           </div>
         </div>
@@ -354,7 +354,7 @@
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L. 171-8</a>
+            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/solutions/bureaux-etudes-ssp/">Solutions SSP</a>
             <span class="footer-sep" aria-hidden="true">·</span>
@@ -364,9 +364,9 @@
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/mcp/">MCP</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/confidentialite.html">Confidentialité</a>
+            <a href="/confidentialite">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/sources.html">Sources et licence</a>
+            <a href="/sources">Sources et licence</a>
           </nav>
         </div>
         <p class="footer-note">

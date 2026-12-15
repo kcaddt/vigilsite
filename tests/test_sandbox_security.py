@@ -213,24 +213,29 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "Nous contacter →" in html
     assert "Tous droits réservés." in normalized_html
     assert 'id="footer-year"' in html
-    assert 'href="./confidentialite.html"' in html
-    assert 'href="./sources.html"' in html
+    assert 'href="/confidentialite"' in html
+    assert 'href="/sources"' in html
     assert (
         '<h1 id="hero-heading">Une veille continue des arrêtés ICPE, indexés par SIRET</h1>' in html
     )
-    assert "Plus de 25 000 inspections ICPE publiées chaque année en France." in normalized_html
-    assert "Nous monitorons les mises en demeure, motifs, délais" in normalized_html
+    assert (
+        "Plus de 25 000 inspections ICPE réalisées en France (25 920 en 2025)." in normalized_html
+    )
+    assert "Nous suivons les mises en demeure, motifs, délais" in normalized_html
     assert "Explorer des exemples ↓" in normalized_html
     assert "Explorer les 50 exemples" not in html
     assert "Pré-qualifier instantanément le passif ICPE d'un site." in normalized_html
-    assert "Soyez mis au courant des mises en demeure incendie (APSAD / 1510)." in normalized_html
+    assert (
+        "Détecter les mises en demeure incendie (APSAD / 1510) dès leur publication."
+        in normalized_html
+    )
     assert "Intégrer les actes structurés dans votre flux de travail." in normalized_html
-    assert "Recherche par SIRET et monitoring de portefeuille" in normalized_html
+    assert "Recherche par SIRET et suivi de portefeuille" in normalized_html
     assert (
         "Consultez les arrêtés en ligne, exportez vos lots (Excel, Power BI, QGIS)"
         in normalized_html
     )
-    assert "EXEMPLE SUR 250 SIRET (2025–2026)" in normalized_html
+    assert "EXEMPLE SUR 250 ÉTABLISSEMENTS (2025–2026)" in normalized_html
     assert "DÉMO INTERACTIVE" not in html
     assert "(source MTE)" not in html
     assert "NUMÉRISATION D'ARRÊTÉS PRÉFECTORAUX" in html
@@ -283,9 +288,9 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "renderSiteTimeline" in js
     assert "renderRubriquesTable" in js
     assert "sample_250.json" in js
-    assert ">250 / 250 SIRET<" in html
-    assert ">250 SIRET géolocalisés<" in html
-    assert ">250 SIRET filtrés<" in html
+    assert ">250 / 250 établissements<" in html
+    assert ">250 établissements géolocalisés<" in html
+    assert ">250 établissements filtrés<" in html
     assert "renderFranceMap" in js
     assert "basemaps.cartocdn.com" in js
     assert "CARTO_BASEMAPS_KEY" in js

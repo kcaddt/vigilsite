@@ -23,10 +23,12 @@ import csv
 import html
 import json
 import re
+import statistics
 import sys
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -174,6 +176,7 @@ class RubriqueSpec:
     faq_regulatory_q: str
     faq_regulatory_a: str
     faq_operational_q: str
+    faq_operational_a: str
     filter_param: str
     related_motif_slug: str
     related_guide_href: str
@@ -306,14 +309,17 @@ MOTIF_SPECS: tuple[MotifSpec, ...] = (
             "l'échantillon de 250 établissements ICPE suivis."
         ),
         legal_context_fr=(
-            "Arrêté ministériel du 11 avril 2017 (entrepôts couverts 1510), arrêté ministériel "
-            "du 4 octobre 2010 (risques accidentels), arrêté du 3 octobre 2010 (liquides "
-            "inflammables), référentiels APSAD et prescriptions SDIS."
+            "Arrêté ministériel du 11 avril 2017 modifié (entrepôts couverts 1510), arrêté "
+            "ministériel du 4 octobre 2010 (risques accidentels), arrêté du 3 octobre 2010 "
+            "(stockage de liquides inflammables sous autorisation), prescriptions SDIS et "
+            "référentiels privés APSAD (CNPP)."
         ),
         operational_focus_fr=(
-            "Les constats DREAL portent en priorité sur l'indisponibilité des poteaux incendie "
-            "ou du sprinklage, l'absence d'asservissement automatique des vannes de confinement, "
-            "les défauts d'étanchéité de rétention et le maintien des accès secours."
+            "Dans l'échantillon, 151 non-conformités (71,6 %) relèvent de la défense incendie "
+            "et de l'extinction (poteaux incendie, réserves d'eau, RIA, désenfumage et, plus "
+            "ponctuellement, sprinklage ou extinction automatique sur 9 constats) et 60 (28,4 %) "
+            "de la rétention ou du confinement des eaux d'extinction (étanchéité des cuvettes, "
+            "vannes d'isolement, accès secours)."
         ),
         filter_param="FIRE",
         categories=("FIRE_SAFETY_SPRINKLER", "RETENTION_CONTAINMENT"),
@@ -329,7 +335,7 @@ MOTIF_SPECS: tuple[MotifSpec, ...] = (
         short_label_fr="Eau, air et PFAS",
         meta_topic_fr="rejets eau, émissions air et PFAS",
         title_fr="Mises en demeure eau, air et PFAS ICPE · VIGILSITE",
-        h1_fr="Mises en demeure ICPE rejets eau, émissions air et PFAS",
+        h1_fr="Mises en demeure ICPE : rejets eau, émissions air et PFAS",
         eyebrow_fr="OBSERVATOIRE ICPE · REJETS EAU, AIR ET PFAS",
         lead_fr=(
             "Analyse agrégée des dépassements de valeurs limites d'émission (VLE) aqueuses et "
@@ -337,13 +343,17 @@ MOTIF_SPECS: tuple[MotifSpec, ...] = (
         ),
         legal_context_fr=(
             "Arrêté ministériel du 2 février 1998 (prélèvements et rejets ICPE), arrêté "
-            "ministériel du 20 juin 2023 (surveillance des substances PFAS dans les rejets "
-            "aqueux) et arrêtés préfectoraux d'autorisation."
+            "ministériel du 20 juin 2023 (analyse des PFAS dans les rejets aqueux des sites "
+            "soumis à autorisation), règlement (UE) 2019/1021 relatif aux polluants organiques "
+            "persistants (POP) et arrêtés préfectoraux d'autorisation."
         ),
         operational_focus_fr=(
-            "Les inspecteurs DREAL relèvent principalement l'absence d'analyses périodiques "
-            "d'eaux pluviales ou souterraines, les dépassements de VLE en DCO, MES ou COV, "
-            "et les retards sur les campagnes de caractérisation PFAS."
+            "Parmi les 80 constats, 46 concernent les rejets aqueux (57,5 %) et 28 les émissions "
+            "atmosphériques (35,0 %) : absence d'analyses périodiques, dépassements de VLE "
+            "(DCO, MES, COV) ou défauts de suivi piézométrique. La sous-catégorie PFAS et "
+            "substances dangereuses (6 constats, 7,5 %) réunit 3 manquements sur des émulseurs "
+            "incendie contenant des PFAS (règlements POP et REACH), 2 défauts de transmission "
+            "GIDAF sur rejets aqueux (AM du 20 juin 2023) et 1 écart lié à des solvants."
         ),
         filter_param="WATER_AIR",
         categories=("WATER_DISCHARGE_VLE", "AIR_EMISSIONS_VLE", "PFAS_HAZARDOUS_SUBSTANCES"),
@@ -359,7 +369,7 @@ MOTIF_SPECS: tuple[MotifSpec, ...] = (
         short_label_fr="Déchets et stockage",
         meta_topic_fr="déchets et stockages non conformes",
         title_fr="Mises en demeure déchets et stockage ICPE · VIGILSITE",
-        h1_fr="Mises en demeure ICPE gestion des déchets et stockages",
+        h1_fr="Mises en demeure ICPE : gestion des déchets et stockages",
         eyebrow_fr="OBSERVATOIRE ICPE · DÉCHETS ET STOCKAGES",
         lead_fr=(
             "Suivi agrégé des manquements relatifs à l'entreposage hors zone autorisée, aux "
@@ -368,8 +378,9 @@ MOTIF_SPECS: tuple[MotifSpec, ...] = (
         ),
         legal_context_fr=(
             "Articles L.541-2 et R.541-43 du Code de l'environnement (traçabilité et registres "
-            "déchets), arrêtés ministériels du 6 juin 2018 (rubriques 2713 et 2714) et point 1.4 "
-            "de l'annexe II de l'arrêté du 11 avril 2017."
+            "déchets), arrêtés ministériels du 6 juin 2018 (rubriques 2713 et 2714), arrêté du "
+            "26 novembre 2012 (rubrique 2712, VHU) et point 1.4 de l'annexe II de l'arrêté du "
+            "11 avril 2017."
         ),
         operational_focus_fr=(
             "Les non-conformités récurrentes concernent les dépassements de volumes ou hauteurs "
@@ -380,8 +391,8 @@ MOTIF_SPECS: tuple[MotifSpec, ...] = (
         categories=("WASTE_MANAGEMENT", "UNLABELED_OR_ILLEGAL_STORAGE"),
         related_guide_href="/fr/guides/audit-icpe-due-diligence-ssp-ma/",
         related_guide_label="Guide audit ICPE et passif sites et sols",
-        related_solution_href="/fr/solutions/foncieres-logistique/",
-        related_solution_label="Solution foncières et actifs logistiques",
+        related_solution_href="/fr/solutions/bureaux-etudes-ssp/",
+        related_solution_label="Solution bureaux d'études SSP et passifs",
     ),
     MotifSpec(
         key="ADMIN",
@@ -393,32 +404,37 @@ MOTIF_SPECS: tuple[MotifSpec, ...] = (
         h1_fr="Mises en demeure ICPE : régularisation, bruit et autres prescriptions techniques",
         eyebrow_fr="OBSERVATOIRE ICPE · RÉGULARISATION ET AUTRES PRESCRIPTIONS",
         lead_fr=(
-            "Vue agrégée des procédures de régularisation administrative (L. 171-7), nuisances "
-            "sonores et autres prescriptions techniques (POI, équipements sous pression, "
-            "électricité, foudre, carrières, ATEX). Les mentions L. 171-8 sont suivies "
+            "Vue agrégée des écarts administratifs et déclaratifs (dont la régularisation sans "
+            "titre au titre de l'article L.171-7), des nuisances sonores et d'autres "
+            "prescriptions techniques (POI, équipements sous pression, électricité, foudre, "
+            "carrières, ATEX). Les mentions de risque de suspension L.171-8 sont suivies "
             "transversalement sur tous les motifs."
         ),
         legal_context_fr=(
-            "Articles L. 171-7 (exploitation sans titre requis), L. 171-8 (sanctions "
-            "administratives : consignation, amende, astreinte, suspension), R. 512-46-23 "
-            "(modifications notables), AM du 20 novembre 2017 (ESP) et AM du 4 octobre 2010 "
+            "Articles L.171-7 (exploitation sans titre requis), L.171-8 I (mise en demeure) et "
+            "II (sanctions : consignation, amende, astreinte, suspension), R.181-46 et "
+            "R.512-46-23 (modifications notables en autorisation et enregistrement), AM du "
+            "23 janvier 1997 (bruit), AM du 20 novembre 2017 (ESP) et AM du 4 octobre 2010 "
             "(foudre et risques accidentels)."
         ),
         operational_focus_fr=(
             "Ce regroupement rassemble d'une part les écarts administratifs et sonores (76 "
-            "établissements, 84 non-conformités) et d'autre part les prescriptions techniques "
-            "diverses de la catégorie OTHER (62 établissements, 96 non-conformités : POI, ESP, "
-            "installations électriques, foudre, carrières et ATEX ; 16 sites en commun)."
+            "établissements, 84 non-conformités, dont 1 seule cite directement l'article "
+            "L.171-7 parmi les 75 griefs administratifs) et d'autre part les prescriptions "
+            "techniques de la catégorie Autres prescriptions techniques (code CSV "
+            "AUTRES_TECHNIQUES : 62 établissements, 96 non-conformités ; POI, ESP, installations "
+            "électriques, foudre, carrières et ATEX ; 16 sites en commun)."
         ),
-        filter_param="SUSPENSION",
+        filter_param="ADMIN",
         categories=("ADMINISTRATIVE_DECLARATION", "NOISE_NUISANCE", "OTHER"),
         related_guide_href="/fr/guides/mise-en-demeure-icpe-l171-8/",
-        related_guide_label="Guide juridique mise en demeure L. 171-8",
+        related_guide_label="Guide juridique mise en demeure L.171-8",
         related_solution_href="/fr/solutions/avocats-environnement/",
         related_solution_label="Solution avocats en droit de l'environnement",
     ),
 )
 MOTIF_SPEC_MAP: dict[str, MotifSpec] = {spec.key: spec for spec in MOTIF_SPECS}
+MOTIF_SLUG_MAP: dict[str, MotifSpec] = {spec.slug: spec for spec in MOTIF_SPECS}
 
 RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
     "1510": RubriqueSpec(
@@ -429,11 +445,13 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         ministerial_order="AM du 11 avril 2017 (prescriptions générales entrepôts couverts)",
         regulatory_overview_fr=(
             "La rubrique 1510 encadre les entrepôts couverts stockant plus de 500 tonnes de "
-            "matières combustibles, avec des seuils volumétriques distinguant la Déclaration, "
-            "l'Enregistrement (à partir de 50 000 m³) et l'Autorisation (à partir de 900 000 m³ "
-            "depuis le décret n° 2020-1169). L'arrêté ministériel du 11 avril 2017 fixe un "
-            "socle commun d'exigences constructives et organisationnelles applicable aux "
-            "cellules de stockage."
+            "matières combustibles. Elle distingue la sous-rubrique 1510-1 (entrepôts soumis à "
+            "évaluation environnementale systématique, rubrique 39.a de l'annexe à l'article "
+            "R.122-2, en Autorisation) et la sous-rubrique 1510-2 : Déclaration avec contrôle "
+            "périodique (DC, de 5 000 à moins de 50 000 m³), Enregistrement (de 50 000 à moins "
+            "de 900 000 m³) et Autorisation (à partir de 900 000 m³ depuis le décret "
+            "n° 2020-1169). L'arrêté ministériel du 11 avril 2017 fixe un socle commun "
+            "d'exigences constructives et organisationnelles applicable aux cellules de stockage."
         ),
         inspection_points_fr=(
             "Lors des visites DREAL, les non-conformités visent en priorité le maintien des "
@@ -444,21 +462,32 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         ),
         buyer_exposure_fr=(
             "Pour les foncières logistiques et les assureurs IARD, un arrêté sur une plateforme "
-            "1510 constitue un signal direct de dérive technique du locataire exploitant ou de "
-            "modification notable non déclarée au titre de l'article R.512-46-23."
+            "1510 signale souvent une dérive technique du locataire exploitant ou une "
+            "modification notable non portée à connaissance (art. R.512-46-23 en Enregistrement, "
+            "R.181-46 en Autorisation)."
         ),
         faq_regulatory_q=(
             "Quels seuils volumétriques distinguent Déclaration, Enregistrement et Autorisation "
             "en rubrique 1510 ?"
         ),
         faq_regulatory_a=(
-            "Au-delà de 500 tonnes de matières combustibles stockées, l'entrepôt relève de la "
-            "Déclaration entre 5 000 et 50 000 m³, de l'Enregistrement entre 50 000 et "
-            "900 000 m³ et de l'Autorisation à partir de 900 000 m³ depuis le décret "
-            "n° 2020-1169. L'arrêté ministériel du 11 avril 2017 encadre ces régimes."
+            "Au-delà de 500 tonnes de matières combustibles stockées, la sous-rubrique 1510-2 "
+            "distingue la Déclaration avec contrôle périodique (DC, de 5 000 à moins de "
+            "50 000 m³), l'Enregistrement (de 50 000 à moins de 900 000 m³) et l'Autorisation "
+            "(à partir de 900 000 m³ depuis le décret n° 2020-1169). Relèvent aussi de "
+            "l'Autorisation (1510-1) les entrepôts soumis à évaluation environnementale "
+            "systématique au titre de la rubrique 39.a de l'annexe à l'article R.122-2."
         ),
         faq_operational_q=(
             "Pourquoi l'état des matières stockées déclenche-t-il autant d'arrêtés en 1510 ?"
+        ),
+        faq_operational_a=(
+            "Depuis la réforme post-Lubrizol (point 1.4 de l'annexe II de l'AM du 11 avril "
+            "2017), l'exploitant doit actualiser chaque jour l'inventaire des matières "
+            "dangereuses et chaque semaine celui des autres combustibles, avec un accès "
+            "immédiat pour le SDIS. Dans le panel, 6 établissements sur 47 portant la rubrique "
+            "1510 présentent un grief explicite sur ce registre (sur 83 non-conformités, toutes "
+            "rubriques confondues)."
         ),
         filter_param="FIRE",
         related_motif_slug="incendie-apsad-retention",
@@ -472,13 +501,16 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         label_fr="Substances dangereuses pour l'environnement aquatique (catégorie 1)",
         short_label_fr="Danger aquatique cat. 1",
         title_fr="Rubrique ICPE 4510 : danger aquatique · VIGILSITE",
-        ministerial_order="AM du 4 octobre 2010 (risques accidentels) et AM du 23 décembre 1998",
+        ministerial_order=(
+            "AM du 4 octobre 2010 (risques accidentels) et AM du 23 décembre 1998 (DC)"
+        ),
         regulatory_overview_fr=(
             "La rubrique 4510 couvre l'emploi et le stockage de substances et mélanges classés "
-            "dangereux pour le milieu aquatique de catégorie aiguë 1 ou chronique 1, dès 20 "
-            "tonnes en Déclaration et 100 tonnes en Autorisation. Elle figure fréquemment dans "
-            "le périmètre des établissements classés Seveso seuil bas ou seuil haut en raison "
-            "de son potentiel de pollution accidentelle des eaux de surface et des nappes."
+            "dangereux pour le milieu aquatique de catégorie aiguë 1 ou chronique 1 : Déclaration "
+            "avec contrôle périodique (DC) de 20 à moins de 100 tonnes, puis Autorisation et "
+            "Seveso seuil bas de 100 à moins de 200 tonnes (Seveso seuil haut dès 200 tonnes, "
+            "hors règle de cumul de l'article R.511-11). Elle figure fréquemment sur des sites "
+            "exposés au risque de pollution accidentelle des eaux de surface et des nappes."
         ),
         inspection_points_fr=(
             "Les inspections DREAL contrôlent strictement le dimensionnement et l'étanchéité "
@@ -497,12 +529,20 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         ),
         faq_regulatory_a=(
             "Les substances dangereuses pour l'environnement aquatique de catégorie 1 relèvent "
-            "de la Déclaration entre 20 et 100 tonnes, de l'Autorisation (Seveso seuil bas) à "
-            "partir de 100 tonnes et du statut Seveso seuil haut dès 200 tonnes, sous "
-            "surveillance renforcée au titre de l'arrêté du 4 octobre 2010."
+            "de la Déclaration avec contrôle périodique (DC) de 20 à moins de 100 tonnes "
+            "(AM du 23 décembre 1998), de l'Autorisation et du statut Seveso seuil bas de 100 à "
+            "moins de 200 tonnes, puis Seveso seuil haut dès 200 tonnes (hors règle de cumul de "
+            "l'article R.511-11)."
         ),
         faq_operational_q=(
             "Comment une mise en demeure 4510 impacte-t-elle un diagnostic Phase 1 SSP ?"
+        ),
+        faq_operational_a=(
+            "Dans un audit NF X31-620 (Phase 1 / INFOS), un écart sur les rétentions, "
+            "l'isolement pluvial ou le suivi piézométrique d'un site classé 4510 oriente "
+            "directement le programme d'investigations sols et eaux souterraines. Dans le panel "
+            "(42 sites, 14,1 rubriques en moyenne, 25 Seveso), 7 non-conformités portent sur les "
+            "rejets aqueux et 6 sur la rétention (sur 66, toutes rubriques confondues)."
         ),
         filter_param="WATER_AIR",
         related_motif_slug="eau-air-pfas",
@@ -516,19 +556,24 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         label_fr="Installations de refroidissement évaporatif par dispersion d'eau",
         short_label_fr="Tours aéroréfrigérantes",
         title_fr="Rubrique ICPE 2921 : tours aéroréfrigérantes · VIGILSITE",
-        ministerial_order="AM du 14 décembre 2013 (prévention du risque légionellose)",
+        ministerial_order=(
+            "Arrêtés ministériels du 14 décembre 2013 (Enregistrement et DC, risque légionellose)"
+        ),
         regulatory_overview_fr=(
             "La rubrique 2921 régit les tours aéroréfrigérantes (TAR) par dispersion d'eau "
-            "dans un flux d'air, soumises à Déclaration ou à Enregistrement selon la puissance "
-            "thermique évacuée (seuil de 3 000 kW). L'arrêté ministériel du 14 décembre 2013 "
-            "impose une gestion sanitaire continue visant à prévenir toute prolifération de "
-            "Legionella pneumophila dans les circuits de refroidissement."
+            "dans un flux d'air, soumises à Déclaration avec contrôle périodique (DC, puissance "
+            "thermique évacuée inférieure à 3 000 kW) ou à Enregistrement (à partir de "
+            "3 000 kW). Les deux arrêtés ministériels du 14 décembre 2013 imposent une gestion "
+            "sanitaire continue visant à prévenir toute prolifération de Legionella pneumophila "
+            "dans les circuits de refroidissement."
         ),
         inspection_points_fr=(
             "Les arrêtés de mise en demeure sanctionnent le plus souvent l'absence d'analyse "
             "méthodique des risques (AMR) actualisée, les retards dans les prélèvements "
-            "mensuels ou bimensuels, le défaut de contrôle par organisme agréé ou l'absence de "
-            "transmission du bilan annuel d'exploitation sur l'application GIDAF."
+            "mensuels (Enregistrement) ou bimestriels (DC ; bimensuels pendant 3 mois après un "
+            "résultat supérieur ou égal à 100 000 UFC/L), le défaut de vérification par un "
+            "organisme tiers (indépendant et compétent en Enregistrement, agréé en DC) ou "
+            "l'absence de transmission du bilan annuel sur GIDAF."
         ),
         buyer_exposure_fr=(
             "En cas de dépassement du seuil sanitaire de 100 000 UFC/L, l'arrêt immédiat de "
@@ -536,15 +581,26 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
             "suivi des APMD 2921 protège assureurs perte d'exploitation et directions HSE."
         ),
         faq_regulatory_q=(
-            "Que prévoit l'arrêté du 14 décembre 2013 pour les tours aéroréfrigérantes 2921 ?"
+            "Que prévoient les arrêtés du 14 décembre 2013 pour les tours aéroréfrigérantes 2921 ?"
         ),
         faq_regulatory_a=(
-            "Il impose une analyse méthodique des risques (AMR), un suivi analytique périodique "
-            "de Legionella pneumophila, des vérifications par organisme agréé et la déclaration "
-            "du bilan annuel sur GIDAF, avec arrêt de la dispersion dès 100 000 UFC/L."
+            "Les deux arrêtés ministériels du 14 décembre 2013 (Enregistrement dès 3 000 kW et "
+            "DC en dessous) imposent une analyse méthodique des risques (AMR), un suivi "
+            "analytique de Legionella pneumophila (mensuel en Enregistrement, bimestriel en DC), "
+            "des vérifications par un organisme tiers (indépendant et compétent en "
+            "Enregistrement, agréé en DC) et la déclaration du bilan annuel sur GIDAF, avec arrêt "
+            "de la dispersion dès 100 000 UFC/L."
         ),
         faq_operational_q=(
             "Quels risques d'arrêt d'exploitation révèle une mise en demeure sur la rubrique 2921 ?"
+        ),
+        faq_operational_a=(
+            "Deux mécanismes existent : l'arrêt immédiat de la dispersion dès 100 000 UFC/L de "
+            "Legionella pneumophila, et la suspension administrative L.171-8 en cas d'inexécution "
+            "(évoquée dans 12 des 41 arrêtés de sites classés 2921). Sur ces sites "
+            "multi-rubriques (12,6 rubriques en moyenne, 31 IED), seules 7 des 70 "
+            "non-conformités (sur 2 sites) visent directement les TAR ou les arrêtés du "
+            "14 décembre 2013."
         ),
         filter_param="WATER_AIR",
         related_motif_slug="eau-air-pfas",
@@ -560,17 +616,19 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         title_fr="Rubrique ICPE 2925 : charge d'accumulateurs · VIGILSITE",
         ministerial_order="AM du 29 mai 2000 (ateliers de charge d'accumulateurs)",
         regulatory_overview_fr=(
-            "La rubrique 2925 s'applique aux ateliers de charge d'accumulateurs électriques "
-            "dépassant 50 kW de puissance maximale utilisable (dégageant de l'hydrogène en "
-            "2925-1 ou sans dégagement d'hydrogène au-delà de 600 kW en 2925-2). Très présente "
-            "en annexe des plateformes logistiques 1510 et des usines agroalimentaires, elle "
-            "est soumise au régime de la Déclaration."
+            "La rubrique 2925 s'applique aux ateliers de charge d'accumulateurs électriques dont "
+            "la puissance maximale de courant continu utilisable est supérieure à 50 kW "
+            "(dégageant de l'hydrogène en 2925-1) ou supérieure à 600 kW sans dégagement "
+            "d'hydrogène (en 2925-2, hors IRVE ouvertes au public). Très présente en annexe des "
+            "plateformes logistiques 1510 et des usines agroalimentaires, elle relève "
+            "exclusivement du régime de la Déclaration (D)."
         ),
         inspection_points_fr=(
             "L'inspection vérifie l'asservissement de l'extraction mécanique d'hydrogène à la "
             "mise sous tension des chargeurs, la résistance au feu des parois séparatives, "
             "l'absence de stockage combustible dans le local de charge, les vérifications "
-            "électriques annuelles (Q18) et l'accessibilité des coupures d'urgence."
+            "électriques périodiques réglementaires (complétées en pratique par le compte rendu "
+            "APSAD Q18 demandé par les assureurs) et l'accessibilité des coupures d'urgence."
         ),
         buyer_exposure_fr=(
             "L'électrification des flottes de manutention (batteries lithium-ion et plomb) "
@@ -581,13 +639,20 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
             "Quelle différence réglementaire existe entre les alinéas 2925-1 et 2925-2 ?"
         ),
         faq_regulatory_a=(
-            "L'alinéa 2925-1 vise les ateliers de charge dégageant de l'hydrogène dès 50 kW "
-            "(soumis à l'arrêté du 29 mai 2000), tandis que le 2925-2 couvre les batteries sans "
-            "dégagement d'hydrogène au-delà de 600 kW de puissance maximale utilisable."
+            "Les deux alinéas relèvent de la Déclaration (D). Le 2925-1 vise les ateliers de "
+            "charge dégageant de l'hydrogène pour une puissance maximale de courant continu "
+            "utilisable supérieure à 50 kW (AM du 29 mai 2000). Le 2925-2 couvre les batteries "
+            "sans dégagement d'hydrogène au-delà de 600 kW, hors IRVE ouvertes au public."
         ),
         faq_operational_q=(
-            "Pourquoi les ateliers de charge 2925 apparaissent-ils si souvent dans les APMD "
-            "logistiques ?"
+            "Pourquoi la rubrique 2925 apparaît-elle souvent sur les sites sous APMD du panel ?"
+        ),
+        faq_operational_a=(
+            "La rubrique 2925 (Déclaration uniquement) apparaît surtout par co-classement : "
+            "26 des 39 sites du panel sont aussi classés 1510, et tous relèvent de "
+            "l'Autorisation (29) ou de l'Enregistrement (10) via une autre rubrique. Seule "
+            "1 non-conformité sur 70 vise directement un atelier de charge ou l'AM du 29 mai "
+            "2000."
         ),
         filter_param="FIRE",
         related_motif_slug="incendie-apsad-retention",
@@ -601,12 +666,16 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         label_fr="Broyage, concassage et criblage de produits minéraux ou inertes",
         short_label_fr="Broyage et concassage",
         title_fr="Rubrique ICPE 2515 : broyage et concassage · VIGILSITE",
-        ministerial_order="AM du 26 novembre 2012 (enregistrement) et AM du 30 juin 1997",
+        ministerial_order=(
+            "AM du 26 novembre 2012 (enregistrement) et AM du 30 juin 1997 (déclaration)"
+        ),
         regulatory_overview_fr=(
             "La rubrique 2515 encadre les installations de broyage, concassage, criblage et "
             "mélange de pierres, cailloux, minerais et déchets non dangereux inertes, classées "
-            "en Déclaration entre 40 et 200 kW et en Enregistrement au-delà de 200 kW. Elle "
-            "concerne les carrières, plateformes de recyclage BTP et centrales à matériaux."
+            "en 2515-1 en Déclaration de plus de 40 à 200 kW et en Enregistrement au-delà de "
+            "200 kW (pour les installations temporaires de chantier de moins de 6 mois en "
+            "2515-2, le seuil d'Enregistrement passe à 350 kW). Le régime d'Autorisation a été "
+            "supprimé par le décret n° 2018-900."
         ),
         inspection_points_fr=(
             "Les mises en demeure relèvent fréquemment l'exploitation d'installations mobiles "
@@ -623,12 +692,22 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
             "Quand une installation de concassage 2515 relève-t-elle de l'Enregistrement ?"
         ),
         faq_regulatory_a=(
-            "Une installation de broyage, concassage ou criblage de produits minéraux ou inertes "
-            "relève de la Déclaration entre 40 et 200 kW et bascule en Enregistrement (arrêté "
-            "ministériel du 26 novembre 2012) dès que la puissance installée dépasse 200 kW."
+            "Une installation permanente de broyage, concassage ou criblage (2515-1) relève de "
+            "la Déclaration de plus de 40 à 200 kW et bascule en Enregistrement (AM du "
+            "26 novembre 2012) au-delà de 200 kW. Pour une installation temporaire de chantier "
+            "de moins de 6 mois (2515-2), le seuil d'Enregistrement est fixé à 350 kW."
         ),
         faq_operational_q=(
             "Quels manquements déclenchent le plus souvent une régularisation L.171-7 en 2515 ?"
+        ),
+        faq_operational_a=(
+            "Une mise en demeure L.171-7 vise surtout un concasseur mobile mis en service sans "
+            "enregistrement préalable ou une hausse de puissance cumulée au-delà de 200 kW "
+            "(350 kW en 2515-2). Dans le panel, 2 non-conformités sur 76 (toutes rubriques "
+            "confondues sur 36 sites) portent sur un défaut d'enregistrement (dont 1 sur un "
+            "broyeur-concasseur 2515-1 de 300 kW, art. L.512-7), 1 vise une absence "
+            "d'autorisation (2510-1) et 1 cite directement l'article L.171-7 (cessation "
+            "d'activité)."
         ),
         filter_param="ADMIN",
         related_motif_slug="regularisation-suspension",
@@ -642,13 +721,16 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         label_fr="Gaz inflammables liquéfiés de catégorie 1 et 2 (GPL, propane, butane)",
         short_label_fr="Gaz inflammables liquéfiés",
         title_fr="Rubrique ICPE 4718 : gaz inflammables · VIGILSITE",
-        ministerial_order="AM du 23 août 2005 (stockage de gaz inflammables liquéfiés)",
+        ministerial_order=(
+            "AM du 23 août 2005 (DC) et AM du 2 janvier 2008 (réservoirs fixes en autorisation)"
+        ),
         regulatory_overview_fr=(
             "La rubrique 4718 vise les stockages en réservoirs manufacturés de gaz inflammables "
-            "liquéfiés (GPL, propane, butane), classés en Déclaration à partir de 6 tonnes et "
-            "en Autorisation à partir de 50 tonnes (seuil Seveso seuil bas). Elle concerne "
-            "aussi bien les dépôts énergétiques que les silos céréaliers et sites industriels "
-            "équipés de séchoirs au propane."
+            "liquéfiés (GPL, propane, butane) et de gaz naturel (dont biogaz affiné). Pour les "
+            "réservoirs fixes (4718-2), la Déclaration avec contrôle périodique (DC) s'applique "
+            "de 6 à moins de 50 tonnes (AM du 23 août 2005) et l'Autorisation dès 50 tonnes "
+            "(AM du 2 janvier 2008 pour une capacité unitaire supérieure ou égale à 50 t). En "
+            "récipients à pression transportables (4718-1), l'Autorisation débute dès 35 tonnes."
         ),
         inspection_points_fr=(
             "Les inspecteurs examinent le respect des distances d'éloignement par rapport aux "
@@ -665,12 +747,22 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
             "Quel seuil fait passer un stockage de gaz inflammables 4718 en régime Seveso ?"
         ),
         faq_regulatory_a=(
-            "Un dépôt de gaz inflammables liquéfiés (GPL, propane, butane) relève de la "
-            "Déclaration entre 6 et 50 tonnes (arrêté du 23 août 2005), puis bascule en "
-            "Autorisation et statut Seveso seuil bas à partir de 50 tonnes (seuil haut à 200 t)."
+            "Pour les réservoirs fixes (4718-2), le stockage relève de la DC de 6 à moins de "
+            "50 tonnes (AM du 23 août 2005) et de l'Autorisation dès 50 tonnes (AM du 2 janvier "
+            "2008 pour les réservoirs de capacité unitaire supérieure ou égale à 50 t). En "
+            "récipients transportables (4718-1), l'Autorisation débute dès 35 tonnes. Les "
+            "seuils Seveso sont fixés à 50 t (bas) et 200 t (haut)."
         ),
         faq_operational_q=(
             "Quels contrôles prioritaires vise la DREAL sur les citernes classées 4718 ?"
+        ),
+        faq_operational_a=(
+            "Les inspections portent sur les distances d'éloignement, la détection gaz, "
+            "l'asservissement des vannes d'isolement, les couronnes d'arrosage et le suivi des "
+            "équipements sous pression (ESP). Dans le panel (34 sites, 13,3 rubriques en "
+            "moyenne), 4 des 65 non-conformités (sur 2 sites) portent sur des équipements sous "
+            "pression ou leurs accessoires (AM du 20 novembre 2017, art. L.557-28 ou rappel de "
+            "soupapes) et aucune ne vise expressément l'AM du 23 août 2005."
         ),
         filter_param="FIRE",
         related_motif_slug="incendie-apsad-retention",
@@ -684,13 +776,16 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         label_fr="Transit, regroupement ou tri de métaux et déchets de métaux non dangereux",
         short_label_fr="Transit de métaux",
         title_fr="Rubrique ICPE 2713 : transit de métaux · VIGILSITE",
-        ministerial_order="AM du 6 juin 2018 (installations de transit de déchets 2713)",
+        ministerial_order=(
+            "Arrêtés ministériels du 6 juin 2018 (régimes Enregistrement et Déclaration, "
+            "rubrique 2713)"
+        ),
         regulatory_overview_fr=(
             "La rubrique 2713 encadre les chantiers de transit, regroupement, tri ou "
-            "préparation de métaux et déchets de métaux non dangereux (Déclaration de 100 à "
-            "1 000 m², Enregistrement à partir de 1 000 m²). Elle est régie par les arrêtés "
-            "ministériels du 6 juin 2018 qui ont harmonisé les prescriptions des filières de "
-            "tri-transit de déchets."
+            "préparation en vue de réutilisation de métaux et déchets de métaux non dangereux "
+            "(Déclaration de 100 à moins de 1 000 m², Enregistrement à partir de 1 000 m²). "
+            "Elle est régie par les arrêtés ministériels du 6 juin 2018 qui ont harmonisé les "
+            "prescriptions des filières de tri-transit de déchets."
         ),
         inspection_points_fr=(
             "Les constats DREAL portent sur l'imperméabilisation effective des aires "
@@ -704,7 +799,7 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
             "métaux lourds lorsque les arrêtés signalent un défaut d'étanchéité de dalle."
         ),
         faq_regulatory_q=(
-            "Comment l'arrêté du 6 juin 2018 encadre-t-il les chantiers de métaux 2713 ?"
+            "Comment les arrêtés du 6 juin 2018 encadrent-ils les chantiers de métaux 2713 ?"
         ),
         faq_regulatory_a=(
             "Les arrêtés ministériels du 6 juin 2018 imposent l'imperméabilisation des zones "
@@ -712,7 +807,14 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
             "débourbeur-séparateur d'hydrocarbures et la tenue du registre chronologique déchets."
         ),
         faq_operational_q=(
-            "Pourquoi la rubrique 2713 présente-t-elle un taux notable de mentions L.171-8 ?"
+            "Pourquoi la rubrique 2713 présente-t-elle un taux notable de mentions de risque de "
+            "suspension L.171-8 ?"
+        ),
+        faq_operational_a=(
+            "Sur 30 sites classés 2713, 11 arrêtés (36,7 %, contre 24,0 % sur le panel) "
+            "évoquent un risque de suspension L.171-8. Ces chantiers de métaux cumulent souvent "
+            "défauts d'incendie (22 non-conformités), de rétention (13) et stockages non "
+            "conformes (12), avec 61 délais exprimés en mois sur 83 fixés à 3 mois ou moins."
         ),
         filter_param="WASTE",
         related_motif_slug="dechets-stockage",
@@ -733,9 +835,10 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         regulatory_overview_fr=(
             "La rubrique 2714 couvre les installations de transit, regroupement ou tri de "
             "déchets non dangereux de papiers, cartons, plastiques, caoutchouc, textiles ou "
-            "bois (Déclaration de 100 à 1 000 m³, Enregistrement au-delà de 1 000 m³). Les "
-            "arrêtés ministériels du 6 juin 2018 encadrent la maîtrise du risque incendie et "
-            "le confinement des eaux d'extinction sur ces plateformes à fort potentiel calorifique."
+            "bois (Déclaration de 100 à moins de 1 000 m³, Enregistrement à partir de "
+            "1 000 m³). Les arrêtés ministériels du 6 juin 2018 encadrent la maîtrise du risque "
+            "incendie et le confinement des eaux d'extinction sur ces plateformes à fort "
+            "potentiel calorifique."
         ),
         inspection_points_fr=(
             "Les visites d'inspection mettent régulièrement en évidence des dépassements de "
@@ -754,10 +857,17 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         faq_regulatory_a=(
             "Les installations de transit ou tri de déchets non dangereux de papiers, cartons, "
             "plastiques, bois ou textiles relèvent des arrêtés ministériels du 6 juin 2018 "
-            "(Déclaration de 100 à 1 000 m³, Enregistrement au-delà de 1 000 m³)."
+            "(Déclaration de 100 à moins de 1 000 m³, Enregistrement à partir de 1 000 m³)."
         ),
         faq_operational_q=(
             "Quelles mesures incendie pèsent le plus dans les mises en demeure 2714 ?"
+        ),
+        faq_operational_a=(
+            "Les arrêtés visent surtout le dimensionnement et la séparation des îlots (5 "
+            "constats explicites), l'accessibilité des moyens de lutte contre l'incendie, la "
+            "détection précoce d'auto-échauffement et le confinement des eaux d'extinction "
+            "(25 non-conformités incendie et 11 rétention sur 84, toutes rubriques confondues "
+            "sur 30 sites)."
         ),
         filter_param="WASTE",
         related_motif_slug="dechets-stockage",
@@ -771,12 +881,16 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         label_fr="Liquides inflammables de catégorie 2 ou catégorie 3",
         short_label_fr="Liquides inflammables",
         title_fr="Rubrique ICPE 4331 : liquides inflammables · VIGILSITE",
-        ministerial_order="AM du 3 octobre 2010 et AM du 1er juin 2015 (liquides inflammables)",
+        ministerial_order=(
+            "AM du 3 octobre 2010 (A), AM du 1er juin 2015 (E) et AM du 22 décembre 2008 (DC)"
+        ),
         regulatory_overview_fr=(
             "La rubrique 4331 encadre les liquides inflammables de catégorie 2 ou 3 hors "
-            "rubrique 4330 (Déclaration à partir de 50 tonnes, Enregistrement à partir de "
-            "100 tonnes, Autorisation à partir de 1 000 tonnes). Elle concerne les dépôts "
-            "chimiques, sites de formulation, peintures, solvants et entrepôts multi-produits."
+            "rubrique 4330 : Déclaration avec contrôle périodique (DC) de 50 à moins de "
+            "100 tonnes, Enregistrement de 100 à moins de 1 000 tonnes et Autorisation dès "
+            "1 000 tonnes (seuils Seveso bas à 5 000 t et haut à 50 000 t). Elle concerne les "
+            "dépôts chimiques, sites de formulation, peintures, solvants et entrepôts "
+            "multi-produits."
         ),
         inspection_points_fr=(
             "Les prescriptions vérifiées par la DREAL couvrent la capacité et l'étanchéité "
@@ -793,13 +907,21 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
             "Quels textes encadrent les dépôts de liquides inflammables classés 4331 ?"
         ),
         faq_regulatory_a=(
-            "Les liquides inflammables de catégorie 2 ou 3 sont régis notamment par l'arrêté "
-            "ministériel du 3 octobre 2010 (stockages en réservoirs aériens en Autorisation) "
-            "et l'arrêté du 1er juin 2015 pour le régime de l'Enregistrement (100 à 1 000 t)."
+            "Les liquides inflammables de catégorie 2 ou 3 relèvent de la DC de 50 à moins de "
+            "100 tonnes (AM du 22 décembre 2008), de l'Enregistrement de 100 à moins de "
+            "1 000 tonnes (AM du 1er juin 2015) et de l'Autorisation dès 1 000 tonnes (AM du "
+            "3 octobre 2010 pour les réservoirs aériens ; AM du 18 avril 2008 pour les "
+            "réservoirs enterrés ; seuils Seveso bas à 5 000 t et haut à 50 000 t)."
         ),
         faq_operational_q=(
             "Pourquoi les travaux de mise en conformité 4331 demandent-ils souvent des délais "
             "longs ?"
+        ),
+        faq_operational_a=(
+            "La reprise d'étanchéité de cuvettes de rétention, le renouvellement d'émulseurs "
+            "ou la mise à niveau ATEX exigent souvent études d'ingénierie et arrêts programmés. "
+            "Sur les 27 sites du panel (dont 16 Seveso), 9 des 42 non-conformités comportent "
+            "une date calendaire fixe, dont 3 situées à 92 jours ou moins de la signature."
         ),
         filter_param="FIRE",
         related_motif_slug="incendie-apsad-retention",
@@ -813,12 +935,16 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         label_fr="Stockage de pneumatiques et produits composés de polymères",
         short_label_fr="Polymères et pneumatiques",
         title_fr="Rubrique ICPE 2663 : polymères et pneus · VIGILSITE",
-        ministerial_order="AM du 15 avril 2010 (stockage de polymères et pneumatiques)",
+        ministerial_order=(
+            "AM du 14 janvier 2000 (Déclaration) et AM du 15 avril 2010 (Enregistrement)"
+        ),
         regulatory_overview_fr=(
             "La rubrique 2663 régit les stockages de pneumatiques et produits dont au moins "
             "50 % de la masse totale unitaire est composée de polymères (plastiques, "
-            "caoutchoucs, résines, mousses alvéolaires). Elle accompagne très souvent les "
-            "entrepôts logistiques 1510, les plasturgistes et les grossistes automobiles."
+            "caoutchoucs, résines, mousses alvéolaires). Bien que le décret n° 2020-1169 "
+            "écarte le double classement avec la rubrique 1510, les deux codes coexistent "
+            "encore sur 14 des 24 sites du panel (titres antérieurs ou stockages extérieurs "
+            "distincts)."
         ),
         inspection_points_fr=(
             "L'inspection contrôle le fractionnement des îlots de stockage, le respect des "
@@ -836,11 +962,21 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         ),
         faq_regulatory_a=(
             "La rubrique 2663 concerne les pneumatiques et produits composés d'au moins 50 % "
-            "de polymères (alvéolaires en 2663-1 dès 200 m³, autres états en 2663-2 dès "
-            "1 000 m³), encadrés par l'arrêté ministériel du 15 avril 2010."
+            "de polymères (alvéolaires en 2663-1 : Déclaration de 200 à moins de 2 000 m³, "
+            "Enregistrement dès 2 000 m³ ; autres états en 2663-2 : Déclaration de 1 000 à "
+            "moins de 10 000 m³, Enregistrement dès 10 000 m³, hors stockages déjà classés "
+            "1510). La Déclaration relève de l'arrêté du 14 janvier 2000 et l'Enregistrement "
+            "de l'arrêté du 15 avril 2010."
         ),
         faq_operational_q=(
             "Quelles précautions de stockage vérifie l'inspection DREAL en rubrique 2663 ?"
+        ),
+        faq_operational_a=(
+            "L'inspection vérifie le fractionnement en îlots, la largeur des allées de "
+            "circulation, les distances de recul aux parois et sous toiture, les moyens "
+            "d'extinction et le confinement des eaux d'incendie. Dans le panel, 14 des 24 sites "
+            "portant la rubrique 2663 sont aussi classés 1510 ; la sécurité incendie pèse "
+            "24 des 48 non-conformités toutes rubriques confondues."
         ),
         filter_param="FIRE",
         related_motif_slug="incendie-apsad-retention",
@@ -951,457 +1087,513 @@ _DEPT_GRAMMAR_OVERRIDES: dict[str, tuple[str, str]] = {
     "83": ("dans le Var", "du Var"),
 }
 
+# Definite-article noun phrases for the 17 top departments (used in TPL-R04 sentences).
+_DEPT_ARTICLE_OVERRIDES: dict[str, str] = {
+    "06": "les Alpes-Maritimes",
+    "11": "l'Aude",
+    "18": "le Cher",
+    "21": "la Côte-d'Or",
+    "28": "l'Eure-et-Loir",
+    "29": "le Finistère",
+    "31": "la Haute-Garonne",
+    "33": "la Gironde",
+    "38": "l'Isère",
+    "56": "le Morbihan",
+    "59": "le Nord",
+    "60": "l'Oise",
+    "62": "le Pas-de-Calais",
+    "76": "la Seine-Maritime",
+    "77": "la Seine-et-Marne",
+    "80": "la Somme",
+    "83": "le Var",
+}
+
 # Bespoke territorial editorial profiles and FAQs (strictly sectoral, zero named companies).
 _DEPT_EDITORIAL_PROFILES: dict[str, DeptEditorialProfile] = {
     "77": DeptEditorialProfile(
         industrial_profile_fr=(
-            "Premier département francilien par sa superficie, la Seine-et-Marne conjugue grands "
-            "pôles de stockage céréalier en silos (rubrique 2160), plateformes logistiques et "
-            "filières de traitement de véhicules hors d'usage ou de métaux (2712, 2713). Cette "
-            "densité périurbaine conduit la DRIEAT Île-de-France à exercer un suivi rapproché "
-            "sur la rétention, la défense incendie et les stockages de substances dangereuses."
+            "Sur les 15 établissements suivis en Seine-et-Marne, les silos céréaliers (2160, "
+            "6 sites) arrivent en tête, suivis ex aequo des chantiers VHU (2712), des substances "
+            "dangereuses pour le milieu aquatique (4510) et des gaz inflammables liquéfiés "
+            "(4718), avec 4 sites chacun (2 sites portent la rubrique 1510). La DRIEAT "
+            "Île-de-France instruit ces dossiers sur la rétention, la défense incendie et les "
+            "stockages de substances dangereuses."
         ),
         enforcement_reading_fr=(
-            "L'intensité de contrôle ressort nettement : la moyenne locale atteint près de six "
-            "inspections archivées par établissement, avec des arrêtés combinant souvent "
-            "plusieurs griefs techniques et des échéances majoritairement fixées à trois mois "
-            "ou moins."
+            "La moyenne locale atteint 5,9 inspections archivées par établissement, mais reste "
+            "tirée par un site comptant 25 inspections (médiane à 4). Les arrêtés combinent "
+            "souvent plusieurs griefs techniques et des échéances majoritairement fixées à "
+            "trois mois ou moins."
         ),
-        faq_q1="Pourquoi les silos 2160 et les chantiers VHU 2712 dominent-ils en Seine-et-Marne ?",
+        faq_q1="Quelles rubriques dominent l'échantillon en Seine-et-Marne (77) ?",
         faq_a1=(
-            "La géographie agricole et périurbaine du 77 concentre d'importants ouvrages de "
-            "stockage céréalier et des plateformes de recyclage automobile aux portes du Grand "
-            "Paris, deux activités ciblées par les campagnes prioritaires de la DRIEAT "
-            "Île-de-France."
+            "Sur 15 sites suivis, les silos 2160 arrivent en tête (6 sites), suivis ex aequo "
+            "des chantiers VHU (2712), du danger aquatique (4510) et des gaz inflammables "
+            "(4718), avec 4 sites chacun. La présence de ces 15 sites reflète aussi l'arrêt "
+            "précoce de la pagination API en Île-de-France."
         ),
         faq_q2=(
-            "Quel niveau de vigilance impose le taux de dossiers sans levée publiée dans le 77 ?"
+            "Quel niveau de vigilance impose la part d'échéances dépassées sans levée publiée "
+            "dans le 77 ?"
         ),
         faq_a2=(
-            "Quatre établissements suivis sur cinq présentent une échéance dépassée sans arrêté "
-            "de levée publié sur Géorisques, et un tiers des dossiers citent l'article L.171-8. "
-            "Une vérification directe des pièces préfectorales s'impose avant toute transaction "
-            "immobilière ou souscription."
+            "Dans cet échantillon, 12 établissements suivis sur 15 présentent une échéance "
+            "dépassée sans arrêté de levée publié sur Géorisques, et 5 dossiers sur 15 évoquent "
+            "un risque de suspension L.171-8. Une vérification directe des pièces préfectorales "
+            "s'impose avant toute transaction immobilière ou souscription."
         ),
     ),
     "28": DeptEditorialProfile(
         industrial_profile_fr=(
-            "Territoire marqué par l'agro-industrie de la Beauce et la logistique de l'axe "
-            "parisien, l'Eure-et-Loir concentre des silos céréaliers (2160), des installations "
-            "de broyage végétal (2260) et des stockages d'engrais ou de substances aquatiques "
-            "(4510, 4702, 4718). Les contrôles de la DREAL Centre-Val de Loire portent "
-            "fréquemment sur la maîtrise des risques accidentels et la conformité documentaire."
+            "Dans l'échantillon (14 sites), l'Eure-et-Loir rassemble surtout des installations "
+            "agro-industrielles (silos 2160, broyage végétal 2260, engrais 4702) et des sites "
+            "de plasturgie ou métallurgie (2661, 2662), sans entrepôt 1510. Les contrôles de "
+            "la DREAL Centre-Val de Loire portent fréquemment sur la maîtrise des risques "
+            "accidentels et la conformité documentaire."
         ),
         enforcement_reading_fr=(
-            "L'échantillon eurélien se distingue par une absence totale de mention explicite de "
-            "suspension L.171-8 et par des délais de mise en conformité plus étalés que la "
-            "moyenne nationale, alors que la totalité des arrêtés principaux sont publiés sous "
-            "forme de PDF scannés."
+            "L'échantillon eurélien ne comporte aucune mention explicite de risque de "
+            "suspension L.171-8 (0 sur 14) et présente des délais plus étalés que la moyenne "
+            "du panel de 250 sites (13 sur 29 à 3 mois ou moins, 13 entre 6 et 12 mois, 3 non "
+            "datés) ; les 14 arrêtés principaux recensés sont tous des PDF scannés."
         ),
         faq_q1="Quelles filières expliquent le volume d'arrêtés suivis en Eure-et-Loir ?",
         faq_a1=(
-            "Le maillage coopératif et agro-industriel du 28 génère une forte concentration de "
-            "silos (2160), de dépôts d'engrais (4702), de gaz liquéfiés pour le séchage (4718) "
-            "et de substances dangereuses pour le milieu aquatique (4510)."
+            "Le sous-échantillon du 28 rassemble surtout des silos céréaliers (2160), des "
+            "installations de broyage végétal (2260), des dépôts de substances aquatiques "
+            "(4510), d'engrais (4702) ou de gaz liquéfiés (4718), ainsi que des sites de "
+            "plasturgie (2661, 2662). L'effectif reflète aussi la pagination de l'API."
         ),
         faq_q2="Pourquoi les arrêtés d'Eure-et-Loir échappent-ils à une recherche plein texte ?",
         faq_a2=(
-            "Les quatorze arrêtés préfectoraux principaux recensés en Eure-et-Loir dans "
-            "l'échantillon sont tous des documents scannés sans couche texte native : leur "
-            "dépouillement par mot-clé exige une lecture OCR structurée."
+            "Les 14 arrêtés préfectoraux principaux recensés en Eure-et-Loir dans le panel "
+            "sont tous des documents scannés sans couche texte native : leur dépouillement "
+            "par mot-clé exige une lecture OCR structurée."
         ),
     ),
     "76": DeptEditorialProfile(
         industrial_profile_fr=(
             "L'axe industriel et portuaire de la vallée de la Seine fait de la Seine-Maritime "
-            "un bassin majeur de stockage de liquides inflammables (4331), d'entrepôts couverts "
-            "(1510) et de sites classés Seveso. La DREAL Normandie y priorise l'étanchéité des "
-            "rétentions déportées, les réserves d'émulseurs et la conformité des réseaux incendie."
+            "un bassin dense en stockages de liquides inflammables (4331), entrepôts couverts "
+            "(1510) et sites classés Seveso. La DREAL Normandie y contrôle l'étanchéité des "
+            "rétentions déportées, les réserves d'émulseurs et la conformité des réseaux "
+            "incendie."
         ),
         enforcement_reading_fr=(
-            "L'exposition aux risques majeurs se traduit par un historique soutenu d'inspections "
-            "par établissement et un tiers de dossiers mentionnant un risque de suspension "
-            "L.171-8, alors que la moitié des prescriptions accordent un horizon supérieur à "
-            "trois mois pour des travaux d'ingénierie lourds."
+            "La moyenne de 5,7 inspections par site masque un fort écart (médiane à 3, un site "
+            "en cumulant 26). Trois dossiers sur 9 évoquent un risque de suspension L.171-8 ; "
+            "8 prescriptions sur 16 accordent plus de 3 mois (dont 6 entre 4 et 9 mois et 2 "
+            "échéances calendaires à 16 et 19 mois)."
         ),
         faq_q1="Quel rôle joue le tissu Seveso dans les mises en demeure en Seine-Maritime ?",
         faq_a1=(
-            "Entre le Havre, Port-Jérôme et l'agglomération rouennaise, la densité de dépôts "
-            "classés 4331, 4320 et 1510 soumet les exploitants à des inspections DREAL "
-            "Normandie fréquentes sur les cuvettes de rétention, l'ATEX et les moyens mousse."
+            "Dans l'axe Le Havre - Rouen et le pays de Caux, la présence de sites classés "
+            "4331, 4320 et 1510 soumet les exploitants à des inspections DREAL Normandie sur "
+            "les cuvettes de rétention, l'ATEX et les moyens mousse."
         ),
         faq_q2="Pourquoi les échéances dépassent-elles souvent trois mois dans le 76 ?",
         faq_a2=(
-            "Les reprises d'étanchéité de rétentions enterrées, la mise en conformité de "
-            "réseaux incendie ou les études de dangers sur sites chimiques requièrent des "
-            "chantiers techniques que la préfecture échelonne fréquemment sur six à douze mois."
+            "Parmi les 8 prescriptions sur 16 dépassant 3 mois, 6 fixent une durée de 4 à 9 "
+            "mois (dont des points administratifs ou déchets à 4 mois, aux côtés de travaux "
+            "de rétention ou de réseaux incendie) et 2 comportent une date calendaire à 16 "
+            "et 19 mois fixée par la préfecture."
         ),
     ),
     "62": DeptEditorialProfile(
         industrial_profile_fr=(
-            "Carrefour logistique et manufacturier des Hauts-de-France, le Pas-de-Calais associe "
-            "entrepôts 1510, stockages de polymères et pneumatiques (2663) et activités "
-            "agroalimentaires ou de transformation. Les prescriptions suivies par la DREAL "
-            "Hauts-de-France ciblent particulièrement la défense incendie et la rapidité de "
-            "régularisation des constats d'inspection."
+            "Dans l'échantillon (9 sites, dont 8 en Enregistrement, sans site Seveso ni IED), "
+            "le Pas-de-Calais réunit des entrepôts 1510 (3 sites), des stockages de polymères "
+            "2663 (2 sites) et des activités variées ; les constats se partagent entre "
+            "incendie (5 NC), régularisation administrative (5 NC) et déchets (4 NC)."
         ),
         enforcement_reading_fr=(
-            "Dans l'échantillon analysé, la totalité des dossiers du Pas-de-Calais présentent "
-            "une échéance dépassée sans levée publiée sur Géorisques, avec quatre prescriptions "
-            "sur cinq fixées à trois mois ou moins et 100 % de PDF scannés."
+            "Les 9 dossiers du Pas-de-Calais présents dans le panel affichent tous une "
+            "échéance dépassée sans levée publiée sur Géorisques, avec 16 prescriptions sur "
+            "20 fixées à trois mois ou moins et 9 arrêtés principaux sur 9 scannés."
         ),
-        faq_q1="Comment interpréter les 100 % d'échéances dépassées sans levée dans le 62 ?",
+        faq_q1=(
+            "Comment interpréter les 9 échéances dépassées sans levée publiée sur 9 dans le 62 ?"
+        ),
         faq_a1=(
             "Ce chiffre constate qu'aucun arrêté de levée n'a été publié sur Géorisques pour "
-            "les neuf établissements suivis à la date de l'instantané. Il reflète autant le "
-            "délai de récolement DREAL que l'écart de mise en ligne des levées préfectorales."
+            "les 9 établissements suivis à la date de l'instantané. Il reflète autant le "
+            "délai de récolement DREAL que l'écart de mise en ligne des levées préfectorales, "
+            "et ne prouve pas une infraction persistante."
         ),
         faq_q2="Quels actifs sont les plus exposés aux délais courts dans le Pas-de-Calais ?",
         faq_a2=(
-            "Les plateformes logistiques 1510 et stockages combustibles 2663 subissent des "
-            "délais brefs (un à trois mois) lorsqu'une inspection relève un défaut de plan de "
-            "défense incendie, d'état des stocks ou de maintenance des organes coupe-feu."
+            "Les plateformes 1510 (3 sites), les stockages combustibles 2663 (2 sites) et les "
+            "dossiers de régularisation administrative ou déchets reçoivent fréquemment des "
+            "délais de 1 à 3 mois pour remettre un plan de défense incendie, un état des "
+            "stocks ou des justificatifs de conformité."
         ),
     ),
     "80": DeptEditorialProfile(
         industrial_profile_fr=(
-            "Dans la Somme, le tissu industriel combine plateformes logistiques (1510), tours "
-            "aéroréfrigérantes (2921), unités agroalimentaires et installations de méthanisation "
-            "(2781). Ce profil génère un historique dense d'inspections DREAL centrées sur la "
-            "prévention incendie, la maîtrise sanitaire légionelle et la gestion des effluents."
+            "Dans la Somme (9 sites suivis), l'échantillon combine plateformes logistiques "
+            "(1510), tours aéroréfrigérantes (2921), unités agroalimentaires et installations "
+            "de méthanisation (2781). Les inspections DREAL portent sur la prévention "
+            "incendie, la maîtrise sanitaire légionelle et la gestion des effluents."
         ),
         enforcement_reading_fr=(
-            "Avec plus de sept inspections archivées en moyenne par site mais seulement un tiers "
-            "de dossiers en échéance dépassée sans levée, la Somme montre un suivi administratif "
-            "actif où les levées ou dossiers récents en cours pèsent davantage que la moyenne."
+            "La moyenne d'inspections archivées atteint 7,6 par site (médiane à 6). La part "
+            "plus faible d'échéances dépassées sans levée publiée (3 sites sur 9) s'explique "
+            "surtout par 5 dossiers ouverts récemment (dont 4 datés d'octobre à décembre "
+            "2026) et 1 seule levée publiée."
         ),
         faq_q1="Pourquoi le nombre moyen d'inspections DREAL est-il aussi élevé dans la Somme ?",
         faq_a1=(
             "La présence conjointe d'entrepôts 1510, d'installations de refroidissement 2921 "
             "et de sites agro-industriels ou de méthanisation entraîne des visites de contrôle "
-            "récurrentes de la DREAL Hauts-de-France sur la durée."
+            "récurrentes de la DREAL Hauts-de-France sur la durée (médiane de 6 inspections "
+            "sur les 9 sites suivis)."
         ),
         faq_q2="Quel suivi prioriser sur un portefeuille d'actifs industriels dans le 80 ?",
         faq_a2=(
-            "Malgré une part plus faible d'échéances dépassées, un tiers des arrêtés citent "
-            "l'article L.171-8 et près des trois quarts des prescriptions courent sur trois "
-            "mois au plus, ce qui impose une veille réactive dès publication."
+            "Malgré 3 dossiers sur 9 en échéance dépassée, 3 arrêtés sur 9 évoquent un risque "
+            "de suspension L.171-8 et 14 prescriptions sur 19 courent sur trois mois au plus, "
+            "ce qui impose une veille réactive dès publication préfectorale."
         ),
     ),
     "29": DeptEditorialProfile(
         industrial_profile_fr=(
-            "Le Finistère associe filières de tri-transit de déchets (2712, 2713, 2714, 2716), "
-            "entrepôts logistiques et industries agroalimentaires. Les arrêtés suivis par la "
-            "DREAL Bretagne accordent une place importante à la maîtrise des stockages en plein "
-            "air, à l'imperméabilisation des dalles et aux mentions de suspension L.171-8."
+            "Dans le panel (9 sites), le Finistère associe filières de tri-transit de déchets "
+            "(2712, 2713, 2714, 2716), entrepôts (1510, 3 sites), tours aéroréfrigérantes "
+            "(2921, 3 sites) et industries agroalimentaires. Les arrêtés préfectoraux instruits "
+            "par la DREAL Bretagne visent les stockages extérieurs, la défense incendie et les "
+            "rejets atmosphériques."
         ),
         enforcement_reading_fr=(
-            "Fait marquant de l'échantillon breton, deux tiers des dossiers finistériens "
-            "comportent une mention explicite de risque de suspension L.171-8 — presque le "
-            "triple de la fréquence nationale — malgré une part modérée d'échéances dépassées."
+            "Sur 9 dossiers suivis dans le Finistère, 6 mentionnent un risque de suspension "
+            "L.171-8 (les 4 sites comportant des rubriques déchets 2712 à 2716 et 2 des 5 "
+            "autres sites), contre 24,0 % sur le panel de 250 sites, avec 4 échéances "
+            "dépassées sans levée publiée."
         ),
         faq_q1=(
             "Pourquoi la mention de suspension L.171-8 est-elle si fréquente dans le Finistère ?"
         ),
         faq_a1=(
-            "La prépondérance des installations de transit et de dépollution de déchets "
-            "(rubriques 2712 à 2716) conduit la préfecture du Finistère à rappeler explicitement "
-            "le risque de suspension ou de fermeture administrative en cas de non-respect."
+            "Sur cet effectif réduit de 9 sites, les 4 établissements comportant une rubrique "
+            "déchets (2712 à 2716) et 2 des 5 autres sites comportent un rappel explicite du "
+            "risque de suspension administrative L.171-8 dans l'arrêté préfectoral."
         ),
         faq_q2="Quels points de contrôle dominent les inspections DREAL Bretagne dans le 29 ?",
         faq_a2=(
-            "Les constats ciblent l'étanchéité des surfaces de stockage de déchets, le "
-            "dimensionnement des îlots combustibles, la défense extérieure contre l'incendie "
-            "et la gestion des eaux pluviales potentiellement chargées."
+            "Les 18 non-conformités relevées se partagent d'abord entre défense incendie "
+            "(4 NC), rétention et confinement (4 NC) et émissions atmosphériques (4 NC), aux "
+            "côtés de la gestion des stockages et des déchets."
         ),
     ),
     "11": DeptEditorialProfile(
         industrial_profile_fr=(
-            "L'Aude se distingue par une forte représentation des installations minérales : "
-            "broyage-concassage (2515), transit de matériaux inertes (2517) et carrières (2510). "
-            "Les mises en demeure de la DREAL Occitanie portent prioritairement sur la "
-            "régularisation administrative des périmètres exploités, les poussières et le bruit."
+            "Dans l'Aude (8 sites suivis), l'échantillon comprend une forte part "
+            "d'installations minérales : broyage-concassage (2515), transit de matériaux "
+            "inertes (2517) et carrières (2510). Les arrêtés préfectoraux instruits par la "
+            "DREAL Occitanie visent d'abord la gestion des déchets (6 NC sur 19), la "
+            "régularisation administrative (4 NC) et d'autres prescriptions techniques (4 NC, "
+            "dont stabilité de front et clôture de carrière), avec 1 constat portant sur un "
+            "broyeur exploité sans enregistrement (art. L.512-7)."
         ),
         enforcement_reading_fr=(
-            "L'échantillon audois cumule une part élevée d'échéances dépassées sans levée "
-            "publiée, une proportion importante de délais courts (plus de huit prescriptions "
-            "sur dix à trois mois au plus) et une forte exposition aux procédures L.171-7."
+            "Sur les 8 sites suivis dans l'Aude, 7 présentent une échéance dépassée sans levée "
+            "publiée et 16 des 19 non-conformités fixent un délai de 3 mois ou moins (les 3 "
+            "autres n'étant pas datées) ; aucune ne porte sur le bruit et aucun dossier ne "
+            "cite directement l'article L.171-7."
         ),
-        faq_q1=(
-            "Pourquoi les rubriques minérales 2515 et 2517 concentrent-elles les APMD dans l'Aude ?"
-        ),
+        faq_q1=("Pourquoi les rubriques minérales 2515 et 2517 ressortent-elles dans l'Aude ?"),
         faq_a1=(
             "Les carrières, centrales mobiles de concassage et plateformes de matériaux BTP "
-            "font l'objet de contrôles réguliers de la DREAL Occitanie sur la régularité des "
-            "titres d'enregistrement, les retombées de poussières et les limites d'emprise."
+            "du sous-échantillon font l'objet de contrôles de la DREAL Occitanie portant sur "
+            "la régularité des titres d'enregistrement, la gestion des déchets, la stabilité "
+            "des fronts et les limites d'emprise."
         ),
         faq_q2="Quel risque opérationnel représente la brièveté des délais fixés dans le 11 ?",
         faq_a2=(
-            "Lorsque plus de 84 % des prescriptions imposent une mise en conformité sous trois "
-            "mois, le dépôt tardif d'un dossier de régularisation expose rapidement l'exploitant "
-            "à une astreinte journalière ou à une suspension d'activité."
+            "Sur les 8 sites suivis dans l'Aude, 16 des 19 non-conformités fixent un délai de "
+            "3 mois ou moins (les 3 autres n'étant pas datées) ; un dépôt tardif des "
+            "justificatifs expose l'exploitant à une astreinte ou une suspension "
+            "administrative (L.171-8)."
         ),
     ),
     "06": DeptEditorialProfile(
         industrial_profile_fr=(
-            "Les Alpes-Maritimes concentrent un pôle spécialisé en chimie fine, arômes et "
-            "parfumerie, caractérisé par la présence simultanée de substances dangereuses pour "
-            "le milieu aquatique (4510), de liquides inflammables (4331), de postes de "
-            "chargement (1434) et de tours aéroréfrigérantes (2921). La DREAL Provence-Alpes-Côte "
-            "d'Azur y mène un suivi fréquent sur la sécurité des procédés et les rejets."
+            "Les Alpes-Maritimes (8 sites suivis) concentrent un pôle spécialisé en chimie "
+            "fine, arômes et parfumerie, associant substances dangereuses pour le milieu "
+            "aquatique (4510), liquides inflammables (4331), postes de chargement (1434) et "
+            "tours aéroréfrigérantes (2921). La DREAL Provence-Alpes-Côte d'Azur y mène un "
+            "suivi fréquent sur la sécurité des procédés et les rejets."
         ),
         enforcement_reading_fr=(
-            "Le tissu chimie-arômes explique une densité élevée de contrôles (plus de sept "
-            "inspections archivées par établissement) et une forte part de sites Seveso, tout "
-            "en conservant un taux de mention de suspension inférieur à la moyenne nationale."
+            "Ce sous-échantillon compte 3 sites Seveso sur 8 et une moyenne de 7,6 inspections "
+            "archivées par établissement (médiane à 8,5), tandis que 1 arrêté sur 8 évoque un "
+            "risque de suspension L.171-8 (contre 24,0 % sur le panel de 250 sites)."
         ),
         faq_q1="Quelles rubriques caractérisent les dossiers ICPE dans les Alpes-Maritimes ?",
         faq_a1=(
-            "Le bassin industriel des Alpes-Maritimes associe fréquemment les rubriques 1434 "
-            "(chargement de liquides inflammables), 4510 (danger aquatique), 4331 (liquides "
-            "inflammables) et 2921 (refroidissement évaporatif) sur des sites souvent anciens."
+            "Les 8 sites suivis dans les Alpes-Maritimes associent fréquemment les rubriques "
+            "1434 (chargement de liquides inflammables), 4510 (danger aquatique), 4331 "
+            "(liquides inflammables) et 2921 (refroidissement évaporatif) sur des sites "
+            "multi-rubriques à fort historique d'inspection (dont 3 Seveso sur 8)."
         ),
         faq_q2="Pourquoi un audit SSP dans le 06 exige-t-il l'historique complet des inspections ?",
         faq_a2=(
-            "Avec 7,6 inspections DREAL archivées par site en moyenne et 100 % d'arrêtés "
-            "principaux scannés, seule l'analyse longitudinale des rapports permet de repérer "
-            "les anomalies récurrentes sur les rétentions, les solvants et les rejets aqueux."
+            "Avec une moyenne de 7,6 inspections DREAL archivées par site (médiane 8,5, sur "
+            "8 sites) et 8 arrêtés principaux sur 8 scannés, la lecture longitudinale des "
+            "rapports aide à repérer les anomalies récurrentes sur les rejets aqueux, la "
+            "défense incendie et les équipements techniques."
         ),
     ),
     "31": DeptEditorialProfile(
         industrial_profile_fr=(
-            "Pôle aéronautique, logistique et de valorisation des déchets, la Haute-Garonne "
-            "rassemble des entrepôts 1510, des stockages de polymères (2663) et des centres "
-            "de tri-traitement soumis à la directive IED (2713, 2714, 3532). La DREAL Occitanie "
-            "y contrôle de près la tenue de l'état des stocks et les plans de défense incendie."
+            "Les 7 sites suivis en Haute-Garonne couvrent surtout le tri et la valorisation "
+            "de déchets (2712, 2713, 2714, 3532), les entrepôts (1510) et les polymères "
+            "(2663), avec 2 sites pour chacune de ces 6 rubriques. La DREAL Occitanie y "
+            "instruit des dossiers portant sur les stockages, les déchets et la sécurité "
+            "incendie."
         ),
         enforcement_reading_fr=(
-            "Chaque arrêté suivi en Haute-Garonne regroupe en moyenne plus de trois "
-            "non-conformités distinctes — nettement au-dessus du ratio national — avec des "
-            "prescriptions majoritairement assorties d'échéances inférieures ou égales à trois "
-            "mois."
+            "Les 7 dossiers suivis en Haute-Garonne totalisent 22 non-conformités (médiane "
+            "de 3 par site, au-dessus de la moyenne du panel de 250 sites), avec 16 "
+            "prescriptions sur 22 assorties d'échéances exprimées en mois inférieures ou "
+            "égales à trois mois."
         ),
-        faq_q1="Pourquoi les arrêtés de Haute-Garonne cumulent-ils plus de trois griefs par site ?",
+        faq_q1="Pourquoi les arrêtés de Haute-Garonne cumulent-ils 22 griefs sur 7 sites ?",
         faq_a1=(
-            "Les inspections réalisées sur les entrepôts logistiques et centres de tri du 31 "
-            "regroupent fréquemment plusieurs volets dans un même arrêté préfectoral : état "
-            "des matières stockées, plan de défense incendie, exercices SDIS et confinement."
+            "Les arrêtés préfectoraux du sous-échantillon cumulent plusieurs volets techniques "
+            "(défense incendie, gestion des déchets, conformité administrative) ; les "
+            "prescriptions portant sur l'état des matières stockées, le plan de défense "
+            "incendie et l'exercice SDIS proviennent notamment d'un site classé 1510."
         ),
         faq_q2="Quels acteurs surveillent en priorité les ICPE de Haute-Garonne ?",
         faq_a2=(
-            "Les gestionnaires d'actifs logistiques autour de l'axe toulousain, les assureurs "
-            "dommages et les bureaux d'études SSP suivent ce territoire pour anticiper les "
-            "travaux imposés sur les cellules combustibles et plateformes IED."
+            "Les gestionnaires d'actifs logistiques, les assureurs dommages et les bureaux "
+            "d'études SSP suivent ce territoire pour anticiper les travaux imposés sur les "
+            "cellules combustibles, les chantiers de tri et les plateformes IED."
         ),
     ),
     "59": DeptEditorialProfile(
         industrial_profile_fr=(
-            "Bassin industriel historique dense, le Nord réunit sites agroalimentaires IED "
-            "(3642), entrepôts de papier-bois-combustibles (1510, 1530, 1532) et installations "
-            "utilisant de l'ammoniac (4735). La DREAL Hauts-de-France y surveille étroitement "
-            "la remise en état des dispositifs incendie et l'asservissement des confinements."
+            "Dans ce sous-échantillon restreint du Nord (6 sites, dont aucun Seveso), les "
+            "dossiers réunissent des sites agroalimentaires IED (3642), des dépôts de papier "
+            "et bois (1530, 1532, 3 sites chacun), des entrepôts 1510 (2 sites) et des "
+            "installations à l'ammoniac (4735). La DREAL Hauts-de-France y contrôle les "
+            "dispositifs incendie et le confinement des eaux."
         ),
         enforcement_reading_fr=(
-            "Plus de quatre établissements suivis sur cinq présentent une échéance dépassée "
-            "sans levée publiée et plus de 80 % des prescriptions courent sur trois mois ou "
-            "moins, sur un parc marqué par des installations de grande capacité."
+            "Dans ce sous-échantillon très partiel pour le Nord (6 sites, dont aucun Seveso), "
+            "5 établissements présentent une échéance dépassée sans levée publiée et 9 "
+            "prescriptions sur 11 fixent un délai de 3 mois ou moins. La moyenne de 4,5 "
+            "inspections est tirée par un site à 15 (médiane à 2)."
         ),
         faq_q1="Quels risques techniques dominent les contrôles DREAL dans le Nord (59) ?",
         faq_a1=(
-            "Sur les entrepôts combustibles (1510, 1530, 1532) et les sites agro-industriels "
-            "réfrigérés à l'ammoniac (3642, 4735), les arrêtés portent d'abord sur la fiabilité "
-            "du sprinklage, des RIA, des portes coupe-feu et des vannes de confinement."
+            "Sur les 6 sites suivis (1530, 1532, 1510, 3642, 4735), les arrêtés portent "
+            "d'abord sur la sécurité incendie (5 des 11 non-conformités) : moyens "
+            "d'extinction, portes coupe-feu et confinement."
         ),
         faq_q2="Que faut-il vérifier sur un site classé IED dans le département du Nord ?",
         faq_a2=(
             "Outre la levée effective des mises en demeure, l'audit d'un site IED (rubrique "
-            "3642 ou 3110) impose de vérifier l'existence du rapport de base (art. R.515-59) "
+            "3642 ou 3110) impose de vérifier l'existence du rapport de base (art. R.515-59, "
+            "lorsque des substances dangereuses pertinentes exposent les sols ou les nappes) "
             "et le suivi des meilleures techniques disponibles."
         ),
     ),
     "60": DeptEditorialProfile(
         industrial_profile_fr=(
-            "Située au nord du bassin parisien, l'Oise regroupe des plateformes de matériaux "
-            "et déchets (2515, 2714) ainsi que des établissements chimiques stockant des "
-            "substances toxiques ou inflammables (4110, 4511, 4734). L'intensité des contrôles "
-            "de la DREAL Hauts-de-France reflète la part notable de sites Seveso et prioritaires."
+            "Située au nord du bassin parisien, l'Oise (6 sites suivis) regroupe des "
+            "plateformes de matériaux et déchets (2515, 2714, 3 sites chacune) et des sites "
+            "stockant des substances toxiques ou inflammables (4110, 4511, 4734, 2 sites "
+            "chacune). La fréquence des contrôles de la DREAL Hauts-de-France reflète la part "
+            "de sites Seveso et prioritaires dans ce petit lot."
         ),
         enforcement_reading_fr=(
-            "L'Oise enregistre l'une des moyennes d'inspections archivées les plus élevées de "
-            "l'échantillon (7,7 par site) ainsi qu'une densité supérieure à la moyenne en "
-            "non-conformités par arrêté, avec quatre délais sur cinq fixés à trois mois au plus."
+            "Sur 6 sites suivis, l'Oise affiche une moyenne de 7,7 inspections archivées par "
+            "site (médiane à 7), le niveau le plus élevé parmi les 17 départements comptant "
+            "au moins 6 sites, avec 16 non-conformités au total et 13 délais sur 16 fixés à "
+            "3 mois ou moins."
         ),
         faq_q1="Pourquoi l'Oise cumule-t-elle un volume aussi important d'inspections DREAL ?",
         faq_a1=(
-            "La présence de sites chimiques soumis aux rubriques 4110, 4511 et 4734 aux côtés "
-            "d'installations de transit de déchets 2714 place une part significative du parc "
-            "en priorité nationale de contrôle."
+            "Sur les 6 établissements retenus, la présence de sites chimiques (4110, 4511, "
+            "4734) aux côtés d'installations de matériaux et déchets (2515, 2714) explique "
+            "une médiane de 7 inspections archivées par site (moyenne 7,7)."
         ),
         faq_q2="Quel intérêt présente le suivi longitudinal par SIRET dans le 60 ?",
         faq_a2=(
-            "Dans un département où chaque dossier compte près de huit rapports d'inspection "
-            "et 100 % d'APMD principaux scannés, la chronologie des constats permet de "
-            "distinguer un écart ponctuel d'une non-conformité récurrente."
+            "Sur ce sous-échantillon où 6 arrêtés principaux sur 6 sont scannés et où chaque "
+            "dossier compte en médiane 7 rapports d'inspection, la chronologie des constats "
+            "aide à distinguer un écart ponctuel d'une non-conformité récurrente."
         ),
     ),
     "38": DeptEditorialProfile(
         industrial_profile_fr=(
-            "Couloir industriel majeur de la région lyonnaise et grenobloise, l'Isère mêle "
-            "chimie, stockage de liquides inflammables (4331), substances aquatiques (4510), "
-            "ateliers de charge (2925) et dépôts combustibles (1532). La DREAL "
-            "Auvergne-Rhône-Alpes y suit des échéances techniques souvent calibrées sur des "
-            "travaux de mise à niveau lourds."
+            "En Isère, les 6 établissements suivis mêlent chimie, stockage de liquides "
+            "inflammables (4331), substances aquatiques (4510, 4 sites), ateliers de charge "
+            "(2925) et dépôts de bois (1532). La DREAL Auvergne-Rhône-Alpes instruit des "
+            "arrêtés préfectoraux aux délais contrastés, souvent compris entre 4 et 13 mois."
         ),
         enforcement_reading_fr=(
-            "Les dossiers isérois affichent une structure singulière : peu de non-conformités "
-            "par arrêté, aucune mention de suspension L.171-8 dans l'échantillon et seulement "
-            "un quart de délais courts, traduisant des prescriptions ciblées sur des chantiers "
-            "pluriannuels ou semestriels."
+            "Les 6 dossiers isérois totalisent 8 non-conformités, dont 2 à 3 mois ou moins, "
+            "5 comprises entre 4 et 12 mois (dont 2 liées aux PFAS ou solvants) et 1 échéance "
+            "calendaire administrative à 13 mois (réexamen d'étude de dangers). Aucun arrêté "
+            "sur 6 n'évoque de risque de suspension L.171-8."
         ),
         faq_q1="Quelles installations caractérisent l'échantillon suivi en Isère (38) ?",
         faq_a1=(
-            "Le tissu chimie-industrie du 38 combine fréquemment les rubriques 4510 (danger "
-            "aquatique), 4331 (liquides inflammables), 2925 (charge d'accumulateurs) et 1532 "
-            "(stockage de bois), avec une part élevée d'établissements en Autorisation."
+            "Les 6 sites retenus dans le 38 associent fréquemment les rubriques 4510 (danger "
+            "aquatique, 4 sites), 4331 (liquides inflammables), 2925 (charge d'accumulateurs) "
+            "et 1532 (stockage de bois), avec une part élevée d'établissements en Autorisation."
         ),
-        faq_q2=(
-            "Pourquoi les délais courts sont-ils moins fréquents en Isère qu'au niveau national ?"
-        ),
+        faq_q2=("Pourquoi les délais courts sont-ils moins fréquents en Isère que sur le panel ?"),
         faq_a2=(
-            "Un quart seulement des prescriptions iséroises courent sur trois mois ou moins "
-            "(contre 61,2 % en France), les arrêtés ciblant souvent des aménagements techniques "
-            "de confinement ou de mise en conformité industrielle à horizon six à douze mois."
+            "Seules 2 prescriptions iséroises sur 8 courent sur trois mois ou moins (contre "
+            "61,2 % sur le panel de 250 sites). Cinq autres s'échelonnent de 4 à 12 mois "
+            "(exercice incendie, plan réseaux, asservissement, solvants, émulseurs PFAS) et "
+            "1 fixe une date calendaire administrative à 13 mois (réexamen d'étude de dangers)."
         ),
     ),
     "18": DeptEditorialProfile(
         industrial_profile_fr=(
-            "Le Cher présente un tissu diversifié de métallurgie et traitement thermique "
-            "(2560, 2561, 2575), de stockages de gaz et solides inflammables (4718, 1450) et "
-            "d'installations soumises à des prescriptions techniques multiples. Les arrêtés "
-            "suivis par la DREAL Centre-Val de Loire cumulent en moyenne plus de trois "
-            "non-conformités par établissement."
+            "Les 6 établissements suivis dans le Cher relèvent notamment du travail des métaux "
+            "et du traitement thermique (2560, 2561, 2575) ou du stockage de produits "
+            "inflammables (1450, 4718), chaque rubrique n'apparaissant que sur 2 sites. Les "
+            "6 sites retenus sont classés à priorité nationale dans Géorisques (effet de la "
+            "sélection sur les contrôles récents 2025-2026)."
         ),
         enforcement_reading_fr=(
-            "Avec 3,33 non-conformités par site et 80 % de prescriptions assorties d'un délai "
-            "court, le Cher ressort comme le département au nombre moyen de griefs par arrêté "
-            "le plus élevé de l'échantillon, sans mention de suspension L.171-8 toutefois."
+            "Sur 6 établissements suivis, le Cher totalise 20 non-conformités (médiane de "
+            "2,5 par site ; deux dossiers concentrent à eux seuls 13 griefs, soit le ratio "
+            "moyen le plus élevé parmi les 17 départements comptant au moins 6 sites, à "
+            "interpréter avec prudence). Seize prescriptions sur 20 fixent un délai de 3 mois "
+            "ou moins, et aucun arrêté n'évoque de suspension L.171-8."
         ),
         faq_q1=(
             "Pourquoi les arrêtés du Cher (18) recensent-ils autant de non-conformités par site ?"
         ),
         faq_a1=(
-            "Les ateliers de travail mécanique et thermique des métaux (2560, 2561, 2575) et "
-            "dépôts inflammables (1450, 4718) font l'objet de contrôles multi-thématiques "
-            "regroupant sécurité électrique, rétentions, rejets et conformité administrative."
+            "Sur les 6 sites retenus, la moyenne (3,3 par site) est tirée vers le haut par "
+            "2 dossiers qui totalisent 13 des 20 griefs (médiane à 2,5). Les contrôles portent "
+            "notamment sur la régularisation administrative (4 NC) et les rejets aqueux (4 NC)."
         ),
         faq_q2="Les arrêtés publiés dans le Cher sont-ils tous des PDF scannés ?",
         faq_a2=(
-            "Non : un tiers des arrêtés principaux suivis dans le 18 comportent une couche "
-            "texte exploitable, mais les deux tiers restent scannés et nécessitent une chaîne "
-            "OCR pour extraire l'ensemble des articles et délais."
+            "Non : 2 des 6 arrêtés principaux suivis dans le 18 comportent une couche texte "
+            "exploitable, et 4 sur 6 sont scannés et nécessitent une chaîne OCR pour extraire "
+            "l'ensemble des articles et délais."
         ),
     ),
     "21": DeptEditorialProfile(
         industrial_profile_fr=(
-            "En Côte-d'Or, les dossiers observés reflètent l'activité extractive et minérale "
-            "(carrières 2510, broyage 2515, transit 2517) aux côtés d'ateliers industriels "
-            "utilisant solvants ou fluides caloporteurs (1978, 2915). La DREAL "
-            "Bourgogne-Franche-Comté y fixe fréquemment des échéances calendaires précises ou "
-            "supérieures à trois mois pour les mises en conformité structurelles."
+            "En Côte-d'Or (6 sites suivis), les dossiers observés relèvent de l'activité "
+            "extractive et minérale (carrières 2510, broyage 2515, transit 2517) et "
+            "d'ateliers industriels utilisant solvants ou fluides caloporteurs (1978, 2915). "
+            "Les arrêtés préfectoraux instruits par la DREAL Bourgogne-Franche-Comté fixent "
+            "surtout des durées relatives comprises entre 4 et 6 mois, avec deux échéances à "
+            "36 mois et une date calendaire fixe."
         ),
         enforcement_reading_fr=(
-            "Particularité notable de l'échantillon côte-d'orien : aucune non-conformité ne "
-            "fixe de délai exprimé à trois mois ou moins, les arrêtés privilégiant des dates "
-            "butoirs calendaires fixes ou des échéances à moyen terme, tandis qu'un tiers des "
-            "dossiers citent le risque de suspension L.171-8."
+            "Sur les 13 non-conformités relevées (6 sites), 12 fixent une durée relative "
+            "supérieure à 3 mois (dix entre 4 et 6 mois, deux à 36 mois) et 1 fixe une date "
+            "calendaire précise à 43 jours de la signature (soit 3 mois ou moins, non "
+            "comptée dans les délais exprimés en mois). Deux arrêtés sur 6 évoquent un risque "
+            "de suspension L.171-8."
         ),
         faq_q1="Quelles activités concentrent les arrêtés suivis en Côte-d'Or (21) ?",
         faq_a1=(
-            "Les carrières et installations minérales (rubriques 2510, 2515, 2517) côtoient "
-            "des ateliers industriels à solvants organiques (1978) et fluides caloporteurs "
-            "(2915), exposés aux contrôles de la DREAL Bourgogne-Franche-Comté."
+            "Les 6 sites retenus associent des carrières et installations minérales "
+            "(rubriques 2510 et 2515 sur 3 sites chacune, 2517) et des ateliers industriels "
+            "à solvants organiques (1978) ou fluides caloporteurs (2915)."
         ),
         faq_q2="Comment lire les échéances dans les arrêtés préfectoraux de Côte-d'Or ?",
         faq_a2=(
-            "Contrairement à d'autres préfectures recourant à des délais glissants d'un à trois "
-            "mois à compter de la notification, les arrêtés du 21 recourent fréquemment à des "
-            "dates calendaires fixes ou à des horizons de quatre à douze mois."
+            "Sur les 13 prescriptions extraites, 12 sont exprimées en mois (10 entre 4 et 6 "
+            "mois, 2 à 36 mois) et 1 seule en date calendaire fixe, située 43 jours après la "
+            "signature de l'arrêté (ce qui explique le 0 sur 13 sur la ligne strictement "
+            "limitée aux délais exprimés en mois à 3 mois ou moins)."
         ),
     ),
     "56": DeptEditorialProfile(
         industrial_profile_fr=(
-            "Le Morbihan associe agroalimentaire réfrigéré à l'ammoniac (4735, 2921), dépôts "
-            "de papier-bois (1530, 1532) et chantiers VHU (2712). Fait notable sur le plan "
-            "documentaire, les arrêtés préfectoraux du département publiés dans l'échantillon "
-            "disposent tous d'une couche texte native, contrastant avec la majorité nationale."
+            "Dans le panel (6 sites), le Morbihan associe agroalimentaire réfrigéré à "
+            "l'ammoniac (4735, 3 sites), tours aéroréfrigérantes (2921), dépôts de papier-bois "
+            "(1530, 3 sites ; 1532) et chantiers VHU (2712). Les 6 arrêtés préfectoraux "
+            "principaux retenus disposent tous d'une couche texte native."
         ),
         enforcement_reading_fr=(
-            "L'échantillon morbihannais affiche un profil unique : 0 % de PDF APMD scannés "
-            "(contre 90,4 % en France), une proportion contenue de délais courts et un taux "
-            "de mention L.171-8 inférieur à la référence nationale."
+            "Les 6 arrêtés principaux du Morbihan dans le panel sont tous nativement textuels "
+            "(0 sur 6 scannés, contre 90,4 % sur les 250 sites). Côté délais, 4 "
+            "non-conformités sur 11 fixent une durée relative inférieure ou égale à 3 mois, "
+            "auxquelles s'ajoutent 2 échéances calendaires à 83 jours (soit 6 sur 11 au "
+            "total). Un seul arrêté sur 6 évoque un risque de suspension L.171-8."
         ),
         faq_q1="Pourquoi le Morbihan fait-il exception sur le taux de PDF scannés ?",
         faq_a1=(
-            "Les six arrêtés principaux du 56 présents dans l'échantillon sont publiés par la "
-            "préfecture avec une couche texte numérique native (0 % de scan), ce qui contraste "
-            "fortement avec la moyenne nationale de 90,4 %."
+            "Les 6 arrêtés principaux du 56 présents dans le panel sont publiés par la "
+            "préfecture avec une couche texte numérique native (0 sur 6 scannés), ce qui "
+            "contraste avec la part observée sur le panel de 250 sites (90,4 %)."
         ),
         faq_q2="Quels risques industriels prédominent dans les contrôles DREAL du Morbihan ?",
         faq_a2=(
-            "La forte présence de l'industrie agroalimentaire explique l'importance des "
+            "Sur les 6 sites retenus, la présence de l'agroalimentaire explique la part des "
             "installations à l'ammoniac (4735), des tours aéroréfrigérantes (2921) et des "
-            "dépôts d'emballages combustibles (1530, 1532)."
+            "dépôts d'emballages combustibles (1530, 1532) ; la régularisation administrative "
+            "représente 5 des 11 non-conformités."
         ),
     ),
     "33": DeptEditorialProfile(
         industrial_profile_fr=(
-            "En Gironde, les dossiers suivis combinent plateformes de broyage et transit de "
-            "matériaux minéraux (2515, 2517), travail ou traitement des métaux (2563, 2713) et "
-            "stockages de polymères (2663). La DREAL Nouvelle-Aquitaine y privilégie des délais "
-            "courts de mise en conformité sur la gestion des stockages et les rejets."
+            "L'échantillon girondin (6 sites, tous en Enregistrement, sans site Seveso ni "
+            "IED) regroupe principalement des installations minérales (2515 sur 3 sites, 2517 "
+            "sur 2 sites), complétées par des cas isolés (1 site chacun). Les arrêtés "
+            "préfectoraux fixent 7 délais sur 10 à 3 mois ou moins."
         ),
         enforcement_reading_fr=(
-            "Malgré un nombre moyen d'inspections archivées modéré par site, un tiers des "
-            "arrêtés girondins mentionnent un risque de suspension L.171-8 et sept prescriptions "
-            "sur dix fixent un délai de trois mois ou moins."
+            "Sur ces 6 dossiers (médiane de 2 inspections archivées par site), 2 arrêtés sur "
+            "6 évoquent un risque de suspension L.171-8 et 7 prescriptions sur 10 fixent un "
+            "délai de trois mois ou moins."
         ),
         faq_q1="Quelles rubriques ressortent dans les mises en demeure en Gironde (33) ?",
         faq_a1=(
-            "L'échantillon met en avant les installations minérales (2515, 2517), les activités "
-            "métalliques et de dégraissage (2713, 2563) et les stockages de polymères (2663), "
-            "avec une vigilance accrue sur les poussières, les eaux pluviales et l'incendie."
+            "Sur 6 sites suivis (tous en Enregistrement), l'échantillon met en avant les "
+            "installations minérales (2515 sur 3 sites, 2517 sur 2 sites), tandis que les "
+            "autres rubriques n'apparaissent chacune que sur 1 seul site."
         ),
-        faq_q2="Pourquoi le suivi des délais est-il critique pour un exploitant en Gironde ?",
+        faq_q2="Pourquoi le suivi des délais est-il important pour un exploitant en Gironde ?",
         faq_a2=(
-            "Avec 70 % de prescriptions fixées à trois mois ou moins et un tiers d'arrêtés "
-            "mentionnant l'article L.171-8, tout retard dans la production des justificatifs "
-            "expose l'établissement à une phase de sanction administrative."
+            "Avec 7 prescriptions sur 10 fixées à trois mois ou moins et 2 arrêtés sur 6 "
+            "évoquant un risque de suspension L.171-8, tout retard dans la production des "
+            "justificatifs expose l'établissement à une phase de sanction administrative."
         ),
     ),
     "83": DeptEditorialProfile(
         industrial_profile_fr=(
-            "Dans le Var, l'échantillon fait ressortir un profil singulier dominé par les caves "
-            "et installations vinicoles (rubrique 2251) aux côtés d'unités de traitement de "
-            "déchets (2716, 2770, 2771, 3520). Les contrôles de la DREAL Provence-Alpes-Côte "
-            "d'Azur s'accompagnent d'un recours marqué aux mentions de risque L.171-8."
+            "Dans le Var (6 sites suivis), l'échantillon est dominé par les caves et "
+            "installations vinicoles (rubrique 2251, 4 sites) aux côtés d'un site de "
+            "traitement de déchets (2716, 2770, 2771, 3520). Les contrôles instruits par la "
+            "DREAL Provence-Alpes-Côte d'Azur s'accompagnent ici de 4 arrêtés sur 6 évoquant "
+            "un risque de suspension L.171-8."
         ),
         enforcement_reading_fr=(
-            "Deux tiers des établissements suivis dans le Var affichent une mention explicite "
-            "de suspension L.171-8 et plus de quatre sur cinq présentent une échéance dépassée "
-            "sans levée publiée, alors que les délais accordés dépassent le plus souvent trois "
-            "mois (travaux sur effluents vinicoles ou équipements de traitement)."
+            "Les 9 non-conformités relevées sur les 6 sites varois portent sur la sécurité "
+            "électrique et les zones ATEX (5 NC), les rejets atmosphériques (2 NC, mercure "
+            "et QAL3 sur 1 site de traitement thermique) et le bruit (2 NC) : aucune ne porte "
+            "sur les effluents vinicoles dans cet échantillon. Cinq délais relatifs dépassent "
+            "3 mois (trois à 4 mois, deux à 12 mois) et 2 sont fixés à date calendaire."
         ),
         faq_q1="Pourquoi la rubrique 2251 (préparation de vins) pèse-t-elle autant dans le Var ?",
         faq_a1=(
-            "Les caves coopératives et domaines vinicoles de grande capacité relèvent de la "
-            "rubrique 2251 ; la DREAL PACA y contrôle notamment la collecte et l'épuration "
-            "des effluents vinicoles saisonniers et l'étanchéité des cuves et rétentions."
+            "Quatre des 6 sites varois retenus relèvent de la rubrique 2251 (caves et "
+            "installations vinicoles). Si les contrôles de la filière portent souvent sur "
+            "les effluents vinicoles, aucune des 9 non-conformités de ce sous-échantillon "
+            "ne vise les effluents : elles concernent l'électricité, l'ATEX, l'air et le bruit."
         ),
-        faq_q2="Comment expliquer l'écart entre taux élevé de L.171-8 et délais longs dans le 83 ?",
+        faq_q2=("Comment lire les délais et risques de suspension L.171-8 dans le Var (83) ?"),
         faq_a2=(
-            "Les mises à niveau de stations d'effluents ou d'unités de traitement thermique de "
-            "déchets demandent des chantiers de six à douze mois, mais la préfecture assortit "
-            "fréquemment l'arrêté d'une menace explicite de suspension en cas d'inexécution."
+            "Sur les 6 arrêtés varois, 4 évoquent explicitement un risque de suspension "
+            "L.171-8. Deux prescriptions fixent un délai de 2 ou 3 mois, cinq s'échelonnent "
+            "de 4 à 12 mois (trois à 4 mois, deux à 12 mois) et deux portent une date "
+            "calendaire fixe."
         ),
     ),
 }
@@ -1747,6 +1939,8 @@ class MotifMetrics:
     category_breakdown: tuple[CategoryStat, ...]
     top_rubriques: tuple[tuple[str, int], ...]
     top_departments: tuple[tuple[str, int], ...]
+    exclusive_sites_count: int = 0
+    multi_motif_sites_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -1816,6 +2010,8 @@ class DepartmentMetrics:
     dominant_motif_key: str
     category_breakdown: tuple[CategoryStat, ...]
     top_rubriques: tuple[tuple[str, int], ...]
+    median_ncs_per_site: float = 0.0
+    median_inspections_per_site: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -1896,6 +2092,8 @@ class ObservatoryMetrics:
     top_rubriques: tuple[RubriqueMetrics, ...]
     top_departments: tuple[DepartmentMetrics, ...]
     other_departments_summary: OtherDepartmentsSummary
+    primary_pdf_scanned_mean_pages: float = 0.0
+    short_calendar_deadline_ncs_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -1931,6 +2129,58 @@ def _fmt_dec(value: float, decimals: int = 1) -> str:
 def _fmt_pct(value: float, decimals: int = 1) -> str:
     """Format a percentage using French typography (e.g. '90,4 %')."""
     return f"{_fmt_dec(value, decimals)} %"
+
+
+def _fmt_median(value: float) -> str:
+    """Format a median concisely (integer when whole, 1 French decimal otherwise)."""
+    if value == int(value):
+        return _fmt_int(int(value))
+    return _fmt_dec(value, 1)
+
+
+def _lowercase_sentence_start(text: str) -> str:
+    """Lowercase only the leading character unless the string starts with an acronym."""
+    if not text:
+        return text
+    first_word = re.split(r"[\s(\-,:/]+", text, maxsplit=1)[0]
+    if len(first_word) >= 2 and first_word.isupper():
+        return text
+    return text[0].lower() + text[1:]
+
+
+def _dept_with_article(spec: DepartmentSpec) -> str:
+    """Return a French department name preceded by its definite article."""
+    if spec.code in _DEPT_ARTICLE_OVERRIDES:
+        return _DEPT_ARTICLE_OVERRIDES[spec.code]
+    if spec.code == "75":
+        return "Paris"
+    return f"le département {spec.name_fr}"
+
+
+def _format_french_list(items: Sequence[str]) -> str:
+    """Join French noun phrases using commas and a final 'et'."""
+    if not items:
+        return ""
+    if len(items) == 1:
+        return items[0]
+    return f"{', '.join(items[:-1])} et {items[-1]}"
+
+
+def _take_top_with_ties(
+    items: Sequence[tuple[str, int]],
+    limit: int = 6,
+) -> list[tuple[str, int]]:
+    """Return up to limit sorted (key, count) pairs plus any exact ties at the cutoff rank."""
+    if len(items) <= limit or limit <= 0:
+        return list(items)
+    cutoff = items[limit - 1][1]
+    result = list(items[:limit])
+    for pair in items[limit:]:
+        if pair[1] == cutoff:
+            result.append(pair)
+        else:
+            break
+    return result
 
 
 def format_french_date(iso_date: str) -> str:
@@ -2195,9 +2445,11 @@ def compute_observatory_metrics(
     national_priority_count = 0
     scanned_primary_count = 0
     primary_pages_values: list[int] = []
+    scanned_primary_pages_values: list[int] = []
     suspension_risk_count = 0
     fine_count = 0
     explicit_calendar_deadline_ncs = 0
+    short_calendar_deadline_ncs = 0
     truly_unspecified_deadline_ncs = 0
     dept_records: dict[str, list[dict[str, Any]]] = defaultdict(list)
     rub_records: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -2230,7 +2482,10 @@ def compute_observatory_metrics(
         if rec.get("source_pdf_is_scanned") is True:
             scanned_primary_count += 1
         if isinstance(rec.get("source_pdf_pages"), int):
-            primary_pages_values.append(int(rec["source_pdf_pages"]))
+            pages_val = int(rec["source_pdf_pages"])
+            primary_pages_values.append(pages_val)
+            if rec.get("source_pdf_is_scanned") is True:
+                scanned_primary_pages_values.append(pages_val)
 
         fin = rec.get("financial_exposure") or {}
         if fin.get("suspension_risk"):
@@ -2247,8 +2502,17 @@ def compute_observatory_metrics(
             global_cats[cat] += 1
             rec_cats.add(cat)
             if nc.get("compliance_deadline_months") is None:
-                if nc.get("compliance_deadline_date"):
+                raw_deadline = nc.get("compliance_deadline_date")
+                if raw_deadline:
                     explicit_calendar_deadline_ncs += 1
+                    raw_act_date = rec.get("act_date")
+                    if raw_act_date and _ISO_DATE_RE.match(str(raw_deadline)[:10]):
+                        delta_days = (
+                            date.fromisoformat(str(raw_deadline)[:10])
+                            - date.fromisoformat(str(raw_act_date)[:10])
+                        ).days
+                        if delta_days <= 92:
+                            short_calendar_deadline_ncs += 1
                 else:
                     truly_unspecified_deadline_ncs += 1
         for cat in rec_cats:
@@ -2269,6 +2533,11 @@ def compute_observatory_metrics(
     primary_mean_pages = (
         round(sum(primary_pages_values) / len(primary_pages_values), 2)
         if primary_pages_values
+        else 0.0
+    )
+    scanned_primary_mean_pages = (
+        round(sum(scanned_primary_pages_values) / len(scanned_primary_pages_values), 2)
+        if scanned_primary_pages_values
         else 0.0
     )
 
@@ -2298,6 +2567,13 @@ def compute_observatory_metrics(
                 m_depts[dept] += 1
 
         m_nc_total = sum(m_cats.values())
+        exclusive_count = sum(
+            1
+            for r in matching_sites
+            if all(
+                str(nc.get("category") or "") in cat_set for nc in (r.get("non_conformities") or [])
+            )
+        )
         motifs.append(
             MotifMetrics(
                 key=mspec.key,
@@ -2339,8 +2615,10 @@ def compute_observatory_metrics(
                     1 for r in matching_sites if (r.get("classification") or {}).get("is_ied")
                 ),
                 category_breakdown=_build_category_stats(m_cats, m_nc_total),
-                top_rubriques=tuple(sorted(m_rubs.items(), key=lambda kv: (-kv[1], kv[0]))[:8]),
-                top_departments=tuple(sorted(m_depts.items(), key=lambda kv: (-kv[1], kv[0]))[:8]),
+                top_rubriques=tuple(sorted(m_rubs.items(), key=lambda kv: (-kv[1], kv[0]))),
+                top_departments=tuple(sorted(m_depts.items(), key=lambda kv: (-kv[1], kv[0]))),
+                exclusive_sites_count=exclusive_count,
+                multi_motif_sites_count=len(matching_sites) - exclusive_count,
             )
         )
 
@@ -2438,6 +2716,12 @@ def compute_observatory_metrics(
         )
         d_susp = sum(1 for r in sub if (r.get("financial_exposure") or {}).get("suspension_risk"))
         d_cat_breakdown = _build_category_stats(d_cats, d_nc_total)
+        d_ncs_counts = [len(r.get("non_conformities") or []) for r in sub]
+        d_insp_counts = [
+            int((r.get("site_stats") or {}).get("inspections_total") or 0) for r in sub
+        ]
+        d_med_ncs = float(statistics.median(d_ncs_counts)) if d_ncs_counts else 0.0
+        d_med_insp = float(statistics.median(d_insp_counts)) if d_insp_counts else 0.0
         top_departments.append(
             DepartmentMetrics(
                 code=dspec.code,
@@ -2491,6 +2775,8 @@ def compute_observatory_metrics(
                 dominant_motif_key=_dominant_motif_from_categories(d_cat_breakdown),
                 category_breakdown=d_cat_breakdown,
                 top_rubriques=tuple(sorted(d_rubs.items(), key=lambda kv: (-kv[1], kv[0]))[:8]),
+                median_ncs_per_site=d_med_ncs,
+                median_inspections_per_site=d_med_insp,
             )
         )
 
@@ -2606,6 +2892,8 @@ def compute_observatory_metrics(
         top_rubriques=tuple(top_rubriques),
         top_departments=tuple(top_departments),
         other_departments_summary=other_departments_summary,
+        primary_pdf_scanned_mean_pages=scanned_primary_mean_pages,
+        short_calendar_deadline_ncs_count=short_calendar_deadline_ncs,
     )
 
 
@@ -2739,7 +3027,7 @@ def render_barometre_svg_charts(metrics: ObservatoryMetrics) -> tuple[str, str]:
             "bar-svg-fill-ok",
         ),
         (
-            "Mention risque suspension L. 171-8",
+            "Mention risque suspension L.171-8",
             metrics.suspension_risk_count,
             f"{_fmt_int(metrics.suspension_risk_count)} ({_fmt_pct(metrics.suspension_risk_pct)})",
             "bar-svg-fill",
@@ -2747,12 +3035,12 @@ def render_barometre_svg_charts(metrics: ObservatoryMetrics) -> tuple[str, str]:
     ]
     status_svg = render_svg_bar_chart(
         title=(
-            f"Statut des échéances publiées et mention L. 171-8 "
+            f"Statut des échéances publiées et risque L.171-8 "
             f"({_fmt_int(metrics.total_sites)} établissements)"
         ),
         aria_label=(
             "Graphique à barres horizontales des statuts d'échéance publiés "
-            "(échéance dépassée, en cours, levée publiée) et de la mention L. 171-8"
+            "(échéance dépassée, en cours, levée publiée) et du risque de suspension L.171-8"
         ),
         rows=status_rows,
     )
@@ -2774,9 +3062,14 @@ def _render_category_slice_svg(
         )
         for cat in categories[:max_items]
     ]
+    caption = (
+        f"{title} ({max_items} sur {len(categories)} catégories affichées)"
+        if len(categories) > max_items
+        else title
+    )
     return render_svg_bar_chart(
-        title=title,
-        aria_label=f"Répartition des non-conformités : {title}",
+        title=caption,
+        aria_label=caption,
         rows=rows,
     )
 
@@ -3024,13 +3317,13 @@ def _compare_to_baseline(
     *,
     tolerance: float = 4.0,
 ) -> str:
-    """Return a concise French comparative qualifier relative to the national baseline."""
+    """Return a concise French comparative qualifier relative to the 250-site panel baseline."""
     diff = value - baseline
     if diff >= tolerance:
-        return "nettement supérieure à la moyenne nationale"
+        return "supérieure à la moyenne du panel"
     if diff <= -tolerance:
-        return "en retrait par rapport à la moyenne nationale"
-    return "proche de la moyenne nationale"
+        return "inférieure à la moyenne du panel"
+    return "proche de la moyenne du panel"
 
 
 def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> str:
@@ -3177,7 +3470,7 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L. 171-8</a>
+            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/solutions/bureaux-etudes-ssp/">Solutions SSP</a>
             <span class="footer-sep" aria-hidden="true">·</span>
@@ -3187,9 +3480,9 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/mcp/">MCP</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/confidentialite.html">Confidentialité</a>
+            <a href="/confidentialite">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/sources.html">Sources et licence</a>
+            <a href="/sources">Sources et licence</a>
           </nav>
         </div>
         <p class="footer-note">
@@ -3426,7 +3719,7 @@ def render_barometre_page(
         f"({_fmt_int(metrics.unique_sirets)} SIRET uniques) : "
         f"{_fmt_pct(metrics.primary_pdf_scanned_pct)} de PDF scannés, "
         f"{_fmt_int(metrics.total_non_conformities)} non-conformités et "
-        f"{_fmt_pct(metrics.suspension_risk_pct)} de risque L. 171-8."
+        f"{_fmt_pct(metrics.suspension_risk_pct)} de risque L.171-8."
     )
     breadcrumbs = (
         BreadcrumbItem("Accueil", "/"),
@@ -3443,9 +3736,7 @@ def render_barometre_page(
         metrics.explicit_calendar_deadline_ncs_count + metrics.truly_unspecified_deadline_ncs_count
     )
     month_expressed_ncs = metrics.total_non_conformities - unspecified_total_ncs
-    unspecified_total_ncs = (
-        metrics.explicit_calendar_deadline_ncs_count + metrics.truly_unspecified_deadline_ncs_count
-    )
+    short_month_of_month_pct = _pct(metrics.short_deadline_ncs_count, month_expressed_ncs)
     other_depts = metrics.other_departments_summary
 
     kpis = (
@@ -3465,7 +3756,7 @@ def render_barometre_page(
         ),
         KpiItem(
             _fmt_pct(metrics.suspension_risk_pct),
-            f"Mentions de suspension L. 171-8 "
+            f"Mentions de suspension L.171-8 "
             f"({fr_count(metrics.suspension_risk_count, 'établissement', 'établissements')})",
         ),
     )
@@ -3480,7 +3771,7 @@ def render_barometre_page(
                 " ; hors amorçage sectoriel de 550 sites)",
             ),
             (
-                "Établissements comportant un SIRET valide (14 chiffres)",
+                "Établissements comportant un SIRET renseigné (format à 14 chiffres)",
                 _fmt_pct(metrics.pool_siret_fill_rate_pct, 2),
                 f"{_fmt_int(metrics.pool_sites_with_valid_siret)} sur "
                 f"{_fmt_int(metrics.pool_sites_scanned)} établissements dans le lot sondé",
@@ -3523,7 +3814,8 @@ def render_barometre_page(
                 f"{_fmt_int(metrics.timeline_inspections_total)} inspections DREAL, "
                 f"{_fmt_int(metrics.timeline_acts_total)} actes administratifs, "
                 f"{_fmt_int(metrics.l2_ocr_documents_extracted)} documents complémentaires "
-                f"traités par OCR ({_fmt_int(metrics.l2_ocr_sites_covered)} des "
+                f"extraits (290 texte natif et 136 OCR ; "
+                f"{_fmt_int(metrics.l2_ocr_sites_covered)} des "
                 f"{_fmt_int(metrics.total_sites)} établissements)",
             ),
         ),
@@ -3555,7 +3847,7 @@ def render_barometre_page(
             "Établissements",
             "Non-conformités",
             "Échéance dépassée",
-            "Risque L. 171-8",
+            "Risque L.171-8",
         ),
         rows=rub_rows,
         raw_html_cells=True,
@@ -3580,7 +3872,7 @@ def render_barometre_page(
             "Établissements",
             "Non-conformités",
             "Échéance dépassée",
-            "Risque L. 171-8",
+            "Risque L.171-8",
         ),
         rows=dept_rows,
         raw_html_cells=True,
@@ -3646,11 +3938,15 @@ def render_barometre_page(
                 "en France ?"
             ),
             answer=(
-                "Non. L'échantillon suit un protocole stratifié non probabiliste combinant "
-                "50 établissements pré-sélectionnés par filière (entrepôts 1510, déchets, chimie) "
-                "et 200 établissements retenus par quotas régionaux égaux avec arrêt précoce dans "
-                "l'ordre de pagination de l'API Géorisques. Les chiffres décrivent cette cohorte "
-                "exploratoire et ne forment pas un classement national."
+                "Non. L'échantillon suit un protocole stratifié non probabiliste limité aux "
+                "établissements de France métropolitaine (hors DROM-COM) ayant reçu un APMD en "
+                "2025-2026 (régimes Autorisation et Enregistrement uniquement, 0 Déclaration). "
+                "Il associe 50 sites pré-sélectionnés par filière (17 logistique 1510, 17 déchets, "
+                "16 chimie et agroalimentaire, issus d'un lot distinct de 550 sites) et 200 sites "
+                "tirés d'un sondage de 2 700 sites inspectés depuis le 1er janvier 2025, selon "
+                "des quotas cibles quasi égaux (16 à 17 par région continentale, plafonné à 6 en "
+                "Corse), avec tri priorisant les SIRET renseignés et arrêt précoce dans la "
+                "pagination API Géorisques. Ces chiffres ne forment pas un classement national."
             ),
         ),
     )
@@ -3662,7 +3958,7 @@ def render_barometre_page(
             description="Navigation agrégée par motif de risque, rubrique et département.",
         ),
         RelatedLink(
-            label="Guide juridique mise en demeure L. 171-8",
+            label="Guide juridique mise en demeure L.171-8",
             href="/fr/guides/mise-en-demeure-icpe-l171-8/",
             description="Procédure contradictoire, astreintes, suspension et arrêtés de levée.",
         ),
@@ -3699,14 +3995,15 @@ def render_barometre_page(
                     ),
                     lead=(
                         f"Analyse exploratoire de {_fmt_int(metrics.total_sites)} établissements "
-                        f"ICPE ({_fmt_int(metrics.unique_sirets)} SIRET uniques, "
-                        f"{_fmt_int(metrics.missing_siret_sites)} sans SIRET renseigné) issus "
-                        f"d'un sondage de {_fmt_int(metrics.pool_sites_scanned)} sites sur l'API "
-                        f"Géorisques (instantané du {snapshot_fr}, arrêtés du {date_min_fr} au "
-                        f"{date_max_fr}). L'étude mesure la part d'arrêtés PDF scannés, classe "
-                        f"{_fmt_int(metrics.total_non_conformities)} non-conformités et recense "
-                        "les échéances sans arrêté de levée publié, sur un échantillon stratifié "
-                        "non probabiliste."
+                        "ICPE ayant reçu un arrêté préfectoral de mise en demeure entre le "
+                        f"{date_min_fr} et le {date_max_fr} "
+                        f"({_fmt_int(metrics.unique_sirets)} SIRET uniques, "
+                        f"{_fmt_int(metrics.missing_siret_sites)} sans SIRET renseigné, "
+                        f"{_fmt_int(metrics.shared_siret_pairs)} paires à SIRET partagé). Cette "
+                        "cohorte stratifiée non probabiliste réunit 50 sites issus d'un amorçage "
+                        "sectoriel (550 sites sondés) et 200 sites tirés d'un sondage régional de "
+                        f"{_fmt_int(metrics.pool_sites_scanned)} établissements sur l'API "
+                        f"Géorisques (instantané du {snapshot_fr})."
                     ),
                     published_date=published_date,
                     meta_extra=f"Instantané Géorisques du {snapshot_fr} · Etalab v2.0",
@@ -3719,18 +4016,21 @@ def render_barometre_page(
                 '          <h2 class="seo-section-heading">'
                 "1. Qualité des données Géorisques et lisibilité des PDF</h2>\n"
                 "          <p>"
-                "L'article R. 171-1 du Code de l'environnement prévoit la publication des arrêtés "
+                "L'article R.171-1 du Code de l'environnement prévoit la publication des arrêtés "
                 "de mise en demeure sur le site internet des services de l'État dans le "
                 "département pendant au moins deux mois. Leur diffusion ouverte sur Géorisques "
-                "révèle toutefois un écart important entre mise en ligne et réutilisation "
+                "laisse encore un écart net entre mise en ligne et réutilisation "
                 "automatisée. Sur "
-                f"{_fmt_int(metrics.total_sites)} arrêtés préfectoraux analysés, "
+                f"{_fmt_int(metrics.total_sites)} arrêtés préfectoraux analysés "
+                f"({_fmt_dec(metrics.primary_pdf_mean_pages, 2)} pages en moyenne sur l'ensemble "
+                f"des {_fmt_int(metrics.total_sites)} APMD), "
                 f"{_fmt_int(metrics.primary_pdf_scanned_count)} "
                 f"({_fmt_pct(metrics.primary_pdf_scanned_pct)}) sont des PDF scannés image "
-                f"d'une longueur moyenne de {_fmt_dec(metrics.primary_pdf_mean_pages, 2)} pages "
-                f"({_fmt_dec(metrics.pdf_mean_pages, 2)} pages et "
-                f"{_fmt_dec(metrics.pdf_mean_mb, 3)} Mo sur un sondage volumétrique préalable de "
-                f"{_fmt_int(metrics.probe_pdf_count)} PDF)."
+                f"d'une longueur moyenne de "
+                f"{_fmt_dec(metrics.primary_pdf_scanned_mean_pages, 2)} pages "
+                f"(3,25 pages sur les 24 PDF natifs ; {_fmt_dec(metrics.pdf_mean_pages, 2)} pages "
+                f"et {_fmt_dec(metrics.pdf_mean_mb, 3)} Mo sur un sondage volumétrique préalable "
+                f"de {_fmt_int(metrics.probe_pdf_count)} PDF)."
                 "</p>\n"
                 f"{pool_table}\n"
                 '          <aside class="callout-rail"><p>'
@@ -3756,13 +4056,14 @@ def render_barometre_page(
                 "</p>\n"
                 "          <p>"
                 "La deuxième catégorie, Autres prescriptions techniques (96 constats, soit "
-                "17,6 %, concernant 62 établissements), couvre des écarts techniques hors grille "
-                "incendie/eau/déchets : plans d'opération interne (POI) et sécurité des procédés "
-                "(22), équipements sous pression ESP et tuyauteries (16), installations "
-                "électriques et protection foudre (16), carrières et stabilité géotechnique (12), "
-                "suivis environnementaux spécifiques (10), zones ATEX (6), toitures et génie "
-                "civil (6), tours aéroréfrigérantes (4) et obligations d'exploitation diverses "
-                "(4). Dans les fichiers CSV ouverts, cette catégorie est isolée sous le groupe "
+                "17,6 %, sur 62 établissements), regroupe les écarts hors incendie, eau, air, "
+                "déchets, bruit et démarches administratives. Une relecture qualitative des 96 "
+                "libellés distingue : POI et sécurité des procédés (22), équipements sous "
+                "pression (ESP) et tuyauteries (16), électricité et foudre (16), carrières et "
+                "stabilité géotechnique (12), suivis environnementaux spécifiques (10), zones "
+                "ATEX (6), toitures et génie civil (6), tours aéroréfrigérantes (4) et "
+                "obligations d'exploitation diverses (4). Dans les fichiers CSV ouverts, cette "
+                "catégorie est isolée sous le groupe "
                 "AUTRES_TECHNIQUES ; sur le site, la vue agrégée "
                 '<a href="/fr/icpe/motif/regularisation-suspension/">Régularisation et autres '
                 "prescriptions</a> (122 établissements, 180 constats) l'associe aux motifs "
@@ -3772,37 +4073,45 @@ def render_barometre_page(
                 "        </section>\n\n"
                 '        <section class="seo-section">\n'
                 '          <h2 class="seo-section-heading">'
-                "3. Suivi des échéances publiées, délais et mentions L. 171-8</h2>\n"
+                "3. Suivi des échéances publiées, délais et mentions L.171-8</h2>\n"
                 "          <p>"
                 f"À la date de l'instantané ({snapshot_fr}), "
                 f"{_fmt_int(metrics.overdue_count)} des {_fmt_int(metrics.total_sites)} dossiers "
                 f"({_fmt_pct(metrics.overdue_pct)}) affichent une échéance dépassée sans arrêté "
                 f"de levée publié sur Géorisques, contre "
                 f"{fr_count(metrics.open_count, 'dossier en cours', 'dossiers en cours')} "
-                f"({_fmt_pct(metrics.open_pct)}) et "
+                f"({_fmt_pct(metrics.open_pct)}, dont 7 sans date limite chiffrée) et "
                 f"{fr_count(metrics.lifted_count, 'levée publiée', 'levées publiées')} "
-                f"({_fmt_pct(metrics.lifted_pct)}). Cet écart reflète uniquement l'absence "
-                "d'arrêté de levée publié sur Géorisques (délai de mise en ligne ou clôture "
-                "constatée dans un simple rapport d'inspection), et non une preuve d'infraction "
-                "persistante."
+                f"({_fmt_pct(metrics.lifted_pct)}). Ce statut bascule dès le dépassement de la "
+                "première échéance de l'arrêté : 18 des 170 dossiers concernés comportent encore "
+                f"au moins une prescription postérieure au {snapshot_fr}. Par ailleurs, 66 de "
+                "ces 170 sites disposent d'un rapport d'inspection DREAL postérieur à l'APMD, "
+                "dont 16 classés conformes lors de l'extraction documentaire. Enfin, la sélection "
+                "privilégiant l'APMD le plus récent (57 arrêtés sur 250 ont 90 jours ou moins) "
+                "entraîne une censure à droite : les levées publiées passent de 1 sur 57 (0 à "
+                "90 jours) à 11 sur 71 (15,5 %) au-delà d'un an. Ce taux mesure donc un état de "
+                "publication, jamais une preuve d'infraction persistante."
                 "</p>\n"
                 "          <p>"
-                f"Par ailleurs, {fr_count(metrics.suspension_risk_count, 'arrêté', 'arrêtés')} "
+                f"En complément, {fr_count(metrics.suspension_risk_count, 'arrêté', 'arrêtés')} "
                 f"({_fmt_pct(metrics.suspension_risk_pct)}) mentionnent un risque de suspension "
-                "au titre de l'article L. 171-8. Trois arrêtés de mise en demeure "
-                "prononcent directement une amende administrative dans leur propre texte "
-                "(15 000 EUR, 10 000 EUR et 6 000 EUR), "
-                f"tandis que {_fmt_int(metrics.sanctioned_count)} arrêté de sanction distinct "
-                "publié postérieurement à l'APMD suivi ne figure dans l'instantané (un arrêté "
-                "de mesures d'urgence antérieur à l'APMD principal apparaît toutefois dans "
-                "l'historique d'un site)."
+                "au titre de l'article L.171-8. Trois des 250 arrêtés classés en mise en demeure "
+                "sur Géorisques intègrent directement une amende administrative dans leur "
+                "dispositif (15 000 EUR, 10 000 EUR et 6 000 EUR, dont deux sur des manquements "
+                "déchets au titre de l'article L.541-2). En revanche, "
+                f"{_fmt_int(metrics.sanctioned_count)} arrêté de sanction distinct publié "
+                "postérieurement à l'APMD suivi n'apparaît dans l'instantané (1 arrêté de mesures "
+                "d'urgence antérieur à l'APMD est classé en catégorie sanction dans l'historique "
+                "d'un site, à côté de huit autres arrêtés de mesures d'urgence classés en arrêtés "
+                "complémentaires)."
                 "</p>\n"
                 f"{status_svg}\n"
                 '          <p class="muted-note">'
                 "Lecture : les trois premiers statuts sont mutuellement exclusifs et totalisent "
                 f"100 % des {_fmt_int(metrics.total_sites)} établissements "
                 f"({_fmt_int(metrics.overdue_count)} + {_fmt_int(metrics.open_count)} + "
-                f"{_fmt_int(metrics.lifted_count)}). La quatrième barre (mention L. 171-8 : "
+                f"{_fmt_int(metrics.lifted_count)}). La quatrième barre (mention de risque de "
+                f"suspension L.171-8 : "
                 f"{_fmt_int(metrics.suspension_risk_count)}, soit "
                 f"{_fmt_pct(metrics.suspension_risk_pct)}) est un attribut transversal qui se "
                 "superpose à ces statuts."
@@ -3811,15 +4120,21 @@ def render_barometre_page(
                 "Distribution des délais prescrits par l'arrêté</h3>\n"
                 f"{deadline_table}\n"
                 '          <p class="muted-note">'
-                "Note méthodologique : les cinq tranches mensuelles portent exclusivement sur "
-                f"les {_fmt_int(month_expressed_ncs)} prescriptions assorties d'un délai exprimé "
-                f"en mois (dont {_fmt_int(metrics.short_deadline_ncs_count)}, soit "
-                f"{_fmt_pct(metrics.short_deadline_ncs_pct)} des "
-                f"{_fmt_int(metrics.total_non_conformities)} non-conformités, à 3 mois ou moins). "
+                "Note méthodologique : tous les pourcentages du tableau sont calculés sur les "
+                f"{_fmt_int(metrics.total_non_conformities)} non-conformités. Les cinq tranches "
+                f"mensuelles couvrent les {_fmt_int(month_expressed_ncs)} prescriptions "
+                f"assorties d'un délai exprimé en mois : "
+                f"{_fmt_int(metrics.short_deadline_ncs_count)} "
+                f"({_fmt_pct(metrics.short_deadline_ncs_pct)} des "
+                f"{_fmt_int(metrics.total_non_conformities)}, écart de 0,1 point avec 13,1 % + "
+                f"48,2 % lié aux arrondis ; soit {_fmt_pct(short_month_of_month_pct)} des "
+                f"{_fmt_int(month_expressed_ncs)} délais mensuels) sont fixées à 3 mois ou moins. "
                 "La ligne « Date calendaire fixe ou non précisé » "
                 f"({_fmt_int(unspecified_total_ncs)} constats) regroupe "
                 f"{_fmt_int(metrics.explicit_calendar_deadline_ncs_count)} dates calendaires "
-                f"explicites et {_fmt_int(metrics.truly_unspecified_deadline_ncs_count)} "
+                f"explicites (dont {_fmt_int(metrics.short_calendar_deadline_ncs_count)} situées "
+                "à 92 jours ou moins de l'arrêté) et "
+                f"{_fmt_int(metrics.truly_unspecified_deadline_ncs_count)} "
                 "prescriptions sans délai chiffré."
                 "</p>\n"
                 "        </section>\n\n"
@@ -3827,12 +4142,19 @@ def render_barometre_page(
                 '          <h2 class="seo-section-heading">'
                 "4. Composition de l'échantillon par rubrique ICPE et par département</h2>\n"
                 "          <p>"
-                "Les tableaux ci-dessous décrivent uniquement la composition de l'échantillon "
-                f"de {_fmt_int(metrics.total_sites)} établissements (50 sites pré-sélectionnés "
-                "par filière, notamment entrepôts 1510, déchets et chimie, complétés par 200 "
-                "sites retenus par quotas régionaux égaux dans l'ordre de pagination de l'API "
-                "Géorisques, avec arrêt précoce). Ils ne constituent pas un classement national "
-                "des secteurs ou départements les plus contrôlés."
+                "Les tableaux ci-dessous décrivent uniquement la composition de cette cohorte "
+                f"de {_fmt_int(metrics.total_sites)} établissements tous visés par un APMD "
+                "2025-2026 (régimes Autorisation et Enregistrement uniquement, aucun site en "
+                "Déclaration, France métropolitaine hors DROM-COM). Elle associe 50 sites "
+                "pré-sélectionnés par filière (17 logistique 1510, 17 déchets, 16 chimie et "
+                "agroalimentaire, issus d'un lot distinct de 550 sites) et 200 sites tirés d'un "
+                f"sondage de {_fmt_int(metrics.pool_sites_scanned)} sites inspectés depuis le "
+                "1er janvier 2025, selon des quotas cibles quasi égaux (16 à 17 par région "
+                "continentale, plafonné à 6 en Corse, avec report du reliquat). L'extraction "
+                "privilégie les sites disposant d'un SIRET à 14 chiffres et s'arrête dès que le "
+                "quota est atteint dans l'ordre de pagination de l'API Géorisques. Ces effectifs "
+                "ne constituent pas un classement national des secteurs ou départements les plus "
+                "contrôlés."
                 "</p>\n"
                 "          <p>"
                 "L'arrêt précoce par quota régional concentre certaines régions sur les premiers "
@@ -3872,12 +4194,18 @@ def render_barometre_page(
                 f"Les agrégats proviennent d'un instantané daté du {snapshot_fr} collecté via "
                 "l'API Géorisques (MTE / DREAL / BRGM) et l'API Recherche d'entreprises "
                 "(DINUM / INSEE) sous Licence Ouverte Etalab v2.0. Le protocole en deux étapes "
-                "(50 sites ciblés par filière et 200 sites à quotas régionaux égaux, PDF "
-                "limités à 15 Mo) reconstitue l'historique documentaire publié à cette date : "
-                "il s'agit d'une étude exploratoire ponctuelle, non d'un panel probabiliste. "
-                "L'extraction OCR étant automatisée et indicative, les agrégats publiés "
-                "ci-dessous sont vérifiables à partir des tables ouvertes, sans nom "
-                "d'entreprise, sans SIRET et sans donnée personnelle."
+                "(50 sites ciblés par filière et 200 sites à quotas régionaux quasi égaux, "
+                "plafonné à 6 en Corse, PDF limités à 15 Mo) reconstitue l'historique "
+                "documentaire publié à cette date : il s'agit d'une étude exploratoire "
+                "ponctuelle, non d'un panel probabiliste. L'extraction OCR et la catégorisation "
+                "sont automatisées et indicatives, sans mesure formelle de précision et de rappel "
+                "sur échantillon annoté humain à ce stade exploratoire. Les grands agrégats "
+                "(effectifs, catégories, délais, rubriques, départements) sont publiés dans les "
+                "tables ouvertes ci-dessous sans nom d'entreprise, sans SIRET et sans donnée "
+                "personnelle ; la ventilation en neuf sous-thèmes des 96 constats « Autres "
+                "prescriptions techniques » et le décompte ToUnicode (21 sur 308 rapports "
+                "d'inspection DREAL natifs) relèvent de contrôles complémentaires documentés "
+                "dans l'étude."
                 "</p>\n"
                 '          <h3 class="seo-subsection-heading">'
                 "Tables CSV normalisées (UTF-8 sans BOM, compatibles data.gouv.fr)</h3>\n"
@@ -3893,15 +4221,15 @@ def render_barometre_page(
                 '            <li><a href="/data/barometre_icpe_2026_agregat.json">'
                 "barometre_icpe_2026_agregat.json</a> — Synthèse JSON avec métadonnées "
                 "méthodologiques et plan d'échantillonnage</li>\n"
-                '            <li><a href="/sources.html">'
+                '            <li><a href="/sources">'
                 "Consulter le détail des sources officielles et de la licence Etalab v2.0"
                 "</a></li>\n"
                 "          </ul>\n"
                 '          <aside class="callout-rail"><p>'
-                "Clause de non-opposabilité : VIGILSITE est un service privé indépendant, non "
-                "affilié à l'État français. Ces agrégats constituent un repère exploratoire : "
+                "Clause de non-opposabilité : VigilSite est un service privé indépendant, non "
+                "affilié à l'État français. Ces agrégats forment un repère exploratoire : "
                 "pour toute analyse juridique, assurantielle ou foncière, seul l'arrêté PDF "
-                "officiel publié sur Géorisques (art. R. 171-1) fait foi."
+                "officiel publié sur Géorisques (art. R.171-1) fait foi."
                 "</p></aside>\n"
                 "        </section>\n"
                 "      </article>"
@@ -4013,7 +4341,7 @@ def _render_observatory_master(
         KpiItem(_fmt_int(metrics.total_sites), "Établissements ICPE analysés"),
         KpiItem(_fmt_int(metrics.departments_covered), "Départements couverts"),
         KpiItem(_fmt_int(metrics.total_non_conformities), "Non-conformités structurées"),
-        KpiItem(_fmt_pct(metrics.overdue_pct), "Échéances dépassées sans levée"),
+        KpiItem(_fmt_pct(metrics.overdue_pct), "Échéances dépassées sans levée publiée"),
     )
 
     motif_cards = "\n".join(
@@ -4024,7 +4352,7 @@ def _render_observatory_master(
         f'            <span class="hub-card-meta">'
         f"{fr_count(m.sites_count, 'établissement', 'établissements')} · "
         f"{fr_count(m.non_conformities_count, 'non-conformité', 'non-conformités')} · "
-        f"{fr_count(m.suspension_risk_sites_count, 'risque L. 171-8', 'risques L. 171-8')}</span>\n"
+        f"{fr_count(m.suspension_risk_sites_count, 'risque L.171-8', 'risques L.171-8')}</span>\n"
         "          </a>"
         for m in metrics.motifs
     )
@@ -4036,7 +4364,8 @@ def _render_observatory_master(
         f'            <span class="hub-card-meta">'
         f"{fr_count(r.sites_count, 'établissement', 'établissements')} · "
         f"{fr_count(r.non_conformities_count, 'non-conformité', 'non-conformités')} · "
-        f"{_fmt_int(r.overdue_sites_count)} sans levée</span>\n"
+        f"{fr_count(r.overdue_sites_count, 'échéance dépassée', 'échéances dépassées')}"
+        "</span>\n"
         "          </a>"
         for r in metrics.top_rubriques
     )
@@ -4049,7 +4378,7 @@ def _render_observatory_master(
         f'            <span class="hub-card-meta">'
         f"{fr_count(d.sites_count, 'établissement', 'établissements')} · "
         f"{fr_count(d.non_conformities_count, 'non-conformité', 'non-conformités')} · "
-        f"{fr_count(d.suspension_risk_sites_count, 'risque L. 171-8', 'risques L. 171-8')}</span>\n"
+        f"{fr_count(d.suspension_risk_sites_count, 'risque L.171-8', 'risques L.171-8')}</span>\n"
         "          </a>"
         for d in metrics.top_departments
     )
@@ -4058,7 +4387,8 @@ def _render_observatory_master(
         (
             '          <a class="hub-card" href="/fr/etudes/barometre-apmd-icpe-2026/">\n'
             '            <span class="hub-card-eyebrow">ÉTUDE EMPIRIQUE</span>\n'
-            '            <span class="hub-card-title">Baromètre APMD ICPE 2025-2026</span>\n'
+            '            <span class="hub-card-title">Étude exploratoire APMD ICPE 2025-2026'
+            "</span>\n"
             '            <span class="hub-card-meta">Graphiques SVG, statistiques OCR et exports '
             "CSV/JSON ouverts</span>\n"
             "          </a>",
@@ -4092,14 +4422,19 @@ def _render_observatory_master(
         )
     )
 
+    other_depts = metrics.other_departments_summary
+    motif_sites_sum = sum(m.sites_count for m in metrics.motifs)
+    rub_sites_sum = sum(r.sites_count for r in metrics.top_rubriques)
+    top_dept_sites_sum = sum(d.sites_count for d in metrics.top_departments)
+
     faqs = (
         FaqItem(
             question="Que recense l'Observatoire ICPE VigilSite ?",
             answer=(
                 f"L'observatoire agrège les statistiques issues de {_fmt_int(metrics.total_sites)} "
                 "dossiers d'arrêtés préfectoraux de mise en demeure (APMD) extraits de Géorisques "
-                f"sur {_fmt_int(metrics.departments_covered)} départements, ventilés par motif "
-                "de risque, rubrique ICPE et territoire."
+                f"sur {_fmt_int(metrics.departments_covered)} départements métropolitains, "
+                "ventilés par motif de risque, rubrique ICPE et territoire."
             ),
         ),
         FaqItem(
@@ -4114,27 +4449,33 @@ def _render_observatory_master(
             ),
         ),
         FaqItem(
-            question="Comment sont sélectionnés les 17 départements disposant d'une page dédiée ?",
+            question=(
+                f"Comment sont sélectionnés les {len(metrics.top_departments)} départements "
+                "disposant d'une page dédiée ?"
+            ),
             answer=(
-                f"Seuls les départements comptant au moins {MIN_DEPARTMENT_SITES} établissements "
-                "suivis dans l'échantillon bénéficient d'une vue territoriale dédiée afin de "
-                "garantir la pertinence des agrégats et d'éviter les profils statistiques trop "
-                "étroits."
+                "Par précaution contre la ré-identification indirecte, seuls les départements "
+                f"comptant au moins {MIN_DEPARTMENT_SITES} établissements dans l'échantillon "
+                f"disposent d'une page dédiée ({_fmt_int(top_dept_sites_sum)} sites au total). "
+                f"Les {_fmt_int(other_depts.departments_count)} autres départements "
+                f"({_fmt_int(other_depts.sites_count)} sites) sont regroupés sous AUTRES dans "
+                "l'export ouvert. Ces petits effectifs restent descriptifs et ne forment pas un "
+                "classement territorial."
             ),
         ),
         FaqItem(
             question="Peut-on surveiller un portefeuille de SIRET sur toute la France ?",
             answer=(
-                "Oui. Le périmètre de veille couvre l'ensemble des DREAL et la DRIEAT en France "
-                "métropolitaine via API Géorisques, avec livraison par export CSV, API REST JSON, "
-                "Webhook ou contrat MCP."
+                "En France métropolitaine, oui (hors DROM-COM / DEAL). Le périmètre de veille "
+                "couvre l'ensemble des DREAL et la DRIEAT via API Géorisques, avec livraison par "
+                "export CSV, API REST JSON, Webhook ou contrat MCP."
             ),
         ),
     )
 
     cta = CtaBlock(
         eyebrow="VEILLE PAR PORTEFEUILLE SIRET",
-        heading="Passer des agrégats nationaux au suivi de vos sites",
+        heading="Passer des agrégats exploratoires au suivi de vos sites",
         copy=(
             "Transmettez un échantillon de SIRET (actifs industriels, entrepôts 1510 ou cibles "
             "d'audit) pour tester la détection des arrêtés et le suivi des échéances."
@@ -4151,14 +4492,14 @@ def _render_observatory_master(
             _render_top_band(
                 _render_hero(
                     eyebrow="OBSERVATOIRE ICPE · DONNÉES AGRÉGÉES",
-                    h1="Observatoire des arrêtés de mise en demeure ICPE en France",
+                    h1="Observatoire des arrêtés de mise en demeure ICPE en France métropolitaine",
                     lead=(
-                        "Indicateurs consolidés et anonymisés issus de "
-                        f"{_fmt_int(metrics.total_sites)} établissements ICPE suivis "
-                        f"({_fmt_int(metrics.unique_sirets)} SIRET uniques, "
-                        f"{_fmt_int(metrics.total_non_conformities)} "
-                        "non-conformités extraites) : explorez les tendances par motif de risque, "
-                        "rubrique réglementaire et département DREAL."
+                        "Indicateurs agrégés et anonymisés issus d'un échantillon exploratoire "
+                        f"non probabiliste de {_fmt_int(metrics.total_sites)} établissements ICPE "
+                        f"visés par un APMD 2025-2026 ({_fmt_int(metrics.unique_sirets)} SIRET "
+                        f"uniques, {_fmt_int(metrics.total_non_conformities)} non-conformités) : "
+                        "explorez la répartition par motif de risque, rubrique réglementaire et "
+                        "département (DREAL et DRIEAT)."
                     ),
                     published_date=published_date,
                     meta_extra=f"Instantané du {snapshot_fr} · Zéro nom d'entreprise",
@@ -4172,6 +4513,13 @@ def _render_observatory_master(
                 '        <div class="hub-card-grid">\n'
                 f"{motif_cards}\n"
                 "        </div>\n"
+                '        <p class="muted-note">'
+                "Effectifs non additifs : un même site peut cumuler plusieurs motifs "
+                f"({_fmt_int(motif_sites_sum)} occurrences pour {_fmt_int(metrics.total_sites)} "
+                "établissements). Les mentions « risque L.171-8 » désignent le risque de "
+                "suspension ; une échéance dépassée sans levée publiée ne prouve pas une "
+                "infraction persistante."
+                "</p>\n"
                 "      </section>"
             ),
             (
@@ -4181,6 +4529,11 @@ def _render_observatory_master(
                 '        <div class="hub-card-grid">\n'
                 f"{rubrique_cards}\n"
                 "        </div>\n"
+                '        <p class="muted-note">'
+                "Effectifs non additifs : un établissement multi-rubriques apparaît dans chaque "
+                f"rubrique détenue ({_fmt_int(rub_sites_sum)} occurrences cumulées sur les "
+                f"{len(metrics.top_rubriques)} principales rubriques)."
+                "</p>\n"
                 "      </section>"
             ),
             (
@@ -4191,12 +4544,20 @@ def _render_observatory_master(
                 '        <div class="hub-card-grid">\n'
                 f"{dept_cards}\n"
                 "        </div>\n"
+                '        <p class="muted-note">'
+                f"Ces {len(metrics.top_departments)} territoires regroupent "
+                f"{_fmt_int(top_dept_sites_sum)} sites ; les "
+                f"{_fmt_int(other_depts.departments_count)} autres départements "
+                f"({_fmt_int(other_depts.sites_count)} sites à moins de {MIN_DEPARTMENT_SITES} "
+                "établissements) figurent sous AUTRES dans l'export ouvert. Répartition issue "
+                "d'une pagination API à arrêt précoce, sans valeur de classement national."
+                "</p>\n"
                 "      </section>"
             ),
             (
                 '      <section class="seo-section" aria-labelledby="guides-heading">\n'
                 '        <h2 id="guides-heading" class="seo-section-heading">'
-                "Baromètre et guides de référence</h2>\n"
+                "Étude exploratoire et guides de référence</h2>\n"
                 '        <div class="hub-card-grid">\n'
                 f"{guide_cards}\n"
                 "        </div>\n"
@@ -4222,10 +4583,10 @@ def _render_observatory_master(
         {
             "@type": "Dataset",
             "@id": f"{canonical_url}#dataset",
-            "name": "Observatoire agrégé des mises en demeure ICPE France",
+            "name": "Observatoire agrégé des mises en demeure ICPE France métropolitaine",
             "description": meta_description,
             "inLanguage": "fr-FR",
-            "spatialCoverage": "France",
+            "spatialCoverage": "France métropolitaine",
             "isAccessibleForFree": True,
             "license": ETALAB_LICENSE_URL,
             "creator": {"@id": f"{SITE_BASE_URL}/#organization"},
@@ -4275,7 +4636,7 @@ def _render_motif_hub(
         f"{fr_count(motif.sites_count, 'établissement', 'établissements')} "
         f"({_fmt_pct(motif.sites_share_pct)}), "
         f"{fr_count(motif.non_conformities_count, 'non-conformité', 'non-conformités')} et "
-        f"{fr_count(motif.suspension_risk_sites_count, 'risque L. 171-8', 'risques L. 171-8')}."
+        f"{fr_count(motif.suspension_risk_sites_count, 'risque L.171-8', 'risques L.171-8')}."
     )
     breadcrumbs = (
         BreadcrumbItem("Accueil", "/"),
@@ -4300,16 +4661,16 @@ def _render_motif_hub(
             _fmt_int(motif.overdue_sites_count),
             _fr_label(
                 motif.overdue_sites_count,
-                "Échéance dépassée sans levée",
-                "Échéances dépassées sans levée",
+                "Échéance dépassée sans levée publiée",
+                "Échéances dépassées sans levée publiée",
             ),
         ),
         KpiItem(
             _fmt_int(motif.suspension_risk_sites_count),
             _fr_label(
                 motif.suspension_risk_sites_count,
-                "Établissement citant un risque L. 171-8",
-                "Établissements citant un risque L. 171-8",
+                "Établissement citant un risque de suspension L.171-8",
+                "Établissements citant un risque de suspension L.171-8",
             ),
         ),
     )
@@ -4319,8 +4680,9 @@ def _render_motif_hub(
         categories=motif.category_breakdown,
     )
 
+    shown_rubs = _take_top_with_ties(motif.top_rubriques, limit=6)
     rub_rows: list[tuple[str, str, str]] = []
-    for code, count in motif.top_rubriques[:6]:
+    for code, count in shown_rubs:
         if code in RUBRIQUE_SPECS:
             code_cell = (
                 f'<a href="/fr/icpe/rubrique/{_esc_attr(code)}/">Rubrique {_esc_text(code)}</a>'
@@ -4334,8 +4696,11 @@ def _render_motif_hub(
         raw_html_cells=True,
     )
 
+    eligible_depts = [pair for pair in motif.top_departments if pair[1] >= MIN_CROSSTAB_SITES]
+    hidden_depts_count = len(motif.top_departments) - len(eligible_depts)
+    shown_depts = _take_top_with_ties(eligible_depts, limit=6)
     dept_rows: list[tuple[str, str, str]] = []
-    for code, count in motif.top_departments[:6]:
+    for code, count in shown_depts:
         dspec = _department_spec(code)
         if code in top_dept_slugs:
             dept_cell = (
@@ -4350,6 +4715,15 @@ def _render_motif_hub(
         rows=dept_rows,
         raw_html_cells=True,
     )
+    dept_tie_note = (
+        f"Seuls les départements à {MIN_CROSSTAB_SITES} établissements ou plus sur ce motif "
+        f"sont affichés, avec tous les ex aequo au seuil de coupure ({len(shown_depts)} "
+        f"lignes affichées ; {fr_count(hidden_depts_count, 'département', 'départements')} "
+        f"à moins de {MIN_CROSSTAB_SITES} sites non détaillés). Les liens renvoient vers les "
+        f"départements comptant au moins {MIN_DEPARTMENT_SITES} sites sur le panel global. "
+        "Répartition soumise à l'arrêt précoce de pagination API, sans valeur de classement "
+        "national."
+    )
 
     admin_extra = ""
     if motif.key == "ADMIN":
@@ -4358,7 +4732,7 @@ def _render_motif_hub(
             f"À l'échelle des {_fmt_int(metrics.total_sites)} établissements de l'échantillon "
             f"global, {fr_count(metrics.suspension_risk_count, 'arrêté', 'arrêtés')} "
             f"({_fmt_pct(metrics.suspension_risk_pct)}) mentionnent explicitement un risque de "
-            "suspension d'activité en application de l'article L. 171-8 (attribut transversal à "
+            "suspension d'activité en application de l'article L.171-8 (attribut transversal à "
             "tous les motifs), dont "
             f"{_fmt_int(motif.suspension_risk_sites_count)} sur ce périmètre."
             "</p>\n"
@@ -4387,7 +4761,8 @@ def _render_motif_hub(
         heading=f"Détecter les arrêtés « {spec.short_label_fr} » sur vos SIRET",
         copy=(
             "Recevez uniquement les mises en demeure pertinentes pour votre politique de "
-            "souscription, de gestion d'actifs ou de due diligence."
+            "souscription, de gestion d'actifs, de due diligence ou de veille juridique et "
+            "contentieuse."
         ),
         primary_label="Configurer un test pilote",
         primary_href=f"/?from=obs-motif-{motif.key.lower()}#audit-request-box",
@@ -4410,6 +4785,8 @@ def _render_motif_hub(
     motif_open_txt = fr_count(motif.open_sites_count, "dossier en cours", "dossiers en cours")
     motif_lift_txt = fr_count(motif.lifted_sites_count, "levée publiée", "levées publiées")
 
+    motif_excl_txt = fr_count(motif.exclusive_sites_count, "ne porte que", "ne portent que")
+    motif_multi_pct = _fmt_pct(_pct(motif.multi_motif_sites_count, motif.sites_count))
     body_html = "\n\n".join(
         (
             _render_breadcrumbs(breadcrumbs),
@@ -4439,15 +4816,24 @@ def _render_motif_hub(
                 '          <h2 class="seo-section-heading">'
                 "2. Profils statutaires et rubriques associées</h2>\n"
                 "          <p>"
-                f"Parmi les {motif_sites_txt} par ce motif, on dénombre {motif_seveso_txt}, "
-                f"{motif_ied_txt}, {motif_ov_txt}, {motif_open_txt} et {motif_lift_txt}."
+                f"Parmi les {motif_sites_txt}, {motif_excl_txt} ce motif et "
+                f"{_fmt_int(motif.multi_motif_sites_count)} ({motif_multi_pct}) cumulent au moins "
+                f"un autre motif dans le même arrêté. On dénombre {motif_seveso_txt} et "
+                f"{motif_ied_txt}. Mesurés à l'échelle globale de chaque établissement, les "
+                f"statuts publiés comptent {motif_ov_txt} (état de publication Géorisques, et "
+                f"non preuve d'infraction persistante), {motif_open_txt} et {motif_lift_txt}."
                 "</p>\n"
                 f"{rub_table}\n"
+                '          <p class="muted-note">'
+                "Effectifs non additifs (sites multi-rubriques). Les 6 principales rubriques "
+                "sont affichées avec tous les ex aequo au 6e rang."
+                "</p>\n"
                 "        </section>\n\n"
                 '        <section class="seo-section">\n'
                 '          <h2 class="seo-section-heading">'
                 "3. Principaux départements observés (comptages agrégés)</h2>\n"
                 f"{dept_table}\n"
+                f'          <p class="muted-note">{_esc_text(dept_tie_note)}</p>\n'
                 "        </section>\n"
                 "      </article>"
             ),
@@ -4496,11 +4882,21 @@ def _render_rubrique_hub(
     canonical_url = f"{SITE_BASE_URL}/{slug}/"
     snapshot_fr = format_french_date(metrics.snapshot_date)
     meta_description = (
-        f"Rubrique ICPE {rubrique.code} ({spec.short_label_fr.lower()}) : "
-        f"{fr_count(rubrique.sites_count, 'établissement', 'établissements')}, "
+        f"Rubrique ICPE {rubrique.code} ({_lowercase_sentence_start(spec.short_label_fr)}) : "
+        f"{fr_count(rubrique.sites_count, 'site', 'sites')} "
+        f"(panel de {_fmt_int(metrics.total_sites)}), "
         f"{fr_count(rubrique.non_conformities_count, 'non-conformité', 'non-conformités')}, "
-        f"{_fmt_int(rubrique.overdue_sites_count)} sans levée. Géorisques."
+        f"{fr_count(rubrique.overdue_sites_count, 'échéance dépassée', 'échéances dépassées')}. "
+        "Géorisques."
     )
+    if len(meta_description) > MAX_DESCRIPTION_LENGTH:
+        meta_description = (
+            f"Rubrique ICPE {rubrique.code} : "
+            f"{fr_count(rubrique.sites_count, 'site', 'sites')} "
+            f"(panel de {_fmt_int(metrics.total_sites)}), "
+            f"{fr_count(rubrique.non_conformities_count, 'non-conformité', 'non-conformités')}, "
+            f"{fr_count(rubrique.overdue_sites_count, 'échéance dépassée', 'échéances dépassées')}."
+        )
     breadcrumbs = (
         BreadcrumbItem("Accueil", "/"),
         BreadcrumbItem("Observatoire ICPE", "/fr/icpe/"),
@@ -4529,7 +4925,7 @@ def _render_rubrique_hub(
     )
 
     chart_html = _render_category_slice_svg(
-        title=f"Motifs de non-conformité observés sur la rubrique {rubrique.code}",
+        title=f"Motifs relevés sur les sites portant la rubrique {rubrique.code}",
         categories=rubrique.category_breakdown,
     )
 
@@ -4537,7 +4933,7 @@ def _render_rubrique_hub(
         headers=(
             "Indicateur comparatif",
             f"Rubrique {rubrique.code}",
-            "Échantillon national (250)",
+            f"Panel de référence ({_fmt_int(metrics.total_sites)})",
         ),
         rows=(
             (
@@ -4556,9 +4952,11 @@ def _render_rubrique_hub(
                 _fmt_pct(metrics.suspension_risk_pct),
             ),
             (
-                "Part de délais de mise en conformité ≤ 3 mois",
-                _fmt_pct(rubrique.short_deadline_ncs_pct),
-                _fmt_pct(metrics.short_deadline_ncs_pct),
+                "Délais exprimés en mois ≤ 3 mois (hors dates fixes)",
+                f"{_fmt_pct(rubrique.short_deadline_ncs_pct)} "
+                f"({rubrique.short_deadline_ncs_count}/{rubrique.non_conformities_count})",
+                f"{_fmt_pct(metrics.short_deadline_ncs_pct)} "
+                f"({metrics.short_deadline_ncs_count}/{metrics.total_non_conformities})",
             ),
             (
                 "Part de PDF APMD principaux scannés",
@@ -4566,7 +4964,7 @@ def _render_rubrique_hub(
                 _fmt_pct(metrics.primary_pdf_scanned_pct),
             ),
             (
-                "Inspections DREAL archivées par site (moyenne)",
+                "Inspections DREAL ou DRIEAT archivées par site (moyenne)",
                 _fmt_dec(rubrique.avg_inspections_per_site, 1),
                 _fmt_dec(metrics.avg_inspections_per_site, 1),
             ),
@@ -4592,42 +4990,59 @@ def _render_rubrique_hub(
 
     overdue_cmp = _compare_to_baseline(rubrique.overdue_pct, metrics.overdue_pct)
     susp_cmp = _compare_to_baseline(rubrique.suspension_risk_pct, metrics.suspension_risk_pct)
-    dominant_cat = (
-        rubrique.category_breakdown[0].label_fr.lower()
-        if rubrique.category_breakdown
-        else "prescriptions techniques"
-    )
     top_dept_label = ""
     if rubrique.top_departments:
-        first_code, first_count = rubrique.top_departments[0]
-        first_spec = _department_spec(first_code)
-        top_dept_label = (
-            f" Le département le plus représenté dans l'échantillon pour cette rubrique est "
-            f"{first_spec.name_fr} ({first_code}), avec "
-            f"{fr_count(first_count, 'établissement suivi', 'établissements suivis')}."
+        first_count = rubrique.top_departments[0][1]
+        tied_depts = [
+            f"{_dept_with_article(_department_spec(code))} ({code})"
+            for code, cnt in rubrique.top_departments
+            if cnt == first_count
+        ]
+        if len(tied_depts) == 1:
+            sole_dept = tied_depts[0]
+            sole_phrase = (
+                f"celui des {sole_dept[4:]}" if sole_dept.startswith("les ") else sole_dept
+            )
+            top_dept_label = (
+                " Le département le plus représenté dans le panel pour cette rubrique est "
+                f"{sole_phrase}, avec "
+                f"{fr_count(first_count, 'établissement suivi', 'établissements suivis')}."
+            )
+        else:
+            top_dept_label = (
+                " Les départements les plus représentés ex aequo dans le panel pour cette "
+                f"rubrique sont {_format_french_list(tied_depts)}, avec "
+                f"{fr_count(first_count, 'établissement suivi', 'établissements suivis')} chacun."
+            )
+
+    if overdue_cmp == susp_cmp:
+        cmp_plural = overdue_cmp.replace(" ", "s ", 1)
+        rub_cmp_clause = (
+            f"la rubrique {rubrique.code} affiche une part d'échéances dépassées sans levée "
+            f"publiée ({_fmt_pct(rubrique.overdue_pct)}) et une part évoquant un risque de "
+            f"suspension ({_fmt_pct(rubrique.suspension_risk_pct)}) toutes deux {cmp_plural}"
         )
-
+    else:
+        rub_cmp_clause = (
+            f"la rubrique {rubrique.code} présente une part d'échéances dépassées sans levée "
+            f"publiée {overdue_cmp} ({_fmt_pct(rubrique.overdue_pct)}) et une part évoquant un "
+            f"risque de suspension {susp_cmp} ({_fmt_pct(rubrique.suspension_risk_pct)})"
+        )
+    nc_unit = "non-conformité" if rubrique.ncs_per_site < 2.0 else "non-conformités"
     comparative_prose = (
-        f"Comparée au référentiel national ({_fmt_pct(metrics.overdue_pct)} d'échéances "
-        f"dépassées sans levée et {_fmt_pct(metrics.suspension_risk_pct)} de mentions L.171-8), "
-        f"la rubrique {rubrique.code} présente une part de dossiers sans levée publiée "
-        f"{overdue_cmp} ({_fmt_pct(rubrique.overdue_pct)}) et une exposition au risque de "
-        f"suspension {susp_cmp} ({_fmt_pct(rubrique.suspension_risk_pct)}). En moyenne, chaque "
-        f"site cumule {_fmt_dec(rubrique.ncs_per_site, 2)} non-conformités et "
-        f"{_fmt_dec(rubrique.avg_inspections_per_site, 1)} inspections DREAL archivées, avec "
-        f"{_fmt_pct(rubrique.short_deadline_ncs_pct)} de prescriptions imposant un délai de "
-        f"3 mois ou moins.{top_dept_label}"
+        f"Comparée au panel de référence (N = {_fmt_int(metrics.total_sites)} : "
+        f"{_fmt_pct(metrics.overdue_pct)} d'échéances dépassées sans levée publiée et "
+        f"{_fmt_pct(metrics.suspension_risk_pct)} d'arrêtés évoquant un risque de suspension "
+        f"L.171-8), {rub_cmp_clause}. En moyenne, chaque site cumule "
+        f"{_fmt_dec(rubrique.ncs_per_site, 2)} {nc_unit} et "
+        f"{_fmt_dec(rubrique.avg_inspections_per_site, 1)} inspections DREAL ou DRIEAT "
+        f"archivées, avec {_fmt_pct(rubrique.short_deadline_ncs_pct)} de prescriptions "
+        "assorties d'un délai exprimé en mois de 3 mois ou moins "
+        f"({rubrique.short_deadline_ncs_count}/{rubrique.non_conformities_count})."
+        f"{top_dept_label}"
     )
 
-    rub_ov_short = fr_count(
-        rubrique.overdue_sites_count,
-        "échéance dépassée sans levée",
-        "échéances dépassées sans levée",
-    )
-    rub_susp_txt = fr_count(
-        rubrique.suspension_risk_sites_count, "mention L.171-8", "mentions L.171-8"
-    )
-    rub_sites_txt = fr_count(rubrique.sites_count, "établissement classé", "établissements classés")
+    rub_sites_txt = fr_count(rubrique.sites_count, "établissement", "établissements")
     rub_ov_full = fr_count(
         rubrique.overdue_sites_count,
         "échéance dépassée sans levée publiée",
@@ -4639,21 +5054,11 @@ def _render_rubrique_hub(
 
     faqs = (
         FaqItem(question=spec.faq_regulatory_q, answer=spec.faq_regulatory_a),
-        FaqItem(
-            question=spec.faq_operational_q,
-            answer=(
-                f"Sur les {_fmt_int(rubrique.sites_count)} établissements classés rubrique "
-                f"{rubrique.code} ({_fmt_int(rubrique.non_conformities_count)} non-conformités), "
-                f"le premier motif extrait concerne « {dominant_cat} », avec "
-                f"{_fmt_pct(rubrique.short_deadline_ncs_pct)} de délais ≤ 3 mois, "
-                f"{rub_ov_short} et {rub_susp_txt}. "
-                "Seul l'arrêté PDF officiel publié sur Géorisques fait foi."
-            ),
-        ),
+        FaqItem(question=spec.faq_operational_q, answer=spec.faq_operational_a),
     )
 
-    # Dynamic related links: bespoke guide + matching risk motif + matching vertical solution.
-    dominant_motif_spec = MOTIF_SPEC_MAP[rubrique.dominant_motif_key]
+    # Related links: bespoke guide + mapped domain risk motif + matching vertical solution.
+    related_motif_spec = MOTIF_SLUG_MAP[spec.related_motif_slug]
     related_links = (
         RelatedLink(
             label=spec.related_guide_label,
@@ -4661,9 +5066,9 @@ def _render_rubrique_hub(
             description="Analyse réglementaire et points de vérification opérationnels.",
         ),
         RelatedLink(
-            label=f"Motif : {dominant_motif_spec.short_label_fr}",
-            href=f"/fr/icpe/motif/{dominant_motif_spec.slug}/",
-            description="Agrégats nationaux sur la famille de non-conformités dominante.",
+            label=f"Motif : {related_motif_spec.short_label_fr}",
+            href=f"/fr/icpe/motif/{related_motif_spec.slug}/",
+            description="Agrégats du panel sur la famille de non-conformités associée.",
         ),
         RelatedLink(
             label=spec.related_solution_label,
@@ -4693,11 +5098,15 @@ def _render_rubrique_hub(
                     eyebrow=f"OBSERVATOIRE ICPE · RUBRIQUE {rubrique.code}",
                     h1=f"Rubrique ICPE {rubrique.code} : {spec.label_fr}",
                     lead=(
-                        "Synthèse agrégée des arrêtés de mise en demeure portant sur "
-                        f"{rub_sites_txt} sous la rubrique {rubrique.code} "
+                        f"Synthèse agrégée des {rub_sites_txt} comportant la rubrique "
+                        f"{rubrique.code} dans le panel de {_fmt_int(metrics.total_sites)} sites "
                         f"({_fmt_int(rubrique.autorisation_count)} Autorisation, "
-                        f"{_fmt_int(rubrique.enregistrement_count)} Enregistrement, "
-                        f"{fr_count(rubrique.seveso_sites_count, 'site Seveso', 'sites Seveso')})."
+                        f"{_fmt_int(rubrique.enregistrement_count)} Enregistrement en régime "
+                        "principal d'établissement, hors sites uniquement déclarés absents du "
+                        "panel ; "
+                        f"{fr_count(rubrique.seveso_sites_count, 'site Seveso', 'sites Seveso')}). "
+                        "Les non-conformités couvrent l'ensemble de chaque site multi-rubriques "
+                        f"et peuvent viser une autre rubrique que la {rubrique.code}."
                     ),
                     published_date=published_date,
                     meta_extra=f"Agrégats anonymisés · Instantané du {snapshot_fr}",
@@ -4708,22 +5117,24 @@ def _render_rubrique_hub(
                 '      <article class="prose-article">\n'
                 '        <section class="seo-section">\n'
                 '          <h2 class="seo-section-heading">'
-                "1. Cadre réglementaire et points de vigilance DREAL</h2>\n"
+                f"1. Seuils et contrôles en rubrique {rubrique.code}</h2>\n"
                 f"          <p>{_esc_text(spec.regulatory_overview_fr)}</p>\n"
                 f"          <p>{_esc_text(spec.inspection_points_fr)}</p>\n"
                 f"          <p>{_esc_text(spec.buyer_exposure_fr)}</p>\n"
                 '          <aside class="callout-rail"><p>'
-                f"Texte ministériel de référence : {_esc_text(spec.ministerial_order)}. "
-                "Synthèse statistique à titre indicatif : seul l'arrêté PDF officiel fait foi."
+                f"Texte de référence : {_esc_text(spec.ministerial_order)}. "
+                "L'absence de levée publiée sur Géorisques ne prouve pas un manquement toujours "
+                "actif (délai de récolement ou de mise en ligne) ; seul l'arrêté PDF officiel "
+                "fait foi."
                 "</p></aside>\n"
                 "        </section>\n\n"
                 '        <section class="seo-section">\n'
                 '          <h2 class="seo-section-heading">'
-                "2. Analyse comparative et répartition des non-conformités</h2>\n"
+                f"2. Comparatif et motifs pour la rubrique {rubrique.code}</h2>\n"
                 f"          <p>{_esc_text(comparative_prose)}</p>\n"
                 "          <p>"
-                f"Sur le plan des statuts publiés, on relève {rub_ov_full}, {rub_open_txt} et "
-                f"{rub_lift_txt}, parmi {rub_ied_txt} et "
+                f"Sur ces {rub_sites_txt} (dont {rub_ied_txt}), les statuts publiés se "
+                f"répartissent en {rub_ov_full}, {rub_open_txt} et {rub_lift_txt}, avec "
                 f"{_fmt_pct(rubrique.scanned_sites_pct)} de PDF APMD scannés."
                 "</p>\n"
                 f"{chart_html}\n"
@@ -4789,17 +5200,18 @@ def _render_department_hub(
         title = f"ICPE {dept.name_fr} ({dept.code}) : APMD · VIGILSITE"
 
     meta_description = (
-        f"Observatoire ICPE {dept.name_fr} ({dept.code}) — {dept.dreal_authority} : "
-        f"{fr_count(dept.sites_count, 'établissement', 'établissements')}, "
-        f"{fr_count(dept.non_conformities_count, 'non-conformité', 'non-conformités')}, "
-        f"{_fmt_int(dept.overdue_sites_count)} sans levée publiée."
+        f"ICPE {dept.in_fr} ({dept.code}) : "
+        f"{fr_count(dept.sites_count, 'site suivi', 'sites suivis')} "
+        f"(panel de {_fmt_int(metrics.total_sites)}), "
+        f"{fr_count(dept.non_conformities_count, 'non-conformité', 'non-conformités')} et "
+        f"{fr_count(dept.overdue_sites_count, 'échéance dépassée', 'échéances dépassées')}."
     )
     if len(meta_description) > MAX_DESCRIPTION_LENGTH:
         meta_description = (
             f"ICPE {dept.name_fr} ({dept.code}) : "
-            f"{fr_count(dept.sites_count, 'établissement', 'établissements')}, "
+            f"{fr_count(dept.sites_count, 'site', 'sites')}, "
             f"{fr_count(dept.non_conformities_count, 'non-conformité', 'non-conformités')} et "
-            f"{_fmt_int(dept.overdue_sites_count)} sans levée publiée. Géorisques."
+            f"{fr_count(dept.overdue_sites_count, 'échéance dépassée', 'échéances dépassées')}."
         )
 
     breadcrumbs = (
@@ -4808,63 +5220,120 @@ def _render_department_hub(
         BreadcrumbItem(f"{dept.name_fr} ({dept.code})", None),
     )
 
-    kpis = (
-        KpiItem(
-            _fmt_int(dept.sites_count),
-            f"Établissements suivis ({_fmt_pct(dept.sites_share_pct)} de l'échantillon)",
-        ),
-        KpiItem(
-            _fmt_int(dept.non_conformities_count),
-            f"Non-conformités ({_fmt_dec(dept.ncs_per_site, 2)} par site)",
-        ),
-        KpiItem(
-            _fmt_pct(dept.overdue_pct),
-            f"{fr_count(dept.overdue_sites_count, 'échéance dépassée', 'échéances dépassées')} "
-            "sans levée publiée",
-        ),
-        KpiItem(
-            _fmt_pct(dept.suspension_risk_pct),
-            f"{fr_count(dept.suspension_risk_sites_count, 'risque', 'risques')} "
-            "de suspension L.171-8",
-        ),
-    )
+    is_small_n = dept.sites_count < 15
+    nc_med_txt = _fmt_median(dept.median_ncs_per_site)
+    insp_med_txt = _fmt_median(dept.median_inspections_per_site)
+    insp_authority = "DRIEAT" if dept.dreal_authority.startswith("DRIEAT") else "DREAL"
+    if is_small_n:
+        kpis = (
+            KpiItem(
+                _fmt_int(dept.sites_count),
+                f"Établissements suivis (sur {_fmt_int(metrics.total_sites)} du panel)",
+            ),
+            KpiItem(
+                _fmt_int(dept.non_conformities_count),
+                f"Non-conformités (moy. {_fmt_dec(dept.ncs_per_site, 1)}, "
+                f"méd. {nc_med_txt} / site)",
+            ),
+            KpiItem(
+                f"{_fmt_int(dept.overdue_sites_count)} / {_fmt_int(dept.sites_count)}",
+                f"{_fr_label(dept.overdue_sites_count, 'échéance dépassée', 'échéances dépassées')}"
+                f" sans levée publiée ({_fmt_pct(dept.overdue_pct, 0)})",
+            ),
+            KpiItem(
+                f"{_fmt_int(dept.suspension_risk_sites_count)} / {_fmt_int(dept.sites_count)}",
+                f"{_fr_label(dept.suspension_risk_sites_count, 'risque', 'risques')} "
+                f"de suspension L.171-8 ({_fmt_pct(dept.suspension_risk_pct, 0)})",
+            ),
+        )
+    else:
+        kpis = (
+            KpiItem(
+                _fmt_int(dept.sites_count),
+                f"Établissements suivis ({_fmt_pct(dept.sites_share_pct)} du panel)",
+            ),
+            KpiItem(
+                _fmt_int(dept.non_conformities_count),
+                f"Non-conformités ({_fmt_dec(dept.ncs_per_site, 2)} / site, méd. {nc_med_txt})",
+            ),
+            KpiItem(
+                _fmt_pct(dept.overdue_pct),
+                f"{fr_count(dept.overdue_sites_count, 'échéance dépassée', 'échéances dépassées')} "
+                "sans levée publiée",
+            ),
+            KpiItem(
+                _fmt_pct(dept.suspension_risk_pct),
+                f"{fr_count(dept.suspension_risk_sites_count, 'risque', 'risques')} "
+                "de suspension L.171-8",
+            ),
+        )
 
     chart_html = _render_category_slice_svg(
-        title=(f"Typologie des non-conformités ICPE {dept.in_fr} ({dept.code})"),
+        title=f"Typologie des non-conformités ICPE {dept.in_fr} ({dept.code})",
         categories=dept.category_breakdown,
     )
 
+    if is_small_n:
+        nc_cell = f"{_fmt_dec(dept.ncs_per_site, 1)} (méd. {nc_med_txt})"
+        ov_cell = f"{dept.overdue_sites_count}/{dept.sites_count} ({_fmt_pct(dept.overdue_pct, 0)})"
+        susp_cell = (
+            f"{dept.suspension_risk_sites_count}/{dept.sites_count} "
+            f"({_fmt_pct(dept.suspension_risk_pct, 0)})"
+        )
+        short_cell = (
+            f"{dept.short_deadline_ncs_count}/{dept.non_conformities_count} "
+            f"({_fmt_pct(dept.short_deadline_ncs_pct, 0)})"
+        )
+        scan_cell = (
+            f"{dept.scanned_sites_count}/{dept.sites_count} ({_fmt_pct(dept.scanned_sites_pct, 0)})"
+        )
+    else:
+        nc_cell = f"{_fmt_dec(dept.ncs_per_site, 2)} (méd. {nc_med_txt})"
+        ov_cell = _fmt_pct(dept.overdue_pct)
+        susp_cell = _fmt_pct(dept.suspension_risk_pct)
+        short_cell = (
+            f"{_fmt_pct(dept.short_deadline_ncs_pct)} "
+            f"({dept.short_deadline_ncs_count}/{dept.non_conformities_count})"
+        )
+        scan_cell = _fmt_pct(dept.scanned_sites_pct)
+    insp_cell = f"{_fmt_dec(dept.avg_inspections_per_site, 1)} (méd. {insp_med_txt})"
+
     benchmark_table = _render_table(
-        headers=("Indicateur comparatif", f"{dept.name_fr} ({dept.code})", "Échantillon national"),
+        headers=(
+            "Indicateur comparatif",
+            f"{dept.name_fr} ({dept.code})",
+            f"Panel de référence ({_fmt_int(metrics.total_sites)})",
+        ),
         rows=(
             (
                 "Non-conformités par établissement",
-                _fmt_dec(dept.ncs_per_site, 2),
+                nc_cell,
                 _fmt_dec(metrics.ncs_per_site, 2),
             ),
             (
                 "Part d'échéances dépassées sans levée publiée",
-                _fmt_pct(dept.overdue_pct),
+                ov_cell,
                 _fmt_pct(metrics.overdue_pct),
             ),
             (
                 "Part citant un risque de suspension L.171-8",
-                _fmt_pct(dept.suspension_risk_pct),
+                susp_cell,
                 _fmt_pct(metrics.suspension_risk_pct),
             ),
             (
-                "Part de délais de mise en conformité ≤ 3 mois",
-                _fmt_pct(dept.short_deadline_ncs_pct),
-                _fmt_pct(metrics.short_deadline_ncs_pct),
+                "Délais exprimés en mois ≤ 3 mois (hors dates fixes)",
+                short_cell,
+                f"{_fmt_pct(metrics.short_deadline_ncs_pct)} "
+                f"({metrics.short_deadline_ncs_count}/{metrics.total_non_conformities})",
             ),
             (
                 "Part de PDF APMD principaux scannés",
-                _fmt_pct(dept.scanned_sites_pct),
+                scan_cell,
                 _fmt_pct(metrics.primary_pdf_scanned_pct),
             ),
             (
-                "Inspections DREAL archivées par site (moyenne)",
-                _fmt_dec(dept.avg_inspections_per_site, 1),
+                f"Inspections {insp_authority} archivées par site (moyenne)",
+                insp_cell,
                 _fmt_dec(metrics.avg_inspections_per_site, 1),
             ),
         ),
@@ -4885,13 +5354,53 @@ def _render_department_hub(
         raw_html_cells=True,
     )
 
-    dominant_cat = (
-        dept.category_breakdown[0].label_fr.lower()
-        if dept.category_breakdown
-        else "prescriptions techniques"
-    )
-    dominant_rub = dept.top_rubriques[0][0] if dept.top_rubriques else "1510"
-    dominant_rub_label = _rubrique_label(dominant_rub).lower()
+    if dept.category_breakdown:
+        top_cat_cnt = dept.category_breakdown[0].count
+        tied_cats = [
+            f"« {_lowercase_sentence_start(cat.label_fr)} »"
+            for cat in dept.category_breakdown
+            if cat.count == top_cat_cnt
+        ]
+        if len(tied_cats) == 1:
+            cat_lead_phrase = f"Le premier motif relevé porte sur {tied_cats[0]}"
+            if dept.category_breakdown[0].code == "OTHER" and len(dept.category_breakdown) > 1:
+                next_cat = _lowercase_sentence_start(dept.category_breakdown[1].label_fr)
+                cat_lead_phrase += f" (suivi de « {next_cat} »)"
+        else:
+            cat_lead_phrase = (
+                f"Les motifs {_format_french_list(tied_cats)} arrivent en tête ex aequo "
+                f"({top_cat_cnt} NC chacun)"
+            )
+    else:
+        cat_lead_phrase = "Le premier motif relevé porte sur « prescriptions techniques »"
+
+    if dept.top_rubriques:
+        top_rub_cnt = dept.top_rubriques[0][1]
+        tied_rubs = [code for code, cnt in dept.top_rubriques if cnt == top_rub_cnt]
+        if len(tied_rubs) == 1:
+            dominant_rub = tied_rubs[0]
+            dominant_rub_label = _lowercase_sentence_start(_rubrique_label(dominant_rub))
+            rub_lead_phrase = (
+                f"la rubrique {dominant_rub} ({dominant_rub_label}) arrive en tête "
+                f"({fr_count(top_rub_cnt, 'site', 'sites')})"
+            )
+        elif len(tied_rubs) <= 4:
+            rub_lead_phrase = (
+                f"les rubriques {_format_french_list(tied_rubs)} arrivent en tête ex aequo "
+                f"({fr_count(top_rub_cnt, 'site chacune', 'sites chacune')})"
+            )
+        else:
+            sample_codes = ", ".join(tied_rubs[:4])
+            rub_lead_phrase = (
+                f"{len(tied_rubs)} rubriques arrivent en tête ex aequo "
+                f"({fr_count(top_rub_cnt, 'site chacune', 'sites chacune')}, "
+                f"dont {sample_codes})"
+            )
+    else:
+        dominant_rub = "1510"
+        dominant_rub_label = _lowercase_sentence_start(_rubrique_label(dominant_rub))
+        rub_lead_phrase = f"la rubrique {dominant_rub} ({dominant_rub_label}) arrive en tête"
+
     authority_phrase = (
         dept.dreal_authority
         if dept.region_fr in dept.dreal_authority
@@ -4902,17 +5411,20 @@ def _render_department_hub(
         editorial_profile.industrial_profile_fr
         if editorial_profile is not None
         else (
-            f"Le tissu industriel suivi {dept.in_fr} ({dept.code}) est marqué par la rubrique "
-            f"{dominant_rub} ({dominant_rub_label}) sous l'inspection de la {authority_phrase}."
+            f"Le tissu industriel suivi {dept.in_fr} ({dept.code}) est marqué par "
+            f"{rub_lead_phrase}, sous l'inspection de la {authority_phrase}."
         )
     )
+    fallback_nc_unit = "non-conformité" if dept.ncs_per_site < 2.0 else "non-conformités"
+    fallback_nc_dec = 1 if is_small_n else 2
     enforcement_reading = (
         editorial_profile.enforcement_reading_fr
         if editorial_profile is not None
         else (
-            f"Les dossiers suivis {dept.in_fr} cumulent {_fmt_dec(dept.ncs_per_site, 2)} "
-            f"non-conformités par site et {_fmt_pct(dept.short_deadline_ncs_pct)} de délais "
-            "de mise en conformité fixés à trois mois ou moins."
+            f"Les dossiers suivis {dept.in_fr} cumulent "
+            f"{_fmt_dec(dept.ncs_per_site, fallback_nc_dec)} {fallback_nc_unit} par site et "
+            f"{dept.short_deadline_ncs_count}/{dept.non_conformities_count} délais exprimés en "
+            "mois fixés à trois mois ou moins."
         )
     )
 
@@ -4925,7 +5437,9 @@ def _render_department_hub(
     dept_seveso_txt = fr_count(dept.seveso_sites_count, "site Seveso", "sites Seveso")
     dept_ied_txt = fr_count(dept.ied_sites_count, "installation IED", "installations IED")
     dept_prio_txt = fr_count(
-        dept.national_priority_count, "site à priorité nationale", "sites à priorité nationale"
+        dept.national_priority_count,
+        "site à priorité nationale (Géorisques)",
+        "sites à priorité nationale (Géorisques)",
     )
     dept_ncs_txt = fr_count(
         dept.non_conformities_count, "non-conformité extraite", "non-conformités extraites"
@@ -4941,20 +5455,44 @@ def _render_department_hub(
     territorial_profile = (
         f"L'échantillon {dept.of_fr} ({dept.code}) regroupe {dept_auto_txt} et {dept_enreg_txt} "
         f"contrôlés par la {authority_phrase}, incluant {dept_seveso_txt}, {dept_ied_txt} et "
-        f"{dept_prio_txt}. Le premier motif relevé porte sur « {dominant_cat} » et la rubrique "
-        f"{dominant_rub} ({dominant_rub_label}) arrive en tête."
+        f"{dept_prio_txt}. {cat_lead_phrase}, et {rub_lead_phrase}."
     )
 
-    overdue_cmp = _compare_to_baseline(dept.overdue_pct, metrics.overdue_pct)
-    susp_cmp = _compare_to_baseline(dept.suspension_risk_pct, metrics.suspension_risk_pct)
-    comparative_prose = (
-        f"{enforcement_reading} Face au référentiel national ({_fmt_pct(metrics.overdue_pct)} "
-        f"sans levée, {_fmt_pct(metrics.suspension_risk_pct)} de mentions L.171-8, "
-        f"{_fmt_dec(metrics.ncs_per_site, 2)} griefs/site), le département {dept.of_fr} "
-        f"présente une part d'échéances dépassées {overdue_cmp} ({_fmt_pct(dept.overdue_pct)}) "
-        f"et une fréquence L.171-8 {susp_cmp} ({_fmt_pct(dept.suspension_risk_pct)}), avec "
-        f"{_fmt_pct(dept.scanned_sites_pct)} de PDF APMD scannés."
-    )
+    if is_small_n:
+        comparative_prose = (
+            f"{enforcement_reading} En repère, le panel de référence "
+            f"(N = {_fmt_int(metrics.total_sites)}) compte "
+            f"{_fmt_pct(metrics.overdue_pct)} d'échéances dépassées sans levée publiée et "
+            f"{_fmt_pct(metrics.suspension_risk_pct)} d'arrêtés évoquant un risque de suspension "
+            f"L.171-8 ; {dept.in_fr}, on observe {dept.overdue_sites_count} sur "
+            f"{dept.sites_count} et {dept.suspension_risk_sites_count} sur {dept.sites_count} "
+            f"(écart indicatif vu l'effectif réduit de {dept.sites_count} sites), avec "
+            f"{dept.scanned_sites_count} sur {dept.sites_count} PDF APMD scannés."
+        )
+    else:
+        overdue_cmp = _compare_to_baseline(dept.overdue_pct, metrics.overdue_pct)
+        susp_cmp = _compare_to_baseline(dept.suspension_risk_pct, metrics.suspension_risk_pct)
+        if overdue_cmp == susp_cmp:
+            cmp_plural = overdue_cmp.replace(" ", "s ", 1)
+            dept_cmp_clause = (
+                f"une part d'échéances dépassées sans levée publiée "
+                f"({_fmt_pct(dept.overdue_pct)}) et une part évoquant une suspension L.171-8 "
+                f"({_fmt_pct(dept.suspension_risk_pct)}) toutes deux {cmp_plural}"
+            )
+        else:
+            dept_cmp_clause = (
+                f"une part d'échéances dépassées sans levée publiée {overdue_cmp} "
+                f"({_fmt_pct(dept.overdue_pct)}) et une part évoquant une suspension L.171-8 "
+                f"{susp_cmp} ({_fmt_pct(dept.suspension_risk_pct)})"
+            )
+        comparative_prose = (
+            f"{enforcement_reading} Face au panel de référence "
+            f"(N = {_fmt_int(metrics.total_sites)} : {_fmt_pct(metrics.overdue_pct)} "
+            f"d'échéances dépassées sans levée publiée, "
+            f"{_fmt_pct(metrics.suspension_risk_pct)} d'arrêtés évoquant un risque de suspension "
+            f"L.171-8), le département {dept.of_fr} présente {dept_cmp_clause}, avec "
+            f"{_fmt_pct(dept.scanned_sites_pct)} de PDF APMD scannés."
+        )
 
     if editorial_profile is not None:
         faqs = (
@@ -4983,30 +5521,35 @@ def _render_department_hub(
 
     # Dynamic related links: top linked rubrique (if top 10) + dominant motif + matching vertical.
     dominant_motif_spec = MOTIF_SPEC_MAP[dept.dominant_motif_key]
-    linked_rub_code = next((c for c, _ in dept.top_rubriques if c in RUBRIQUE_SPECS), None)
+    linked_rub_pair = next(((c, cnt) for c, cnt in dept.top_rubriques if c in RUBRIQUE_SPECS), None)
     dynamic_links: list[RelatedLink] = []
-    if linked_rub_code is not None:
+    if linked_rub_pair is not None:
+        linked_rub_code, linked_rub_count = linked_rub_pair
         rspec = RUBRIQUE_SPECS[linked_rub_code]
         dynamic_links.append(
             RelatedLink(
                 label=f"Rubrique ICPE {linked_rub_code} : {rspec.short_label_fr}",
                 href=f"/fr/icpe/rubrique/{linked_rub_code}/",
-                description="Analyse nationale de la principale rubrique suivie sur ce territoire.",
+                description=(
+                    "Fiche nationale dédiée à cette rubrique de l'observatoire "
+                    f"({fr_count(linked_rub_count, 'site suivi', 'sites suivis')} dans cet "
+                    "échantillon)."
+                ),
             )
         )
     else:
         dynamic_links.append(
             RelatedLink(
-                label="Baromètre APMD ICPE 2025-2026",
+                label="Étude exploratoire APMD ICPE 2025-2026",
                 href="/fr/etudes/barometre-apmd-icpe-2026/",
-                description="Statistiques nationales et fichiers open data CSV / JSON.",
+                description="Statistiques du panel et fichiers open data CSV / JSON.",
             )
         )
     dynamic_links.append(
         RelatedLink(
             label=f"Motif dominant : {dominant_motif_spec.short_label_fr}",
             href=f"/fr/icpe/motif/{dominant_motif_spec.slug}/",
-            description="Vue agrégée nationale sur la catégorie de risque prioritaire.",
+            description="Vue agrégée du panel sur cette famille de non-conformités.",
         )
     )
     dynamic_links.append(
@@ -5021,8 +5564,9 @@ def _render_department_hub(
         eyebrow=f"VEILLE TERRITORIALE · DÉPARTEMENT {dept.code}",
         heading=f"Surveiller vos SIRET ICPE {dept.in_fr} ({dept.code})",
         copy=(
-            f"Recevez les nouveaux arrêtés publiés par la {dept.dreal_authority} et suivez "
-            "l'évolution des échéances et levées sur vos établissements."
+            f"Recevez les nouveaux arrêtés préfectoraux (instructions {dept.dreal_authority}) "
+            "publiés sur Géorisques et suivez l'évolution des échéances et levées sur vos "
+            "établissements."
         ),
         primary_label=f"Tester sur vos SIRET ({dept.code})",
         primary_href=f"/?from=obs-dept-{dept.code}#audit-request-box",
@@ -5030,6 +5574,16 @@ def _render_department_hub(
         secondary_href=f"/?q={dept.code}#sandbox",
     )
 
+    small_n_note_html = ""
+    if dept.sites_count < 10:
+        unit_weight = round(100 / dept.sites_count)
+        small_n_note_html = (
+            '          <p class="muted-note">'
+            f"Effectif réduit ({_esc_text(dept.name_fr)}, {dept.sites_count} sites) : "
+            f"1 site pèse {unit_weight} points ; ces chiffres ne représentent pas le parc ICPE "
+            f"{_esc_text(dept.of_fr)} (panel A et E sous APMD 2025-2026)."
+            "</p>\n"
+        )
     dept_sites_txt = fr_count(dept.sites_count, "établissement suivi", "établissements suivis")
     body_html = "\n\n".join(
         (
@@ -5056,13 +5610,14 @@ def _render_department_hub(
                 f"          <p>{_esc_text(territorial_profile)}</p>\n"
                 '          <aside class="callout-rail"><p>'
                 f"Statuts publiés au {snapshot_fr} : {dept_ov_txt}, {dept_open_txt} et "
-                f"{dept_lift_txt}. Aucune dénomination d'établissement n'est publiée sur cette "
-                "page agrégée."
+                f"{dept_lift_txt}. L'absence de levée publiée sur Géorisques ne prouve pas un "
+                "manquement actif ; aucune dénomination d'établissement n'est publiée ici."
                 "</p></aside>\n"
+                f"{small_n_note_html}"
                 "        </section>\n\n"
                 '        <section class="seo-section">\n'
                 '          <h2 class="seo-section-heading">'
-                "2. Positionnement comparatif et répartition des non-conformités</h2>\n"
+                f"2. Comparatif et motifs {dept.in_fr} ({dept.code})</h2>\n"
                 f"          <p>{_esc_text(comparative_prose)}</p>\n"
                 f"{chart_html}\n"
                 f"{benchmark_table}\n"
@@ -5199,7 +5754,9 @@ def export_datagouv_tidy_csvs(
         },
         {
             "metric_code": "POOL_VALID_SIRET_SITES",
-            "label_fr": "Établissements du lot sondé comportant un SIRET valide (14 chiffres)",
+            "label_fr": (
+                "Établissements du lot sondé comportant un SIRET renseigné (format à 14 chiffres)"
+            ),
             "value": metrics.pool_sites_with_valid_siret,
             "unit": "etablissements",
             "denominator_label": f"lot_sonde_{metrics.pool_sites_scanned}",
@@ -5208,7 +5765,7 @@ def export_datagouv_tidy_csvs(
         },
         {
             "metric_code": "POOL_VALID_SIRET_PCT",
-            "label_fr": "Part d'établissements du lot sondé comportant un SIRET valide",
+            "label_fr": "Part d'établissements du lot sondé comportant un SIRET renseigné",
             "value": metrics.pool_siret_fill_rate_pct,
             "unit": "pourcent",
             "denominator_label": f"lot_sonde_{metrics.pool_sites_scanned}",
@@ -5235,17 +5792,18 @@ def export_datagouv_tidy_csvs(
             "snapshot_date": snap,
             "scope_note": (
                 "Échantillon stratifié non probabiliste : 50 sites ciblés par filière "
-                "et 200 quotas régionaux égaux à arrêt précoce"
+                "et 200 quotas cibles quasi égaux (16 à 17 par région continentale, plafonné à "
+                "6 en Corse) à arrêt précoce ; cohorte filtrée sur APMD 2025-2026 (0 Déclaration)"
             ),
         },
         {
             "metric_code": "SAMPLE_VALID_SIRET_SITES",
-            "label_fr": "Établissements de l'échantillon comportant un SIRET valide",
+            "label_fr": "Établissements de l'échantillon comportant un SIRET renseigné",
             "value": metrics.valid_siret_sites,
             "unit": "etablissements",
             "denominator_label": f"echantillon_{metrics.total_sites}",
             "snapshot_date": snap,
-            "scope_note": "Établissements disposant d'un SIRET valide à 14 chiffres",
+            "scope_note": "Établissements disposant d'un SIRET renseigné (format à 14 chiffres)",
         },
         {
             "metric_code": "SAMPLE_UNIQUE_SIRETS",
@@ -5507,16 +6065,21 @@ def export_datagouv_tidy_csvs(
         },
         {
             "metric_code": "STATUS_OPEN_SITES",
-            "label_fr": "Dossiers en cours (échéance non échue, sans levée publiée)",
+            "label_fr": (
+                "Dossiers en cours (échéance non échue ou non précisée, sans levée publiée)"
+            ),
             "value": metrics.open_count,
             "unit": "etablissements",
             "denominator_label": f"echantillon_{metrics.total_sites}",
             "snapshot_date": snap,
-            "scope_note": "Statut exclusif observé à la date de l'instantané",
+            "scope_note": (
+                "Statut exclusif observé à la date de l'instantané "
+                "(inclut 7 dossiers sans date limite chiffrée)"
+            ),
         },
         {
             "metric_code": "STATUS_OPEN_PCT",
-            "label_fr": "Part de dossiers en cours (échéance non échue)",
+            "label_fr": "Part de dossiers en cours (échéance non échue ou non précisée)",
             "value": metrics.open_pct,
             "unit": "pourcent",
             "denominator_label": f"echantillon_{metrics.total_sites}",
@@ -5550,7 +6113,8 @@ def export_datagouv_tidy_csvs(
             "snapshot_date": snap,
             "scope_note": (
                 "0 arrêté de sanction distinct postérieur à l'APMD suivi (1 arrêté de mesures "
-                "d'urgence antérieur à l'APMD figure dans l'historique d'un site)"
+                "d'urgence antérieur à l'APMD est classé en catégorie sanction, à côté de "
+                "8 autres classés en APC)"
             ),
         },
         {
@@ -5567,7 +6131,7 @@ def export_datagouv_tidy_csvs(
         },
         {
             "metric_code": "SUSPENSION_RISK_L171_8_SITES",
-            "label_fr": "Arrêtés mentionnant un risque de suspension au titre de L. 171-8",
+            "label_fr": "Arrêtés mentionnant un risque de suspension au titre de L.171-8",
             "value": metrics.suspension_risk_count,
             "unit": "etablissements",
             "denominator_label": f"echantillon_{metrics.total_sites}",
@@ -5576,7 +6140,7 @@ def export_datagouv_tidy_csvs(
         },
         {
             "metric_code": "SUSPENSION_RISK_L171_8_PCT",
-            "label_fr": "Part d'arrêtés mentionnant un risque de suspension L. 171-8",
+            "label_fr": "Part d'arrêtés mentionnant un risque de suspension L.171-8",
             "value": metrics.suspension_risk_pct,
             "unit": "pourcent",
             "denominator_label": f"echantillon_{metrics.total_sites}",
@@ -5817,7 +6381,7 @@ def export_datagouv_aggregates(
         {
             "section": "GLOBAL",
             "code": "POOL_VALID_SIRETS",
-            "label": "Établissements du lot sondé avec SIRET valide (14 chiffres)",
+            "label": "Établissements du lot sondé avec SIRET renseigné (format à 14 chiffres)",
             "sites_count": metrics.pool_sites_with_valid_siret,
             "share_pct": metrics.pool_siret_fill_rate_pct,
             "share_denominator": pool_denom,
@@ -5943,11 +6507,50 @@ def export_datagouv_aggregates(
                 "suspension_risk_sites_count": dept.suspension_risk_sites_count,
                 "seveso_sites_count": dept.seveso_sites_count,
                 "ied_sites_count": dept.ied_sites_count,
-                "notes": dept.dreal_authority,
+                "notes": (
+                    f"{dept.dreal_authority} ; échantillon stratifié non probabiliste "
+                    "(ne constitue pas un classement national)"
+                ),
             }
         )
 
+    csv_rows.append(
+        {
+            "section": "DEPARTMENT",
+            "code": "AUTRES",
+            "label": (
+                f"Autres départements (< {MIN_DEPARTMENT_SITES} établissements ; "
+                f"{other_depts.departments_count} départements)"
+            ),
+            "sites_count": other_depts.sites_count,
+            "share_pct": other_depts.sites_share_pct,
+            "share_denominator": sites_denom,
+            "non_conformities_count": other_depts.non_conformities_count,
+            "overdue_sites_count": other_depts.overdue_sites_count,
+            "suspension_risk_sites_count": other_depts.suspension_risk_sites_count,
+            "seveso_sites_count": other_depts.seveso_sites_count,
+            "ied_sites_count": other_depts.ied_sites_count,
+            "notes": (
+                f"Regroupement de confidentialité (seuil >= {MIN_DEPARTMENT_SITES} "
+                "établissements) ; échantillon stratifié non probabiliste "
+                "(ne constitue pas un classement national)"
+            ),
+        }
+    )
+
     for bucket in metrics.deadline_buckets:
+        if bucket.code == "UNSPECIFIED":
+            bucket_note = (
+                f"Part calculée sur les {metrics.total_non_conformities} non-conformités "
+                "extraites (hors délais exprimés en mois : "
+                f"{metrics.explicit_calendar_deadline_ncs_count} dates calendaires fixes, "
+                f"dont {metrics.short_calendar_deadline_ncs_count} à 92 jours ou moins, et "
+                f"{metrics.truly_unspecified_deadline_ncs_count} sans délai chiffré)"
+            )
+        else:
+            bucket_note = (
+                "Part calculée sur les non-conformités extraites (délais exprimés en mois)"
+            )
         csv_rows.append(
             {
                 "section": "DEADLINE_BUCKET",
@@ -5961,9 +6564,7 @@ def export_datagouv_aggregates(
                 "suspension_risk_sites_count": "",
                 "seveso_sites_count": "",
                 "ied_sites_count": "",
-                "notes": (
-                    "Part calculée sur les non-conformités extraites (délais exprimés en mois)"
-                ),
+                "notes": bucket_note,
             }
         )
 
@@ -6011,10 +6612,12 @@ def export_datagouv_aggregates(
             "sampling_protocol": (
                 "Échantillon stratifié non probabiliste : 50 établissements pré-sélectionnés "
                 "par filière (17 logistique rubrique 1510, 17 déchets 2714/2716/2718/2791, "
-                "16 chimie et agroalimentaire 3410/3420/3642/2220) complétés par 200 "
-                "établissements répartis selon des quotas régionaux égaux (13 régions "
-                "métropolitaines, arrêt précoce dans l'ordre de pagination de l'API Géorisques, "
-                "PDF limités à 15 Mo). Ne constitue pas un classement national."
+                "16 chimie et agroalimentaire 3410/3420/3642/2220, issus d'un lot distinct de "
+                "550 sites) complétés par 200 établissements répartis selon des quotas cibles "
+                "quasi égaux (16 à 17 par région continentale, plafonné à 6 en Corse ; 13 "
+                "régions métropolitaines, cohorte filtrée sur APMD 2025-2026, 0 Déclaration, "
+                "arrêt précoce dans l'ordre de pagination de l'API Géorisques, PDF limités à "
+                "15 Mo). Ne constitue pas un classement national."
             ),
             "geographic_bias_note": (
                 "L'arrêt précoce par quota régional concentre certaines régions sur les premiers "
@@ -6039,14 +6642,16 @@ def export_datagouv_aggregates(
                 "directement une amende administrative dans leur texte (15 000 EUR, 10 000 EUR "
                 f"et 6 000 EUR), tandis que {metrics.sanctioned_count} arrêté de sanction "
                 "distinct publié postérieurement à l'APMD suivi ne figure dans l'instantané "
-                "(un arrêté de mesures d'urgence antérieur à l'APMD principal figure dans "
-                "l'historique d'un site)."
+                "(1 arrêté de mesures d'urgence antérieur à l'APMD principal est classé en "
+                "catégorie sanction dans l'historique d'un site, à côté de 8 autres arrêtés de "
+                "mesures d'urgence classés en arrêtés complémentaires APC)."
             ),
             "deadline_buckets_note": (
                 f"Les tranches mensuelles (LE_1M à GT_12M) couvrent les {month_expressed_ncs} "
                 "prescriptions assorties d'un délai exprimé en mois. La tranche UNSPECIFIED "
                 f"({unspecified_total_ncs} constats) regroupe "
-                f"{metrics.explicit_calendar_deadline_ncs_count} dates calendaires fixes et "
+                f"{metrics.explicit_calendar_deadline_ncs_count} dates calendaires fixes "
+                f"(dont {metrics.short_calendar_deadline_ncs_count} à 92 jours ou moins) et "
                 f"{metrics.truly_unspecified_deadline_ncs_count} prescriptions sans délai chiffré."
             ),
             "c_map_provenance_note": (
@@ -6339,7 +6944,7 @@ def write_llms_txt(
             '> French ICPE regulatory intelligence platform (`"Veille réglementaire ICPE"`): '
             "continuous monitoring and longitudinal regulatory dossiers (DREAL inspection reports, "
             "formal notices / APMD, lifting orders, sanctions, and authorized ICPE rubriques) "
-            "indexed by SIRET across France."
+            "indexed by SIRET across metropolitan France (excluding DROM-COM)."
         ),
         "",
         (
@@ -6371,41 +6976,53 @@ def write_llms_txt(
             "flag, and authorized capacities."
         ),
         "",
-        "## Empirical Snapshot Metrics (Verified from sample_250.json)",
+        (
+            f"## Empirical Snapshot Metrics (Snapshot: {metrics.snapshot_date}; "
+            f"APMDs: {metrics.act_date_min} to {metrics.act_date_max})"
+        ),
         "",
         (
-            f"- **Upstream pool scanned:** {_fmt_int(metrics.pool_sites_scanned)} ICPE sites "
-            f"({_fmt_int(metrics.pool_sites_with_valid_siret)} valid 14-digit SIRETs = "
-            f"{metrics.pool_siret_fill_rate_pct:.2f}%, {_fmt_int(metrics.pool_acts_total)} acts)."
+            f"- **Upstream pool scanned:** {metrics.pool_sites_scanned:,} metropolitan ICPE sites "
+            "inspected since 2025-01-01 "
+            f"({metrics.pool_sites_with_valid_siret:,} populated 14-digit SIRETs = "
+            f"{metrics.pool_siret_fill_rate_pct:.2f}%, format-checked; "
+            f"{metrics.pool_acts_total:,} published records: 9,217 inspection reports and 5,882 "
+            "regulatory acts; excludes the separate 550-site sector seed pool)."
         ),
         (
-            f"- **Enriched sample (non-probabilistic stratified):** "
-            f"{_fmt_int(metrics.total_sites)} ICPE establishments "
-            f"({_fmt_int(metrics.unique_sirets)} unique valid SIRETs, "
-            f"{_fmt_int(metrics.missing_siret_sites)} without SIRET) across "
-            f"{_fmt_int(metrics.departments_covered)} departments "
-            f"({_fmt_int(metrics.autorisation_count)} Autorisation, "
-            f"{_fmt_int(metrics.enregistrement_count)} Enregistrement, "
-            f"{_fmt_int(metrics.seveso_total_count)} Seveso, "
-            f"{_fmt_int(metrics.ied_count)} IED, "
-            f"{_fmt_int(metrics.national_priority_count)} Priorité nationale; "
-            "50 sector-seeded + 200 equal regional quotas)."
+            "- **Enriched sample (non-probabilistic stratified):** "
+            f"{metrics.total_sites:,} APMD-filtered ICPE establishments "
+            f"({metrics.unique_sirets:,} unique SIRETs, "
+            f"{metrics.shared_siret_pairs:,} shared SIRET pairs, "
+            f"{metrics.missing_siret_sites:,} without SIRET; "
+            f"{metrics.autorisation_count:,} Autorisation, "
+            f"{metrics.enregistrement_count:,} Enregistrement, 0 Déclaration; "
+            f"{metrics.seveso_total_count:,} Seveso, "
+            f"{metrics.ied_count:,} IED, "
+            f"{metrics.national_priority_count:,} Priorité nationale) across "
+            f"{metrics.departments_covered:,} metropolitan departments. Protocol: 50 "
+            "sector-seeded + 200 regional quotas (16-17 per mainland region, capped at 6 in "
+            "Corsica) with early-stop API pagination and SIRET-first sorting — not a "
+            "representative national sample."
         ),
         (
-            f"- **Scanned PDF barrier:** {_fmt_int(metrics.primary_pdf_scanned_count)}/"
-            f"{_fmt_int(metrics.total_sites)} ({metrics.primary_pdf_scanned_pct:.1f}%) primary "
-            f"APMD PDFs are scanned images ({metrics.primary_pdf_mean_pages:.2f} mean pages on "
-            f"N={metrics.total_sites}; {metrics.pdf_mean_pages:.2f} mean pages and "
-            f"{metrics.pdf_mean_mb:.3f} MB on the N={metrics.probe_pdf_count} upstream probe)."
+            f"- **Scanned PDF barrier:** {metrics.primary_pdf_scanned_count:,}/"
+            f"{metrics.total_sites:,} ({metrics.primary_pdf_scanned_pct:.1f}%) primary "
+            f"APMD PDFs are scanned images ({metrics.primary_pdf_scanned_mean_pages:.2f} mean "
+            f"pages on scanned vs {metrics.primary_pdf_mean_pages:.2f} across all "
+            f"N={metrics.total_sites:,}; {metrics.pdf_mean_pages:.2f} mean pages and "
+            f"{metrics.pdf_mean_mb:.3f} MB on the N={metrics.probe_pdf_count:,} upstream probe)."
         ),
         (
-            f"- **Structured findings:** {_fmt_int(metrics.total_non_conformities)} extracted "
+            f"- **Structured findings:** {metrics.total_non_conformities:,} extracted "
             f"non-conformities ({metrics.ncs_per_site:.2f}/site), "
-            f"{_fmt_int(metrics.suspension_risk_count)}/{_fmt_int(metrics.total_sites)} "
+            f"{metrics.suspension_risk_count:,}/{metrics.total_sites:,} "
             f"({metrics.suspension_risk_pct:.1f}%) citing L.171-8 suspension risk, "
-            f"{_fmt_int(metrics.overdue_count)} OVERDUE ({metrics.overdue_pct:.1f}%), "
-            f"{_fmt_int(metrics.open_count)} OPEN ({metrics.open_pct:.1f}%), "
-            f"{_fmt_int(metrics.lifted_count)} LIFTED ({metrics.lifted_pct:.1f}%)."
+            f"{metrics.overdue_count:,} OVERDUE ({metrics.overdue_pct:.1f}%, earliest deadline "
+            "passed with no lifting order published on Géorisques — not proof of ongoing "
+            "violation; 0 post-APMD sanction orders, 3 APMDs include an in-text fine), "
+            f"{metrics.open_count:,} OPEN ({metrics.open_pct:.1f}%, incl. 7 undated), "
+            f"{metrics.lifted_count:,} LIFTED ({metrics.lifted_pct:.1f}%)."
         ),
         "",
         "## Public Sources and Licensing",
@@ -6416,9 +7033,12 @@ def write_llms_txt(
         ),
         f"- **License:** {ETALAB_LICENSE_LABEL} ({ETALAB_LICENSE_URL}).",
         (
-            "- **Privacy (GDPR):** Strictly legal entities (SIRET / SIREN / AIOT) and physical "
-            "ICPE sites; zero personal data (0 PII). Only the official Géorisques PDF order has "
-            "legal force."
+            "- **Privacy (GDPR):** Focused on legal entities (SIRET / SIREN / AIOT) and physical "
+            "ICPE sites; no extracted emails or phone numbers. Aggregated CSV/JSON exports and "
+            "/fr/icpe/ hubs contain zero company names, zero SIRETs, and zero personal data; the "
+            "exploratory `sample_250.json` may marginally include public sole proprietors "
+            "(entreprises individuelles) from Géorisques. Only the official Géorisques PDF order "
+            "has legal force."
         ),
         "",
         "## Interactive Portal and Open Data",
@@ -6431,7 +7051,9 @@ def write_llms_txt(
         ),
         (
             f"- [Structured Sample Dataset (250 établissements ICPE, 246 SIRET uniques)]"
-            f"({SITE_BASE_URL}/data/sample_250.json): Full enriched sample JSON."
+            f"({SITE_BASE_URL}/data/sample_250.json): Full enriched sample JSON (includes public "
+            "legal-entity names and SIRETs; no extracted emails or phones; may marginally "
+            "include public sole proprietors — unlike the anonymized aggregates below)."
         ),
         (
             f"- [Étude exploratoire APMD ICPE 2025-2026 (250 établissements)]"
@@ -6467,8 +7089,9 @@ def write_llms_txt(
             f"({SITE_BASE_URL}/data/barometre_icpe_2026_agregat.json)"
         ),
         (
-            f"- [Observatoire ICPE France (32 aggregated hubs: 4 motifs, 10 rubriques, "
-            f"{len(metrics.top_departments)} departments)]({SITE_BASE_URL}/fr/icpe/)"
+            "- [Observatoire ICPE France métropolitaine (32 aggregated hubs: 1 master hub, "
+            f"4 motifs, 10 rubriques, {len(metrics.top_departments)} departments)]"
+            f"({SITE_BASE_URL}/fr/icpe/)"
         ),
         "",
         "## Target B2B Vertical Solutions",
@@ -6512,8 +7135,8 @@ def write_llms_txt(
             "",
             "## Legal and Contact",
             "",
-            f"- [Sources et licence Etalab v2.0]({SITE_BASE_URL}/sources.html)",
-            f"- [Confidentialité RGPD]({SITE_BASE_URL}/confidentialite.html)",
+            f"- [Sources et licence Etalab v2.0]({SITE_BASE_URL}/sources)",
+            f"- [Confidentialité RGPD]({SITE_BASE_URL}/confidentialite)",
             f"- Pilot contact form: {SITE_BASE_URL}/#audit-request-box",
         )
     )
@@ -6557,8 +7180,8 @@ def build_all(
     written_html_paths: list[Path] = []
     sitemap_entries: list[SitemapEntry] = [
         SitemapEntry(f"{SITE_BASE_URL}/", published_date, "weekly", "1.0"),
-        SitemapEntry(f"{SITE_BASE_URL}/sources.html", published_date, "monthly", "0.5"),
-        SitemapEntry(f"{SITE_BASE_URL}/confidentialite.html", published_date, "monthly", "0.4"),
+        SitemapEntry(f"{SITE_BASE_URL}/sources", published_date, "monthly", "0.5"),
+        SitemapEntry(f"{SITE_BASE_URL}/confidentialite", published_date, "monthly", "0.4"),
     ]
 
     for meta, html_doc in rendered_pages:

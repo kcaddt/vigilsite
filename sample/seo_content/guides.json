@@ -5,9 +5,9 @@
       "schema_type": "Article",
       "eyebrow": "GUIDE RÉGLEMENTAIRE · OBSERVATOIRE VIGILSITE",
       "title": "Mise en demeure ICPE (L.171-8) : procédure et levée · VIGILSITE",
-      "meta_description": "Procédure contradictoire, délais, sanctions L. 171-8, publication R. 171-1 et suivi des levées ICPE : cadre juridique et étude sur 250 établissements.",
+      "meta_description": "Procédure contradictoire, délais, sanctions L.171-8, publication R.171-1 et suivi des levées ICPE : cadre juridique et étude sur 250 établissements.",
       "h1": "Arrêté de mise en demeure ICPE (L.171-7 et L.171-8) : procédure, sanctions et suivi de levée",
-      "lead": "En France, l'arrêté préfectoral de mise en demeure (APMD) constitue l'acte charnière de la police administrative des installations classées pour la protection de l'environnement. Ce guide détaille son cadre légal, ses délais, l'échelle des sanctions prévues par l'article L. 171-8 et l'écart observé sur 250 établissements ICPE entre échéance dépassée et arrêté de levée publié.",
+      "lead": "L'arrêté préfectoral de mise en demeure (APMD) ouvre la phase contraignante de la police administrative ICPE. Fondements L.171-7 et L.171-8, délais d'exécution et sanctions plafonnées à 45 000 EUR : voici les règles applicables. Nous les confrontons à 250 dossiers pour mesurer l'écart entre échéance dépassée et arrêté de levée publié.",
       "breadcrumb_parent": {
         "label": "Observatoire ICPE",
         "href": "/fr/icpe/"
@@ -37,8 +37,8 @@
           "heading": "1. L.171-7 et L.171-8 : deux fondements distincts de la police administrative ICPE",
           "paragraphs": [
             "Le Code de l'environnement distingue nettement deux situations conduisant le préfet de département à prendre un arrêté de mise en demeure à l'encontre d'un exploitant d'installation classée (ICPE). La qualification retenue dès le visa de l'arrêté détermine la nature des obligations imposées, les marges de négociation technique et les mesures conservatoires immédiatement mobilisables par l'autorité administrative.",
-            "L'article L.171-7 vise les situations d'exploitation sans titre : une installation exploitée sans l'autorisation, l'enregistrement ou la déclaration requis par la nomenclature ICPE. Le préfet met alors l'exploitant en demeure de régulariser sa situation dans un délai déterminé, en déposant un dossier complet ou en cessant l'activité non autorisée. Il peut, dès ce stade, édicter des mesures conservatoires ou suspendre le fonctionnement jusqu'à la décision relative à la régularisation.",
-            "L'article L.171-8 concerne les installations régulièrement autorisées, enregistrées ou déclarées qui méconnaissent les prescriptions applicables (arrêté préfectoral individuel, arrêté complémentaire ou arrêté ministériel de prescriptions générales). Sur le plan juridique, la mise en demeure prévue au I de l'article L.171-8 est une mesure de police administrative, et non une sanction en soi : elle constitue le préalable obligatoire avant le déclenchement des sanctions administratives du II en cas d'inexécution à l'issue du délai fixé."
+            "L'article L.171-7 vise les situations d'exploitation sans titre : une installation exploitée sans l'autorisation, l'enregistrement ou la déclaration requis par la nomenclature ICPE. Le préfet met alors l'exploitant en demeure de régulariser sa situation dans un délai déterminé, qui ne peut excéder un an. L'intéressé doit déposer un dossier complet ou cesser l'activité non autorisée. Il peut, dès ce stade, édicter des mesures conservatoires ou suspendre le fonctionnement jusqu'à la décision relative à la régularisation.",
+            "L'article L.171-8 concerne les installations régulièrement autorisées, enregistrées ou déclarées qui méconnaissent les prescriptions applicables (arrêté préfectoral individuel, arrêté complémentaire ou arrêté ministériel de prescriptions générales). La mise en demeure prévue à l'article L.171-8-I est une mesure de police administrative, pas une sanction. Elle forme le préalable obligatoire avant le prononcé des sanctions du II en cas d'inexécution à l'échéance fixée."
           ],
           "table": {
             "headers": [
@@ -73,7 +73,7 @@
           "heading": "2. De la visite DREAL à la notification : le rôle central de la procédure contradictoire",
           "paragraphs": [
             "En pratique, une mise en demeure ICPE fait presque toujours suite à un contrôle sur site ou sur pièces conduit par l'inspection des installations classées (DREAL en région, DRIEAT en Île-de-France, DEAL outre-mer, ou DDPP pour les activités agricoles et agroalimentaires). Au niveau national, le Ministère de la Transition écologique recense 25 920 visites d'inspection en 2025 et 3 821 arrêtés de mise en demeure en 2024.",
-            "Avant la signature de l'arrêté, les articles L.171-6 et L.514-5 du Code de l'environnement encadrent une étape contradictoire essentielle : l'inspecteur transmet son rapport de contrôle au préfet et en adresse simultanément une copie à l'exploitant, qui peut formuler des observations écrites. La jurisprudence administrative veille strictement au respect de cette transmission préalable : l'absence de communication du rapport ou l'impossibilité pour l'exploitant de faire valoir ses observations fragilise la régularité de l'arrêté ultérieur.",
+            "Avant la signature de l'arrêté, les articles L.171-6 et L.514-5 du Code de l'environnement imposent une étape contradictoire préalable : l'inspecteur transmet son rapport de contrôle au préfet et en adresse simultanément une copie à l'exploitant, qui peut formuler des observations écrites. La jurisprudence administrative veille strictement au respect de cette transmission préalable : l'absence de communication du rapport ou l'impossibilité pour l'exploitant de faire valoir ses observations fragilise la régularité de l'arrêté ultérieur.",
             "Cette phase contradictoire est aussi le moment où un exploitant peut documenter une remise en conformité déjà engagée, solliciter un échelonnement réaliste des travaux ou corriger une appréciation factuelle. Une fois signé par le préfet et notifié à l'exploitant, l'arrêté fixe le point de départ juridique des délais d'exécution ainsi que celui des voies de recours."
           ],
           "bullets": [
@@ -85,8 +85,8 @@
         {
           "heading": "3. Délais observés sur 250 établissements et échelle des sanctions administratives",
           "paragraphs": [
-            "Sur les 250 établissements suivis par l'Observatoire VigilSite (instantané du 11 décembre 2026 couvrant 66 départements, dont 149 sites en Autorisation et 101 en Enregistrement), 241 arrêtés comportent au moins une échéance chiffrée de mise en conformité. L'analyse des 485 délais exprimés en mois montre une forte concentration sur des fenêtres courtes : 3 mois (204 occurrences), 6 mois (84), 1 mois (70) et 2 mois (58). Des prescriptions sans délai ou sous quelques jours apparaissent en outre lorsque la sécurité incendie ou un rejet non maîtrisé exige une action immédiate.",
-            "Si l'exploitant ne s'est pas conformé à l'expiration du délai imparti, le II de l'article L.171-8 autorise le préfet, après avoir informé l'intéressé de la possibilité de présenter ses observations, à prononcer une ou plusieurs sanctions administratives. La loi n° 2023-973 du 23 octobre 2023 relative à l'industrie verte a triplé les plafonds financiers applicables afin de renforcer l'effet dissuasif de la police de l'environnement."
+            "L'échantillon exploratoire de l'Observatoire VigilSite regroupe 250 établissements déjà visés par un APMD 2025-2026 (instantané du 11 décembre 2026, 66 départements). Cet échantillon est non probabiliste : il réunit 50 sites ciblés par filière et 200 quotas régionaux à arrêt précoce (16 à 17 par région continentale, Corse plafonnée à 6). Tous relèvent de l'Autorisation (149) ou de l'Enregistrement (101), dont 94 sites à priorité nationale. Sur ces 250 arrêtés, 241 fixent au moins une échéance. Les 485 délais exprimés en mois (sur 544 non-conformités, auxquelles s'ajoutent 29 dates calendaires fixes et 30 sans délai extrait) restent courts : 3 mois (204), 6 mois (84), 1 mois (70) et 2 mois (58). Des injonctions sans délai restent possibles en cas d'urgence, mais demeurent rares ici : un seul constat est coté à 0 mois, et la date fixe la plus proche tombe à 22 jours.",
+            "Si l'exploitant ne s'est pas conformé à l'expiration du délai imparti, le II de l'article L.171-8 autorise le préfet à prononcer une ou plusieurs sanctions administratives. Il doit d'abord communiquer à l'intéressé les éléments susceptibles de fonder la mesure et l'inviter à présenter ses observations dans un délai déterminé. La loi n° 2023-973 du 23 octobre 2023 relative à l'industrie verte a triplé les plafonds financiers applicables afin de renforcer l'effet dissuasif de la police de l'environnement."
           ],
           "table": {
             "headers": [
@@ -111,7 +111,7 @@
               [
                 "Suspension d'exploitation",
                 "Totale ou partielle jusqu'à conformité complète",
-                "Arrêt de l'activité avec maintien des salaires et mesures conservatoires",
+                "Arrêt de l'activité avec mesures conservatoires et maintien des rémunérations du personnel (art. L.171-9)",
                 "Rupture de chaîne d'approvisionnement, perte d'exploitation et risque locatif"
               ],
               [
@@ -127,7 +127,7 @@
           "heading": "4. Publication réglementaire (R.171-1) et limite pratique des arrêtés scannés",
           "paragraphs": [
             "En vue de l'information des tiers, l'article R.171-1 du Code de l'environnement prévoit que les mesures de police administrative prises au titre des articles L.171-7 et L.171-8-I sont publiées sur le site internet des services de l'État dans le département pendant une durée minimale de deux mois. Ces actes sont parallèlement diffusés sur le portail national Géorisques et son API publique sous Licence Ouverte Etalab v2.0 (Code des relations entre le public et l'administration, article L.321-1).",
-            "Dans les faits, cette transparence juridique se heurte à un verrou documentaire majeur. Sur les 250 arrêtés de mise en demeure analysés dans l'échantillon de l'Observatoire VigilSite, 226 documents — soit 90,4 % — sont publiés sous forme de PDF scannés image (4,0 pages en moyenne sur les 250 APMD, et 4,02 pages pour 0,966 Mo sur les 262 PDF sondés), sans couche texte exploitable. Les métadonnées structurées de Géorisques signalent la date et le titre générique de l'acte, mais ni les motifs techniques précis, ni les articles visés, ni les échéances, ni la mention d'un risque de suspension (relevée sur 60 des 250 sites, soit 24,0 %)."
+            "Cette publicité bute sur un obstacle matériel : les actes restent rarement indexables. Sur les 250 arrêtés de mise en demeure retenus, 226 (90,4 %) sont des PDF scannés image dépourvus de couche texte exploitable. La pagination moyenne atteint 4,0 pages sur l'ensemble des 250 APMD (4,02 pages et 0,966 Mo sur le sondage volumétrique préalable de 262 PDF). Les métadonnées structurées de Géorisques signalent la date et le titre générique de l'acte. Elles n'indiquent ni les motifs techniques précis, ni les articles visés, ni les échéances, ni la mention d'un risque de suspension (relevée sur 60 des 250 sites, soit 24,0 %)."
           ],
           "links": [
             {
@@ -143,8 +143,8 @@
         {
           "heading": "5. L'écart entre échéance dépassée et arrêté de levée : lire correctement les 68,0 %",
           "paragraphs": [
-            "L'un des résultats les plus structurants de l'échantillon de 250 établissements porte sur le statut apparent de clôture des procédures dans les sources publiques. À la date de l'instantané, 170 dossiers sur 250 (68,0 %) présentent une échéance de mise en conformité dépassée sans arrêté de levée publié, 65 dossiers (26,0 %) restent dans leur fenêtre d'échéance initiale et seulement 15 dossiers (6,0 %) disposent d'un arrêté formel de levée publié sur Géorisques.",
-            "Il serait méthodologiquement erroné d'assimiler ces 68,0 % à autant de sites en infraction persistante. En pratique administrative, trois situations distinctes produisent le même statut apparent : premièrement, un retard réel de travaux ou une non-conformité toujours ouverte dans l'attente d'une contre-visite DREAL ; deuxièmement, une mise en conformité effectivement constatée dans un rapport d'inspection ultérieur sans qu'un arrêté préfectoral formel de levée n'ait été pris ou versé dans Géorisques ; troisièmement, un décalage de synchronisation entre la préfecture et le portail national.",
+            "Sur les 250 dossiers analysés, le statut apparent de clôture dans les sources publiques révèle un écart net. À la date de l'instantané, 170 dossiers (68,0 %) affichent une échéance dépassée sans arrêté de levée publié. Soixante-cinq dossiers (26,0 %) restent dans leur fenêtre initiale. Seuls 15 dossiers (6,0 %) disposent d'un arrêté formel de levée publié sur Géorisques.",
+            "Ces 68,0 % ne désignent pas autant de sites en infraction persistante. Trois réalités distinctes produisent le même statut apparent. Premier cas : un retard réel de travaux ou une non-conformité ouverte en attente de contre-visite DREAL. Deuxième cas : une conformité validée dans un rapport d'inspection ultérieur, sans arrêté formel de levée pris ou versé sur Géorisques. Troisième cas : un simple décalage de mise en ligne entre la préfecture et le portail national.",
             "C'est pourquoi une lecture sérieuse du risque exige de croiser la mise en demeure initiale avec la chronologie complète du site : rapports d'inspection postérieurs à l'échéance, arrêtés complémentaires et éventuels arrêtés de levée ou de sanction. Sur les 250 établissements suivis, l'historique regroupe 3 136 événements dont 1 202 rapports d'inspection DREAL et 1 934 actes administratifs."
           ],
           "callout": "Information indicative et non-opposabilité : les analyses de l'Observatoire VigilSite reposent sur les données publiques MTE / DREAL réutilisées sous Licence Ouverte Etalab v2.0. Elles constituent un outil de veille et de pré-diagnostic et ne forment pas un conseil juridique : seul l'arrêté PDF officiel fait foi."
@@ -152,8 +152,8 @@
         {
           "heading": "6. Recours contentieux et points de contrôle opérationnels pour les tiers",
           "paragraphs": [
-            "L'arrêté de mise en demeure relève du contentieux de pleine juridiction devant le tribunal administratif territorialement compétent. L'exploitant dispose en principe d'un délai de deux mois à compter de sa notification pour exercer un recours contentieux, éventuellement précédé d'un recours gracieux ou hiérarchique. Point essentiel en gestion de risque : le recours au fond n'a pas d'effet suspensif automatique sur les échéances fixées par le préfet, sauf décision expresse du juge des référés (référé-suspension en cas d'urgence et de doute sérieux sur la légalité).",
-            "Pour les assureurs dommages, les foncières logistiques, les investisseurs ou les conseils suivant un portefeuille d'établissements industriels, la détection d'un APMD gagne à déclencher une grille de vérification systématique avant toute décision contractuelle ou contentieuse :"
+            "En application de l'article L.171-11 du Code de l'environnement, l'arrêté de mise en demeure relève du contentieux de pleine juridiction devant le tribunal administratif compétent. L'exploitant dispose de deux mois à compter de sa notification pour le contester (art. R.421-1 du Code de justice administrative). Un recours gracieux ou hiérarchique proroge ce délai. Le recours au fond n'est pas suspensif : les échéances continuent de courir, sauf référé-suspension accordé en cas d'urgence et de doute sérieux sur la légalité (art. L.521-1 du CJA).",
+            "Pour les assureurs dommages, les foncières logistiques, les investisseurs ou les conseils, la détection d'un APMD appelle quatre vérifications immédiates avant toute décision contractuelle ou contentieuse :"
           ],
           "bullets": [
             "Vérifier la base juridique exacte (L.171-7 pour régularisation d'activité sans titre ou L.171-8 pour manquement technique) et les articles visés dans le dispositif de l'arrêté PDF.",
@@ -166,7 +166,7 @@
       "faqs": [
         {
           "question": "Quelle est la différence entre une mise en demeure L.171-7 et une mise en demeure L.171-8 ?",
-          "answer": "L'article L.171-7 sanctionne l'exploitation d'une installation sans le titre requis (autorisation, enregistrement ou déclaration) et permet au préfet de prononcer des mesures conservatoires ou une suspension dès la mise en demeure. L'article L.171-8 s'applique à une installation déjà classée qui ne respecte pas ses prescriptions techniques ou réglementaires ; il impose un délai de mise en conformité avant l'éventuel prononcé de sanctions au titre du II."
+          "answer": "La mise en demeure de l'article L.171-7-I est une mesure de police administrative, pas encore une sanction. Elle vise une installation exploitée sans le titre requis (autorisation, enregistrement ou déclaration) et impose sa régularisation dans un délai maximal d'un an, avec faculté de mesures conservatoires ou de suspension immédiate. Les sanctions et la fermeture n'interviennent qu'au II. L'article L.171-8 s'applique à une installation déjà classée qui méconnaît ses prescriptions ; il fixe un délai de mise en conformité avant l'éventuel prononcé de sanctions au titre du II."
         },
         {
           "question": "Quels sont les plafonds actuels de l'amende et de l'astreinte prévues par l'article L.171-8 ?",
@@ -217,9 +217,9 @@
       "schema_type": "Article",
       "eyebrow": "GUIDE SECTORIEL · OBSERVATOIRE VIGILSITE",
       "title": "Rubrique 1510 ICPE : entrepôt, incendie et APMD · VIGILSITE",
-      "meta_description": "Seuils de la rubrique 1510, arrêté du 11 avril 2017, motifs incendie et rétention sur 47 entrepôts ICPE et répartition des obligations exploitant-bailleur.",
-      "h1": "Rubrique 1510 (entrepôts couverts) : arrêté du 11 avril 2017, motifs incendie et risques exploitant-propriétaire",
-      "lead": "La rubrique 1510 constitue la première exposition réglementaire de l'immobilier logistique en France. L'analyse de 47 établissements classés 1510 suivis en 2025–2026 montre que la défense incendie, le confinement des eaux d'extinction, les modifications notables non déclarées et le photovoltaïque en toiture concentrent l'essentiel des mises en demeure préfectorales.",
+      "meta_description": "Seuils de la rubrique 1510, arrêté du 11 avril 2017, motifs incendie et rétention sur 47 sites classés 1510 et répartition des obligations exploitant-bailleur.",
+      "h1": "Rubrique 1510 ICPE : arrêté du 11 avril 2017, incendie et risques exploitant-bailleur",
+      "lead": "La rubrique 1510 concentre le principal risque réglementaire ICPE de l'immobilier logistique en France. Sur 47 établissements portant cette rubrique et visés par un APMD en 2025-2026, défense incendie et confinement des eaux regroupent 60,2 % des non-conformités (50 sur 83). Les écarts administratifs (9) et le photovoltaïque en toiture (3 constats sur un unique site) pèsent nettement moins.",
       "breadcrumb_parent": {
         "label": "Observatoire ICPE",
         "href": "/fr/icpe/"
@@ -229,7 +229,7 @@
       "kpis": [
         {
           "value": "47",
-          "label": "Entrepôts 1510 analysés (28 Autorisation, 19 Enregistrement)"
+          "label": "Sites portant la rubrique 1510 (régime site : 28 A, 19 E ; 1510 : 7 A, 31 E, 9 D)"
         },
         {
           "value": "66,0 %",
@@ -248,8 +248,8 @@
         {
           "heading": "1. Seuils de la rubrique 1510 et architecture de l'arrêté du 11 avril 2017",
           "paragraphs": [
-            "La rubrique 1510 de la nomenclature ICPE encadre les entrepôts couverts — c'est-à-dire pourvus a minima d'une toiture — dédiés au stockage de matières, produits ou substances combustibles dès lors que la quantité stockée dépasse 500 tonnes. Le régime administratif dépend ensuite du volume total de l'entrepôt (ou de l'ensemble des bâtiments distants de moins de 40 mètres) selon trois seuils harmonisés depuis le décret n° 2020-1169 du 24 septembre 2020.",
-            "L'arrêté ministériel du 11 avril 2017 modifié joue un rôle central dans la filière logistique : il rassemble dans un texte socle commun les prescriptions générales applicables aux entrepôts 1510, qu'ils relèvent de la Déclaration avec contrôle périodique, de l'Enregistrement ou de l'Autorisation. Ses annexes détaillent les exigences relatives au compartimentage coupe-feu (murs séparatifs REI 120), au désenfumage, à la détection et à l'extinction automatique, aux débits incendie, au confinement des eaux polluées, à la tenue de l'état des matières stockées et au plan de défense incendie."
+            "La rubrique 1510 de la nomenclature ICPE encadre les entrepôts couverts (pourvus a minima d'une toiture) dédiés au stockage de matières, produits ou substances combustibles au-dessus de 500 tonnes. Le régime dépend ensuite du volume total de l'entrepôt (ou de l'ensemble des bâtiments distants de moins de 40 mètres). Trois seuils s'appliquent depuis le décret n° 2020-1169 du 24 septembre 2020.",
+            "L'arrêté ministériel du 11 avril 2017 modifié réunit dans un texte unique les prescriptions générales des entrepôts 1510. Il couvre la Déclaration avec contrôle périodique, l'Enregistrement et l'Autorisation, avec des annexes spécifiques adaptant ses règles aux sites existants. Le texte détaille le compartimentage coupe-feu (murs séparatifs REI 120), le désenfumage, la détection, l'extinction automatique, les débits incendie, le confinement des eaux, l'état des matières stockées et le plan de défense incendie."
           ],
           "table": {
             "headers": [
@@ -278,7 +278,7 @@
                 "Inspection DREAL et contrôle des modifications R.512-46-23"
               ],
               [
-                "Supérieur ou égal à 900 000 m³",
+                "Supérieur ou égal à 900 000 m³ (1510-2.a), ou évaluation environnementale systématique (1510-1, rubrique 39.a de R.122-2)",
                 "Autorisation (A)",
                 "Arrêté ministériel du 11 avril 2017 et arrêté préfectoral individuel",
                 "Suivi DREAL renforcé, études de dangers et prescriptions spécifiques"
@@ -287,11 +287,11 @@
           }
         },
         {
-          "heading": "2. Profil empirique des 47 entrepôts 1510 suivis en 2025–2026",
+          "heading": "2. Profil empirique des 47 sites portant la rubrique 1510 en 2025–2026",
           "paragraphs": [
-            "Dans l'échantillon de 250 établissements ICPE analysé par l'Observatoire VigilSite (instantané du 11 décembre 2026), la rubrique 1510 est la nomenclature la plus représentée avec 47 établissements (28 sous régime d'Autorisation et 19 sous régime d'Enregistrement), totalisant 248 inspections DREAL dans l'historique Géorisques (soit 5,28 inspections par site en moyenne). Parmi les 47 arrêtés de mise en demeure principaux correspondants, 41 (87,2 %) sont des PDF scannés image sans couche texte exploitable.",
-            "L'extraction structurée des 83 non-conformités relevées sur ces 47 entrepôts met en évidence une concentration marquée sur le risque incendie et la maîtrise des eaux d'extinction : 38 constats relèvent directement de la défense incendie et du sprinklage (sur 23 sites) et 12 portent sur les bassins de rétention ou de confinement (sur 10 sites). Ensemble, ces deux familles totalisent 50 des 83 non-conformités (60,2 %) et concernent 31 des 47 entrepôts (66,0 %). Viennent ensuite la régularisation administrative et les déclarations (9 constats), les prescriptions techniques diverses incluant le photovoltaïque en toiture et les attestations de structure (9), les rejets aqueux (6), les stockages non conformes (5), les émissions atmosphériques (3) et les substances dangereuses (1).",
-            "Sur le plan procédural, 6 des 47 arrêtés 1510 (12,8 %) mentionnent explicitement un risque de suspension d'exploitation au titre de l'article L.171-8. Par ailleurs, 29 dossiers (61,7 %) présentent une échéance dépassée sans arrêté de levée publié, contre 14 en cours (29,8 %) et 4 levées publiées (8,5 %)."
+            "Dans l'échantillon exploratoire non probabiliste de 250 établissements (instantané du 11 décembre 2026), 47 sites portent la rubrique 1510. Cet effectif reflète en partie le lot d'amorçage sectoriel de 50 sites, qui ciblait expressément cette rubrique. Au niveau global de l'établissement, 28 relèvent de l'Autorisation et 19 de l'Enregistrement (dont 14 sites Seveso, 10 sites IED et seulement 4 sites classés uniquement en 1510). Au titre de la seule rubrique 1510, la répartition est différente : 7 Autorisations (dont 4 à partir de 900 000 m³), 31 Enregistrements et 9 Déclarations. Ces 47 sites cumulent 248 inspections DREAL dans Géorisques (5,3 par site en moyenne), et 41 des 47 APMD principaux (87,2 %) sont des PDF scannés image. Dix-sept de ces 47 arrêtés (26 des 83 constats) visent explicitement la rubrique 1510, l'arrêté du 11 avril 2017 ou un entrepôt.",
+            "Les 83 non-conformités relevées sur ces 47 sites se concentrent sur l'incendie et la maîtrise des eaux d'extinction. Trente-huit constats concernent la défense incendie et le sprinklage (23 sites) et 12 portent sur les bassins de rétention ou de confinement (10 sites). Ensemble, ces deux familles totalisent 50 des 83 constats (60,2 %) sur 31 des 47 sites (66,0 %). Suivent les déclarations, registres et modifications notables (9 constats) et les autres prescriptions techniques (9 : foudre, ATEX, vieillissement, POI Seveso, pilotage d'effluents, entretien, état des stocks et 1 attestation structure ou toiture BROOF (t3)). Les 3 constats photovoltaïques relevés, tous sur un unique site, figurent dans la famille incendie. Complètent le bilan : rejets aqueux (6), stockages non conformes (5), émissions atmosphériques (3) et substances dangereuses (1).",
+            "Six de ces 47 arrêtés (12,8 %) mentionnent explicitement un risque de suspension L.171-8. À la date de l'instantané, 29 dossiers (61,7 %) ont dépassé leur échéance sans arrêté de levée publié. Quatorze restent en cours (29,8 %) et 4 disposent d'une levée publiée (8,5 %)."
           ],
           "table": {
             "headers": [
@@ -314,16 +314,16 @@
                 "Risque de pollution hors site et travaux de génie civil coûteux"
               ],
               [
-                "Régularisation et modifications notables",
+                "Déclarations, registres et modifications notables",
                 "9 (10,8 %)",
                 "Articles R.512-46-23 et R.181-46 du Code de l'environnement",
-                "Exploitation hors cadre déclaré par le preneur logistique"
+                "Exploitation hors cadre déclaré ou défaut documentaire"
               ],
               [
-                "Photovoltaïque en toiture et structure",
+                "Autres prescriptions techniques (ATEX, foudre, POI, structure)",
                 "9 (10,8 %)",
-                "AM 04/10/2010 (section V, Autorisation), AM 05/02/2020 (annexe I, Enregistrement et Déclaration), BROOF t3",
-                "Coûts de reprise toiture et blocage d'intervention SDIS"
+                "AM 04/10/2010 (art. 4-6 vieillissement, art. 65 ATEX), AM 11/04/2017 (foudre), AM 26/05/2014 (POI), BROOF (t3)",
+                "Risque d'accident industriel majeur, travaux équipements et justificatifs structure"
               ]
             ]
           }
@@ -336,24 +336,24 @@
           ],
           "bullets": [
             "Indisponibilité ou défaut de maintenance des équipements actifs : réseau sprinklage, robinets d'incendie armés, portes coupe-feu, exutoires de désenfumage ou réserve d'eau insuffisante, parfois doublés d'un plan de défense incendie muet sur les mesures compensatoires en cas d'indisponibilité de l'extinction automatique.",
-            "Débits incendie et interface SDIS : impossibilité de démontrer un débit simultané minimal aux poteaux incendie (souvent 60 m³/h en simultané sur deux heures selon les prescriptions), hydrants trop éloignés, absence de transmission des caractéristiques de la défense privée au SDIS ou défaut d'exercices triennaux.",
-            "Justificatifs et référentiels techniques : attestations de conformité ou de vérification périodique manquantes (notamment référentiels APSAD sur l'extinction automatique ou la détection), absence d'attestation de tenue au feu de toiture (BROOF t3) ou de non-ruine en chaîne de la charpente.",
+            "Débits incendie et interface SDIS : impossibilité de démontrer le débit incendie requis aux points d'eau (plancher réglementaire de 60 m³/h pendant deux heures selon l'AM 11/04/2017, souvent supérieur et mesuré en simultané sur plusieurs hydrants), poteaux trop éloignés, défaut de transmission des caractéristiques au SDIS ou absence d'exercices triennaux (sites en Enregistrement et Autorisation).",
+            "Justificatifs et référentiels techniques : attestations de conformité ou de vérification périodique manquantes (notamment référentiels APSAD sur l'extinction automatique ou la détection), absence d'attestation de comportement au feu de toiture (BROOF (t3)) ou de non-ruine en chaîne de la charpente.",
             "Exploitation courante : encombrement des voies engins et accès secours par des palettes ou remorques, et état des matières stockées incomplet ou insuffisamment vulgarisé par cellule pour guider une intervention d'urgence."
           ]
         },
         {
           "heading": "4. Confinement des eaux, modifications R.512-46-23 et photovoltaïque en toiture",
           "paragraphs": [
-            "Au-delà de l'extinction proprement dite, trois thématiques techniques pèsent fortement sur le coût de remise en conformité des plateformes logistiques existantes. La première concerne les bassins de rétention et de confinement des eaux d'extinction : les arrêtés relèvent régulièrement des volumes utiles non justifiés au regard des capacités stockées, des vannes de sectionnement non testées ou des défauts d'étanchéité susceptibles d'entraîner un écoulement pollué vers le réseau pluvial.",
-            "La deuxième concerne les modifications notables réalisées sans porter-à-connaissance préalable au préfet, visées à l'article R.512-46-23 pour les sites soumis à Enregistrement (et R.181-46 en Autorisation). Dans un entrepôt loué, l'arrivée d'un nouveau client logistique conduit parfois le preneur à introduire une zone aérosols, à modifier des fluides frigorigènes, à rehausser des stockages ou à créer une activité connexe sans mettre à jour le dossier ICPE. L'inspection qualifie alors cet écart lors du contrôle suivant et impose une régularisation encadrée sous 3 mois.",
-            "La troisième thématique connaît une montée en puissance directe avec la solarisation des toitures d'entrepôts : l'encadrement des équipements photovoltaïques relève de la section V de l'arrêté ministériel du 4 octobre 2010 pour les ICPE soumises à Autorisation, et de l'annexe I de l'arrêté ministériel du 5 février 2020 (pris en application de l'article L.111-18-1 du Code de l'urbanisme) pour les ICPE soumises à Enregistrement ou à Déclaration. Les constats portent sur les organes de coupure courant continu, l'isolement coupe-feu des locaux onduleurs (parois REI 60), le cheminement sécurisé des câbles, le désenfumage et la signalétique destinée aux pompiers."
+            "Trois autres postes techniques pèsent lourdement sur le budget de mise en conformité des plateformes existantes. Premier poste : les bassins de rétention et de confinement des eaux d'extinction. Les arrêtés relèvent souvent des volumes utiles non justifiés, des vannes de sectionnement non testées ou des défauts d'étanchéité pouvant entraîner un écoulement pollué vers le réseau pluvial.",
+            "Deuxième poste : les modifications notables réalisées sans porter-à-connaissance préalable au préfet (art. R.512-46-23 en Enregistrement, R.181-46 en Autorisation). Dans un entrepôt loué, l'arrivée d'un nouveau client conduit parfois le preneur à créer une zone aérosols, modifier des fluides frigorigènes, rehausser des stockages ou ajouter une activité connexe sans mettre à jour le dossier ICPE. Sur proposition de l'inspection, le préfet met alors l'exploitant en demeure de régulariser, souvent sous 1 à 3 mois.",
+            "Troisième point de vigilance avec la solarisation des toitures : le photovoltaïque suit deux textes selon le régime. La section V de l'arrêté du 4 octobre 2010 régit les ICPE soumises à Autorisation. Pour l'Enregistrement et la Déclaration, l'annexe I de l'arrêté du 5 février 2020 modifié s'applique. Ce texte était initialement pris au titre de l'ancien article L.111-18-1 du Code de l'urbanisme, abrogé par la loi Climat et Résilience du 22 août 2021. Il est désormais rattaché à l'article L.171-4 du Code de la construction et de l'habitation, notamment depuis l'arrêté modificatif du 21 novembre 2024. Les contrôles ciblent la coupure courant continu, l'isolement des onduleurs (EI 60 en toiture, parois REI 60 et portes EI 60 hors toiture, hors micro-onduleurs intégrés), le cheminement des câbles, le désenfumage et la signalétique secours."
           ]
         },
         {
           "heading": "5. Exploitant locataire et foncière propriétaire : répartition réelle des risques",
           "paragraphs": [
             "En droit des installations classées, l'arrêté de mise en demeure est juridiquement notifié à l'exploitant titulaire du titre ICPE. Sur une plateforme dédiée à un mono-locataire, il s'agit le plus souvent du prestataire logistique ou du distributeur ; sur certains actifs multi-locataires ou clés en main, la foncière ou une société dédiée conserve parfois la qualité d'exploitant en titre.",
-            "Même lorsque le locataire est seul exploitant juridique, le propriétaire bailleur et son assureur dommages restent exposés à plusieurs effets de bord : travaux structurels sur les bassins de confinement, les murs coupe-feu ou la toiture qui relèvent fréquemment des clauses de gros travaux du bail commercial ; aggravation du risque incendie devant être déclarée à l'assureur en cours de contrat (article L.113-2 du Code des assurances) ; décote ou retard lors d'un arbitrage d'actif ; et risque d'interruption locative si la procédure glisse vers une suspension L.171-8.",
+            "Même si le locataire est seul exploitant juridique, le bailleur et son assureur dommages restent exposés. Les travaux lourds sur les murs coupe-feu, la toiture ou certains ouvrages de confinement peuvent rester à la charge du propriétaire au titre des grosses réparations (art. 606 du Code civil et R.145-35 du Code de commerce). Une non-conformité incendie peut caractériser une aggravation du risque à déclarer à l'assureur sous 15 jours (art. L.113-2 du Code des assurances). Elle pèse aussi sur la valorisation lors d'un arbitrage et expose le loyer en cas de suspension L.171-8.",
             "Dans la pratique, l'asymétrie d'information reste fréquente : le bailleur n'apprend l'existence d'une mise en demeure qu'au moment d'un renouvellement d'assurance, d'une demande de financement de travaux ou d'une due diligence de cession. Une veille autonome indexée sur le SIRET de l'exploitant et le Code AIOT de l'immeuble complète utilement les clauses d'information du bail."
           ],
           "callout": "Précaution méthodologique : l'Observatoire VigilSite synthétise des données publiques MTE / DREAL sous Licence Ouverte Etalab v2.0 à des fins de veille et de triage. Ces éléments ne constituent ni un conseil juridique ni un rapport d'expertise assurance : seul l'arrêté PDF officiel fait foi."
@@ -361,7 +361,7 @@
         {
           "heading": "6. Organiser le suivi continu d'un portefeuille d'entrepôts 1510",
           "paragraphs": [
-            "Pour une foncière logistique, un gestionnaire d'actifs ou un souscripteur dommages aux biens, la maîtrise du risque 1510 passe par quatre réflexes opérationnels : maintenir une table de correspondance à jour entre chaque actif immobilier, son Code AIOT et le SIRET du locataire exploitant ; surveiller les PDF scannés (87,2 % des APMD 1510) plutôt que les seuls titres Géorisques ; prioriser les alertes incendie, rétention et R.512-46-23 dont les échéances excèdent rarement 3 mois ; et vérifier systématiquement la publication d'un rapport de contrôle ultérieur ou d'un arrêté de levée avant de clôturer un point de vigilance."
+            "Pour une foncière, un asset manager ou un souscripteur dommages, le suivi d'un portefeuille 1510 repose sur quatre réflexes simples. Tenez à jour la table de correspondance actif, Code AIOT et SIRET du preneur exploitant. Lisez les PDF scannés (87,2 % des 47 APMD) plutôt que les seuls titres Géorisques. Priorisez les griefs incendie, rétention et R.512-46-23 : les délais courent souvent sur 1 à 3 mois, mais 14 sur 56 délais exprimés en mois dépassent 3 mois (25,0 % : 9 sur 35 en incendie et 5 sur 12 en rétention). Enfin, vérifiez un rapport d'inspection postérieur ou un arrêté de levée avant de clôturer une alerte."
           ],
           "links": [
             {
@@ -371,6 +371,10 @@
             {
               "label": "Voir le motif Incendie, APSAD et rétention",
               "href": "/fr/icpe/motif/incendie-apsad-retention/"
+            },
+            {
+              "label": "Lire le guide procédure L.171-8 et suivi de levée",
+              "href": "/fr/guides/mise-en-demeure-icpe-l171-8/"
             }
           ]
         }
@@ -378,7 +382,7 @@
       "faqs": [
         {
           "question": "À partir de quel volume un entrepôt couvert est-il classé sous la rubrique 1510 ?",
-          "answer": "Un entrepôt couvert stockant plus de 500 tonnes de matières combustibles entre en rubrique 1510 dès 5 000 m³ (Déclaration avec contrôle périodique). Il passe en Enregistrement à partir de 50 000 m³ et en Autorisation à partir de 900 000 m³."
+          "answer": "Un entrepôt couvert stockant plus de 500 tonnes de matières combustibles entre en rubrique 1510 dès 5 000 m³ (Déclaration avec contrôle périodique). Il passe en Enregistrement à partir de 50 000 m³ et en Autorisation à partir de 900 000 m³, ou dès qu'il relève de l'évaluation environnementale systématique (sous-rubrique 1510-1, rubrique 39.a de l'annexe à l'article R.122-2)."
         },
         {
           "question": "Qui reçoit juridiquement la mise en demeure dans un entrepôt logistique loué ?",
@@ -390,14 +394,14 @@
         },
         {
           "question": "Les toitures photovoltaïques sur entrepôts 1510 font-elles l'objet de contrôles DREAL spécifiques ?",
-          "answer": "Oui, selon un cadre distinct par régime. Les prescriptions de la section V de l'arrêté ministériel du 4 octobre 2010 s'appliquent aux ICPE soumises à Autorisation, tandis que l'annexe I de l'arrêté ministériel du 5 février 2020 (article L.111-18-1 du Code de l'urbanisme) encadre les équipements photovoltaïques en toiture des ICPE soumises à Enregistrement ou à Déclaration (organes de coupure courant continu, isolement coupe-feu des onduleurs, désenfumage, signalétique secours et tenue au feu de la couverture)."
+          "answer": "Oui, selon un cadre distinct par régime. Pour les ICPE soumises à Autorisation, la section V de l'arrêté ministériel du 4 octobre 2010 s'applique. Pour l'Enregistrement et la Déclaration, l'annexe I de l'arrêté du 5 février 2020 modifié (notamment par l'arrêté du 21 novembre 2024) encadre les équipements photovoltaïques en toiture. Ce texte est désormais rattaché à l'article L.171-4 du Code de la construction et de l'habitation, qui remplace l'ancien article L.111-18-1 du Code de l'urbanisme abrogé. Les contrôles portent sur la coupure courant continu, l'isolement coupe-feu des onduleurs, le désenfumage, la signalétique secours et le comportement au feu de la couverture."
         }
       ],
       "related_links": [
         {
           "label": "Observatoire Rubrique 1510",
           "href": "/fr/icpe/rubrique/1510/",
-          "description": "Indicateurs agrégés et répartition des non-conformités sur 47 entrepôts couverts."
+          "description": "Indicateurs agrégés et répartition des non-conformités sur 47 sites portant la rubrique 1510."
         },
         {
           "label": "Solution Foncières et logistique",
@@ -427,7 +431,7 @@
       "title": "API Géorisques et PDF scannés ICPE : guide OCR · VIGILSITE",
       "meta_description": "Limites réelles de l'API Géorisques v1 et v2 : taux SIRET 96,41 %, coupures F5 BIG-IP, 90,4 % de PDF scannés et tables ToUnicode CMap corrompues.",
       "h1": "API Géorisques et PDF scannés ICPE : architecture d'ingestion, pièges terrain et pipeline OCR",
-      "lead": "L'API Géorisques fournit un socle ouvert remarquable pour référencer les installations classées en France, mais passer d'un script de découverte à un flux fiable d'alertes conformité révèle quatre obstacles concrets : coupures proxy F5 BIG-IP, écrasement de date_maj, 90,4 % d'arrêtés scannés image et 6,8 % de rapports DREAL natifs à table ToUnicode corrompue.",
+      "lead": "L'API Géorisques expose gratuitement le référentiel des installations classées françaises. En collecte récurrente, quatre obstacles apparaissent vite : coupures proxy F5 BIG-IP, écrasement de date_maj, 90,4 % d'APMD scannés image et 6,8 % de rapports DREAL natifs à table ToUnicode corrompue.",
       "breadcrumb_parent": {
         "label": "Observatoire ICPE",
         "href": "/fr/icpe/"
@@ -437,7 +441,7 @@
       "kpis": [
         {
           "value": "96,41 %",
-          "label": "SIRET valides mesurés sur 2 700 sites sondés (2 603/2 700)"
+          "label": "SIRET renseignés au format 14 chiffres sur 2 700 sites sondés (2 603/2 700)"
         },
         {
           "value": "90,4 %",
@@ -457,7 +461,7 @@
           "heading": "1. API Géorisques v1 libre contre v2 authentifiée : comportement réel mesuré",
           "paragraphs": [
             "Le Ministère de la Transition écologique expose les données des installations classées (ICPE) sous Licence Ouverte Etalab v2.0 via deux versions de son interface REST. Sur le terrain, la distinction d'accès est immédiate : le point de terminaison /api/v1/installations_classees est librement accessible sans clé API (cadence annoncée de 5 requêtes par seconde), tandis que /api/v2/installations_classees renvoie un code HTTP 401 tant qu'un jeton issu d'une inscription gratuite sur le portail Géorisques n'est pas fourni.",
-            "L'API v1 expose directement les champs structurés clés de chaque établissement : codeAIOT, siret, régime, statut Seveso, indicateur IED, liste détaillée des rubriques, liste des inspections et liste documentsHorsInspection contenant des liens directs HTTP 200 (application/pdf) vers les arrêtés préfectoraux. Sur une sonde de 2 700 sites répartis dans les 13 régions métropolitaines, 2 603 établissements disposent d'un SIRET valide à 14 chiffres, soit un taux de remplissage de 96,41 %. Ce taux permet un rapprochement fiable avec l'API Recherche d'entreprises de la DINUM (accès libre, 7 requêtes par seconde par IP) pour normaliser le SIREN et vérifier l'état actif de l'entité juridique."
+            "L'API v1 expose directement les champs structurés clés de chaque établissement : codeAIOT, siret, régime, statut Seveso, indicateur IED, liste détaillée des rubriques, liste des inspections et liste documentsHorsInspection contenant des liens directs HTTP 200 (application/pdf) vers les arrêtés préfectoraux. Sur une sonde régionale à arrêt précoce de 2 700 sites dans les 13 régions métropolitaines (hors lot d'amorçage sectoriel de 550 sites), 2 603 établissements comportent un SIRET renseigné au format 14 chiffres (contrôle syntaxique sans vérification de clé de Luhn sur ce lot), soit un taux de remplissage de 96,41 %. Ce taux permet un rapprochement fiable avec l'API Recherche d'entreprises de la DINUM (accès libre, 7 requêtes par seconde par IP) pour normaliser le SIREN et vérifier l'état actif de l'entité juridique."
           ],
           "table": {
             "headers": [
@@ -497,45 +501,45 @@
         {
           "heading": "2. Deux pièges d'ingestion amont : coupures F5 BIG-IP et écrasement de date_maj",
           "paragraphs": [
-            "Les premiers tests d'ingestion en volume sur l'API Géorisques v1 révèlent deux comportements opérationnels absents des documentations rapides. Premièrement, l'infrastructure amont située derrière un proxy F5 BIG-IP interrompt périodiquement les flux HTTP/1.1 en transfert chunked lorsque la charge utile est volumineuse : des erreurs http.client.IncompleteRead surviennent régulièrement dès page_size=25 sur les départements riches en historiques d'actes.",
-            "La remédiation validée en production consiste à réduire la pagination à page_size=10 (ou page_size=5 sur les appels ciblés par codeAIOT), à forcer l'en-tête HTTP Connection: close afin d'éviter la réutilisation de connexions refermées côté proxy, et à encadrer chaque requête par des retries bornés avec temporisation linéaire.",
-            "Deuxièmement, le champ date_maj renvoyé pour chaque établissement ne constitue pas un historique de publication par document : il est écrasé en place à chaque mise à jour de la fiche. Sur 4 726 actes analysés dans le lot initial, l'écart médian entre date_maj et la date de signature d'un acte atteint 215 jours précisément à cause de cet écrasement, alors que les arrêtés récents de fin 2026 apparaissent en pratique sur l'API sous 0 à 11 jours. Sans relevé périodique persistant la date de première observation de chaque URL PDF, il est impossible de distinguer un arrêté fraîchement publié d'une reprise d'archive."
+            "Les premiers tests d'ingestion en volume sur l'API Géorisques v1 révèlent deux comportements absents des documentations rapides. L'infrastructure amont, placée derrière un proxy F5 BIG-IP, interrompt parfois les réponses HTTP/1.1 en transfert chunked lorsque la charge utile grossit. Des erreurs http.client.IncompleteRead surviennent dès page_size=25 sur les pages riches en historiques d'actes.",
+            "La parade retenue lors de nos collectes consiste à réduire la pagination à page_size=10 (ou page_size=5 sur les appels ciblés par codeAIOT), à forcer l'en-tête HTTP Connection: close afin d'éviter la réutilisation de connexions refermées côté proxy, et à encadrer chaque requête par des retries bornés avec temporisation linéaire.",
+            "Autre piège : le champ date_maj de la fiche établissement est écrasé à chaque mise à jour et ne date pas la publication de chaque PDF. Sur les 4 726 actes datés de 2025-2026 (parmi 15 099 actes recensés dans le lot régional de 2 700 sites), l'écart médian entre date_maj et la date de l'acte (dateFichier) atteint 215 jours. Sur les 13 APMD les plus récents de l'échantillon (16 novembre au 7 décembre 2026), cet écart borne le délai de mise en ligne entre 0 et 11 jours. Pour les arrêtés de début novembre, il monte jusqu'à 27 jours. Sans relevé périodique persistant la date de première observation de chaque URL PDF, il est impossible de distinguer un arrêté fraîchement publié d'une reprise d'archive."
           ]
         },
         {
           "heading": "3. Le mur des 90,4 % de PDF APMD scannés image et sa volumétrie réelle",
           "paragraphs": [
             "Pour un éditeur SaaS EHS, un bureau d'études ou un assureur, la valeur métier ne réside pas dans le titre générique de l'acte mais dans son dispositif : quelle prescription est méconnue, sous quel délai, avec quel risque de suspension L.171-8 et à quelle page du PDF officiel. Or, sur les 250 arrêtés de mise en demeure principaux de l'échantillon VigilSite, 226 documents (90,4 %) sont des PDF scannés image contenant des tampons préfectoraux et des signatures manuscrites.",
-            "Passés dans un extracteur texte classique comme pdftotext, ces documents renvoient littéralement zéro caractère exploitable (seuil de détection fixé à moins de 100 caractères par page). En revanche, la mesure réelle de la pagination rassure sur l'économie d'un pipeline OCR mutualisé : la sonde initiale sur 262 PDF mesure une moyenne de 4,02 pages (médiane 4 pages) et 0,966 Mo (4,00 pages en moyenne sur les 250 APMD principaux retenus). À l'échelle nationale française (environ 30 000 à 45 000 nouveaux documents ICPE publiés chaque année entre inspections et arrêtés), cela représente 127 000 à 190 000 pages annuelles, un ordre de grandeur maîtrisable sous réserve d'appliquer des garde-fous stricts sur les documents hors norme (au-delà de 15 Mo ou 40 pages)."
+            "Passés dans pdftotext, ces 226 documents tombent sous le seuil de 100 caractères non blancs par page (la plupart ne renvoient aucun caractère). Leur pagination reste courte : 4,02 pages en moyenne (médiane 4 pages, 0,966 Mo) sur la sonde préalable de 262 PDF, dont 236 scannés (90,1 %). Sur l'ensemble des 250 APMD principaux retenus, la moyenne est de 4,00 pages (4,08 pages sur les 226 scannés). Attention à ne pas extrapoler cette moyenne aux rapports d'inspection. Sur les 388 rapports DREAL récents extraits dans le même corpus, la moyenne grimpe à 11,5 pages (10,7 pages sur l'ensemble des 426 documents complémentaires, dont 290 natifs et 136 passés en OCR). Mais 74,0 % de ces rapports (287 sur 388) restent en texte natif lisible, contre 26,0 % (101 sur 388) envoyés en OCR. À l'échelle nationale, il faut donc dimensionner séparément : environ 15 000 pages par an pour 3 821 APMD à 4 pages, mais près de 300 000 pages brutes pour 25 920 inspections annuelles, dont une minorité seulement exige un OCR complet. Des garde-fous restent nécessaires au-delà de 15 Mo ou 40 pages (3 rapports écartés dans l'échantillon)."
           ]
         },
         {
           "heading": "4. Le piège des 6,8 % de rapports DREAL natifs à table ToUnicode CMap corrompue",
           "paragraphs": [
-            "Un second défaut, beaucoup plus insidieux que l'absence totale de texte, affecte les PDF qui semblent pourtant natifs. Lors de l'analyse complémentaire des documents récents de la chronologie des 250 établissements (308 rapports d'inspection DREAL natifs, et 311 documents PDF natifs en incluant 3 arrêtés de levée), 21 rapports d'inspection — soit 6,8 % — présentaient une couche texte embarquée volumineuse mais totalement illisible après extraction via pdftotext (mesure directe sur les PDF téléchargés depuis Géorisques).",
+            "Un second défaut, beaucoup plus insidieux que l'absence totale de texte, affecte les PDF qui semblent pourtant natifs. Lors de l'analyse complémentaire des documents récents de la chronologie des 250 établissements (308 rapports d'inspection DREAL natifs, et 311 documents PDF natifs en incluant 3 arrêtés de levée), 21 rapports d'inspection (soit 6,8 %) présentaient une couche texte embarquée volumineuse mais illisible via pdftotext (mesure directe sur les PDF téléchargés). Ces 21 fichiers sont alors rebasculés en OCR inline, ce qui explique les 287 rapports natifs lisibles conservés dans sample_250.json.",
             "La cause technique est connue des moteurs PDF : certaines chaînes bureautiques ou pilotes d'impression génèrent des polices embarquées dont la table de correspondance ToUnicode CMap est absente ou corrompue. L'extracteur texte émet alors des milliers de symboles et de ponctuations au lieu de mots français : le ratio de caractères alphabétiques chute entre 0,05 et 0,20, contre au moins 0,85 sur un rapport natif sain. Un test naïf limité à la longueur du texte laisse passer ce bruit vers l'étape d'analyse suivante sans lever d'exception.",
             "La parade consiste à intercaler un filtre déterministe de lisibilité avant de décider entre voie texte natif et bascule OCR multimodal, combiné aux en-têtes résilients côté HTTP :"
           ],
           "code_block": {
             "label": "Python · Garde-fou CMap ToUnicode et appel résilient API Géorisques v1",
-            "code": "import http.client\nimport json\nimport time\nimport urllib.error\nimport urllib.parse\nimport urllib.request\n\n\ndef is_readable_native_text(\n    text: str,\n    min_chars: int = 100,\n    min_alpha_ratio: float = 0.50,\n) -> bool:\n    \"\"\"Rejette les PDF scannés et les CMap ToUnicode corrompues (ratio 0.05-0.20).\"\"\"\n    non_ws = \"\".join(text.split())\n    if len(non_ws) < min_chars:\n        return False\n    alpha_count = sum(1 for ch in non_ws if ch.isalpha())\n    return (alpha_count / len(non_ws)) >= min_alpha_ratio\n\n\ndef fetch_georisques_site(code_aiot: str, max_retries: int = 3) -> dict:\n    params = urllib.parse.urlencode({\"codeAIOT\": code_aiot, \"page_size\": 5})\n    url = f\"https://georisques.gouv.fr/api/v1/installations_classees?{params}\"\n    req = urllib.request.Request(\n        url,\n        headers={\"Accept\": \"application/json\", \"Connection\": \"close\"},\n    )\n    for attempt in range(1, max_retries + 1):\n        try:\n            with urllib.request.urlopen(req, timeout=20) as resp:\n                return json.loads(resp.read().decode(\"utf-8\"))\n        except (urllib.error.URLError, http.client.HTTPException, TimeoutError):\n            if attempt == max_retries:\n                raise\n            time.sleep(0.8 * attempt)"
+            "code": "import http.client\nimport json\nimport time\nimport urllib.error\nimport urllib.parse\nimport urllib.request\n\n\ndef is_readable_native_text(\n    text: str,\n    min_chars: int = 100,\n    min_alpha_ratio: float = 0.50,\n) -> bool:\n    \"\"\"Rejette les PDF scannés et les CMap ToUnicode corrompues (ratio 0.05-0.20).\"\"\"\n    non_ws = \"\".join(text.split())\n    if len(non_ws) < min_chars:\n        return False\n    alpha_count = sum(1 for ch in non_ws if ch.isalpha())\n    return (alpha_count / len(non_ws)) >= min_alpha_ratio\n\n\ndef fetch_georisques_site(code_aiot: str, max_retries: int = 3) -> dict:\n    params = urllib.parse.urlencode({\"codeAIOT\": code_aiot, \"page_size\": 5})\n    url = f\"https://georisques.gouv.fr/api/v1/installations_classees?{params}\"\n    req = urllib.request.Request(\n        url,\n        headers={\"Accept\": \"application/json\", \"Connection\": \"close\"},\n    )\n    for attempt in range(1, max_retries + 1):\n        try:\n            with urllib.request.urlopen(req, timeout=20) as resp:\n                return json.loads(resp.read().decode(\"utf-8\"))\n        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError):\n            if attempt == max_retries:\n                raise\n            time.sleep(0.8 * attempt)"
           }
         },
         {
           "heading": "5. Contrat de sortie JSON, traçabilité à la page et hygiène zéro donnée personnelle",
           "paragraphs": [
-            "Une fois l'OCR résolu, l'exploitabilité B2B du flux dépend de trois disciplines d'ingénierie. La première est la traçabilité probante : chaque non-conformité extraite doit référencer sa catégorie normalisée, l'article réglementaire visé, son échéance, le numéro de page exact dans le PDF source (source_pdf_page) et l'URL publique officielle sur georisques.gouv.fr. La seconde est la gouvernance des données personnelles : sur 262 PDF sondés, 10 documents (3,82 %) contenaient des adresses électroniques ou numéros de téléphone nominatifs incidents. Un filtrage systématique en aval garantit une sortie strictement centrée sur la personne morale (SIRET, SIREN, Code AIOT).",
+            "Une fois l'OCR résolu, l'exploitabilité B2B du flux dépend de trois disciplines d'ingénierie. La première est la traçabilité probante : chaque non-conformité extraite doit référencer sa catégorie normalisée, l'article réglementaire visé, son échéance, le numéro de page exact dans le PDF source (source_pdf_page) et l'URL publique officielle sur georisques.gouv.fr. La seconde est la gouvernance des données personnelles : sur 262 PDF sondés, 10 documents (3,82 %) contenaient une adresse électronique ou un numéro de téléphone détecté par expression régulière dans la couche texte pdftotext. Cette mesure ne distingue pas automatiquement boîtes de service et coordonnées nominatives, et ne couvre pas le texte présent uniquement dans l'image des 236 PDF scannés. Un filtrage en aval vise une sortie centrée sur la personne morale (SIRET, SIREN, Code AIOT).",
             "La troisième discipline consiste à calculer un statut de cycle de vie déterministe (OPEN, OVERDUE, LIFTED ou SANCTIONED) à partir de l'ensemble de la chronologie du site plutôt que du seul dernier PDF, comme l'illustre l'extrait de schéma fictif ci-dessous :"
           ],
           "code_block": {
             "label": "JSON · Extrait de contrat normalisé (exemple fictif anonymisé)",
-            "code": "{\n  \"country_code\": \"FR\",\n  \"regime_framework\": \"FR_ICPE\",\n  \"site_id\": \"0000000000\",\n  \"siret\": \"00000000000000\",\n  \"act_type\": \"APMD_FORMAL_NOTICE\",\n  \"act_date\": \"2026-10-15\",\n  \"source_pdf_pages\": 4,\n  \"source_pdf_is_scanned\": true,\n  \"enforcement_status\": {\n    \"code\": \"OPEN\",\n    \"label_fr\": \"Mise en demeure en cours\",\n    \"earliest_deadline_date\": \"2027-01-15\"\n  },\n  \"non_conformities\": [\n    {\n      \"category\": \"FIRE_SAFETY_SPRINKLER\",\n      \"severity\": \"MAJOR\",\n      \"summary\": \"Justification manquante des débits simultanés incendie et transmission au SDIS.\",\n      \"compliance_deadline_months\": 3,\n      \"referenced_article\": \"AM 11/04/2017 annexe II, point 13\",\n      \"source_pdf_page\": 2\n    }\n  ]\n}"
+            "code": "{\n  \"country_code\": \"FR\",\n  \"regime_framework\": \"FR_ICPE\",\n  \"site_id\": \"0000000000\",\n  \"siret\": \"00000000000000\",\n  \"act_type\": \"APMD_FORMAL_NOTICE\",\n  \"act_date\": \"2026-10-15\",\n  \"source_pdf_pages\": 4,\n  \"source_pdf_is_scanned\": true,\n  \"enforcement_status\": {\n    \"code\": \"OPEN\",\n    \"label_fr\": \"En cours (sans levée publiée)\",\n    \"earliest_deadline_date\": \"2027-01-15\"\n  },\n  \"non_conformities\": [\n    {\n      \"category\": \"FIRE_SAFETY_SPRINKLER\",\n      \"severity\": \"MAJOR\",\n      \"summary\": \"Justification manquante des débits simultanés incendie et transmission au SDIS.\",\n      \"compliance_deadline_months\": 3,\n      \"referenced_article\": \"AM 11/04/2017 annexe II, point 13\",\n      \"source_pdf_page\": 2\n    }\n  ]\n}"
           }
         },
         {
           "heading": "6. Construire son pipeline interne ou consommer un contrat API et MCP",
           "paragraphs": [
-            "Pour une équipe produit EHS, ESG ou assurance, le coût caché d'une intégration Géorisques ne vient pas du premier appel REST mais du maintien dans la durée : gestion des coupures proxy, file d'attente de polling quotidien pour pallier l'écrasement de date_maj, routage hybride natif/OCR, détection des polices CMap cassées, déduplication des arrêtés de levée et filtrage PII. VigilSite documente son contrat d'API REST, de Webhooks et d'outils MCP v1 (accès pilote sur demande) afin d'exposer directement ces actes normalisés et cités à la page."
+            "Le coût caché d'une intégration Géorisques ne vient jamais du premier appel REST. Il vient du maintien dans la durée : coupures proxy, polling quotidien pour pallier l'écrasement de date_maj, routage hybride natif/OCR, détection des tables CMap cassées, déduplication des levées et filtrage des données personnelles. VigilSite documente son contrat d'API REST, de Webhooks et d'outils MCP v1 (accès pilote sur demande) afin d'exposer directement ces actes normalisés et cités à la page."
           ],
           "callout": "Cadre juridique et disponibilité : les flux VigilSite réutilisent les données publiques MTE / DREAL et DINUM sous Licence Ouverte Etalab v2.0. Le contrat API v1 et le serveur MCP sont proposés en accès pilote sur demande ; les extraits structurés restent indicatifs, seul l'arrêté PDF officiel faisant foi.",
           "links": [
@@ -546,6 +550,10 @@
             {
               "label": "Découvrir la spécification MCP VigilSite",
               "href": "/fr/mcp/"
+            },
+            {
+              "label": "Lire le guide juridique APMD et article L.171-8",
+              "href": "/fr/guides/mise-en-demeure-icpe-l171-8/"
             }
           ]
         }
@@ -561,7 +569,7 @@
         },
         {
           "question": "Comment éviter les erreurs IncompleteRead lors de la collecte sur API Géorisques ?",
-          "answer": "Les coupures chunked surviennent principalement sur les réponses volumineuses derrière le proxy F5 BIG-IP. Limiter page_size à 10 (ou 5 par codeAIOT), envoyer l'en-tête Connection: close et mettre en place 3 tentatives bornées avec temporisation linéaire élimine la quasi-totalité des échecs transitoires."
+          "answer": "Les coupures chunked surviennent principalement sur les réponses volumineuses derrière le proxy F5 BIG-IP. Limiter page_size à 10 (ou 5 par codeAIOT), envoyer l'en-tête Connection: close et mettre en place 3 tentatives bornées avec temporisation linéaire absorbe l'essentiel des coupures transitoires."
         },
         {
           "question": "Peut-on réutiliser commercialement les données et arrêtés PDF issus de Géorisques ?",
@@ -602,7 +610,7 @@
       "title": "Audit passif ICPE par SIRET en due diligence SSP · VIGILSITE",
       "meta_description": "Méthodologie d'audit passif ICPE par SIRET en Phase 1 SSP et acquisitions : croisement AIOT, rapports DREAL, signaux sols, rapport IED et garantie de passif.",
       "h1": "Audit passif ICPE par SIRET en due diligence Phase 1 SSP et cessions-acquisitions : méthodologie complète",
-      "lead": "En étude historique et documentaire Sites et Sols Pollués (Phase 1 SSP) comme en due diligence d'acquisition industrielle, les bases sols historiques ne suffisent plus à cerner le passif en formation. Ce guide présente une méthode structurée par SIRET pour croiser Code AIOT, rubriques quantifiées, 1 202 rapports DREAL et signaux enfouis dans les arrêtés scannés.",
+      "lead": "En Phase 1 SSP comme en due diligence d'acquisition industrielle, les bases sols historiques ne suffisent plus à cerner le passif en formation. Voici comment croiser, en quatre étapes à partir d'un SIRET, Code AIOT, rubriques quantifiées, rapports DREAL et arrêtés scannés. La méthode s'appuie sur 250 dossiers et 1 202 rapports analysés.",
       "breadcrumb_parent": {
         "label": "Observatoire ICPE",
         "href": "/fr/icpe/"
@@ -620,7 +628,7 @@
         },
         {
           "value": "62",
-          "label": "Sites IED suivis (soumis au rapport de base R.515-59)"
+          "label": "Sites IED suivis (rapport de base R.515-59 si substances pertinentes)"
         },
         {
           "value": "90,4 %",
@@ -629,11 +637,11 @@
       ],
       "sections": [
         {
-          "heading": "1. Pourquoi l'audit ICPE par SIRET complète indispensablement la Phase 1 SSP",
+          "heading": "1. Pourquoi l'audit ICPE par SIRET complète la Phase 1 SSP",
           "paragraphs": [
-            "Lors d'une mission de Phase 1 SSP (étude historique, documentaire et mémorielle de référence NF X 31-620) ou d'un audit environnemental préalable à une cession-acquisition industrielle, la consultation des inventaires d'anciens sites et des secteurs d'information sur les sols ne capture que les pollutions déjà officiellement recensées. Les actes récents de police ICPE éclairent quant à eux les passifs en cours de constitution : défauts de confinement, réseaux piézométriques lacunaires, dépôts de déchets dangereux ou rejets aqueux hors normes.",
-            "L'enjeu juridique est renforcé lors de toute mutation foncière par l'article L.514-20 du Code de l'environnement : lorsqu'une installation soumise à autorisation ou à enregistrement a été exploitée sur un terrain, le vendeur doit en informer l'acquéreur par écrit ainsi que des dangers ou inconvénients importants résultant de l'exploitation. En cas de manquement et de découverte d'une pollution rendant le terrain impropre à sa destination, l'acquéreur dispose de deux ans pour demander la résolution de la vente, la restitution d'une partie du prix ou la réhabilitation aux frais du vendeur.",
-            "Les données empiriques confirment la fréquence de ces signaux : sur les 250 établissements suivis par l'Observatoire VigilSite, exactement 125 établissements (50,0 %) cumulent au moins une non-conformité directement liée au risque sols, eaux ou déchets (60 constats rétention et confinement, 46 rejets aqueux et surveillance eaux souterraines, 40 gestion des déchets, 33 stockages illégaux ou non conformes et 6 PFAS ou substances dangereuses)."
+            "En Phase 1 SSP (prestation A110 de la norme NF X31-620-2 : étude historique, documentaire et mémorielle) ou avant une cession-acquisition industrielle, les inventaires d'anciens sites et les secteurs d'information sur les sols ne captent que les pollutions déjà recensées. Les actes récents de police ICPE révèlent les passifs en cours de formation : défauts de confinement, réseaux piézométriques lacunaires, dépôts de déchets dangereux ou rejets aqueux hors normes.",
+            "Lors d'une cession de terrain (et non d'une cession de titres sociaux), l'article L.514-20 du Code de l'environnement encadre l'information due par le vendeur. Si une ICPE soumise à autorisation ou à enregistrement a été exploitée sur la parcelle, il doit en informer l'acquéreur par écrit. Il signale aussi, pour autant qu'il les connaisse, les dangers ou inconvénients importants qui en résultent. S'il était exploitant, il précise si son activité a entraîné la manipulation ou le stockage de substances chimiques ou radioactives. En cas de manquement et de pollution rendant le terrain impropre à la destination précisée dans le contrat, l'acquéreur dispose de deux ans à compter de la découverte de la pollution pour agir. Il peut demander la résolution de la vente, la restitution d'une partie du prix ou la réhabilitation aux frais du vendeur, si son coût ne paraît pas disproportionné par rapport au prix de vente.",
+            "L'échantillon exploratoire non probabiliste de 250 établissements déjà visés par un APMD 2025-2026 illustre la fréquence de ces signaux (tous en Autorisation ou Enregistrement, dont 50 sites d'amorçage sectoriel incluant déchets et chimie-agro). La moitié, soit 125 sites (50,0 %), présente au moins une non-conformité liée aux sols, aux eaux ou aux déchets. Ces 185 constats couvrent la rétention et le confinement (60), les rejets aqueux et eaux souterraines (46), la gestion des déchets (40), les stockages non étiquetés ou non conformes (33) et les PFAS ou substances dangereuses (6)."
           ]
         },
         {
@@ -643,16 +651,16 @@
             "La première étape de l'audit documentaire consiste donc à consolider le référentiel physique et juridique du périmètre :"
           ],
           "bullets": [
-            "Croiser chaque SIRET de la cible (actifs et historiques) avec son Code AIOT sur Géorisques : le taux de remplissage SIRET atteint 96,41 % sur 2 700 sites sondés, mais les 3,59 % restants et les anciens exploitants imposent une vérification croisée par adresse et commune.",
+            "Croiser chaque SIRET de la cible (actifs et historiques) avec son Code AIOT sur Géorisques : le taux de remplissage au format 14 chiffres atteint 96,41 % sur 2 700 sites sondés, mais les 3,59 % sans SIRET, les anciens exploitants et les cas de partage de SIRET (246 SIRET uniques pour 248 fiches renseignées dans l'échantillon de 250 sites) imposent un croisement par adresse et commune.",
             "Analyser les rubriques ICPE quantifiées (volumes, surfaces, tonnages, puissances) et les statuts réglementaires associés : Autorisation (149 sites dans l'échantillon), Enregistrement (101), Seveso (30 sites dont 15 Seuil Haut et 15 Seuil Bas) et directive IED (62 sites, dont le cadre se durcit avec la transposition de la directive IED 2.0 (UE) 2024/1785).",
-            "Comparer les capacités autorisées avec l'exploitation réelle constatée en visite ou en data room afin de repérer immédiatement un dépassement de seuil ou une modification notable non portée à la connaissance du préfet (R.512-46-23)."
+            "Comparer les capacités autorisées avec l'exploitation réelle constatée en visite ou en data room afin de repérer immédiatement un dépassement de seuil ou une modification notable non portée à la connaissance du préfet (R.181-46 en Autorisation, R.512-46-23 en Enregistrement)."
           ]
         },
         {
           "heading": "3. Étape 2 : lire la trajectoire longitudinale des rapports DREAL, APMD et levées",
           "paragraphs": [
-            "Isoler un arrêté de mise en demeure sans replacer le site dans son historique d'inspections conduit à de faux positifs comme à de faux négatifs. Sur les 250 établissements de l'Observatoire VigilSite, la chronologie publique rassemble 3 136 événements : 1 202 rapports d'inspection DREAL (dont 574 publiés sur 2025–2026) et 1 934 actes administratifs (532 APMD, 1 159 arrêtés complémentaires, 183 autorisations, 59 levées et 1 sanction publiée).",
-            "La lecture chronologique permet de classer rapidement chaque site audité en trois profils opérationnels : l'écart ponctuel régularisé (constat suivi d'un rapport DREAL sans non-conformité majeure ou d'un arrêté formel de levée, cas de 15 des 250 procédures les plus récentes), la dérive récurrente (multiples APMD successifs ou procédure à échéance dépassée sans levée publiée, observée sur 170 des 250 sites soit 68,0 %), et l'exposition critique immédiate (mention de suspension L.171-8 présente sur 60 sites soit 24,0 %, ou prescriptions sans délai)."
+            "Isoler un arrêté de mise en demeure sans replacer le site dans son historique d'inspections conduit à de faux positifs comme à de faux négatifs. Sur les 250 établissements de l'Observatoire VigilSite, la chronologie publique rassemble 3 136 événements : 1 202 rapports d'inspection DREAL (dont 574 publiés sur 2025–2026) et 1 934 actes administratifs. Ces actes comptent 532 APMD (dont 3 portant directement une amende administrative dans leur texte), 1 159 arrêtés complémentaires, 183 autorisations et 59 levées. S'y ajoute 1 arrêté de mesures d'urgence avec suspension, antérieur à l'APMD suivi.",
+            "La lecture chronologique distingue trois profils de suivi. Premier profil : l'écart clos, attesté par un rapport DREAL sans non-conformité majeure ou un arrêté formel de levée (15 des 250 APMD suivis disposent d'une levée publiée). Deuxième profil : la situation ouverte à vérifier. Elle regroupe des APMD successifs ou des procédures à échéance dépassée sans levée publiée (170 sites, soit 68,0 %). Ce total inclut aussi des dossiers régularisés sans arrêté de levée mis en ligne ou en décalage de publication. Troisième profil : l'exposition critique immédiate, signalée par une mention de suspension L.171-8 (60 sites, soit 24,0 %) ou une injonction sans délai."
           ],
           "table": {
             "headers": [
@@ -666,7 +674,7 @@
                 "1. Périmètre SIRET et AIOT",
                 "API Géorisques, DINUM et cadastre",
                 "Écart entre rubriques autorisées et activité réelle, statut IED ou Seveso",
-                "Détection d'exploitation hors titre (L.171-7) ou de modification R.512-46-23"
+                "Détection d'exploitation hors titre (L.171-7) ou de modification notable (R.181-46 / R.512-46-23)"
               ],
               [
                 "2. Chronologie DREAL",
@@ -693,8 +701,8 @@
           "heading": "4. Étape 3 : débusquer les signaux sols, piézomètres, lixiviats et rapport de base IED",
           "paragraphs": [
             "Parce que 90,4 % des arrêtés de mise en demeure sont publiés sous forme de PDF scannés image, les indices les plus déterminants pour un ingénieur SSP ou un avocat en environnement restent invisibles sans lecture systématique ou OCR. Quatre familles de constats méritent une attention particulière dans les arrêtés récents :",
-            "Premièrement, la surveillance des eaux souterraines : réseau piézométrique incomplet par rapport aux prescriptions, absence de prélèvements périodiques en aval hydraulique ou étude hydrogéologique non actualisée. Deuxièmement, le rapport de base IED prévu à l'article R.515-59 du Code de l'environnement : obligatoire pour les installations IED manipulant des substances dangereuses pertinentes, il fixe l'état initial opposable des sols et nappes qui conditionnera l'ampleur de la remise en état lors de la cessation d'activité. Dans l'échantillon suivi, 31 des 62 sites IED présentent un APMD à échéance dépassée sans levée publiée.",
-            "Troisièmement, les défauts d'étanchéité et de confinement : bassins de lixiviats ou d'effluents non étanches, hauteur de lixiviats dépassant la couche drainante, liquides dangereux stockés hors rétention ou dépassements chroniques de valeurs limites aqueuses et paramètres PFAS. Quatrièmement, les irrégularités déchets et foncières : accumulation au sol de déchets dangereux exposés aux intempéries, remise de déchets à des filières non autorisées (L.541-2) ou stockage sur des parcelles cadastrales situées hors du périmètre ICPE autorisé."
+            "Premier point d'attention : la surveillance des eaux souterraines (réseau piézométrique incomplet, prélèvements manquants en aval hydraulique ou étude hydrogéologique datée). Le rapport de base IED vient ensuite (art. L.515-30 et R.515-59 I 3° du Code de l'environnement). Exigé lorsque le site utilise, produit ou rejette des substances dangereuses pertinentes avec risque de contamination (à défaut, un mémoire justificatif est fourni), il fixe l'état de référence des sols et nappes opposable lors de la cessation d'activité. Dans l'échantillon suivi, 31 des 62 sites IED présentent un APMD à échéance dépassée sans levée publiée.",
+            "Les défauts d'étanchéité et de confinement pèsent directement sur les coûts : bassins de lixiviats ou d'effluents non étanches, hauteur de lixiviats supérieure à la couche drainante, liquides dangereux hors rétention, dépassements de valeurs limites aqueuses ou paramètres PFAS. Dernier foyer de risque : les irrégularités déchets et foncières. Elles vont de l'accumulation au sol de déchets dangereux exposés aux intempéries à la remise de déchets à des filières non autorisées (L.541-2), voire au stockage sur des parcelles cadastrales hors périmètre ICPE autorisé."
           ],
           "links": [
             {
@@ -704,6 +712,14 @@
             {
               "label": "Explorer le motif Déchets et stockage",
               "href": "/fr/icpe/motif/dechets-stockage/"
+            },
+            {
+              "label": "Lire le guide procédure L.171-8 et sanctions",
+              "href": "/fr/guides/mise-en-demeure-icpe-l171-8/"
+            },
+            {
+              "label": "Lire le guide technique API Géorisques et OCR",
+              "href": "/fr/guides/api-georisques-pdf-scannes-ocr/"
             }
           ]
         },
@@ -711,7 +727,7 @@
           "heading": "5. Étape 4 : traduire les constats en CAPEX, calendrier et garantie de passif",
           "paragraphs": [
             "L'objectif d'une due diligence ICPE structurée n'est pas d'empiler des citations réglementaires mais de hiérarchiser les risques financiers et calendaires avant la signature. Un audit rigoureux sépare systématiquement les actions documentaires rapides (mise à jour d'un état des stocks, plan de défense, formalités d'enregistrement) des travaux structurants à fort coût de mise en conformité (réfection de bassins de confinement, désamiantage ou reprise de toiture, forage de nouveaux piézomètres, évacuation de stocks historiques de déchets ou investigations sols Phase 2).",
-            "Sur le plan contractuel, chaque mise en demeure non levée ou non-conformité majeure détectée doit être confrontée aux déclarations du vendeur dans la data room : demande de production du dernier rapport DREAL contradictoire et des preuves de levée avant réalisation de la cession, inscription en condition suspensive si un risque de suspension L.171-8 ou d'exploitation sans titre L.171-7 est identifié, et rédaction d'une clause spécifique de garantie de passif environnemental appuyée sur le respect strict de l'obligation d'information L.514-20."
+            "Confrontez chaque mise en demeure non levée aux déclarations du vendeur en data room. Exigez le dernier rapport DREAL contradictoire et les justificatifs de conformité avant le closing. En présence d'un risque de suspension L.171-8 ou d'exploitation sans titre L.171-7, négociez une condition suspensive ou une retenue de prix. Côté garanties, distinguez le vecteur d'opération : l'obligation légale L.514-20 sécurise une cession de terrain, tandis qu'une cession de titres appelle une garantie de passif environnemental dédiée."
           ]
         },
         {
@@ -720,12 +736,12 @@
             "Une méthodologie professionnelle suppose d'énoncer clairement les frontières des sources ouvertes. Géorisques n'offre pas une couverture exhaustive des installations soumises à simple Déclaration, peut accuser un délai de mise en ligne par rapport aux arrêtés publiés en préfecture, et ne remplace ni l'examen complet des dossiers d'exploitation détenus par le vendeur ni les sondages de terrain (Phase 2 SSP) lorsque des indices de pollution sont identifiés.",
             "L'extraction structurée par SIRET intervient comme accélérateur de pré-qualification et de traçabilité (chaque fait étant relié au numéro de page exact et à l'URL du document officiel), afin que les ingénieurs SSP et les conseils juridiques consacrent leur temps à l'analyse technique de fond et à la négociation des garanties."
           ],
-          "callout": "Clause de non-opposabilité : les données et synthèses VigilSite sont issues de sources publiques ouvertes (MTE / DREAL et DINUM, Licence Ouverte Etalab v2.0) et fournies à titre strictement indicatif. Elles ne constituent ni un conseil juridique, ni une prestation certifiée NF X 31-620, ni une dispense de vérification de l'arrêté PDF officiel et de la garantie de passif par vos conseils."
+          "callout": "Clause de non-opposabilité : les données et synthèses VigilSite sont issues de sources publiques ouvertes (MTE / DREAL et DINUM, Licence Ouverte Etalab v2.0) et fournies à titre strictement indicatif. Elles ne constituent ni un conseil juridique, ni une prestation certifiée NF X31-620, ni une dispense de vérification de l'arrêté PDF officiel et de la garantie de passif par vos conseils."
         }
       ],
       "faqs": [
         {
-          "question": "Un audit automatisé par SIRET remplace-t-il une étude Phase 1 SSP selon la norme NF X 31-620 ?",
+          "question": "Un audit automatisé par SIRET remplace-t-il une étude Phase 1 SSP selon la norme NF X31-620 ?",
           "answer": "Non. Le croisement automatisé des actes Géorisques et des PDF scannés accélère la collecte documentaire et réduit le risque d'omettre un arrêté récent, mais ne remplace ni la visite de site, ni les entretiens historiques, ni l'expertise d'un bureau d'études SSP certifié."
         },
         {
@@ -734,15 +750,15 @@
         },
         {
           "question": "Que vérifier en priorité si une cible présente un APMD à échéance dépassée sans levée publiée ?",
-          "answer": "Il convient de consulter les rapports d'inspection DREAL postérieurs à l'arrêté, de demander au vendeur les justificatifs de mise en conformité transmis à l'inspection ainsi que toute correspondance préfectorale récente, puis d'encadrer les travaux résiduels dans le protocole d'acquisition et la garantie de passif."
+          "answer": "Consultez d'abord les rapports d'inspection DREAL postérieurs à l'arrêté, de demander au vendeur les justificatifs de mise en conformité transmis à l'inspection ainsi que toute correspondance préfectorale récente, puis d'encadrer les travaux résiduels dans le protocole d'acquisition et la garantie de passif."
         },
         {
           "question": "Toutes les ICPE d'un site cible apparaissent-elles dans l'API Géorisques ?",
-          "answer": "Non. Les établissements soumis à Autorisation et Enregistrement sont largement couverts (96,41 % avec SIRET valide sur 2 700 sites sondés), mais les installations relevant du régime de simple Déclaration et les très anciens exploitants exigent des vérifications complémentaires (data room, préfecture, inventaires sols)."
+          "answer": "Non. Les établissements soumis à Autorisation et Enregistrement sont largement couverts (96,41 % avec SIRET renseigné au format 14 chiffres sur un lot régional sondé de 2 700 sites), mais les installations relevant du régime de simple Déclaration et les très anciens exploitants exigent des vérifications complémentaires (data room, préfecture, inventaires sols)."
         },
         {
           "question": "Comment articuler les constats ICPE avec l'obligation d'information de l'article L.514-20 ?",
-          "answer": "L'article L.514-20 impose au vendeur d'un terrain ayant accueilli une ICPE soumise à autorisation ou enregistrement d'en informer par écrit l'acquéreur ainsi que des dangers ou inconvénients importants connus. La revue des arrêtés PDF officiels et des rapports DREAL permet de vérifier la complétude de cette information et de calibrer les clauses contractuelles de garantie."
+          "answer": "En cession de terrain (et non de titres sociaux), l'article L.514-20 impose au vendeur d'informer par écrit l'acquéreur qu'une ICPE soumise à autorisation ou enregistrement a été exploitée sur la parcelle, ainsi que des dangers ou inconvénients importants pour autant qu'il les connaisse. À défaut, si une pollution rend le terrain impropre à la destination précisée dans le contrat, l'acheteur a deux ans à compter de la découverte de la pollution pour agir (résolution, restitution partielle du prix ou réhabilitation aux frais du vendeur si son coût n'est pas disproportionné par rapport au prix de vente). La revue des arrêtés PDF et rapports DREAL aide à vérifier cette information et à calibrer les garanties."
         }
       ],
       "related_links": [

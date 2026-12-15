@@ -1,6 +1,6 @@
 section,code,label,sites_count,share_pct,share_denominator,non_conformities_count,overdue_sites_count,suspension_risk_sites_count,seveso_sites_count,ied_sites_count,notes
 GLOBAL,POOL_SITES_SCANNED,Établissements ICPE sondés sur API Géorisques (lot régional),2700,100.0,pool_2700,,,,,,Instantané 2026-12-11 · Licence Ouverte / Open Licence Etalab v2.0
-GLOBAL,POOL_VALID_SIRETS,Établissements du lot sondé avec SIRET valide (14 chiffres),2603,96.41,pool_2700,,,,,,Actes et inspections du lot sondé : 15099
+GLOBAL,POOL_VALID_SIRETS,Établissements du lot sondé avec SIRET renseigné (format à 14 chiffres),2603,96.41,pool_2700,,,,,,Actes et inspections du lot sondé : 15099
 GLOBAL,ENRICHED_SAMPLE_ESTABLISHMENTS,"Établissements ICPE de l'échantillon exploratoire (246 SIRET uniques, 2 sans SIRET)",250,100.0,sites_250,544,170,60,30,62,66 départements ; 149 Autorisation ; 101 Enregistrement ; En cours : 65 ; Levée publiée : 15 ; Priorité nationale : 94
 GLOBAL,PRIMARY_APMD_SCANNED,Arrêtés APMD principaux publiés en PDF scanné (N=250),226,90.4,sites_250,,,,,,"Moyenne N=250 : 4.00 pages ; lot préalable N=262 : 4.02 pages, 0.966 Mo (90.08 % scannés)"
 CATEGORY,FIRE_SAFETY_SPRINKLER,Sécurité incendie et sprinklage,99,27.8,non_conformities_544,151,,,,,Groupe : FIRE ; part sur 544 non-conformités (39.6 % des établissements)
@@ -18,35 +18,36 @@ MOTIF,WATER_AIR,"Rejets eau, émissions air et PFAS",63,25.2,sites_250,80,40,13,
 MOTIF,WASTE,Gestion des déchets et stockages non conformes,63,25.2,sites_250,73,48,17,4,11,"WASTE_MANAGEMENT,UNLABELED_OR_ILLEGAL_STORAGE"
 MOTIF,ADMIN,"Régularisation administrative, bruit et autres prescriptions techniques",122,48.8,sites_250,180,92,34,11,26,"ADMINISTRATIVE_DECLARATION,NOISE_NUISANCE,OTHER"
 RUBRIQUE,1510,Entrepôts couverts (stockage de matières combustibles),47,18.8,sites_250,83,29,6,14,10,AM du 11 avril 2017 (prescriptions générales entrepôts couverts)
-RUBRIQUE,4510,Substances dangereuses pour l'environnement aquatique (catégorie 1),42,16.8,sites_250,66,21,7,25,24,AM du 4 octobre 2010 (risques accidentels) et AM du 23 décembre 1998
-RUBRIQUE,2921,Installations de refroidissement évaporatif par dispersion d'eau,41,16.4,sites_250,70,21,12,13,31,AM du 14 décembre 2013 (prévention du risque légionellose)
+RUBRIQUE,4510,Substances dangereuses pour l'environnement aquatique (catégorie 1),42,16.8,sites_250,66,21,7,25,24,AM du 4 octobre 2010 (risques accidentels) et AM du 23 décembre 1998 (DC)
+RUBRIQUE,2921,Installations de refroidissement évaporatif par dispersion d'eau,41,16.4,sites_250,70,21,12,13,31,"Arrêtés ministériels du 14 décembre 2013 (Enregistrement et DC, risque légionellose)"
 RUBRIQUE,2925,Ateliers de charge d'accumulateurs électriques,39,15.6,sites_250,70,25,3,10,10,AM du 29 mai 2000 (ateliers de charge d'accumulateurs)
-RUBRIQUE,2515,"Broyage, concassage et criblage de produits minéraux ou inertes",36,14.4,sites_250,76,23,8,6,14,AM du 26 novembre 2012 (enregistrement) et AM du 30 juin 1997
-RUBRIQUE,4718,"Gaz inflammables liquéfiés de catégorie 1 et 2 (GPL, propane, butane)",34,13.6,sites_250,65,18,5,11,15,AM du 23 août 2005 (stockage de gaz inflammables liquéfiés)
-RUBRIQUE,2713,"Transit, regroupement ou tri de métaux et déchets de métaux non dangereux",30,12.0,sites_250,83,20,11,0,7,AM du 6 juin 2018 (installations de transit de déchets 2713)
+RUBRIQUE,2515,"Broyage, concassage et criblage de produits minéraux ou inertes",36,14.4,sites_250,76,23,8,6,14,AM du 26 novembre 2012 (enregistrement) et AM du 30 juin 1997 (déclaration)
+RUBRIQUE,4718,"Gaz inflammables liquéfiés de catégorie 1 et 2 (GPL, propane, butane)",34,13.6,sites_250,65,18,5,11,15,AM du 23 août 2005 (DC) et AM du 2 janvier 2008 (réservoirs fixes en autorisation)
+RUBRIQUE,2713,"Transit, regroupement ou tri de métaux et déchets de métaux non dangereux",30,12.0,sites_250,83,20,11,0,7,"Arrêtés ministériels du 6 juin 2018 (régimes Enregistrement et Déclaration, rubrique 2713)"
 RUBRIQUE,2714,"Transit, regroupement ou tri de déchets non dangereux combustibles",30,12.0,sites_250,84,21,9,0,9,"Arrêtés ministériels du 6 juin 2018 (régimes Enregistrement et Déclaration, rubrique 2714)"
-RUBRIQUE,4331,Liquides inflammables de catégorie 2 ou catégorie 3,27,10.8,sites_250,42,10,6,16,14,AM du 3 octobre 2010 et AM du 1er juin 2015 (liquides inflammables)
-RUBRIQUE,2663,Stockage de pneumatiques et produits composés de polymères,24,9.6,sites_250,48,16,1,3,3,AM du 15 avril 2010 (stockage de polymères et pneumatiques)
-DEPARTMENT,77,Seine-et-Marne,15,6.0,sites_250,42,12,5,4,2,DRIEAT Île-de-France
-DEPARTMENT,28,Eure-et-Loir,14,5.6,sites_250,29,8,0,0,2,DREAL Centre-Val de Loire
-DEPARTMENT,76,Seine-Maritime,9,3.6,sites_250,16,6,3,3,1,DREAL Normandie
-DEPARTMENT,62,Pas-de-Calais,9,3.6,sites_250,20,9,1,0,0,DREAL Hauts-de-France
-DEPARTMENT,80,Somme,9,3.6,sites_250,19,3,3,2,5,DREAL Hauts-de-France
-DEPARTMENT,29,Finistère,9,3.6,sites_250,18,4,6,2,5,DREAL Bretagne
-DEPARTMENT,11,Aude,8,3.2,sites_250,19,7,3,0,2,DREAL Occitanie
-DEPARTMENT,06,Alpes-Maritimes,8,3.2,sites_250,17,5,1,3,3,DREAL Provence-Alpes-Côte d'Azur
-DEPARTMENT,31,Haute-Garonne,7,2.8,sites_250,22,5,1,1,2,DREAL Occitanie
-DEPARTMENT,59,Nord,6,2.4,sites_250,11,5,1,0,2,DREAL Hauts-de-France
-DEPARTMENT,60,Oise,6,2.4,sites_250,16,3,2,2,2,DREAL Hauts-de-France
-DEPARTMENT,38,Isère,6,2.4,sites_250,8,3,0,2,3,DREAL Auvergne-Rhône-Alpes
-DEPARTMENT,18,Cher,6,2.4,sites_250,20,5,0,1,2,DREAL Centre-Val de Loire
-DEPARTMENT,21,Côte-d'Or,6,2.4,sites_250,13,4,2,1,2,DREAL Bourgogne-Franche-Comté
-DEPARTMENT,56,Morbihan,6,2.4,sites_250,11,4,1,0,3,DREAL Bretagne
-DEPARTMENT,33,Gironde,6,2.4,sites_250,10,4,2,0,0,DREAL Nouvelle-Aquitaine
-DEPARTMENT,83,Var,6,2.4,sites_250,9,5,4,0,2,DREAL Provence-Alpes-Côte d'Azur
+RUBRIQUE,4331,Liquides inflammables de catégorie 2 ou catégorie 3,27,10.8,sites_250,42,10,6,16,14,"AM du 3 octobre 2010 (A), AM du 1er juin 2015 (E) et AM du 22 décembre 2008 (DC)"
+RUBRIQUE,2663,Stockage de pneumatiques et produits composés de polymères,24,9.6,sites_250,48,16,1,3,3,AM du 14 janvier 2000 (Déclaration) et AM du 15 avril 2010 (Enregistrement)
+DEPARTMENT,77,Seine-et-Marne,15,6.0,sites_250,42,12,5,4,2,DRIEAT Île-de-France ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,28,Eure-et-Loir,14,5.6,sites_250,29,8,0,0,2,DREAL Centre-Val de Loire ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,76,Seine-Maritime,9,3.6,sites_250,16,6,3,3,1,DREAL Normandie ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,62,Pas-de-Calais,9,3.6,sites_250,20,9,1,0,0,DREAL Hauts-de-France ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,80,Somme,9,3.6,sites_250,19,3,3,2,5,DREAL Hauts-de-France ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,29,Finistère,9,3.6,sites_250,18,4,6,2,5,DREAL Bretagne ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,11,Aude,8,3.2,sites_250,19,7,3,0,2,DREAL Occitanie ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,06,Alpes-Maritimes,8,3.2,sites_250,17,5,1,3,3,DREAL Provence-Alpes-Côte d'Azur ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,31,Haute-Garonne,7,2.8,sites_250,22,5,1,1,2,DREAL Occitanie ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,59,Nord,6,2.4,sites_250,11,5,1,0,2,DREAL Hauts-de-France ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,60,Oise,6,2.4,sites_250,16,3,2,2,2,DREAL Hauts-de-France ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,38,Isère,6,2.4,sites_250,8,3,0,2,3,DREAL Auvergne-Rhône-Alpes ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,18,Cher,6,2.4,sites_250,20,5,0,1,2,DREAL Centre-Val de Loire ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,21,Côte-d'Or,6,2.4,sites_250,13,4,2,1,2,DREAL Bourgogne-Franche-Comté ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,56,Morbihan,6,2.4,sites_250,11,4,1,0,3,DREAL Bretagne ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,33,Gironde,6,2.4,sites_250,10,4,2,0,0,DREAL Nouvelle-Aquitaine ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,83,Var,6,2.4,sites_250,9,5,4,0,2,DREAL Provence-Alpes-Côte d'Azur ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
+DEPARTMENT,AUTRES,Autres départements (< 6 établissements ; 49 départements),114,45.6,sites_250,244,78,25,9,24,Regroupement de confidentialité (seuil >= 6 établissements) ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
 DEADLINE_BUCKET,LE_1M,Immédiat à 1 mois,,13.1,non_conformities_544,71,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
 DEADLINE_BUCKET,2_3M,2 à 3 mois,,48.2,non_conformities_544,262,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
 DEADLINE_BUCKET,4_6M,4 à 6 mois,,21.1,non_conformities_544,115,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
 DEADLINE_BUCKET,7_12M,7 à 12 mois,,6.4,non_conformities_544,35,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
 DEADLINE_BUCKET,GT_12M,Plus de 12 mois,,0.4,non_conformities_544,2,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
-DEADLINE_BUCKET,UNSPECIFIED,Date calendaire fixe ou non précisé,,10.8,non_conformities_544,59,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
+DEADLINE_BUCKET,UNSPECIFIED,Date calendaire fixe ou non précisé,,10.8,non_conformities_544,59,,,,,"Part calculée sur les 544 non-conformités extraites (hors délais exprimés en mois : 29 dates calendaires fixes, dont 10 à 92 jours ou moins, et 30 sans délai chiffré)"

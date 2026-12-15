@@ -45,14 +45,14 @@
     "unique_valid_sirets": 246,
     "establishments_without_siret": 2,
     "shared_siret_pairs": 2,
-    "sampling_protocol": "Échantillon stratifié non probabiliste : 50 établissements pré-sélectionnés par filière (17 logistique rubrique 1510, 17 déchets 2714/2716/2718/2791, 16 chimie et agroalimentaire 3410/3420/3642/2220) complétés par 200 établissements répartis selon des quotas régionaux égaux (13 régions métropolitaines, arrêt précoce dans l'ordre de pagination de l'API Géorisques, PDF limités à 15 Mo). Ne constitue pas un classement national.",
+    "sampling_protocol": "Échantillon stratifié non probabiliste : 50 établissements pré-sélectionnés par filière (17 logistique rubrique 1510, 17 déchets 2714/2716/2718/2791, 16 chimie et agroalimentaire 3410/3420/3642/2220, issus d'un lot distinct de 550 sites) complétés par 200 établissements répartis selon des quotas cibles quasi égaux (16 à 17 par région continentale, plafonné à 6 en Corse ; 13 régions métropolitaines, cohorte filtrée sur APMD 2025-2026, 0 Déclaration, arrêt précoce dans l'ordre de pagination de l'API Géorisques, PDF limités à 15 Mo). Ne constitue pas un classement national.",
     "geographic_bias_note": "L'arrêt précoce par quota régional concentre certaines régions sur les premiers départements renvoyés par l'API (15 sur 15 établissements d'Île-de-France en Seine-et-Marne, 14 en Eure-et-Loir contre 2 dans les Bouches-du-Rhône et 2 dans le Rhône)."
   },
   "methodology": {
     "snapshot_nature": "Instantané ponctuel reconstituant l'historique documentaire publié sur Géorisques au 2026-12-11 (non un panel longitudinal).",
     "overdue_caveat": "Le statut OVERDUE (170 établissements, 68,0 %) constate uniquement une échéance échue sans arrêté de levée publié sur Géorisques (délai de mise en ligne ou clôture par simple rapport d'inspection), et non une preuve d'infraction persistante.",
-    "fine_vs_sanction_note": "3 arrêtés de mise en demeure prononcent directement une amende administrative dans leur texte (15 000 EUR, 10 000 EUR et 6 000 EUR), tandis que 0 arrêté de sanction distinct publié postérieurement à l'APMD suivi ne figure dans l'instantané (un arrêté de mesures d'urgence antérieur à l'APMD principal figure dans l'historique d'un site).",
-    "deadline_buckets_note": "Les tranches mensuelles (LE_1M à GT_12M) couvrent les 485 prescriptions assorties d'un délai exprimé en mois. La tranche UNSPECIFIED (59 constats) regroupe 29 dates calendaires fixes et 30 prescriptions sans délai chiffré.",
+    "fine_vs_sanction_note": "3 arrêtés de mise en demeure prononcent directement une amende administrative dans leur texte (15 000 EUR, 10 000 EUR et 6 000 EUR), tandis que 0 arrêté de sanction distinct publié postérieurement à l'APMD suivi ne figure dans l'instantané (1 arrêté de mesures d'urgence antérieur à l'APMD principal est classé en catégorie sanction dans l'historique d'un site, à côté de 8 autres arrêtés de mesures d'urgence classés en arrêtés complémentaires APC).",
+    "deadline_buckets_note": "Les tranches mensuelles (LE_1M à GT_12M) couvrent les 485 prescriptions assorties d'un délai exprimé en mois. La tranche UNSPECIFIED (59 constats) regroupe 29 dates calendaires fixes (dont 10 à 92 jours ou moins) et 30 prescriptions sans délai chiffré.",
     "c_map_provenance_note": "En complément des 250 APMD principaux, 21 sur 308 rapports d'inspection DREAL natifs (6,8 % ; 21 sur 311 documents PDF natifs incluant 3 arrêtés de levée) comportaient une table de polices ToUnicode corrompue, mesurée directement sur les PDF téléchargés depuis Géorisques.",
     "admin_hub_composition_note": "La catégorie OTHER (96 non-conformités sur 62 établissements : POI, ESP, électricité/foudre, carrières, ATEX) porte motif_group = AUTRES_TECHNIQUES dans les exports ouverts ; le hub web /fr/icpe/motif/regularisation-suspension/ (122 établissements, 180 non-conformités) associe les motifs administratifs et bruit (76 établissements, 84 non-conformités) à ces 96 prescriptions techniques (16 établissements en commun).",
     "multi_label_and_tie_note": "Un même établissement relevant souvent de plusieurs motifs ou rubriques, les effectifs par motif (somme 377) et par rubrique (somme 350 sur les 10 principales) dépassent 250. Au 10e rang, les rubriques 2662 et 2663 sont ex aequo (24 établissements et 48 non-conformités chacune) ; la rubrique 2663 est affichée.",
@@ -361,7 +361,7 @@
     {
       "code": "4510",
       "label_fr": "Substances dangereuses pour l'environnement aquatique (catégorie 1)",
-      "ministerial_order": "AM du 4 octobre 2010 (risques accidentels) et AM du 23 décembre 1998",
+      "ministerial_order": "AM du 4 octobre 2010 (risques accidentels) et AM du 23 décembre 1998 (DC)",
       "sites_count": 42,
       "sites_share_pct": 16.8,
       "non_conformities_count": 66,
@@ -402,7 +402,7 @@
     {
       "code": "2921",
       "label_fr": "Installations de refroidissement évaporatif par dispersion d'eau",
-      "ministerial_order": "AM du 14 décembre 2013 (prévention du risque légionellose)",
+      "ministerial_order": "Arrêtés ministériels du 14 décembre 2013 (Enregistrement et DC, risque légionellose)",
       "sites_count": 41,
       "sites_share_pct": 16.4,
       "non_conformities_count": 70,
@@ -468,7 +468,7 @@
     {
       "code": "2515",
       "label_fr": "Broyage, concassage et criblage de produits minéraux ou inertes",
-      "ministerial_order": "AM du 26 novembre 2012 (enregistrement) et AM du 30 juin 1997",
+      "ministerial_order": "AM du 26 novembre 2012 (enregistrement) et AM du 30 juin 1997 (déclaration)",
       "sites_count": 36,
       "sites_share_pct": 14.4,
       "non_conformities_count": 76,
@@ -501,7 +501,7 @@
     {
       "code": "4718",
       "label_fr": "Gaz inflammables liquéfiés de catégorie 1 et 2 (GPL, propane, butane)",
-      "ministerial_order": "AM du 23 août 2005 (stockage de gaz inflammables liquéfiés)",
+      "ministerial_order": "AM du 23 août 2005 (DC) et AM du 2 janvier 2008 (réservoirs fixes en autorisation)",
       "sites_count": 34,
       "sites_share_pct": 13.6,
       "non_conformities_count": 65,
@@ -534,7 +534,7 @@
     {
       "code": "2713",
       "label_fr": "Transit, regroupement ou tri de métaux et déchets de métaux non dangereux",
-      "ministerial_order": "AM du 6 juin 2018 (installations de transit de déchets 2713)",
+      "ministerial_order": "Arrêtés ministériels du 6 juin 2018 (régimes Enregistrement et Déclaration, rubrique 2713)",
       "sites_count": 30,
       "sites_share_pct": 12.0,
       "non_conformities_count": 83,
@@ -588,7 +588,7 @@
     {
       "code": "4331",
       "label_fr": "Liquides inflammables de catégorie 2 ou catégorie 3",
-      "ministerial_order": "AM du 3 octobre 2010 et AM du 1er juin 2015 (liquides inflammables)",
+      "ministerial_order": "AM du 3 octobre 2010 (A), AM du 1er juin 2015 (E) et AM du 22 décembre 2008 (DC)",
       "sites_count": 27,
       "sites_share_pct": 10.8,
       "non_conformities_count": 42,
@@ -617,7 +617,7 @@
     {
       "code": "2663",
       "label_fr": "Stockage de pneumatiques et produits composés de polymères",
-      "ministerial_order": "AM du 15 avril 2010 (stockage de polymères et pneumatiques)",
+      "ministerial_order": "AM du 14 janvier 2000 (Déclaration) et AM du 15 avril 2010 (Enregistrement)",
       "sites_count": 24,
       "sites_share_pct": 9.6,
       "non_conformities_count": 48,

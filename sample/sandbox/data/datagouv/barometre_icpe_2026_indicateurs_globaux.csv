@@ -1,10 +1,10 @@
 metric_code,label_fr,value,unit,denominator_label,snapshot_date,scope_note
 POOL_SITES_SCANNED,Établissements sondés sur API Géorisques (lot régional),2700,etablissements,lot_sonde_regional_13_regions,2026-12-11,"13 régions métropolitaines, arrêt précoce par quota (hors lot d'amorçage sectoriel de 550 sites)"
-POOL_VALID_SIRET_SITES,Établissements du lot sondé comportant un SIRET valide (14 chiffres),2603,etablissements,lot_sonde_2700,2026-12-11,Mesure sur le lot régional amont sondé via API Géorisques v1
-POOL_VALID_SIRET_PCT,Part d'établissements du lot sondé comportant un SIRET valide,96.41,pourcent,lot_sonde_2700,2026-12-11,Part calculée sur les établissements du lot régional amont
+POOL_VALID_SIRET_SITES,Établissements du lot sondé comportant un SIRET renseigné (format à 14 chiffres),2603,etablissements,lot_sonde_2700,2026-12-11,Mesure sur le lot régional amont sondé via API Géorisques v1
+POOL_VALID_SIRET_PCT,Part d'établissements du lot sondé comportant un SIRET renseigné,96.41,pourcent,lot_sonde_2700,2026-12-11,Part calculée sur les établissements du lot régional amont
 POOL_ACTS_TOTAL,Actes administratifs et inspections recensés dans le lot sondé,15099,actes_et_inspections,lot_sonde_2700,2026-12-11,"Rapports d'inspection DREAL, APMD, APC, autorisations, levées et sanctions"
-SAMPLE_ESTABLISHMENTS,Établissements ICPE de l'échantillon exploratoire,250,etablissements,echantillon_exploratoire,2026-12-11,Échantillon stratifié non probabiliste : 50 sites ciblés par filière et 200 quotas régionaux égaux à arrêt précoce
-SAMPLE_VALID_SIRET_SITES,Établissements de l'échantillon comportant un SIRET valide,248,etablissements,echantillon_250,2026-12-11,Établissements disposant d'un SIRET valide à 14 chiffres
+SAMPLE_ESTABLISHMENTS,Établissements ICPE de l'échantillon exploratoire,250,etablissements,echantillon_exploratoire,2026-12-11,"Échantillon stratifié non probabiliste : 50 sites ciblés par filière et 200 quotas cibles quasi égaux (16 à 17 par région continentale, plafonné à 6 en Corse) à arrêt précoce ; cohorte filtrée sur APMD 2025-2026 (0 Déclaration)"
+SAMPLE_VALID_SIRET_SITES,Établissements de l'échantillon comportant un SIRET renseigné,248,etablissements,echantillon_250,2026-12-11,Établissements disposant d'un SIRET renseigné (format à 14 chiffres)
 SAMPLE_UNIQUE_SIRETS,Numéros SIRET uniques dans l'échantillon,246,siret_uniques,echantillon_250,2026-12-11,2 paires d'établissements distincts partagent un même numéro SIRET
 SAMPLE_MISSING_SIRET_SITES,Établissements de l'échantillon sans SIRET renseigné,2,etablissements,echantillon_250,2026-12-11,Établissements identifiés par code AIOT sans SIRET sur Géorisques
 DEPARTMENTS_COVERED,Départements métropolitains représentés dans l'échantillon,66,departements,echantillon_250,2026-12-11,17 départements comptent au moins 6 établissements ; 49 regroupés sous AUTRES
@@ -32,11 +32,11 @@ SHORT_DEADLINE_NCS_COUNT,Non-conformités à délai exprimé en mois inférieur 
 SHORT_DEADLINE_NCS_PCT,Part des non-conformités à délai exprimé en mois <= 3 mois,61.2,pourcent,non_conformites_544,2026-12-11,Calculé sur l'ensemble des 544 non-conformités extraites
 STATUS_OVERDUE_SITES,Dossiers à échéance dépassée sans arrêté de levée publié,170,etablissements,echantillon_250,2026-12-11,Absence d'acte de levée publié sur Géorisques (délai de publication ou clôture par rapport d'inspection) ; ne prouve pas une infraction persistante
 STATUS_OVERDUE_PCT,Part de dossiers à échéance dépassée sans levée publiée,68.0,pourcent,echantillon_250,2026-12-11,Statut exclusif (OVERDUE + OPEN + LIFTED = 100 %)
-STATUS_OPEN_SITES,"Dossiers en cours (échéance non échue, sans levée publiée)",65,etablissements,echantillon_250,2026-12-11,Statut exclusif observé à la date de l'instantané
-STATUS_OPEN_PCT,Part de dossiers en cours (échéance non échue),26.0,pourcent,echantillon_250,2026-12-11,Statut exclusif (OVERDUE + OPEN + LIFTED = 100 %)
+STATUS_OPEN_SITES,"Dossiers en cours (échéance non échue ou non précisée, sans levée publiée)",65,etablissements,echantillon_250,2026-12-11,Statut exclusif observé à la date de l'instantané (inclut 7 dossiers sans date limite chiffrée)
+STATUS_OPEN_PCT,Part de dossiers en cours (échéance non échue ou non précisée),26.0,pourcent,echantillon_250,2026-12-11,Statut exclusif (OVERDUE + OPEN + LIFTED = 100 %)
 STATUS_LIFTED_SITES,Dossiers disposant d'un arrêté de levée publié sur Géorisques,15,etablissements,echantillon_250,2026-12-11,Statut exclusif observé à la date de l'instantané
 STATUS_LIFTED_PCT,Part de dossiers disposant d'un arrêté de levée publié,6.0,pourcent,echantillon_250,2026-12-11,Statut exclusif (OVERDUE + OPEN + LIFTED = 100 %)
-STATUS_POST_APMD_SANCTIONED_SITES,Arrêtés de sanction distincts publiés postérieurement à l'APMD suivi,0,etablissements,echantillon_250,2026-12-11,0 arrêté de sanction distinct postérieur à l'APMD suivi (1 arrêté de mesures d'urgence antérieur à l'APMD figure dans l'historique d'un site)
+STATUS_POST_APMD_SANCTIONED_SITES,Arrêtés de sanction distincts publiés postérieurement à l'APMD suivi,0,etablissements,echantillon_250,2026-12-11,"0 arrêté de sanction distinct postérieur à l'APMD suivi (1 arrêté de mesures d'urgence antérieur à l'APMD est classé en catégorie sanction, à côté de 8 autres classés en APC)"
 APMD_TEXT_FINE_OR_ASTREINTE_SITES,APMD prononçant directement une amende administrative dans leur texte,3,etablissements,echantillon_250,2026-12-11,"Amendes prononcées dans le texte même de l'APMD (15 000 EUR, 10 000 EUR et 6 000 EUR), distinctes des arrêtés de sanction postérieurs"
-SUSPENSION_RISK_L171_8_SITES,Arrêtés mentionnant un risque de suspension au titre de L. 171-8,60,etablissements,echantillon_250,2026-12-11,Attribut transversal non exclusif des statuts d'échéance
-SUSPENSION_RISK_L171_8_PCT,Part d'arrêtés mentionnant un risque de suspension L. 171-8,24.0,pourcent,echantillon_250,2026-12-11,Attribut transversal calculé sur 250 établissements
+SUSPENSION_RISK_L171_8_SITES,Arrêtés mentionnant un risque de suspension au titre de L.171-8,60,etablissements,echantillon_250,2026-12-11,Attribut transversal non exclusif des statuts d'échéance
+SUSPENSION_RISK_L171_8_PCT,Part d'arrêtés mentionnant un risque de suspension L.171-8,24.0,pourcent,echantillon_250,2026-12-11,Attribut transversal calculé sur 250 établissements

@@ -8,7 +8,7 @@
     "display_name": "VIGILSITE ICPE MCP Server",
     "description": "Serveur MCP en lecture seule exposant les dossiers ICPE structurés par SIRET (motifs d'arrêtés de mise en demeure extraits par OCR, échéances, articles réglementaires cités à la page, risque de suspension L.171-8 et frise longitudinale des inspections DREAL).",
     "status": "pilot-preview",
-    "availability": "Accès pilote sur demande via https://vigilsite.com/#audit-request-box. Aucun portail libre-service de clés API n'est ouvert à ce stade ; un échantillon public de 250 SIRET est consultable sur https://vigilsite.com/data/sample_250.json.",
+    "availability": "Accès pilote sur demande via https://vigilsite.com/#audit-request-box. Aucun portail libre-service de clés API n'est ouvert à ce stade ; un échantillon public de 250 établissements (246 SIRET uniques) est consultable sur https://vigilsite.com/data/sample_250.json.",
     "transport_modes": ["stdio", "streamable-http"],
     "documentation_url": "https://vigilsite.com/fr/mcp/",
     "openapi_url": "https://vigilsite.com/schemas/openapi.json",
@@ -16,7 +16,7 @@
     "contact_url": "https://vigilsite.com/#audit-request-box"
   },
   "differentiation_vs_raw_georisques_wrappers": {
-    "summary": "Les wrappers MCP génériques branchés directement sur API Géorisques ne restituent que les métadonnées de l'établissement et des liens PDF bruts. Sur l'échantillon mesuré de 250 SIRET suivis par VIGILSITE, 90,4 % des arrêtés de mise en demeure (226/250, 4,0 pages en moyenne sur ces 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont des scans image sans couche texte, et lors de la passe d'enrichissement OCR Niveau 2, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21/311) présentent une table de police ToUnicode corrompue rendant pdftotext illisible.",
+    "summary": "Les wrappers MCP génériques branchés directement sur l'API Géorisques ne restituent que les métadonnées de l'établissement et des liens PDF bruts. Sur l'échantillon exploratoire de 250 établissements (246 SIRET uniques) suivis par VigilSite, 90,4 % des arrêtés de mise en demeure (226/250, 4,0 pages en moyenne sur ces 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont des scans image sans couche texte, et lors de la passe d'enrichissement OCR Niveau 2, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21/308 rapports natifs ; 21/311 documents PDF natifs en incluant 3 arrêtés de levée) présentent une table de police ToUnicode corrompue rendant pdftotext illisible.",
     "empirical_benchmarks": {
       "pool_sites_scanned": 2700,
       "siret_fill_rate_pct": 96.41,
@@ -28,8 +28,8 @@
       "probed_pdf_count": 262,
       "probed_pdf_mean_pages": 4.02,
       "corrupted_tounicode_dreal_pdf_pct": 6.8,
-      "corrupted_tounicode_dreal_pdf_ratio": "21/311",
-      "corrupted_tounicode_dreal_pdf_source": "Passe d'enrichissement OCR Niveau 2 (enrich_history.py, 21/311 rapports DREAL natifs)",
+      "corrupted_tounicode_dreal_pdf_ratio": "21/308",
+      "corrupted_tounicode_dreal_pdf_source": "Passe d'enrichissement OCR Niveau 2 (enrich_history.py, 21/308 rapports DREAL natifs ; 21/311 documents PDF natifs en incluant 3 arrêtés de levée)",
       "structured_non_conformities_extracted": 544,
       "l2_ocr_documents_extracted": 426,
       "overdue_without_published_lifting_pct": 68.0,
@@ -53,7 +53,7 @@
   "compliance": {
     "source_attribution": "Données publiques MTE / DREAL (API Géorisques) et DINUM (API Recherche d'entreprises) réutilisées sous Licence Ouverte Etalab v2.0.",
     "license_url": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
-    "gdpr_scope": "Personnes morales (SIRET, SIREN) et installations industrielles physiques uniquement ; zéro donnée personnelle.",
+    "gdpr_scope": "Personnes morales (SIRET, SIREN) et installations industrielles physiques ; emails et téléphones non extraits (les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles ; voir https://vigilsite.com/confidentialite).",
     "non_opposability_disclaimer": "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel publié sur georisques.gouv.fr fait foi."
   },
   "tools": [
@@ -341,7 +341,8 @@
             }
           ],
           "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID",
-          "source_pdf_is_scanned": true
+          "source_pdf_is_scanned": true,
+          "extracted_at": "2026-12-11T15:26:11Z"
         },
         "meta": {
           "status": "pilot-preview",

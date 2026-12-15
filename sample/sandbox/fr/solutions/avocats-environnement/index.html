@@ -88,18 +88,18 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "VIGILSITE remplace-t-il la consultation des recueils des actes administratifs (RAA) en acquisition ?",
+          "name": "VigilSite remplace-t-il la consultation des recueils des actes administratifs (RAA) en acquisition ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Non. VIGILSITE accélère la lecture et le tri des arrêtés publiés sur Géorisques (qui couvre 96,41 % de SIRET sur 2 700 sites sondés), avec citation de page et lien direct vers le PDF officiel. En audit d'acquisition sensible, la consultation complémentaire des RAA préfectoraux et des échanges contradictoires de la data room reste de la responsabilité du conseil."
+            "text": "Non. VigilSite accélère la lecture et le tri des arrêtés publiés sur Géorisques (où 96,41 % des 2 700 sites ICPE sondés comportent un SIRET renseigné à 14 chiffres), avec citation de page et lien direct vers la copie PDF publiée. En audit d'acquisition sensible, la consultation complémentaire des RAA préfectoraux et des échanges contradictoires de la data room reste de la responsabilité du conseil."
           }
         },
         {
           "@type": "Question",
-          "name": "Les synthèses produites constituent-elles un avis juridique ou une garantie d'exhaustivité ?",
+          "name": "Les synthèses produites valent-elles avis juridique ou garantie d'exhaustivité ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Non. VIGILSITE est un service technique de structuration de données publiques (Licence Ouverte Etalab v2.0). Les extraits sont fournis à titre strictement indicatif : seul l'arrêté PDF officiel fait foi et toute qualification juridique relève exclusivement de l'avocat."
+            "text": "Non. VigilSite est un service technique de structuration de données publiques (Licence Ouverte Etalab v2.0). Les extraits sont fournis à titre strictement indicatif : seul l'arrêté original signé fait foi et toute qualification juridique relève exclusivement de l'avocat."
           }
         },
         {
@@ -107,7 +107,7 @@
           "name": "Les noms d'inspecteurs DREAL ou de salariés figurant dans certains PDF sont-ils repris ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Non. Le pipeline VIGILSITE filtre les données personnelles incidentes afin de limiter strictement les fiches, exports CSV et réponses JSON aux personnes morales (SIRET, SIREN), aux codes AIOT et aux prescriptions techniques de l'installation."
+            "text": "Non. Les emails, téléphones et coordonnées d'inspecteurs ou de salariés ne sont ni extraits ni exposés. La base publique Géorisques pouvant marginalement inclure des exploitants personnes physiques (entreprises individuelles), les limites et modalités de retrait sont détaillées sur /confidentialite."
           }
         },
         {
@@ -172,7 +172,7 @@
       <header class="seo-hero">
         <p class="eyebrow">SOLUTIONS · AVOCATS ENVIRONNEMENT</p>
         <h1 class="seo-title">Structurer la veille APMD et les audits ICPE pour avocats</h1>
-        <p class="seo-lead">Pour les pratiques droit de l'environnement, droit public industriel et audits d'acquisition, VIGILSITE indexe par SIRET les arrêtés préfectoraux scannés avec articles réglementaires visés, délais, citation de page et lien direct vers le PDF officiel.</p>
+        <p class="seo-lead">Pour les pratiques droit de l'environnement, droit public industriel et audits d'acquisition, VigilSite indexe par SIRET les arrêtés préfectoraux scannés avec articles réglementaires visés, délais, citation de page et lien direct vers le PDF officiel.</p>
         <div class="seo-meta-row">
           <span>Observatoire VigilSite</span>
           <span aria-hidden="true">·</span>
@@ -204,41 +204,41 @@
       <article class="prose-article">
         <section class="seo-section">
           <h2 class="seo-section-heading">Vérifiabilité à la page pour les audits d'acquisition et le contentieux ICPE</h2>
-          <p>Dans le cadre d'une due diligence environnementale d'acquisition industrielle (cessions d'actifs ou prises de participation) ou d'un suivi contentieux devant les juridictions administratives, la vérification des actes préfectoraux sur Géorisques se heurte à un obstacle matériel : 90,4 % des mises en demeure analysées (226 sur 250) sont des fichiers PDF scannés ne permettant aucune recherche plein texte.</p>
-          <p>VIGILSITE structure chaque arrêté sans interpréter le droit à la place du conseil : chaque non-conformité extraite associe la catégorie technique, le résumé factuel, la base textuelle citée dans l'arrêté (543 griefs sur 544), le délai imparti, le numéro de page exact (544 sur 544) et le lien HTTPS vers le document original publié sur georisques.gouv.fr.</p>
+          <p>Lors d'une due diligence environnementale d'acquisition industrielle (cessions d'actifs ou prises de participation) ou d'un suivi contentieux devant les juridictions administratives, vérifier les actes préfectoraux sur Géorisques bute sur un frein concret : 90,4 % des mises en demeure analysées (226 sur 250) sont des PDF scannés sans recherche plein texte.</p>
+          <p>VigilSite structure chaque arrêté sans interpréter le droit à la place du conseil : chaque non-conformité extraite associe la catégorie technique, le résumé factuel, la base textuelle citée dans l'arrêté (543 griefs sur 544), le délai imparti, le numéro de page exact (544 sur 544) et le lien HTTPS vers le document original publié sur georisques.gouv.fr.</p>
           <ul class="prose-list">
-            <li>Distinction claire entre défaut de titre ou exploitation irrégulière (article L.171-7) et inobservation des prescriptions applicables (article L.171-8).</li>
+            <li>Extraction du fondement textuel cité (champ non_conformities[].referenced_article et catégorie ADMINISTRATIVE_DECLARATION), pour repérer lors de la revue les arrêtés visant L.171-7 (exploitation sans titre) ou L.171-8 (inobservation de prescriptions), sans qualification juridique automatisée.</li>
             <li>Repérage immédiat des actes mentionnant une exposition aux sanctions administratives : consignation, travaux d'office, amende, astreinte journalière ou suspension d'activité (60 sites sur 250).</li>
-            <li>Reconstitution de la séquence complète : visites d'inspection DREAL (1 202 rapports sur 250 sites), arrêtés préfectoraux complémentaires (APC), mises en demeure, arrêtés de levée et arrêtés de sanction.</li>
+            <li>Reconstitution de la séquence complète : visites d'inspection DREAL, DRIEAT et services déconcentrés (1 202 rapports sur 250 sites), arrêtés préfectoraux complémentaires (APC), mises en demeure, arrêtés de levée et arrêtés de sanction.</li>
             <li>Identification des dossiers à échéance dépassée sans arrêté de levée publié (170 sur 250, soit 68,0 %) afin d'alimenter les demandes de pièces complémentaires vendeur et les clauses de garantie de passif.</li>
           </ul>
         </section>
         <section class="seo-section">
           <h2 class="seo-section-heading">Champs juridiques et procéduraux structurés par établissement</h2>
-          <p>La structure de données normalisée (schéma v1) sépare les données d'identification de l'installation, les griefs extraits de l'arrêté et le cycle de vie procédural observé dans les publications publiques.</p>
+          <p>La structure de données normalisée (schéma v1) sépare les données d'identification de l'installation, les griefs extraits de l'arrêté et le cycle de vie procédural observé dans les actes publiés sur Géorisques.</p>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Dimension d'audit</th><th>Champs structurés VIGILSITE</th><th>Intérêt en due diligence ou veille sectorielle</th></tr></thead>
+            <thead><tr><th>Dimension d'audit</th><th>Champs structurés VigilSite</th><th>Intérêt en due diligence ou veille sectorielle</th></tr></thead>
             <tbody>
-            <tr><td>Qualification de l'acte</td><td>act_type, act_date, source_pdf_url, source_pdf_pages</td><td>Accès immédiat à la nature exacte de l'acte et au document opposable.</td></tr>
-            <tr><td>Griefs et base textuelle</td><td>category, severity, referenced_article, source_pdf_page</td><td>Contrôle rapide de la prescription visée (AM, APC, Code de l'environnement).</td></tr>
-            <tr><td>Exposition procédurale</td><td>compliance_deadline_date, suspension_risk, administrative_fine_eur, daily_astreinte_eur</td><td>Évaluation de l'urgence de régularisation et du risque de mesure L.171-8.</td></tr>
-            <tr><td>Statut de publication</td><td>enforcement_status (OPEN, OVERDUE, LIFTED, SANCTIONED)</td><td>Vérification factuelle de l'existence d'un arrêté de levée publié sur Géorisques.</td></tr>
-            <tr><td>Trajectoire DREAL</td><td>site_stats, timeline (426 synthèses OCR complémentaires)</td><td>Appréciation de la récurrence des contrôles et du suivi proposé par l'inspecteur.</td></tr>
+            <tr><td>Qualification de l'acte</td><td>act_type, act_date, source_pdf_url, source_pdf_pages</td><td>Accès immédiat à la nature exacte de l'acte et à la copie PDF publiée.</td></tr>
+            <tr><td>Griefs et base textuelle</td><td>non_conformities[].category, severity, referenced_article, source_pdf_page</td><td>Contrôle rapide de la prescription visée (AM, APC, Code de l'environnement).</td></tr>
+            <tr><td>Exposition procédurale</td><td>non_conformities[].compliance_deadline_date ; financial_exposure.suspension_risk, administrative_fine_eur, daily_astreinte_eur</td><td>Évaluation de l'urgence de régularisation et du risque de mesure L.171-8.</td></tr>
+            <tr><td>Statut de publication</td><td>enforcement_status.code (OPEN, OVERDUE, LIFTED, SANCTIONED)</td><td>Vérification factuelle de l'existence d'un arrêté de levée publié sur Géorisques.</td></tr>
+            <tr><td>Trajectoire DREAL</td><td>site_stats, timeline[].ocr_summary (426 synthèses : 290 texte natif, 136 OCR)</td><td>Appréciation de la récurrence des contrôles et du suivi proposé par l'inspecteur.</td></tr>
             </tbody>
           </table>
         </div>
         </section>
         <section class="seo-section">
           <h2 class="seo-section-heading">Limites de périmètre documentées et clause de non-opposabilité</h2>
-          <p>La rigueur juridique impose de connaître précisément ce que couvre et ne couvre pas la source publique amont. VIGILSITE s'appuie sur API Géorisques (MTE / DREAL) et sur l'API Recherche d'entreprises (DINUM), réutilisées sous Licence Ouverte Etalab v2.0. Certains arrêtés récents ou actes isolés peuvent être publiés d'abord aux recueils des actes administratifs (RAA) départementaux avant leur reprise dans Géorisques, et l'absence d'arrêté de levée publié ne vaut pas preuve d'inexécution matérielle.</p>
-          <p>VIGILSITE est exclusivement un outil d'agrégation et de structuration documentaire de données publiques. Le service ne délivre aucun conseil juridique, ne se substitue pas à l'analyse d'un avocat et n'a pas de valeur opposable : seul l'arrêté PDF officiel publié par l'administration fait foi.</p>
-          <aside class="callout-rail"><p>Avertissement méthodologique : VIGILSITE ne fournit aucun conseil juridique. Chaque synthèse automatisée renvoie vers l'arrêté PDF officiel sur georisques.gouv.fr afin que le cabinet puisse procéder à sa propre vérification juridique.</p></aside>
+          <p>La rigueur juridique impose de connaître précisément ce que couvre et ne couvre pas la source publique amont. VigilSite s'appuie sur l'API Géorisques (MTE / DREAL) et sur l'API Recherche d'entreprises (DINUM), réutilisées sous Licence Ouverte Etalab v2.0. Certains arrêtés récents ou actes isolés peuvent être publiés d'abord aux recueils des actes administratifs (RAA) départementaux avant leur reprise dans Géorisques, et l'absence d'arrêté de levée publié ne vaut pas preuve d'inexécution matérielle.</p>
+          <p>VigilSite est exclusivement un outil d'agrégation et de structuration documentaire de données publiques. Le service ne délivre aucun conseil juridique, ne se substitue pas à l'analyse d'un avocat et n'a pas de valeur opposable : seul l'arrêté original signé (notifié à l'exploitant ou publié au recueil des actes administratifs) fait foi.</p>
+          <aside class="callout-rail"><p>Point de méthode : les 250 dossiers de la démonstration forment un échantillon exploratoire métropolitain (APMD 2025–2026). Aucun des 250 sites n'est classé sanctionné à ce stade ; les 60 mentions L.171-8 signalent un risque rappelé dans l'arrêté.</p></aside>
         </section>
         <section class="seo-section">
           <h2 class="seo-section-heading">Veille par département, rubrique ou liste de SIRET cibles</h2>
           <p>Les cabinets peuvent mobiliser les exports structurés selon deux régimes d'usage : ponctuellement sur une liste de SIRET cibles lors d'une opération d'acquisition multi-sites, ou en veille récurrente par département, rubrique ICPE ou secteur industriel (Seveso, IED, déchets, logistique 1510).</p>
-          <p>Zéro donnée personnelle n'est indexée ou conservée : seuls les identifiants de personnes morales (SIRET, SIREN), les codes AIOT et les actes administratifs relatifs aux installations physiques sont traités.</p>
+          <p>Les exports sont centrés sur les personnes morales (SIRET, SIREN), les codes AIOT et les actes relatifs aux installations physiques, sans extraction d'emails ni de téléphones (les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles ; voir /confidentialite).</p>
           <ul class="prose-list">
             <li><a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Lire le guide juridique et opérationnel sur l'article L.171-8</a></li>
             <li><a href="/fr/guides/audit-icpe-due-diligence-ssp-ma/">Consulter le guide audit ICPE en due diligence</a></li>
@@ -250,16 +250,16 @@
         <h2 id="faq-heading" class="seo-section-heading">Questions fréquentes</h2>
         <div class="faq-list">
           <details class="faq-item">
-            <summary class="faq-summary">VIGILSITE remplace-t-il la consultation des recueils des actes administratifs (RAA) en acquisition ?</summary>
-            <div class="faq-answer"><p>Non. VIGILSITE accélère la lecture et le tri des arrêtés publiés sur Géorisques (qui couvre 96,41 % de SIRET sur 2 700 sites sondés), avec citation de page et lien direct vers le PDF officiel. En audit d'acquisition sensible, la consultation complémentaire des RAA préfectoraux et des échanges contradictoires de la data room reste de la responsabilité du conseil.</p></div>
+            <summary class="faq-summary">VigilSite remplace-t-il la consultation des recueils des actes administratifs (RAA) en acquisition ?</summary>
+            <div class="faq-answer"><p>Non. VigilSite accélère la lecture et le tri des arrêtés publiés sur Géorisques (où 96,41 % des 2 700 sites ICPE sondés comportent un SIRET renseigné à 14 chiffres), avec citation de page et lien direct vers la copie PDF publiée. En audit d'acquisition sensible, la consultation complémentaire des RAA préfectoraux et des échanges contradictoires de la data room reste de la responsabilité du conseil.</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-summary">Les synthèses produites constituent-elles un avis juridique ou une garantie d'exhaustivité ?</summary>
-            <div class="faq-answer"><p>Non. VIGILSITE est un service technique de structuration de données publiques (Licence Ouverte Etalab v2.0). Les extraits sont fournis à titre strictement indicatif : seul l'arrêté PDF officiel fait foi et toute qualification juridique relève exclusivement de l'avocat.</p></div>
+            <summary class="faq-summary">Les synthèses produites valent-elles avis juridique ou garantie d'exhaustivité ?</summary>
+            <div class="faq-answer"><p>Non. VigilSite est un service technique de structuration de données publiques (Licence Ouverte Etalab v2.0). Les extraits sont fournis à titre strictement indicatif : seul l'arrêté original signé fait foi et toute qualification juridique relève exclusivement de l'avocat.</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Les noms d'inspecteurs DREAL ou de salariés figurant dans certains PDF sont-ils repris ?</summary>
-            <div class="faq-answer"><p>Non. Le pipeline VIGILSITE filtre les données personnelles incidentes afin de limiter strictement les fiches, exports CSV et réponses JSON aux personnes morales (SIRET, SIREN), aux codes AIOT et aux prescriptions techniques de l'installation.</p></div>
+            <div class="faq-answer"><p>Non. Les emails, téléphones et coordonnées d'inspecteurs ou de salariés ne sont ni extraits ni exposés. La base publique Géorisques pouvant marginalement inclure des exploitants personnes physiques (entreprises individuelles), les limites et modalités de retrait sont détaillées sur /confidentialite.</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Comment tester l'extraction sur un dossier multi-sites ou un département précis ?</summary>
@@ -335,7 +335,7 @@
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L. 171-8</a>
+            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/solutions/bureaux-etudes-ssp/">Solutions SSP</a>
             <span class="footer-sep" aria-hidden="true">·</span>
@@ -345,9 +345,9 @@
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/mcp/">MCP</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/confidentialite.html">Confidentialité</a>
+            <a href="/confidentialite">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/sources.html">Sources et licence</a>
+            <a href="/sources">Sources et licence</a>
           </nav>
         </div>
         <p class="footer-note">

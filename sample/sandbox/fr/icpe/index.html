@@ -59,10 +59,10 @@
     {
       "@type": "Dataset",
       "@id": "https://vigilsite.com/fr/icpe/#dataset",
-      "name": "Observatoire agrégé des mises en demeure ICPE France",
+      "name": "Observatoire agrégé des mises en demeure ICPE France métropolitaine",
       "description": "Observatoire agrégé de 250 établissements ICPE sur 66 départements : analyse par motif, rubrique et territoire. Sources Géorisques Etalab v2.0.",
       "inLanguage": "fr-FR",
-      "spatialCoverage": "France",
+      "spatialCoverage": "France métropolitaine",
       "isAccessibleForFree": true,
       "license": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
       "creator": {
@@ -106,7 +106,7 @@
           "name": "Que recense l'Observatoire ICPE VigilSite ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "L'observatoire agrège les statistiques issues de 250 dossiers d'arrêtés préfectoraux de mise en demeure (APMD) extraits de Géorisques sur 66 départements, ventilés par motif de risque, rubrique ICPE et territoire."
+            "text": "L'observatoire agrège les statistiques issues de 250 dossiers d'arrêtés préfectoraux de mise en demeure (APMD) extraits de Géorisques sur 66 départements métropolitains, ventilés par motif de risque, rubrique ICPE et territoire."
           }
         },
         {
@@ -122,7 +122,7 @@
           "name": "Comment sont sélectionnés les 17 départements disposant d'une page dédiée ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Seuls les départements comptant au moins 6 établissements suivis dans l'échantillon bénéficient d'une vue territoriale dédiée afin de garantir la pertinence des agrégats et d'éviter les profils statistiques trop étroits."
+            "text": "Par précaution contre la ré-identification indirecte, seuls les départements comptant au moins 6 établissements dans l'échantillon disposent d'une page dédiée (136 sites au total). Les 49 autres départements (114 sites) sont regroupés sous AUTRES dans l'export ouvert. Ces petits effectifs restent descriptifs et ne forment pas un classement territorial."
           }
         },
         {
@@ -130,7 +130,7 @@
           "name": "Peut-on surveiller un portefeuille de SIRET sur toute la France ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Oui. Le périmètre de veille couvre l'ensemble des DREAL et la DRIEAT en France métropolitaine via API Géorisques, avec livraison par export CSV, API REST JSON, Webhook ou contrat MCP."
+            "text": "En France métropolitaine, oui (hors DROM-COM / DEAL). Le périmètre de veille couvre l'ensemble des DREAL et la DRIEAT via API Géorisques, avec livraison par export CSV, API REST JSON, Webhook ou contrat MCP."
           }
         }
       ]
@@ -184,8 +184,8 @@
       <div class="seo-top-band">
       <header class="seo-hero">
         <p class="eyebrow">OBSERVATOIRE ICPE · DONNÉES AGRÉGÉES</p>
-        <h1 class="seo-title">Observatoire des arrêtés de mise en demeure ICPE en France</h1>
-        <p class="seo-lead">Indicateurs consolidés et anonymisés issus de 250 établissements ICPE suivis (246 SIRET uniques, 544 non-conformités extraites) : explorez les tendances par motif de risque, rubrique réglementaire et département DREAL.</p>
+        <h1 class="seo-title">Observatoire des arrêtés de mise en demeure ICPE en France métropolitaine</h1>
+        <p class="seo-lead">Indicateurs agrégés et anonymisés issus d'un échantillon exploratoire non probabiliste de 250 établissements ICPE visés par un APMD 2025-2026 (246 SIRET uniques, 544 non-conformités) : explorez la répartition par motif de risque, rubrique réglementaire et département (DREAL et DRIEAT).</p>
         <div class="seo-meta-row">
           <span>Observatoire VigilSite</span>
           <span aria-hidden="true">·</span>
@@ -209,7 +209,7 @@
         </div>
         <div class="seo-kpi-cell">
           <span class="seo-kpi-value">68,0 %</span>
-          <span class="seo-kpi-label">Échéances dépassées sans levée</span>
+          <span class="seo-kpi-label">Échéances dépassées sans levée publiée</span>
         </div>
       </section>
       </div>
@@ -220,24 +220,25 @@
           <a class="hub-card" href="/fr/icpe/motif/incendie-apsad-retention/">
             <span class="hub-card-eyebrow">MOTIF · INCENDIE ET RÉTENTION</span>
             <span class="hub-card-title">Incendie, extinction automatique et rétention</span>
-            <span class="hub-card-meta">129 établissements · 211 non-conformités · 30 risques L. 171-8</span>
+            <span class="hub-card-meta">129 établissements · 211 non-conformités · 30 risques L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/motif/eau-air-pfas/">
             <span class="hub-card-eyebrow">MOTIF · EAU, AIR ET PFAS</span>
             <span class="hub-card-title">Rejets eau, émissions air et PFAS</span>
-            <span class="hub-card-meta">63 établissements · 80 non-conformités · 13 risques L. 171-8</span>
+            <span class="hub-card-meta">63 établissements · 80 non-conformités · 13 risques L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/motif/dechets-stockage/">
             <span class="hub-card-eyebrow">MOTIF · DÉCHETS ET STOCKAGE</span>
             <span class="hub-card-title">Gestion des déchets et stockages non conformes</span>
-            <span class="hub-card-meta">63 établissements · 73 non-conformités · 17 risques L. 171-8</span>
+            <span class="hub-card-meta">63 établissements · 73 non-conformités · 17 risques L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/motif/regularisation-suspension/">
             <span class="hub-card-eyebrow">MOTIF · RÉGULARISATION ET PRESCRIPTIONS</span>
             <span class="hub-card-title">Régularisation administrative, bruit et autres prescriptions techniques</span>
-            <span class="hub-card-meta">122 établissements · 180 non-conformités · 34 risques L. 171-8</span>
+            <span class="hub-card-meta">122 établissements · 180 non-conformités · 34 risques L.171-8</span>
           </a>
         </div>
+        <p class="muted-note">Effectifs non additifs : un même site peut cumuler plusieurs motifs (377 occurrences pour 250 établissements). Les mentions « risque L.171-8 » désignent le risque de suspension ; une échéance dépassée sans levée publiée ne prouve pas une infraction persistante.</p>
       </section>
 
       <section class="seo-section" aria-labelledby="rubriques-heading">
@@ -246,54 +247,55 @@
           <a class="hub-card" href="/fr/icpe/rubrique/1510/">
             <span class="hub-card-eyebrow">RUBRIQUE 1510</span>
             <span class="hub-card-title">Entrepôts couverts</span>
-            <span class="hub-card-meta">47 établissements · 83 non-conformités · 29 sans levée</span>
+            <span class="hub-card-meta">47 établissements · 83 non-conformités · 29 échéances dépassées</span>
           </a>
           <a class="hub-card" href="/fr/icpe/rubrique/4510/">
             <span class="hub-card-eyebrow">RUBRIQUE 4510</span>
             <span class="hub-card-title">Danger aquatique cat. 1</span>
-            <span class="hub-card-meta">42 établissements · 66 non-conformités · 21 sans levée</span>
+            <span class="hub-card-meta">42 établissements · 66 non-conformités · 21 échéances dépassées</span>
           </a>
           <a class="hub-card" href="/fr/icpe/rubrique/2921/">
             <span class="hub-card-eyebrow">RUBRIQUE 2921</span>
             <span class="hub-card-title">Tours aéroréfrigérantes</span>
-            <span class="hub-card-meta">41 établissements · 70 non-conformités · 21 sans levée</span>
+            <span class="hub-card-meta">41 établissements · 70 non-conformités · 21 échéances dépassées</span>
           </a>
           <a class="hub-card" href="/fr/icpe/rubrique/2925/">
             <span class="hub-card-eyebrow">RUBRIQUE 2925</span>
             <span class="hub-card-title">Charge d'accumulateurs</span>
-            <span class="hub-card-meta">39 établissements · 70 non-conformités · 25 sans levée</span>
+            <span class="hub-card-meta">39 établissements · 70 non-conformités · 25 échéances dépassées</span>
           </a>
           <a class="hub-card" href="/fr/icpe/rubrique/2515/">
             <span class="hub-card-eyebrow">RUBRIQUE 2515</span>
             <span class="hub-card-title">Broyage et concassage</span>
-            <span class="hub-card-meta">36 établissements · 76 non-conformités · 23 sans levée</span>
+            <span class="hub-card-meta">36 établissements · 76 non-conformités · 23 échéances dépassées</span>
           </a>
           <a class="hub-card" href="/fr/icpe/rubrique/4718/">
             <span class="hub-card-eyebrow">RUBRIQUE 4718</span>
             <span class="hub-card-title">Gaz inflammables liquéfiés</span>
-            <span class="hub-card-meta">34 établissements · 65 non-conformités · 18 sans levée</span>
+            <span class="hub-card-meta">34 établissements · 65 non-conformités · 18 échéances dépassées</span>
           </a>
           <a class="hub-card" href="/fr/icpe/rubrique/2713/">
             <span class="hub-card-eyebrow">RUBRIQUE 2713</span>
             <span class="hub-card-title">Transit de métaux</span>
-            <span class="hub-card-meta">30 établissements · 83 non-conformités · 20 sans levée</span>
+            <span class="hub-card-meta">30 établissements · 83 non-conformités · 20 échéances dépassées</span>
           </a>
           <a class="hub-card" href="/fr/icpe/rubrique/2714/">
             <span class="hub-card-eyebrow">RUBRIQUE 2714</span>
             <span class="hub-card-title">Transit déchets combustibles</span>
-            <span class="hub-card-meta">30 établissements · 84 non-conformités · 21 sans levée</span>
+            <span class="hub-card-meta">30 établissements · 84 non-conformités · 21 échéances dépassées</span>
           </a>
           <a class="hub-card" href="/fr/icpe/rubrique/4331/">
             <span class="hub-card-eyebrow">RUBRIQUE 4331</span>
             <span class="hub-card-title">Liquides inflammables</span>
-            <span class="hub-card-meta">27 établissements · 42 non-conformités · 10 sans levée</span>
+            <span class="hub-card-meta">27 établissements · 42 non-conformités · 10 échéances dépassées</span>
           </a>
           <a class="hub-card" href="/fr/icpe/rubrique/2663/">
             <span class="hub-card-eyebrow">RUBRIQUE 2663</span>
             <span class="hub-card-title">Polymères et pneumatiques</span>
-            <span class="hub-card-meta">24 établissements · 48 non-conformités · 16 sans levée</span>
+            <span class="hub-card-meta">24 établissements · 48 non-conformités · 16 échéances dépassées</span>
           </a>
         </div>
+        <p class="muted-note">Effectifs non additifs : un établissement multi-rubriques apparaît dans chaque rubrique détenue (350 occurrences cumulées sur les 10 principales rubriques).</p>
       </section>
 
       <section class="seo-section" aria-labelledby="depts-heading">
@@ -302,97 +304,98 @@
           <a class="hub-card" href="/fr/icpe/departement/77-seine-et-marne/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 77 · DRIEAT Île-de-France</span>
             <span class="hub-card-title">Seine-et-Marne</span>
-            <span class="hub-card-meta">15 établissements · 42 non-conformités · 5 risques L. 171-8</span>
+            <span class="hub-card-meta">15 établissements · 42 non-conformités · 5 risques L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/28-eure-et-loir/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 28 · DREAL Centre-Val de Loire</span>
             <span class="hub-card-title">Eure-et-Loir</span>
-            <span class="hub-card-meta">14 établissements · 29 non-conformités · 0 risque L. 171-8</span>
+            <span class="hub-card-meta">14 établissements · 29 non-conformités · 0 risque L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/76-seine-maritime/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 76 · DREAL Normandie</span>
             <span class="hub-card-title">Seine-Maritime</span>
-            <span class="hub-card-meta">9 établissements · 16 non-conformités · 3 risques L. 171-8</span>
+            <span class="hub-card-meta">9 établissements · 16 non-conformités · 3 risques L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/62-pas-de-calais/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 62 · DREAL Hauts-de-France</span>
             <span class="hub-card-title">Pas-de-Calais</span>
-            <span class="hub-card-meta">9 établissements · 20 non-conformités · 1 risque L. 171-8</span>
+            <span class="hub-card-meta">9 établissements · 20 non-conformités · 1 risque L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/80-somme/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 80 · DREAL Hauts-de-France</span>
             <span class="hub-card-title">Somme</span>
-            <span class="hub-card-meta">9 établissements · 19 non-conformités · 3 risques L. 171-8</span>
+            <span class="hub-card-meta">9 établissements · 19 non-conformités · 3 risques L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/29-finistere/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 29 · DREAL Bretagne</span>
             <span class="hub-card-title">Finistère</span>
-            <span class="hub-card-meta">9 établissements · 18 non-conformités · 6 risques L. 171-8</span>
+            <span class="hub-card-meta">9 établissements · 18 non-conformités · 6 risques L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/11-aude/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 11 · DREAL Occitanie</span>
             <span class="hub-card-title">Aude</span>
-            <span class="hub-card-meta">8 établissements · 19 non-conformités · 3 risques L. 171-8</span>
+            <span class="hub-card-meta">8 établissements · 19 non-conformités · 3 risques L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/06-alpes-maritimes/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 06 · DREAL Provence-Alpes-Côte d'Azur</span>
             <span class="hub-card-title">Alpes-Maritimes</span>
-            <span class="hub-card-meta">8 établissements · 17 non-conformités · 1 risque L. 171-8</span>
+            <span class="hub-card-meta">8 établissements · 17 non-conformités · 1 risque L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/31-haute-garonne/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 31 · DREAL Occitanie</span>
             <span class="hub-card-title">Haute-Garonne</span>
-            <span class="hub-card-meta">7 établissements · 22 non-conformités · 1 risque L. 171-8</span>
+            <span class="hub-card-meta">7 établissements · 22 non-conformités · 1 risque L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/59-nord/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 59 · DREAL Hauts-de-France</span>
             <span class="hub-card-title">Nord</span>
-            <span class="hub-card-meta">6 établissements · 11 non-conformités · 1 risque L. 171-8</span>
+            <span class="hub-card-meta">6 établissements · 11 non-conformités · 1 risque L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/60-oise/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 60 · DREAL Hauts-de-France</span>
             <span class="hub-card-title">Oise</span>
-            <span class="hub-card-meta">6 établissements · 16 non-conformités · 2 risques L. 171-8</span>
+            <span class="hub-card-meta">6 établissements · 16 non-conformités · 2 risques L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/38-isere/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 38 · DREAL Auvergne-Rhône-Alpes</span>
             <span class="hub-card-title">Isère</span>
-            <span class="hub-card-meta">6 établissements · 8 non-conformités · 0 risque L. 171-8</span>
+            <span class="hub-card-meta">6 établissements · 8 non-conformités · 0 risque L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/18-cher/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 18 · DREAL Centre-Val de Loire</span>
             <span class="hub-card-title">Cher</span>
-            <span class="hub-card-meta">6 établissements · 20 non-conformités · 0 risque L. 171-8</span>
+            <span class="hub-card-meta">6 établissements · 20 non-conformités · 0 risque L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/21-cote-d-or/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 21 · DREAL Bourgogne-Franche-Comté</span>
             <span class="hub-card-title">Côte-d'Or</span>
-            <span class="hub-card-meta">6 établissements · 13 non-conformités · 2 risques L. 171-8</span>
+            <span class="hub-card-meta">6 établissements · 13 non-conformités · 2 risques L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/56-morbihan/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 56 · DREAL Bretagne</span>
             <span class="hub-card-title">Morbihan</span>
-            <span class="hub-card-meta">6 établissements · 11 non-conformités · 1 risque L. 171-8</span>
+            <span class="hub-card-meta">6 établissements · 11 non-conformités · 1 risque L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/33-gironde/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 33 · DREAL Nouvelle-Aquitaine</span>
             <span class="hub-card-title">Gironde</span>
-            <span class="hub-card-meta">6 établissements · 10 non-conformités · 2 risques L. 171-8</span>
+            <span class="hub-card-meta">6 établissements · 10 non-conformités · 2 risques L.171-8</span>
           </a>
           <a class="hub-card" href="/fr/icpe/departement/83-var/">
             <span class="hub-card-eyebrow">DÉPARTEMENT 83 · DREAL Provence-Alpes-Côte d'Azur</span>
             <span class="hub-card-title">Var</span>
-            <span class="hub-card-meta">6 établissements · 9 non-conformités · 4 risques L. 171-8</span>
+            <span class="hub-card-meta">6 établissements · 9 non-conformités · 4 risques L.171-8</span>
           </a>
         </div>
+        <p class="muted-note">Ces 17 territoires regroupent 136 sites ; les 49 autres départements (114 sites à moins de 6 établissements) figurent sous AUTRES dans l'export ouvert. Répartition issue d'une pagination API à arrêt précoce, sans valeur de classement national.</p>
       </section>
 
       <section class="seo-section" aria-labelledby="guides-heading">
-        <h2 id="guides-heading" class="seo-section-heading">Baromètre et guides de référence</h2>
+        <h2 id="guides-heading" class="seo-section-heading">Étude exploratoire et guides de référence</h2>
         <div class="hub-card-grid">
           <a class="hub-card" href="/fr/etudes/barometre-apmd-icpe-2026/">
             <span class="hub-card-eyebrow">ÉTUDE EMPIRIQUE</span>
-            <span class="hub-card-title">Baromètre APMD ICPE 2025-2026</span>
+            <span class="hub-card-title">Étude exploratoire APMD ICPE 2025-2026</span>
             <span class="hub-card-meta">Graphiques SVG, statistiques OCR et exports CSV/JSON ouverts</span>
           </a>
           <a class="hub-card" href="/fr/guides/mise-en-demeure-icpe-l171-8/">
@@ -423,7 +426,7 @@
         <div class="faq-list">
           <details class="faq-item">
             <summary class="faq-summary">Que recense l'Observatoire ICPE VigilSite ?</summary>
-            <div class="faq-answer"><p>L'observatoire agrège les statistiques issues de 250 dossiers d'arrêtés préfectoraux de mise en demeure (APMD) extraits de Géorisques sur 66 départements, ventilés par motif de risque, rubrique ICPE et territoire.</p></div>
+            <div class="faq-answer"><p>L'observatoire agrège les statistiques issues de 250 dossiers d'arrêtés préfectoraux de mise en demeure (APMD) extraits de Géorisques sur 66 départements métropolitains, ventilés par motif de risque, rubrique ICPE et territoire.</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Pourquoi les pages de l'observatoire ne listent-elles aucun nom d'entreprise ?</summary>
@@ -431,11 +434,11 @@
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Comment sont sélectionnés les 17 départements disposant d'une page dédiée ?</summary>
-            <div class="faq-answer"><p>Seuls les départements comptant au moins 6 établissements suivis dans l'échantillon bénéficient d'une vue territoriale dédiée afin de garantir la pertinence des agrégats et d'éviter les profils statistiques trop étroits.</p></div>
+            <div class="faq-answer"><p>Par précaution contre la ré-identification indirecte, seuls les départements comptant au moins 6 établissements dans l'échantillon disposent d'une page dédiée (136 sites au total). Les 49 autres départements (114 sites) sont regroupés sous AUTRES dans l'export ouvert. Ces petits effectifs restent descriptifs et ne forment pas un classement territorial.</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Peut-on surveiller un portefeuille de SIRET sur toute la France ?</summary>
-            <div class="faq-answer"><p>Oui. Le périmètre de veille couvre l'ensemble des DREAL et la DRIEAT en France métropolitaine via API Géorisques, avec livraison par export CSV, API REST JSON, Webhook ou contrat MCP.</p></div>
+            <div class="faq-answer"><p>En France métropolitaine, oui (hors DROM-COM / DEAL). Le périmètre de veille couvre l'ensemble des DREAL et la DRIEAT via API Géorisques, avec livraison par export CSV, API REST JSON, Webhook ou contrat MCP.</p></div>
           </details>
         </div>
       </section>
@@ -446,7 +449,7 @@
           <div class="seo-cta-box">
             <div class="seo-cta-copy">
               <p class="eyebrow">VEILLE PAR PORTEFEUILLE SIRET</p>
-              <h2 id="cta-heading" class="seo-section-heading">Passer des agrégats nationaux au suivi de vos sites</h2>
+              <h2 id="cta-heading" class="seo-section-heading">Passer des agrégats exploratoires au suivi de vos sites</h2>
               <p>Transmettez un échantillon de SIRET (actifs industriels, entrepôts 1510 ou cibles d'audit) pour tester la détection des arrêtés et le suivi des échéances.</p>
             </div>
             <div class="seo-cta-actions">
@@ -489,7 +492,7 @@
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L. 171-8</a>
+            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/solutions/bureaux-etudes-ssp/">Solutions SSP</a>
             <span class="footer-sep" aria-hidden="true">·</span>
@@ -499,9 +502,9 @@
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/mcp/">MCP</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/confidentialite.html">Confidentialité</a>
+            <a href="/confidentialite">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/sources.html">Sources et licence</a>
+            <a href="/sources">Sources et licence</a>
           </nav>
         </div>
         <p class="footer-note">

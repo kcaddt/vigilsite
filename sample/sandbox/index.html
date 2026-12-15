@@ -9,7 +9,7 @@
     />
     <meta
       name="description"
-      content="Plus de 25 000 inspections ICPE publiées chaque année en France. VigilSite monitore les mises en demeure, motifs, délais et risques de suspension par SIRET."
+      content="Plus de 25 000 inspections ICPE réalisées en France (2025). VigilSite suit les mises en demeure, motifs, délais et risques de suspension par SIRET."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#143d2b" />
@@ -94,10 +94,10 @@
           {
             "@type": "Dataset",
             "@id": "https://vigilsite.com/#sample-dataset",
-            "name": "250 SIRET ICPE suivis (historique complet, 2025–2026)",
-            "description": "250 SIRET ICPE suivis (historique complet, rapports d'inspection 2025–2026, mises en demeure, levées et sanctions), extraits depuis API Géorisques et structurés par SIRET (motifs, rubriques quantifiées, échéances, citations de page PDF, zéro PII).",
+            "name": "250 établissements ICPE suivis (historique complet, 2025–2026)",
+            "description": "250 établissements ICPE suivis (246 SIRET uniques, historique complet, rapports d'inspection 2025–2026, mises en demeure, levées et sanctions), extraits de l'API Géorisques et structurés par SIRET (motifs, rubriques quantifiées, échéances, citations de page PDF, personnes morales et installations ICPE).",
             "inLanguage": "fr-FR",
-            "spatialCoverage": "France",
+            "spatialCoverage": "France métropolitaine",
             "isAccessibleForFree": true,
             "license": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
             "creator": { "@id": "https://vigilsite.com/#organization" },
@@ -154,7 +154,7 @@
             <p class="eyebrow">NUMÉRISATION D'ARRÊTÉS PRÉFECTORAUX</p>
             <h1 id="hero-heading">Une veille continue des arrêtés ICPE, indexés par SIRET</h1>
             <p class="hero-lead">
-              Plus de 25 000 inspections ICPE publiées chaque année en France. Nous monitorons les
+              Plus de 25 000 inspections ICPE réalisées en France (25 920 en 2025). Nous suivons les
               mises en demeure, motifs, délais et risques de suspension pour chaque établissement.
             </p>
             <div class="hero-actions">
@@ -240,7 +240,7 @@
             <div class="usecase-cell">
               <h2 class="usecase-title">Assureurs et courtiers</h2>
               <p class="usecase-copy">
-                Soyez mis au courant des mises en demeure incendie (APSAD / 1510).
+                Détecter les mises en demeure incendie (APSAD / 1510) dès leur publication.
               </p>
               <a class="usecase-link" href="/fr/solutions/assureurs-courtiers/">
                 Cas d'usage assurance →
@@ -280,7 +280,7 @@
                 Tout le passif DREAL d'un site à un seul endroit
               </h2>
               <p class="overview-lead">
-                Pour chaque établissement, VigilSite rassemble le statut réel des procédures,
+                Pour chaque établissement, VigilSite rassemble le statut publié des procédures,
                 l'historique des décisions préfectorales et les capacités ICPE autorisées.
               </p>
             </div>
@@ -424,13 +424,13 @@
         </div>
       </section>
 
-      <!-- BAND 3 · EXEMPLE SUR 250 SIRET -->
+      <!-- BAND 3 · EXEMPLE SUR 250 ÉTABLISSEMENTS -->
       <section id="sandbox" class="sandbox-band" aria-labelledby="sandbox-heading">
         <div class="container">
           <div class="band-intro">
-            <p class="eyebrow">EXEMPLE SUR 250 SIRET (2025–2026)</p>
+            <p class="eyebrow">EXEMPLE SUR 250 ÉTABLISSEMENTS (2025–2026)</p>
             <h2 id="sandbox-heading" class="section-heading">
-              Recherche par SIRET et monitoring de portefeuille
+              Recherche par SIRET et suivi de portefeuille
             </h2>
             <p class="muted-note">
               Consultez les arrêtés en ligne, exportez vos lots (Excel, Power BI, QGIS) ou branchez
@@ -525,9 +525,9 @@
                 class="tab-btn"
                 data-view="dev"
               >
-                Monitoring et alerting (API)
+                Suivi et alertes (API)
               </button>
-              <span class="result-count" id="result-count">250 / 250 SIRET</span>
+              <span class="result-count" id="result-count">250 / 250 établissements</span>
             </div>
 
             <!-- Vue 1 (Défaut) : Carte interactive France sur fond CARTO Positron -->
@@ -542,7 +542,7 @@
                   <span class="map-readout" id="map-hover-readout">
                     Cliquez sur un point pour afficher l'arrêté correspondant
                   </span>
-                  <span class="map-count-meta" id="map-visible-count">250 SIRET géolocalisés</span>
+                  <span class="map-count-meta" id="map-visible-count">250 établissements géolocalisés</span>
                 </div>
                 <div class="map-canvas-wrap" id="map-canvas-wrap">
                   <svg
@@ -628,7 +628,7 @@
               hidden
             >
               <div class="portfolio-toolbar">
-                <p class="muted-note" id="portfolio-summary">250 SIRET filtrés</p>
+                <p class="muted-note" id="portfolio-summary">250 établissements filtrés</p>
                 <button id="export-csv-btn" type="button" class="btn-primary">Exporter CSV</button>
               </div>
               <div class="table-wrap">
@@ -673,6 +673,11 @@
                   <button type="button" id="copy-dev-btn" class="btn-secondary">Copier</button>
                 </div>
               </div>
+              <p class="muted-note">
+                Aperçu simplifié : voir les contrats complets sur
+                <a class="legal-inline-link" href="/fr/api/">API REST</a> et
+                <a class="legal-inline-link" href="/fr/mcp/">MCP</a>.
+              </p>
               <pre class="code-block"><code id="dev-code-output"></code></pre>
             </div>
           </div>
@@ -789,6 +794,12 @@
                   Demander à être contacté
                 </button>
               </div>
+              <p class="muted-note">
+                Données transmises via Web3Forms uniquement pour répondre à votre demande
+                (conservation 24 mois).
+                <a class="legal-inline-link" href="/confidentialite">Politique de confidentialité</a
+                >.
+              </p>
               <span id="copy-feedback" class="copy-feedback" aria-live="polite"></span>
             </form>
           </div>
@@ -825,7 +836,7 @@
           >
             <a href="/fr/icpe/">Observatoire</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Baromètre 2026</a>
+            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
             <span class="footer-sep" aria-hidden="true">·</span>
@@ -835,9 +846,9 @@
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/mcp/">MCP</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="./confidentialite.html">Confidentialité</a>
+            <a href="/confidentialite">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="./sources.html">Sources et licence</a>
+            <a href="/sources">Sources et licence</a>
           </nav>
         </div>
         <p class="footer-note">

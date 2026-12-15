@@ -1777,7 +1777,7 @@ function renderSiteList() {
   const listEl = document.getElementById("site-list");
   const countEl = document.getElementById("result-count");
   if (countEl) {
-    countEl.textContent = `${state.filtered.length} / ${state.records.length} SIRET`;
+    countEl.textContent = `${state.filtered.length} / ${state.records.length} établissement${state.records.length > 1 ? "s" : ""}`;
   }
   if (!listEl) {
     return;
@@ -2504,7 +2504,7 @@ function renderMapDetailPanel(selected) {
   }
   if (!selected) {
     panel.replaceChildren(
-      el("p", { class: "detail-empty" }, "Aucun SIRET géolocalisé pour ces filtres.")
+      el("p", { class: "detail-empty" }, "Aucun établissement géolocalisé pour ces filtres.")
     );
     return;
   }
@@ -2713,7 +2713,7 @@ function renderFranceMap() {
   }
 
   if (countEl) {
-    countEl.textContent = `${geoRecords.length} SIRET géolocalisé${geoRecords.length > 1 ? "s" : ""}`;
+    countEl.textContent = `${geoRecords.length} établissement${geoRecords.length > 1 ? "s" : ""} géolocalisé${geoRecords.length > 1 ? "s" : ""}`;
   }
   if (fireLegendEl) {
     fireLegendEl.textContent = `Incendie (${catCounts.fire})`;
@@ -2882,8 +2882,8 @@ function renderPortfolioTable() {
   if (summary) {
     summary.textContent =
       filteredCount === state.records.length
-        ? `${filteredCount} SIRET filtré${filteredCount > 1 ? "s" : ""}`
-        : `${filteredCount} SIRET filtré${filteredCount > 1 ? "s" : ""} sur ${state.records.length}`;
+        ? `${filteredCount} établissement${filteredCount > 1 ? "s" : ""} filtré${filteredCount > 1 ? "s" : ""}`
+        : `${filteredCount} établissement${filteredCount > 1 ? "s" : ""} filtré${filteredCount > 1 ? "s" : ""} sur ${state.records.length}`;
   }
   if (!tbody) {
     return;
@@ -2979,6 +2979,8 @@ function buildDevPayload(rec, format) {
         },
         latest_ocr_event: latestOcrEvent,
         non_conformities: rec.non_conformities,
+        source_attribution: "Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)",
+        disclaimer: "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi.",
       },
       null,
       2
