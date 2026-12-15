@@ -5,9 +5,9 @@
       "schema_type": "Article",
       "eyebrow": "GUIDE RÉGLEMENTAIRE · OBSERVATOIRE VIGILSITE",
       "title": "Mise en demeure ICPE (L.171-8) : procédure et levée · VIGILSITE",
-      "meta_description": "Procédure contradictoire, délais, sanctions L.171-8, publication R.171-1 et suivi des arrêtés de levée ICPE : analyse juridique et données sur 250 SIRET.",
+      "meta_description": "Procédure contradictoire, délais, sanctions L. 171-8, publication R. 171-1 et suivi des levées ICPE : cadre juridique et étude sur 250 établissements.",
       "h1": "Arrêté de mise en demeure ICPE (L.171-7 et L.171-8) : procédure, sanctions et suivi de levée",
-      "lead": "En France, l'arrêté préfectoral de mise en demeure (APMD) constitue l'acte charnière de la police administrative des installations classées pour la protection de l'environnement. Ce guide détaille son cadre légal, ses délais, l'échelle des sanctions prévues par l'article L.171-8 et l'écart observé sur 250 SIRET entre échéance dépassée et arrêté de levée publié.",
+      "lead": "En France, l'arrêté préfectoral de mise en demeure (APMD) constitue l'acte charnière de la police administrative des installations classées pour la protection de l'environnement. Ce guide détaille son cadre légal, ses délais, l'échelle des sanctions prévues par l'article L. 171-8 et l'écart observé sur 250 établissements ICPE entre échéance dépassée et arrêté de levée publié.",
       "breadcrumb_parent": {
         "label": "Observatoire ICPE",
         "href": "/fr/icpe/"
@@ -83,7 +83,7 @@
           ]
         },
         {
-          "heading": "3. Délais observés sur 250 SIRET et échelle des sanctions administratives",
+          "heading": "3. Délais observés sur 250 établissements et échelle des sanctions administratives",
           "paragraphs": [
             "Sur les 250 établissements suivis par l'Observatoire VigilSite (instantané du 11 décembre 2026 couvrant 66 départements, dont 149 sites en Autorisation et 101 en Enregistrement), 241 arrêtés comportent au moins une échéance chiffrée de mise en conformité. L'analyse des 485 délais exprimés en mois montre une forte concentration sur des fenêtres courtes : 3 mois (204 occurrences), 6 mois (84), 1 mois (70) et 2 mois (58). Des prescriptions sans délai ou sous quelques jours apparaissent en outre lorsque la sécurité incendie ou un rejet non maîtrisé exige une action immédiate.",
             "Si l'exploitant ne s'est pas conformé à l'expiration du délai imparti, le II de l'article L.171-8 autorise le préfet, après avoir informé l'intéressé de la possibilité de présenter ses observations, à prononcer une ou plusieurs sanctions administratives. La loi n° 2023-973 du 23 octobre 2023 relative à l'industrie verte a triplé les plafonds financiers applicables afin de renforcer l'effet dissuasif de la police de l'environnement."
@@ -143,9 +143,9 @@
         {
           "heading": "5. L'écart entre échéance dépassée et arrêté de levée : lire correctement les 68,0 %",
           "paragraphs": [
-            "L'un des résultats les plus structurants de l'échantillon 250 SIRET porte sur le statut apparent de clôture des procédures dans les sources publiques. À la date de l'instantané, 170 dossiers sur 250 (68,0 %) présentent une échéance de mise en conformité dépassée sans arrêté de levée publié, 65 dossiers (26,0 %) restent dans leur fenêtre d'échéance initiale et seulement 15 dossiers (6,0 %) disposent d'un arrêté formel de levée publié sur Géorisques.",
+            "L'un des résultats les plus structurants de l'échantillon de 250 établissements porte sur le statut apparent de clôture des procédures dans les sources publiques. À la date de l'instantané, 170 dossiers sur 250 (68,0 %) présentent une échéance de mise en conformité dépassée sans arrêté de levée publié, 65 dossiers (26,0 %) restent dans leur fenêtre d'échéance initiale et seulement 15 dossiers (6,0 %) disposent d'un arrêté formel de levée publié sur Géorisques.",
             "Il serait méthodologiquement erroné d'assimiler ces 68,0 % à autant de sites en infraction persistante. En pratique administrative, trois situations distinctes produisent le même statut apparent : premièrement, un retard réel de travaux ou une non-conformité toujours ouverte dans l'attente d'une contre-visite DREAL ; deuxièmement, une mise en conformité effectivement constatée dans un rapport d'inspection ultérieur sans qu'un arrêté préfectoral formel de levée n'ait été pris ou versé dans Géorisques ; troisièmement, un décalage de synchronisation entre la préfecture et le portail national.",
-            "C'est pourquoi une lecture sérieuse du risque exige de croiser la mise en demeure initiale avec la chronologie complète du site : rapports d'inspection postérieurs à l'échéance, arrêtés complémentaires et éventuels arrêtés de levée ou de sanction. Sur les 250 SIRET suivis, l'historique regroupe 3 136 événements dont 1 202 rapports d'inspection DREAL et 1 934 actes administratifs."
+            "C'est pourquoi une lecture sérieuse du risque exige de croiser la mise en demeure initiale avec la chronologie complète du site : rapports d'inspection postérieurs à l'échéance, arrêtés complémentaires et éventuels arrêtés de levée ou de sanction. Sur les 250 établissements suivis, l'historique regroupe 3 136 événements dont 1 202 rapports d'inspection DREAL et 1 934 actes administratifs."
           ],
           "callout": "Information indicative et non-opposabilité : les analyses de l'Observatoire VigilSite reposent sur les données publiques MTE / DREAL réutilisées sous Licence Ouverte Etalab v2.0. Elles constituent un outil de veille et de pré-diagnostic et ne forment pas un conseil juridique : seul l'arrêté PDF officiel fait foi."
         },
@@ -178,7 +178,7 @@
         },
         {
           "question": "Une échéance dépassée sans arrêté de levée signifie-t-elle que le site est sanctionné ?",
-          "answer": "Non. Sur 250 SIRET suivis, 68,0 % des arrêtés apparaissent à échéance dépassée sans arrêté de levée publié, contre 6,0 % avec levée formelle publiée. Cet écart reflète aussi bien des retards de travaux que des mises en conformité validées par un rapport d'inspection DREAL sans publication distincte d'un arrêté de levée, ou des délais de mise en ligne. Une lecture des inspections ultérieures et du PDF officiel reste indispensable."
+          "answer": "Non. Sur 250 établissements suivis, 68,0 % des arrêtés apparaissent à échéance dépassée sans arrêté de levée publié, contre 6,0 % avec levée formelle publiée. Cet écart reflète aussi bien des retards de travaux que des mises en conformité validées par un rapport d'inspection DREAL sans publication distincte d'un arrêté de levée, ou des délais de mise en ligne. Une lecture des inspections ultérieures et du PDF officiel reste indispensable."
         },
         {
           "question": "Un recours devant le tribunal administratif suspend-il le délai de la mise en demeure ?",
@@ -187,9 +187,9 @@
       ],
       "related_links": [
         {
-          "label": "Baromètre APMD ICPE 2025–2026",
+          "label": "Étude exploratoire APMD ICPE 2025–2026",
           "href": "/fr/etudes/barometre-apmd-icpe-2026/",
-          "description": "Chiffres consolidés sur 250 SIRET, 544 non-conformités et répartition des statuts de levée."
+          "description": "Chiffres consolidés sur 250 établissements, 544 non-conformités et répartition des statuts de levée."
         },
         {
           "label": "Motif Régularisation et risque suspension",
@@ -289,7 +289,7 @@
         {
           "heading": "2. Profil empirique des 47 entrepôts 1510 suivis en 2025–2026",
           "paragraphs": [
-            "Dans l'échantillon de 250 SIRET analysé par l'Observatoire VigilSite (instantané du 11 décembre 2026), la rubrique 1510 est la nomenclature la plus représentée avec 47 établissements (28 sous régime d'Autorisation et 19 sous régime d'Enregistrement), totalisant 248 inspections DREAL dans l'historique Géorisques (soit 5,28 inspections par site en moyenne). Parmi les 47 arrêtés de mise en demeure principaux correspondants, 41 (87,2 %) sont des PDF scannés image sans couche texte exploitable.",
+            "Dans l'échantillon de 250 établissements ICPE analysé par l'Observatoire VigilSite (instantané du 11 décembre 2026), la rubrique 1510 est la nomenclature la plus représentée avec 47 établissements (28 sous régime d'Autorisation et 19 sous régime d'Enregistrement), totalisant 248 inspections DREAL dans l'historique Géorisques (soit 5,28 inspections par site en moyenne). Parmi les 47 arrêtés de mise en demeure principaux correspondants, 41 (87,2 %) sont des PDF scannés image sans couche texte exploitable.",
             "L'extraction structurée des 83 non-conformités relevées sur ces 47 entrepôts met en évidence une concentration marquée sur le risque incendie et la maîtrise des eaux d'extinction : 38 constats relèvent directement de la défense incendie et du sprinklage (sur 23 sites) et 12 portent sur les bassins de rétention ou de confinement (sur 10 sites). Ensemble, ces deux familles totalisent 50 des 83 non-conformités (60,2 %) et concernent 31 des 47 entrepôts (66,0 %). Viennent ensuite la régularisation administrative et les déclarations (9 constats), les prescriptions techniques diverses incluant le photovoltaïque en toiture et les attestations de structure (9), les rejets aqueux (6), les stockages non conformes (5), les émissions atmosphériques (3) et les substances dangereuses (1).",
             "Sur le plan procédural, 6 des 47 arrêtés 1510 (12,8 %) mentionnent explicitement un risque de suspension d'exploitation au titre de l'article L.171-8. Par ailleurs, 29 dossiers (61,7 %) présentent une échéance dépassée sans arrêté de levée publié, contre 14 en cours (29,8 %) et 4 levées publiées (8,5 %)."
           ],
@@ -445,7 +445,7 @@
         },
         {
           "value": "6,8 %",
-          "label": "Rapports DREAL natifs à CMap ToUnicode corrompue (21/311, passe OCR L2)"
+          "label": "Rapports DREAL natifs à CMap ToUnicode corrompue (21 sur 308 rapports natifs)"
         },
         {
           "value": "4,02 p.",
@@ -499,7 +499,7 @@
           "paragraphs": [
             "Les premiers tests d'ingestion en volume sur l'API Géorisques v1 révèlent deux comportements opérationnels absents des documentations rapides. Premièrement, l'infrastructure amont située derrière un proxy F5 BIG-IP interrompt périodiquement les flux HTTP/1.1 en transfert chunked lorsque la charge utile est volumineuse : des erreurs http.client.IncompleteRead surviennent régulièrement dès page_size=25 sur les départements riches en historiques d'actes.",
             "La remédiation validée en production consiste à réduire la pagination à page_size=10 (ou page_size=5 sur les appels ciblés par codeAIOT), à forcer l'en-tête HTTP Connection: close afin d'éviter la réutilisation de connexions refermées côté proxy, et à encadrer chaque requête par des retries bornés avec temporisation linéaire.",
-            "Deuxièmement, le champ date_maj renvoyé pour chaque établissement ne constitue pas un historique de publication par document : il est écrasé en place à chaque mise à jour de la fiche. Sur 4 726 actes analysés dans le pool initial, l'écart médian entre date_maj et la date de signature d'un acte atteint 215 jours précisément à cause de cet écrasement, alors que les arrêtés récents de fin 2026 apparaissent en pratique sur l'API sous 0 à 11 jours. Sans relevé périodique persistant la date de première observation de chaque URL PDF, il est impossible de distinguer un arrêté fraîchement publié d'une reprise d'archive."
+            "Deuxièmement, le champ date_maj renvoyé pour chaque établissement ne constitue pas un historique de publication par document : il est écrasé en place à chaque mise à jour de la fiche. Sur 4 726 actes analysés dans le lot initial, l'écart médian entre date_maj et la date de signature d'un acte atteint 215 jours précisément à cause de cet écrasement, alors que les arrêtés récents de fin 2026 apparaissent en pratique sur l'API sous 0 à 11 jours. Sans relevé périodique persistant la date de première observation de chaque URL PDF, il est impossible de distinguer un arrêté fraîchement publié d'une reprise d'archive."
           ]
         },
         {
@@ -512,7 +512,7 @@
         {
           "heading": "4. Le piège des 6,8 % de rapports DREAL natifs à table ToUnicode CMap corrompue",
           "paragraphs": [
-            "Un second défaut, beaucoup plus insidieux que l'absence totale de texte, affecte les PDF qui semblent pourtant natifs. Lors de la passe d'enrichissement OCR Niveau 2 (portant sur 311 rapports d'inspection DREAL natifs extraits de la chronologie des 250 SIRET), 21 documents — soit 6,8 % — présentaient une couche texte embarquée volumineuse mais totalement illisible après extraction via pdftotext.",
+            "Un second défaut, beaucoup plus insidieux que l'absence totale de texte, affecte les PDF qui semblent pourtant natifs. Lors de l'analyse complémentaire des documents récents de la chronologie des 250 établissements (308 rapports d'inspection DREAL natifs, et 311 documents PDF natifs en incluant 3 arrêtés de levée), 21 rapports d'inspection — soit 6,8 % — présentaient une couche texte embarquée volumineuse mais totalement illisible après extraction via pdftotext (mesure directe sur les PDF téléchargés depuis Géorisques).",
             "La cause technique est connue des moteurs PDF : certaines chaînes bureautiques ou pilotes d'impression génèrent des polices embarquées dont la table de correspondance ToUnicode CMap est absente ou corrompue. L'extracteur texte émet alors des milliers de symboles et de ponctuations au lieu de mots français : le ratio de caractères alphabétiques chute entre 0,05 et 0,20, contre au moins 0,85 sur un rapport natif sain. Un test naïf limité à la longueur du texte laisse passer ce bruit vers l'étape d'analyse suivante sans lever d'exception.",
             "La parade consiste à intercaler un filtre déterministe de lisibilité avant de décider entre voie texte natif et bascule OCR multimodal, combiné aux en-têtes résilients côté HTTP :"
           ],
@@ -557,7 +557,7 @@
         },
         {
           "question": "Pourquoi pdftotext renvoie-t-il du texte illisible sur certains rapports DREAL natifs ?",
-          "answer": "Sur 6,8 % (21/311) des rapports d'inspection natifs traités lors de notre passe d'enrichissement OCR Niveau 2, les polices embarquées dans le PDF contiennent une table ToUnicode CMap corrompue ou incomplète. Le fichier possède bien une couche texte, mais les glyphes sont décodés en symboles incohérents (ratio alphabétique de 0,05 à 0,20), imposant une bascule automatique vers l'OCR."
+          "answer": "Sur 6,8 % (21 sur 308) des rapports d'inspection DREAL natifs contrôlés directement sur les PDF Géorisques (21 sur 311 documents natifs en incluant 3 arrêtés de levée), les polices embarquées dans le PDF contiennent une table ToUnicode CMap corrompue ou incomplète. Le fichier possède bien une couche texte, mais les glyphes sont décodés en symboles incohérents (ratio alphabétique de 0,05 à 0,20), imposant une bascule automatique vers l'OCR."
         },
         {
           "question": "Comment éviter les erreurs IncompleteRead lors de la collecte sur API Géorisques ?",
@@ -612,7 +612,7 @@
       "kpis": [
         {
           "value": "1 202",
-          "label": "Rapports d'inspection DREAL agrégés sur 250 SIRET"
+          "label": "Rapports d'inspection DREAL agrégés sur 250 établissements"
         },
         {
           "value": "50,0 %",
@@ -633,7 +633,7 @@
           "paragraphs": [
             "Lors d'une mission de Phase 1 SSP (étude historique, documentaire et mémorielle de référence NF X 31-620) ou d'un audit environnemental préalable à une cession-acquisition industrielle, la consultation des inventaires d'anciens sites et des secteurs d'information sur les sols ne capture que les pollutions déjà officiellement recensées. Les actes récents de police ICPE éclairent quant à eux les passifs en cours de constitution : défauts de confinement, réseaux piézométriques lacunaires, dépôts de déchets dangereux ou rejets aqueux hors normes.",
             "L'enjeu juridique est renforcé lors de toute mutation foncière par l'article L.514-20 du Code de l'environnement : lorsqu'une installation soumise à autorisation ou à enregistrement a été exploitée sur un terrain, le vendeur doit en informer l'acquéreur par écrit ainsi que des dangers ou inconvénients importants résultant de l'exploitation. En cas de manquement et de découverte d'une pollution rendant le terrain impropre à sa destination, l'acquéreur dispose de deux ans pour demander la résolution de la vente, la restitution d'une partie du prix ou la réhabilitation aux frais du vendeur.",
-            "Les données empiriques confirment la fréquence de ces signaux : sur les 250 SIRET suivis par l'Observatoire VigilSite, exactement 125 établissements (50,0 %) cumulent au moins une non-conformité directement liée au risque sols, eaux ou déchets (60 constats rétention et confinement, 46 rejets aqueux et surveillance eaux souterraines, 40 gestion des déchets, 33 stockages illégaux ou non conformes et 6 PFAS ou substances dangereuses)."
+            "Les données empiriques confirment la fréquence de ces signaux : sur les 250 établissements suivis par l'Observatoire VigilSite, exactement 125 établissements (50,0 %) cumulent au moins une non-conformité directement liée au risque sols, eaux ou déchets (60 constats rétention et confinement, 46 rejets aqueux et surveillance eaux souterraines, 40 gestion des déchets, 33 stockages illégaux ou non conformes et 6 PFAS ou substances dangereuses)."
           ]
         },
         {
@@ -651,7 +651,7 @@
         {
           "heading": "3. Étape 2 : lire la trajectoire longitudinale des rapports DREAL, APMD et levées",
           "paragraphs": [
-            "Isoler un arrêté de mise en demeure sans replacer le site dans son historique d'inspections conduit à de faux positifs comme à de faux négatifs. Sur les 250 SIRET de l'Observatoire VigilSite, la chronologie publique rassemble 3 136 événements : 1 202 rapports d'inspection DREAL (dont 574 publiés sur 2025–2026) et 1 934 actes administratifs (532 APMD, 1 159 arrêtés complémentaires, 183 autorisations, 59 levées et 1 sanction publiée).",
+            "Isoler un arrêté de mise en demeure sans replacer le site dans son historique d'inspections conduit à de faux positifs comme à de faux négatifs. Sur les 250 établissements de l'Observatoire VigilSite, la chronologie publique rassemble 3 136 événements : 1 202 rapports d'inspection DREAL (dont 574 publiés sur 2025–2026) et 1 934 actes administratifs (532 APMD, 1 159 arrêtés complémentaires, 183 autorisations, 59 levées et 1 sanction publiée).",
             "La lecture chronologique permet de classer rapidement chaque site audité en trois profils opérationnels : l'écart ponctuel régularisé (constat suivi d'un rapport DREAL sans non-conformité majeure ou d'un arrêté formel de levée, cas de 15 des 250 procédures les plus récentes), la dérive récurrente (multiples APMD successifs ou procédure à échéance dépassée sans levée publiée, observée sur 170 des 250 sites soit 68,0 %), et l'exposition critique immédiate (mention de suspension L.171-8 présente sur 60 sites soit 24,0 %, ou prescriptions sans délai)."
           ],
           "table": {

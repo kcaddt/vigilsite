@@ -95,7 +95,7 @@
           "name": "Puis-je obtenir immédiatement une clé API en libre-service ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Non. L'API v1 est actuellement au stade de contrat de prévisualisation pilote (pilot-preview). Vous pouvez télécharger librement le contrat OpenAPI 3.1, le schéma JSON v1 et l'échantillon public de 250 SIRET, puis demander un cadrage pilote via le formulaire de contact."
+            "text": "Non. L'API v1 est actuellement au stade de contrat de prévisualisation pilote (pilot-preview). Vous pouvez télécharger librement le contrat OpenAPI 3.1, le schéma JSON v1 et l'échantillon public de 250 établissements ICPE, puis demander un cadrage pilote via le formulaire de contact."
           }
         },
         {
@@ -103,7 +103,7 @@
           "name": "Comment tester la compatibilité de nos modèles de données avant un pilote ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Téléchargez le schéma canonique /schemas/v1/industrial-regulatory-act.schema.json ainsi que /data/sample_250.json (250 dossiers réels enrichis avec historique DREAL et synthèses OCR Niveau 2) pour valider vos parseurs JSON sans aucune inscription."
+            "text": "Téléchargez le schéma canonique /schemas/v1/industrial-regulatory-act.schema.json ainsi que /data/sample_250.json (250 dossiers réels enrichis avec historique DREAL et synthèses OCR complémentaires) pour valider vos parseurs JSON sans aucune inscription."
           }
         },
         {
@@ -208,13 +208,13 @@
       <article class="prose-article">
         <section class="seo-section">
           <h2 class="seo-section-heading">Statut du contrat API v1 et accès pilote</h2>
-          <p>Le contrat OpenAPI 3.1 publié sur cette page documente l'interface technique cible de VIGILSITE (statut x-status: pilot-preview). Aucun portail libre-service de création de clés API n'est ouvert à ce stade : les accès pilotes sont provisionnés sur demande lors du cadrage B2B, et le jeu d'essai public de 250 SIRET (sample_250.json) permet de valider immédiatement votre désérialisation contre des données réelles.</p>
+          <p>Le contrat OpenAPI 3.1 publié sur cette page documente l'interface technique cible de VIGILSITE (statut x-status: pilot-preview). Aucun portail libre-service de création de clés API n'est ouvert à ce stade : les accès pilotes sont provisionnés sur demande lors du cadrage B2B, et le jeu d'essai public de 250 établissements (246 SIRET uniques, sample_250.json) permet de valider immédiatement votre désérialisation contre des données réelles.</p>
           <p>L'ensemble des payloads suit strictement le schéma canonique JSON Schema 2020-12 industrial-regulatory-act.schema.json, garantissant une cohérence complète entre les exports CSV/JSON, l'API REST, les alertes Webhook et le serveur MCP.</p>
           <aside class="callout-rail"><p>Contrat API v1 · Accès pilote sur demande. Toutes les réponses proviennent des données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0), sans donnée personnelle. Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi.</p></aside>
           <ul class="prose-list">
             <li><a href="/schemas/openapi.json">Télécharger la spécification OpenAPI 3.1 (/schemas/openapi.json)</a></li>
             <li><a href="/schemas/v1/industrial-regulatory-act.schema.json">Consulter le schéma canonique v1 (/schemas/v1/industrial-regulatory-act.schema.json)</a></li>
-            <li><a href="/data/sample_250.json">Inspecter le jeu public de 250 SIRET (/data/sample_250.json)</a></li>
+            <li><a href="/data/sample_250.json">Inspecter le jeu public de 250 établissements (/data/sample_250.json)</a></li>
           </ul>
         </section>
         <section class="seo-section">
@@ -312,11 +312,11 @@ curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
         <div class="faq-list">
           <details class="faq-item">
             <summary class="faq-summary">Puis-je obtenir immédiatement une clé API en libre-service ?</summary>
-            <div class="faq-answer"><p>Non. L'API v1 est actuellement au stade de contrat de prévisualisation pilote (pilot-preview). Vous pouvez télécharger librement le contrat OpenAPI 3.1, le schéma JSON v1 et l'échantillon public de 250 SIRET, puis demander un cadrage pilote via le formulaire de contact.</p></div>
+            <div class="faq-answer"><p>Non. L'API v1 est actuellement au stade de contrat de prévisualisation pilote (pilot-preview). Vous pouvez télécharger librement le contrat OpenAPI 3.1, le schéma JSON v1 et l'échantillon public de 250 établissements ICPE, puis demander un cadrage pilote via le formulaire de contact.</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Comment tester la compatibilité de nos modèles de données avant un pilote ?</summary>
-            <div class="faq-answer"><p>Téléchargez le schéma canonique /schemas/v1/industrial-regulatory-act.schema.json ainsi que /data/sample_250.json (250 dossiers réels enrichis avec historique DREAL et synthèses OCR Niveau 2) pour valider vos parseurs JSON sans aucune inscription.</p></div>
+            <div class="faq-answer"><p>Téléchargez le schéma canonique /schemas/v1/industrial-regulatory-act.schema.json ainsi que /data/sample_250.json (250 dossiers réels enrichis avec historique DREAL et synthèses OCR complémentaires) pour valider vos parseurs JSON sans aucune inscription.</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Comment sont authentifiés et sécurisés les Webhooks icpe.apmd.detected ?</summary>
@@ -394,9 +394,9 @@ curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
           >
             <a href="/fr/icpe/">Observatoire</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Baromètre 2026</a>
+            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
+            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L. 171-8</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/solutions/bureaux-etudes-ssp/">Solutions SSP</a>
             <span class="footer-sep" aria-hidden="true">·</span>

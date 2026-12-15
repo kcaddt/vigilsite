@@ -48,7 +48,7 @@
           "callout": "Sur 2 700 sites ICPE sondés via API Géorisques v1, 2 603 disposent d'un numéro SIRET valide (96,41 %), ce qui autorise un pré-filtrage systématique d'un portefeuille de sites industriels avant visite terrain."
         },
         {
-          "heading": "Répartition empirique des signaux sols, eaux et déchets (échantillon 250 SIRET)",
+          "heading": "Répartition empirique des signaux sols, eaux et déchets (échantillon de 250 établissements)",
           "paragraphs": [
             "Les 544 non-conformités structurées dans l'échantillon 2025–2026 font apparaître quatre catégories directement corrélées aux investigations environnementales et au dimensionnement d'un programme de sondages SSP : rétention et confinement (60 griefs), rejets aqueux et surveillance eau (46 griefs), gestion des déchets (40 griefs) et substances PFAS (6 griefs), complétés par 33 cas de stockages irréguliers et 28 dépassements air."
           ],
@@ -90,7 +90,7 @@
         {
           "heading": "Lecture longitudinale des inspections DREAL et des arrêtés de levée",
           "paragraphs": [
-            "Une mise en demeure isolée ne suffit pas à apprécier la matérialité actuelle d'un passif environnemental. VIGILSITE consolide pour chaque SIRET la chronologie complète publiée sur Géorisques : 3 136 événements recensés sur les 250 sites suivis (1 202 inspections DREAL et 1 934 actes administratifs), enrichis par 426 synthèses OCR Niveau 2 couvrant les rapports de contrôle récents, arrêtés de levée et sanctions.",
+            "Une mise en demeure isolée ne suffit pas à apprécier la matérialité actuelle d'un passif environnemental. VIGILSITE consolide pour chaque SIRET la chronologie complète publiée sur Géorisques : 3 136 événements recensés sur les 250 sites suivis (1 202 inspections DREAL et 1 934 actes administratifs), enrichis par 426 synthèses OCR complémentaires couvrant les rapports de contrôle récents, arrêtés de levée et sanctions.",
             "Cette approche évite de confondre une prescription levée après travaux vérifiés (15 sites sur 250, soit 6,0 %) avec une mise en demeure dont l'échéance est dépassée sans arrêté de levée publié (170 sites, soit 68,0 % de l'échantillon)."
           ],
           "bullets": [
@@ -147,9 +147,9 @@
           "description": "Indicateurs agrégés sur les rejets aqueux, émissions atmosphériques et substances PFAS."
         },
         {
-          "label": "Baromètre APMD ICPE 2025–2026",
+          "label": "Étude exploratoire APMD ICPE 2025–2026",
           "href": "/fr/etudes/barometre-apmd-icpe-2026/",
-          "description": "Étude empirique complète sur 250 SIRET suivis et 3 136 événements réglementaires."
+          "description": "Étude exploratoire sur 250 établissements suivis et 3 136 événements réglementaires."
         }
       ],
       "cta": {
@@ -199,7 +199,7 @@
           "heading": "L'incendie et la rétention dominent les mises en demeure ICPE",
           "paragraphs": [
             "Pour les équipes de souscription Dommages aux Biens, Pertes d'Exploitation, RC Atteinte à l'Environnement et d'ingénierie prévention, la visibilité sur la conformité réelle d'un site assuré dépend habituellement des visites de prévention périodiques et des déclarations au renouvellement. Une mise en demeure préfectorale prise entre deux échéances reste souvent invisible si personne ne relève manuellement les PDF publiés sur Géorisques.",
-            "Dans l'échantillon de référence VIGILSITE (250 SIRET suivis sur 66 départements, dont 30 établissements Seveso et 94 classés Priorité nationale), la défense incendie et le confinement des eaux d'extinction forment le premier bloc de non-conformités : 151 griefs incendie et sprinklage ainsi que 60 griefs rétention et confinement, soit 211 non-conformités sur 544, réparties sur 129 sites distincts."
+            "Dans l'échantillon exploratoire VIGILSITE (250 établissements ICPE répartis sur 66 départements, dont 30 établissements Seveso et 94 classés Priorité nationale), la défense incendie et le confinement des eaux d'extinction forment le premier bloc de non-conformités : 151 griefs incendie et sprinklage ainsi que 60 griefs rétention et confinement, soit 211 non-conformités sur 544, réparties sur 129 sites distincts."
           ],
           "bullets": [
             "Systèmes d'extinction automatique (sprinklage, mousse haut foisonnement), attestations APSAD manquantes ou non transmises et réseaux de détection incendie incomplets.",
@@ -212,11 +212,11 @@
           "heading": "Exposition pertes d'exploitation : risque de suspension L.171-8 et dérive des délais",
           "paragraphs": [
             "Au-delà de la probabilité de sinistre incendie, un arrêté de mise en demeure non régularisé à l'échéance ouvre la voie aux sanctions administratives prévues à l'article L.171-8 du Code de l'environnement : consignation financière, travaux d'office, amende administrative, astreinte journalière et suspension du fonctionnement de l'installation.",
-            "Sur les 250 SIRET suivis, 60 arrêtés (24,0 %) rappellent explicitement le risque de suspension d'exploitation en cas d'inexécution, tandis que 170 sites (68,0 %) présentent une échéance réglementaire dépassée sans arrêté de levée publié sur Géorisques. La distinction entre un arrêté en cours (65 sites, 26,0 %), une échéance dépassée sans levée publiée (170 sites) et une levée formellement publiée (15 sites, 6,0 %) fournit un indicateur factuel immédiat pour prioriser les relances de prévention."
+            "Sur les 250 établissements suivis, 60 arrêtés (24,0 %) rappellent explicitement le risque de suspension d'exploitation en cas d'inexécution, tandis que 170 sites (68,0 %) présentent une échéance réglementaire dépassée sans arrêté de levée publié sur Géorisques. La distinction entre un arrêté en cours (65 sites, 26,0 %), une échéance dépassée sans levée publiée (170 sites) et une levée formellement publiée (15 sites, 6,0 %) fournit un indicateur factuel immédiat pour prioriser les relances de prévention."
           ],
           "table": {
             "headers": [
-              "Signal extrait du portefeuille (250 SIRET)",
+              "Signal extrait de l'échantillon (250 établissements)",
               "Mesure empirique VIGILSITE",
               "Usage en souscription et prévention"
             ],
@@ -253,7 +253,7 @@
           "heading": "Pourquoi API Géorisques brute ne suffit pas pour la veille portefeuille",
           "paragraphs": [
             "L'API publique Géorisques expose les rubriques et les liens vers les arrêtés préfectoraux, mais 90,4 % des mises en demeure analysées (226 sur 250, 4,0 pages en moyenne sur ces 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont publiées sous forme de PDF scannés. Un traitement automatisé classique sans OCR ne détecte ni les griefs de sprinklage, ni les échéances, ni les mentions L.171-8.",
-            "De plus, lors de la passe d'enrichissement OCR Niveau 2, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21 sur 311 documents) comportent une table de police ToUnicode corrompue qui rend l'extraction texte standard illisible. VIGILSITE applique un contrôle de lisibilité et bascule automatiquement vers un traitement OCR multimodal afin d'éviter les faux négatifs silencieux."
+            "De plus, lors de l'analyse complémentaire des documents récents, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21 sur 308 rapports natifs ; 21 sur 311 documents PDF natifs en incluant 3 arrêtés de levée) comportent une table de police ToUnicode corrompue qui rend l'extraction texte standard illisible. VIGILSITE applique un contrôle de lisibilité et bascule automatiquement vers un traitement OCR multimodal afin d'éviter les faux négatifs silencieux."
           ],
           "callout": "Chaque alerte et chaque ligne d'export indique le numéro de page exact du PDF officiel et renvoie directement vers georisques.gouv.fr, permettant au souscripteur ou à l'ingénieur prévention de vérifier le texte source avant tout échange avec le client."
         },
@@ -305,9 +305,9 @@
           "description": "Décryptage de l'arrêté ministériel du 11 avril 2017 et des motifs récurrents."
         },
         {
-          "label": "Baromètre APMD ICPE 2025–2026",
+          "label": "Étude exploratoire APMD ICPE 2025–2026",
           "href": "/fr/etudes/barometre-apmd-icpe-2026/",
-          "description": "Synthèse statistique nationale sur 250 SIRET suivis et 544 non-conformités."
+          "description": "Synthèse statistique exploratoire sur 250 établissements suivis et 544 non-conformités."
         }
       ],
       "cta": {
@@ -337,7 +337,7 @@
       "kpis": [
         {
           "value": "47 sites",
-          "label": "classés en rubrique 1510 dans l'échantillon de 250 SIRET"
+          "label": "classés en rubrique 1510 dans l'échantillon de 250 établissements"
         },
         {
           "value": "41 / 47",
@@ -357,7 +357,7 @@
           "heading": "L'asymétrie d'information entre propriétaire foncier et locataire exploitant",
           "paragraphs": [
             "En immobilier logistique et industriel, l'exploitant ICPE est fréquemment le preneur à bail (logisticien 3PL, distributeur ou industriel), tandis que le bailleur supporte le risque patrimonial à long terme : dégradation des ouvrages de sécurité incendie, travaux structurels non déclarés, perte d'assurabilité ou découvertes tardives lors d'une cession d'actif.",
-            "L'analyse de l'échantillon VIGILSITE de 250 SIRET fait ressortir la rubrique 1510 (entrepôts couverts de matières combustibles) comme la première nomenclature représentée, avec 47 établissements répartis sur le territoire. Parmi ces 47 arrêtés, 41 sont des PDF scannés inaccessibles à une recherche texte classique, et 6 mentionnent explicitement un risque de suspension d'exploitation au titre de l'article L.171-8."
+            "Dans l'échantillon exploratoire VIGILSITE de 250 établissements ICPE, la rubrique 1510 (entrepôts couverts de matières combustibles) compte 47 établissements répartis sur le territoire. Parmi ces 47 arrêtés, 41 sont des PDF scannés inaccessibles à une recherche texte classique, et 6 mentionnent explicitement un risque de suspension d'exploitation au titre de l'article L. 171-8."
           ],
           "bullets": [
             "Non-conformités à l'arrêté ministériel du 11 avril 2017 : débits simultanés des poteaux incendie insuffisants, systèmes de sprinklage indisponibles, plans de défense incendie incomplets et absence d'exercices triennaux.",
@@ -557,7 +557,7 @@
               ],
               [
                 "Trajectoire DREAL",
-                "site_stats, timeline (426 synthèses OCR Niveau 2)",
+                "site_stats, timeline (426 synthèses OCR complémentaires)",
                 "Appréciation de la récurrence des contrôles et du suivi proposé par l'inspecteur."
               ]
             ]
@@ -655,7 +655,7 @@
         },
         {
           "value": "6,8 %",
-          "label": "de PDF DREAL natifs à table ToUnicode corrompue (21 sur 311, passe OCR Niveau 2)"
+          "label": "de rapports DREAL natifs à table ToUnicode corrompue (21 sur 308 rapports natifs)"
         },
         {
           "value": "96,41 %",
@@ -675,7 +675,7 @@
           ],
           "bullets": [
             "Mur OCR des arrêtés préfectoraux : 90,4 % des mises en demeure primaires (226 sur 250, 4,0 pages en moyenne sur les 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont des scans image sans couche texte.",
-            "Corruptions silencieuses des PDF natifs : lors de la passe d'enrichissement OCR Niveau 2, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21 sur 311) embarquent une table de police ToUnicode défectueuse qui produit des suites illisibles sous pdftotext, imposant une détection automatique de ratio alphabétique et un basculement OCR.",
+            "Corruptions silencieuses des PDF natifs : lors de l'analyse complémentaire des documents récents, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21 sur 308 rapports ; 21 sur 311 documents natifs en incluant 3 levées) embarquent une table de police ToUnicode défectueuse qui produit des suites illisibles sous pdftotext, imposant une détection automatique de ratio alphabétique et un basculement OCR.",
             "Instabilités réseau amont et écrasement d'horodatage : le proxy F5 BIG-IP d'API Géorisques v1 coupe ponctuellement les réponses chunked volumineuses (IncompleteRead), et le champ date_maj est écrasé à chaque mise à jour sans historique natif de première apparition.",
             "Cycle de vie procédural non calculé : la source publique ne fournit aucun indicateur consolidé distinguant une mise en demeure en cours (26,0 %), une échéance dépassée sans levée publiée (68,0 %) ou une levée publiée (6,0 %)."
           ]
@@ -705,7 +705,7 @@
               [
                 "Rapports DREAL à police ToUnicode brisée (6,8 %)",
                 "Texte corrompu sous extracteurs classiques",
-                "Détection automatique et secours OCR multimodal Niveau 2"
+                "Détection automatique et secours OCR multimodal complémentaire"
               ],
               [
                 "Statut administratif (en cours, dépassé, levé)",
@@ -751,7 +751,7 @@
           "paragraphs": [
             "Chaque objet retourné embarque explicitement l'attribution Licence Ouverte Etalab v2.0, l'URL HTTPS officielle du document sur georisques.gouv.fr et la mention de non-opposabilité (seul l'arrêté PDF officiel fait foi). Vous pouvez ainsi afficher un lien direct de vérification dans votre interface EHS, ESG ou KYB tout en maîtrisant la traçabilité réglementaire."
           ],
-          "callout": "Vous pouvez inspecter immédiatement le schéma JSON Schema 2020-12 complet et tester le format sur le jeu public de 250 SIRET avant tout cadrage OEM."
+          "callout": "Vous pouvez inspecter immédiatement le schéma JSON Schema 2020-12 complet et tester le format sur le jeu public de 250 établissements avant tout cadrage OEM."
         }
       ],
       "faqs": [
@@ -835,7 +835,7 @@
         {
           "heading": "Statut du contrat API v1 et accès pilote",
           "paragraphs": [
-            "Le contrat OpenAPI 3.1 publié sur cette page documente l'interface technique cible de VIGILSITE (statut x-status: pilot-preview). Aucun portail libre-service de création de clés API n'est ouvert à ce stade : les accès pilotes sont provisionnés sur demande lors du cadrage B2B, et le jeu d'essai public de 250 SIRET (sample_250.json) permet de valider immédiatement votre désérialisation contre des données réelles.",
+            "Le contrat OpenAPI 3.1 publié sur cette page documente l'interface technique cible de VIGILSITE (statut x-status: pilot-preview). Aucun portail libre-service de création de clés API n'est ouvert à ce stade : les accès pilotes sont provisionnés sur demande lors du cadrage B2B, et le jeu d'essai public de 250 établissements (246 SIRET uniques, sample_250.json) permet de valider immédiatement votre désérialisation contre des données réelles.",
             "L'ensemble des payloads suit strictement le schéma canonique JSON Schema 2020-12 industrial-regulatory-act.schema.json, garantissant une cohérence complète entre les exports CSV/JSON, l'API REST, les alertes Webhook et le serveur MCP."
           ],
           "callout": "Contrat API v1 · Accès pilote sur demande. Toutes les réponses proviennent des données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0), sans donnée personnelle. Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi.",
@@ -849,7 +849,7 @@
               "href": "/schemas/v1/industrial-regulatory-act.schema.json"
             },
             {
-              "label": "Inspecter le jeu public de 250 SIRET (/data/sample_250.json)",
+              "label": "Inspecter le jeu public de 250 établissements (/data/sample_250.json)",
               "href": "/data/sample_250.json"
             }
           ]
@@ -925,11 +925,11 @@
       "faqs": [
         {
           "question": "Puis-je obtenir immédiatement une clé API en libre-service ?",
-          "answer": "Non. L'API v1 est actuellement au stade de contrat de prévisualisation pilote (pilot-preview). Vous pouvez télécharger librement le contrat OpenAPI 3.1, le schéma JSON v1 et l'échantillon public de 250 SIRET, puis demander un cadrage pilote via le formulaire de contact."
+          "answer": "Non. L'API v1 est actuellement au stade de contrat de prévisualisation pilote (pilot-preview). Vous pouvez télécharger librement le contrat OpenAPI 3.1, le schéma JSON v1 et l'échantillon public de 250 établissements ICPE, puis demander un cadrage pilote via le formulaire de contact."
         },
         {
           "question": "Comment tester la compatibilité de nos modèles de données avant un pilote ?",
-          "answer": "Téléchargez le schéma canonique /schemas/v1/industrial-regulatory-act.schema.json ainsi que /data/sample_250.json (250 dossiers réels enrichis avec historique DREAL et synthèses OCR Niveau 2) pour valider vos parseurs JSON sans aucune inscription."
+          "answer": "Téléchargez le schéma canonique /schemas/v1/industrial-regulatory-act.schema.json ainsi que /data/sample_250.json (250 dossiers réels enrichis avec historique DREAL et synthèses OCR complémentaires) pour valider vos parseurs JSON sans aucune inscription."
         },
         {
           "question": "Comment sont authentifiés et sécurisés les Webhooks icpe.apmd.detected ?",
@@ -996,7 +996,7 @@
         },
         {
           "value": "426 docs",
-          "label": "enrichis en OCR Niveau 2 dans l'échantillon de 250 SIRET"
+          "label": "documents complémentaires traités par OCR sur 248 des 250 établissements"
         }
       ],
       "sections": [
@@ -1004,7 +1004,7 @@
           "heading": "Pourquoi un wrapper MCP brut sur API Géorisques reste aveugle aux risques",
           "paragraphs": [
             "Plusieurs connecteurs MCP open-source français interrogent directement l'API publique Géorisques afin de renvoyer les métadonnées d'une installation classée (coordonnées, régime, liste des rubriques et URLs de documents). Pour un agent IA chargé de préparer un audit SSP, une note de souscription incendie ou une revue juridique d'acquisition, ces métadonnées seules ne permettent pas d'identifier le motif réel d'une mise en demeure.",
-            "Les mesures empiriques de VIGILSITE expliquent cette limite : 90,4 % des arrêtés de mise en demeure analysés (226 sur 250, 4,0 pages en moyenne sur les 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont des scans image sans texte extractible, et lors de la passe d'enrichissement OCR Niveau 2, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21 sur 311) présentent une table ToUnicode corrompue qui renvoie des caractères incohérents. Sans couche OCR structurée en amont, le modèle de langage reçoit un lien PDF opaque et ne peut ni qualifier la non-conformité ni vérifier si l'échéance est dépassée sans levée publiée (68,0 % des sites suivis)."
+            "Les mesures empiriques de VIGILSITE expliquent cette limite : 90,4 % des arrêtés de mise en demeure analysés (226 sur 250, 4,0 pages en moyenne sur les 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont des scans image sans texte extractible, et 6,8 % des rapports d'inspection DREAL natifs contrôlés en complément (21 sur 308 rapports natifs ; 21 sur 311 documents natifs en incluant 3 arrêtés de levée) présentent une table ToUnicode corrompue qui renvoie des caractères incohérents. Sans couche OCR structurée en amont, le modèle de langage reçoit un lien PDF opaque et ne peut ni qualifier la non-conformité ni vérifier si l'échéance est dépassée sans levée publiée (68,0 % des sites suivis)."
           ],
           "table": {
             "headers": [
@@ -1021,7 +1021,7 @@
               [
                 "Rapports DREAL à police ToUnicode brisée (6,8 %)",
                 "Texte illisible ou absent",
-                "Synthèses OCR Niveau 2 (nombre de NC majeures et suite inspecteur)"
+                "Synthèses OCR complémentaires (nombre de NC majeures et suite inspecteur)"
               ],
               [
                 "Statut administratif (levée vs échéance dépassée)",
@@ -1078,7 +1078,7 @@
             "Le contrat MCP est publié aujourd'hui en prévisualisation pilote (x-status: pilot-preview, accès sur demande) afin d'ajuster les signatures d'outils avec les premiers cabinets, bureaux d'études, assureurs et équipes data pilotes. La publication du paquet open-source client (exécutable localement via uvx en mode stdio ou connecté en HTTP distant) interviendra à l'issue de la phase de validation pilote.",
             "L'architecture respecte strictement les exigences de gouvernance des données en entreprise : aucune donnée personnelle RGPD (personnes morales et installations physiques uniquement), réutilisation encadrée par la Licence Ouverte Etalab v2.0, outils strictement en lecture seule et rappel constant que seul l'arrêté PDF officiel fait foi."
           ],
-          "callout": "Contrat MCP v1 · Accès pilote sur demande. Aucune clé en libre-service n'est émise à ce stade ; le manifeste JSON complet (/schemas/mcp-tools.json) et l'échantillon public de 250 SIRET permettent dès aujourd'hui d'évaluer l'intégration dans vos invites et agents métier."
+          "callout": "Contrat MCP v1 · Accès pilote sur demande. Aucune clé en libre-service n'est émise à ce stade ; le manifeste JSON complet (/schemas/mcp-tools.json) et l'échantillon public de 250 établissements permettent dès aujourd'hui d'évaluer l'intégration dans vos invites et agents métier."
         }
       ],
       "faqs": [

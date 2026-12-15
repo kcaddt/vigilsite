@@ -205,7 +205,7 @@
         <section class="seo-section">
           <h2 class="seo-section-heading">L'incendie et la rétention dominent les mises en demeure ICPE</h2>
           <p>Pour les équipes de souscription Dommages aux Biens, Pertes d'Exploitation, RC Atteinte à l'Environnement et d'ingénierie prévention, la visibilité sur la conformité réelle d'un site assuré dépend habituellement des visites de prévention périodiques et des déclarations au renouvellement. Une mise en demeure préfectorale prise entre deux échéances reste souvent invisible si personne ne relève manuellement les PDF publiés sur Géorisques.</p>
-          <p>Dans l'échantillon de référence VIGILSITE (250 SIRET suivis sur 66 départements, dont 30 établissements Seveso et 94 classés Priorité nationale), la défense incendie et le confinement des eaux d'extinction forment le premier bloc de non-conformités : 151 griefs incendie et sprinklage ainsi que 60 griefs rétention et confinement, soit 211 non-conformités sur 544, réparties sur 129 sites distincts.</p>
+          <p>Dans l'échantillon exploratoire VIGILSITE (250 établissements ICPE répartis sur 66 départements, dont 30 établissements Seveso et 94 classés Priorité nationale), la défense incendie et le confinement des eaux d'extinction forment le premier bloc de non-conformités : 151 griefs incendie et sprinklage ainsi que 60 griefs rétention et confinement, soit 211 non-conformités sur 544, réparties sur 129 sites distincts.</p>
           <ul class="prose-list">
             <li>Systèmes d'extinction automatique (sprinklage, mousse haut foisonnement), attestations APSAD manquantes ou non transmises et réseaux de détection incendie incomplets.</li>
             <li>Débits simultanés des poteaux incendie inférieurs aux prescriptions, accès engins SDIS encombrés et plans de défense incendie incomplets.</li>
@@ -216,10 +216,10 @@
         <section class="seo-section">
           <h2 class="seo-section-heading">Exposition pertes d'exploitation : risque de suspension L.171-8 et dérive des délais</h2>
           <p>Au-delà de la probabilité de sinistre incendie, un arrêté de mise en demeure non régularisé à l'échéance ouvre la voie aux sanctions administratives prévues à l'article L.171-8 du Code de l'environnement : consignation financière, travaux d'office, amende administrative, astreinte journalière et suspension du fonctionnement de l'installation.</p>
-          <p>Sur les 250 SIRET suivis, 60 arrêtés (24,0 %) rappellent explicitement le risque de suspension d'exploitation en cas d'inexécution, tandis que 170 sites (68,0 %) présentent une échéance réglementaire dépassée sans arrêté de levée publié sur Géorisques. La distinction entre un arrêté en cours (65 sites, 26,0 %), une échéance dépassée sans levée publiée (170 sites) et une levée formellement publiée (15 sites, 6,0 %) fournit un indicateur factuel immédiat pour prioriser les relances de prévention.</p>
+          <p>Sur les 250 établissements suivis, 60 arrêtés (24,0 %) rappellent explicitement le risque de suspension d'exploitation en cas d'inexécution, tandis que 170 sites (68,0 %) présentent une échéance réglementaire dépassée sans arrêté de levée publié sur Géorisques. La distinction entre un arrêté en cours (65 sites, 26,0 %), une échéance dépassée sans levée publiée (170 sites) et une levée formellement publiée (15 sites, 6,0 %) fournit un indicateur factuel immédiat pour prioriser les relances de prévention.</p>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Signal extrait du portefeuille (250 SIRET)</th><th>Mesure empirique VIGILSITE</th><th>Usage en souscription et prévention</th></tr></thead>
+            <thead><tr><th>Signal extrait de l'échantillon (250 établissements)</th><th>Mesure empirique VIGILSITE</th><th>Usage en souscription et prévention</th></tr></thead>
             <tbody>
             <tr><td>Non-conformités incendie et sprinklage</td><td>151 griefs sur 544</td><td>Priorisation des visites prévention, vérification APSAD et moyens de secours.</td></tr>
             <tr><td>Non-conformités rétention et confinement</td><td>60 griefs sur 544</td><td>Évaluation du risque RC Environnement et confinement des eaux d'extinction.</td></tr>
@@ -233,7 +233,7 @@
         <section class="seo-section">
           <h2 class="seo-section-heading">Pourquoi API Géorisques brute ne suffit pas pour la veille portefeuille</h2>
           <p>L'API publique Géorisques expose les rubriques et les liens vers les arrêtés préfectoraux, mais 90,4 % des mises en demeure analysées (226 sur 250, 4,0 pages en moyenne sur ces 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont publiées sous forme de PDF scannés. Un traitement automatisé classique sans OCR ne détecte ni les griefs de sprinklage, ni les échéances, ni les mentions L.171-8.</p>
-          <p>De plus, lors de la passe d'enrichissement OCR Niveau 2, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21 sur 311 documents) comportent une table de police ToUnicode corrompue qui rend l'extraction texte standard illisible. VIGILSITE applique un contrôle de lisibilité et bascule automatiquement vers un traitement OCR multimodal afin d'éviter les faux négatifs silencieux.</p>
+          <p>De plus, lors de l'analyse complémentaire des documents récents, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21 sur 308 rapports natifs ; 21 sur 311 documents PDF natifs en incluant 3 arrêtés de levée) comportent une table de police ToUnicode corrompue qui rend l'extraction texte standard illisible. VIGILSITE applique un contrôle de lisibilité et bascule automatiquement vers un traitement OCR multimodal afin d'éviter les faux négatifs silencieux.</p>
           <aside class="callout-rail"><p>Chaque alerte et chaque ligne d'export indique le numéro de page exact du PDF officiel et renvoie directement vers georisques.gouv.fr, permettant au souscripteur ou à l'ingénieur prévention de vérifier le texte source avant tout échange avec le client.</p></aside>
         </section>
         <section class="seo-section">
@@ -281,8 +281,8 @@
             <span>Décryptage de l'arrêté ministériel du 11 avril 2017 et des motifs récurrents.</span>
           </a>
           <a class="related-link-card" href="/fr/etudes/barometre-apmd-icpe-2026/">
-            <strong>Baromètre APMD ICPE 2025–2026</strong>
-            <span>Synthèse statistique nationale sur 250 SIRET suivis et 544 non-conformités.</span>
+            <strong>Étude exploratoire APMD ICPE 2025–2026</strong>
+            <span>Synthèse statistique exploratoire sur 250 établissements suivis et 544 non-conformités.</span>
           </a>
         </div>
       </section>
@@ -334,9 +334,9 @@
           >
             <a href="/fr/icpe/">Observatoire</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Baromètre 2026</a>
+            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
+            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L. 171-8</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/solutions/bureaux-etudes-ssp/">Solutions SSP</a>
             <span class="footer-sep" aria-hidden="true">·</span>

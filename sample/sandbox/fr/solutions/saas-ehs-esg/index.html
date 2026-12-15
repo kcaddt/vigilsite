@@ -188,7 +188,7 @@
         </div>
         <div class="seo-kpi-cell">
           <span class="seo-kpi-value">6,8 %</span>
-          <span class="seo-kpi-label">de PDF DREAL natifs à table ToUnicode corrompue (21 sur 311, passe OCR Niveau 2)</span>
+          <span class="seo-kpi-label">de rapports DREAL natifs à table ToUnicode corrompue (21 sur 308 rapports natifs)</span>
         </div>
         <div class="seo-kpi-cell">
           <span class="seo-kpi-value">96,41 %</span>
@@ -208,7 +208,7 @@
           <p>Les sondes techniques exécutées par VIGILSITE sur 2 700 établissements ICPE et 250 dossiers enrichis documentent quatre frictions récurrentes que notre couche d'ingestion absorbe avant exposition JSON.</p>
           <ul class="prose-list">
             <li>Mur OCR des arrêtés préfectoraux : 90,4 % des mises en demeure primaires (226 sur 250, 4,0 pages en moyenne sur les 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont des scans image sans couche texte.</li>
-            <li>Corruptions silencieuses des PDF natifs : lors de la passe d'enrichissement OCR Niveau 2, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21 sur 311) embarquent une table de police ToUnicode défectueuse qui produit des suites illisibles sous pdftotext, imposant une détection automatique de ratio alphabétique et un basculement OCR.</li>
+            <li>Corruptions silencieuses des PDF natifs : lors de l'analyse complémentaire des documents récents, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21 sur 308 rapports ; 21 sur 311 documents natifs en incluant 3 levées) embarquent une table de police ToUnicode défectueuse qui produit des suites illisibles sous pdftotext, imposant une détection automatique de ratio alphabétique et un basculement OCR.</li>
             <li>Instabilités réseau amont et écrasement d'horodatage : le proxy F5 BIG-IP d'API Géorisques v1 coupe ponctuellement les réponses chunked volumineuses (IncompleteRead), et le champ date_maj est écrasé à chaque mise à jour sans historique natif de première apparition.</li>
             <li>Cycle de vie procédural non calculé : la source publique ne fournit aucun indicateur consolidé distinguant une mise en demeure en cours (26,0 %), une échéance dépassée sans levée publiée (68,0 %) ou une levée publiée (6,0 %).</li>
           </ul>
@@ -222,7 +222,7 @@
             <tbody>
             <tr><td>Clé d'entrée SIRET à 14 chiffres</td><td>Présent sur 96,41 % des sites, pas de contrôle batch dédié</td><td>Consultation unitaire par SIRET et contrôle batch multi-SIRET</td></tr>
             <tr><td>Contenu des APMD scannés (90,4 %)</td><td>Lien PDF image non indexé</td><td>10 catégories structurées, sévérité, délai, article visé et page PDF</td></tr>
-            <tr><td>Rapports DREAL à police ToUnicode brisée (6,8 %)</td><td>Texte corrompu sous extracteurs classiques</td><td>Détection automatique et secours OCR multimodal Niveau 2</td></tr>
+            <tr><td>Rapports DREAL à police ToUnicode brisée (6,8 %)</td><td>Texte corrompu sous extracteurs classiques</td><td>Détection automatique et secours OCR multimodal complémentaire</td></tr>
             <tr><td>Statut administratif (en cours, dépassé, levé)</td><td>Non calculé</td><td>Résolveur déterministe basé sur les arrêtés et levées publiés</td></tr>
             <tr><td>Alerte événementielle portefeuille</td><td>Aucun Webhook natif (polling requis)</td><td>Événement Webhook signé icpe.apmd.detected par SIRET surveillé</td></tr>
             <tr><td>Ouverture européenne future</td><td>Spécifique France</td><td>Schéma Europe-ready (country_code, regime_framework FR_ICPE / EU_IED)</td></tr>
@@ -261,7 +261,7 @@
         <section class="seo-section">
           <h2 class="seo-section-heading">Conformité juridique pour vos clients finaux</h2>
           <p>Chaque objet retourné embarque explicitement l'attribution Licence Ouverte Etalab v2.0, l'URL HTTPS officielle du document sur georisques.gouv.fr et la mention de non-opposabilité (seul l'arrêté PDF officiel fait foi). Vous pouvez ainsi afficher un lien direct de vérification dans votre interface EHS, ESG ou KYB tout en maîtrisant la traçabilité réglementaire.</p>
-          <aside class="callout-rail"><p>Vous pouvez inspecter immédiatement le schéma JSON Schema 2020-12 complet et tester le format sur le jeu public de 250 SIRET avant tout cadrage OEM.</p></aside>
+          <aside class="callout-rail"><p>Vous pouvez inspecter immédiatement le schéma JSON Schema 2020-12 complet et tester le format sur le jeu public de 250 établissements avant tout cadrage OEM.</p></aside>
         </section>
       </article>
 
@@ -352,9 +352,9 @@
           >
             <a href="/fr/icpe/">Observatoire</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Baromètre 2026</a>
+            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
+            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L. 171-8</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/solutions/bureaux-etudes-ssp/">Solutions SSP</a>
             <span class="footer-sep" aria-hidden="true">·</span>

@@ -12,7 +12,7 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 ## Empirical Snapshot Metrics (Verified from sample_250.json)
 
 - **Upstream pool scanned:** 2 700 ICPE sites (2 603 valid 14-digit SIRETs = 96.41%, 15 099 acts).
-- **Enriched sample:** 250 monitored SIRETs across 66 departments (149 Autorisation, 101 Enregistrement, 30 Seveso, 62 IED, 94 Priorité nationale).
+- **Enriched sample (non-probabilistic stratified):** 250 ICPE establishments (246 unique valid SIRETs, 2 without SIRET) across 66 departments (149 Autorisation, 101 Enregistrement, 30 Seveso, 62 IED, 94 Priorité nationale; 50 sector-seeded + 200 equal regional quotas).
 - **Scanned PDF barrier:** 226/250 (90.4%) primary APMD PDFs are scanned images (4.00 mean pages on N=250; 4.02 mean pages and 0.966 MB on the N=262 upstream probe).
 - **Structured findings:** 544 extracted non-conformities (2.18/site), 60/250 (24.0%) citing L.171-8 suspension risk, 170 OVERDUE (68.0%), 65 OPEN (26.0%), 15 LIFTED (6.0%).
 
@@ -24,11 +24,16 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 
 ## Interactive Portal and Open Data
 
-- [Interactive Portal and Per-SIRET Showcase (250 SIRET ICPE suivis)](https://vigilsite.com/): Interactive France map (`"Carte"` with `"Fiche complète"` and `"PDF officiel"` actions), per-SIRET search, multi-SIRET CSV export, and developer previews.
-- [Structured Sample Dataset (250 SIRET ICPE suivis)](https://vigilsite.com/data/sample_250.json): Full enriched sample JSON.
-- [Baromètre APMD ICPE France 2025-2026](https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/): Empirical study with inline SVG charts and methodology.
-- [Baromètre Aggregated CSV (Etalab v2.0, zero company names)](https://vigilsite.com/data/barometre_icpe_2026_agregat.csv)
-- [Baromètre Aggregated JSON (Etalab v2.0, zero company names)](https://vigilsite.com/data/barometre_icpe_2026_agregat.json)
+- [Interactive Portal and Per-SIRET Showcase (250 établissements ICPE)](https://vigilsite.com/): Interactive France map (`"Carte"` with `"Fiche complète"` and `"PDF officiel"` actions), per-SIRET search, multi-SIRET CSV export, and developer previews.
+- [Structured Sample Dataset (250 établissements ICPE, 246 SIRET uniques)](https://vigilsite.com/data/sample_250.json): Full enriched sample JSON.
+- [Étude exploratoire APMD ICPE 2025-2026 (250 établissements)](https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/): Empirical study with inline SVG charts, non-probabilistic sampling methodology, and open-data exports.
+- [Open-Data Tidy CSV — Indicateurs globaux (Etalab v2.0, UTF-8 without BOM)](https://vigilsite.com/data/datagouv/barometre_icpe_2026_indicateurs_globaux.csv)
+- [Open-Data Tidy CSV — Catégories de non-conformités](https://vigilsite.com/data/datagouv/barometre_icpe_2026_categories_nc.csv)
+- [Open-Data Tidy CSV — Distribution des délais](https://vigilsite.com/data/datagouv/barometre_icpe_2026_delais_nc.csv)
+- [Open-Data Tidy CSV — Rubriques ICPE de l'échantillon](https://vigilsite.com/data/datagouv/barometre_icpe_2026_rubriques_echantillon.csv)
+- [Open-Data Tidy CSV — Départements de l'échantillon (seuil >= 6 + AUTRES)](https://vigilsite.com/data/datagouv/barometre_icpe_2026_departements_echantillon.csv)
+- [Combined Aggregated CSV (Etalab v2.0, UTF-8 without BOM, zero company names)](https://vigilsite.com/data/barometre_icpe_2026_agregat.csv)
+- [Combined Aggregated JSON (Etalab v2.0, methodology metadata, zero company names)](https://vigilsite.com/data/barometre_icpe_2026_agregat.json)
 - [Observatoire ICPE France (32 aggregated hubs: 4 motifs, 10 rubriques, 17 departments)](https://vigilsite.com/fr/icpe/)
 
 ## Target B2B Vertical Solutions

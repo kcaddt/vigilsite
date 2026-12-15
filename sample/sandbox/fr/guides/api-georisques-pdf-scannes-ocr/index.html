@@ -103,7 +103,7 @@
           "name": "Pourquoi pdftotext renvoie-t-il du texte illisible sur certains rapports DREAL natifs ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sur 6,8 % (21/311) des rapports d'inspection natifs traités lors de notre passe d'enrichissement OCR Niveau 2, les polices embarquées dans le PDF contiennent une table ToUnicode CMap corrompue ou incomplète. Le fichier possède bien une couche texte, mais les glyphes sont décodés en symboles incohérents (ratio alphabétique de 0,05 à 0,20), imposant une bascule automatique vers l'OCR."
+            "text": "Sur 6,8 % (21 sur 308) des rapports d'inspection DREAL natifs contrôlés directement sur les PDF Géorisques (21 sur 311 documents natifs en incluant 3 arrêtés de levée), les polices embarquées dans le PDF contiennent une table ToUnicode CMap corrompue ou incomplète. Le fichier possède bien une couche texte, mais les glyphes sont décodés en symboles incohérents (ratio alphabétique de 0,05 à 0,20), imposant une bascule automatique vers l'OCR."
           }
         },
         {
@@ -196,7 +196,7 @@
         </div>
         <div class="seo-kpi-cell">
           <span class="seo-kpi-value">6,8 %</span>
-          <span class="seo-kpi-label">Rapports DREAL natifs à CMap ToUnicode corrompue (21/311, passe OCR L2)</span>
+          <span class="seo-kpi-label">Rapports DREAL natifs à CMap ToUnicode corrompue (21 sur 308 rapports natifs)</span>
         </div>
         <div class="seo-kpi-cell">
           <span class="seo-kpi-value">4,02 p.</span>
@@ -226,7 +226,7 @@
           <h2 class="seo-section-heading">2. Deux pièges d'ingestion amont : coupures F5 BIG-IP et écrasement de date_maj</h2>
           <p>Les premiers tests d'ingestion en volume sur l'API Géorisques v1 révèlent deux comportements opérationnels absents des documentations rapides. Premièrement, l'infrastructure amont située derrière un proxy F5 BIG-IP interrompt périodiquement les flux HTTP/1.1 en transfert chunked lorsque la charge utile est volumineuse : des erreurs http.client.IncompleteRead surviennent régulièrement dès page_size=25 sur les départements riches en historiques d'actes.</p>
           <p>La remédiation validée en production consiste à réduire la pagination à page_size=10 (ou page_size=5 sur les appels ciblés par codeAIOT), à forcer l'en-tête HTTP Connection: close afin d'éviter la réutilisation de connexions refermées côté proxy, et à encadrer chaque requête par des retries bornés avec temporisation linéaire.</p>
-          <p>Deuxièmement, le champ date_maj renvoyé pour chaque établissement ne constitue pas un historique de publication par document : il est écrasé en place à chaque mise à jour de la fiche. Sur 4 726 actes analysés dans le pool initial, l'écart médian entre date_maj et la date de signature d'un acte atteint 215 jours précisément à cause de cet écrasement, alors que les arrêtés récents de fin 2026 apparaissent en pratique sur l'API sous 0 à 11 jours. Sans relevé périodique persistant la date de première observation de chaque URL PDF, il est impossible de distinguer un arrêté fraîchement publié d'une reprise d'archive.</p>
+          <p>Deuxièmement, le champ date_maj renvoyé pour chaque établissement ne constitue pas un historique de publication par document : il est écrasé en place à chaque mise à jour de la fiche. Sur 4 726 actes analysés dans le lot initial, l'écart médian entre date_maj et la date de signature d'un acte atteint 215 jours précisément à cause de cet écrasement, alors que les arrêtés récents de fin 2026 apparaissent en pratique sur l'API sous 0 à 11 jours. Sans relevé périodique persistant la date de première observation de chaque URL PDF, il est impossible de distinguer un arrêté fraîchement publié d'une reprise d'archive.</p>
         </section>
         <section class="seo-section">
           <h2 class="seo-section-heading">3. Le mur des 90,4 % de PDF APMD scannés image et sa volumétrie réelle</h2>
@@ -235,7 +235,7 @@
         </section>
         <section class="seo-section">
           <h2 class="seo-section-heading">4. Le piège des 6,8 % de rapports DREAL natifs à table ToUnicode CMap corrompue</h2>
-          <p>Un second défaut, beaucoup plus insidieux que l'absence totale de texte, affecte les PDF qui semblent pourtant natifs. Lors de la passe d'enrichissement OCR Niveau 2 (portant sur 311 rapports d'inspection DREAL natifs extraits de la chronologie des 250 SIRET), 21 documents — soit 6,8 % — présentaient une couche texte embarquée volumineuse mais totalement illisible après extraction via pdftotext.</p>
+          <p>Un second défaut, beaucoup plus insidieux que l'absence totale de texte, affecte les PDF qui semblent pourtant natifs. Lors de l'analyse complémentaire des documents récents de la chronologie des 250 établissements (308 rapports d'inspection DREAL natifs, et 311 documents PDF natifs en incluant 3 arrêtés de levée), 21 rapports d'inspection — soit 6,8 % — présentaient une couche texte embarquée volumineuse mais totalement illisible après extraction via pdftotext (mesure directe sur les PDF téléchargés depuis Géorisques).</p>
           <p>La cause technique est connue des moteurs PDF : certaines chaînes bureautiques ou pilotes d'impression génèrent des polices embarquées dont la table de correspondance ToUnicode CMap est absente ou corrompue. L'extracteur texte émet alors des milliers de symboles et de ponctuations au lieu de mots français : le ratio de caractères alphabétiques chute entre 0,05 et 0,20, contre au moins 0,85 sur un rapport natif sain. Un test naïf limité à la longueur du texte laisse passer ce bruit vers l'étape d'analyse suivante sans lever d'exception.</p>
           <p>La parade consiste à intercaler un filtre déterministe de lisibilité avant de décider entre voie texte natif et bascule OCR multimodal, combiné aux en-têtes résilients côté HTTP :</p>
           <div class="code-card">
@@ -331,7 +331,7 @@ def fetch_georisques_site(code_aiot: str, max_retries: int = 3) -&gt; dict:
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Pourquoi pdftotext renvoie-t-il du texte illisible sur certains rapports DREAL natifs ?</summary>
-            <div class="faq-answer"><p>Sur 6,8 % (21/311) des rapports d'inspection natifs traités lors de notre passe d'enrichissement OCR Niveau 2, les polices embarquées dans le PDF contiennent une table ToUnicode CMap corrompue ou incomplète. Le fichier possède bien une couche texte, mais les glyphes sont décodés en symboles incohérents (ratio alphabétique de 0,05 à 0,20), imposant une bascule automatique vers l'OCR.</p></div>
+            <div class="faq-answer"><p>Sur 6,8 % (21 sur 308) des rapports d'inspection DREAL natifs contrôlés directement sur les PDF Géorisques (21 sur 311 documents natifs en incluant 3 arrêtés de levée), les polices embarquées dans le PDF contiennent une table ToUnicode CMap corrompue ou incomplète. Le fichier possède bien une couche texte, mais les glyphes sont décodés en symboles incohérents (ratio alphabétique de 0,05 à 0,20), imposant une bascule automatique vers l'OCR.</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Comment éviter les erreurs IncompleteRead lors de la collecte sur API Géorisques ?</summary>
@@ -409,9 +409,9 @@ def fetch_georisques_site(code_aiot: str, max_retries: int = 3) -&gt; dict:
           >
             <a href="/fr/icpe/">Observatoire</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Baromètre 2026</a>
+            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
+            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L. 171-8</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/solutions/bureaux-etudes-ssp/">Solutions SSP</a>
             <span class="footer-sep" aria-hidden="true">·</span>

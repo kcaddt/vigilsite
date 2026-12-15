@@ -9,7 +9,7 @@
     />
     <meta
       name="description"
-      content="Étude sur 250 SIRET ICPE (2 700 sites sondés) : 90,4 % de PDF scannés, 544 non-conformités, 24,0 % de risque L.171-8."
+      content="Étude exploratoire sur 250 établissements ICPE (246 SIRET uniques) : 90,4 % de PDF scannés, 544 non-conformités et 24,0 % de risque L. 171-8."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#143d2b" />
@@ -21,16 +21,16 @@
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:site_name" content="VIGILSITE" />
     <meta property="og:url" content="https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/" />
-    <meta property="og:title" content="Baromètre APMD ICPE France 2025-2026 · VIGILSITE" />
-    <meta property="og:description" content="Étude sur 250 SIRET ICPE (2 700 sites sondés) : 90,4 % de PDF scannés, 544 non-conformités, 24,0 % de risque L.171-8." />
-    <meta property="og:image" content="https://vigilsite.com/assets/og-image.png" />
+    <meta property="og:title" content="Étude APMD ICPE (250 établissements, 2025-2026) · VIGILSITE" />
+    <meta property="og:description" content="Étude exploratoire sur 250 établissements ICPE (246 SIRET uniques) : 90,4 % de PDF scannés, 544 non-conformités et 24,0 % de risque L. 171-8." />
+    <meta property="og:image" content="https://vigilsite.com/assets/barometre-apmd-2026-cover.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Baromètre APMD ICPE France 2025-2026 · VIGILSITE" />
-    <meta name="twitter:description" content="Étude sur 250 SIRET ICPE (2 700 sites sondés) : 90,4 % de PDF scannés, 544 non-conformités, 24,0 % de risque L.171-8." />
-    <meta name="twitter:image" content="https://vigilsite.com/assets/og-image.png" />
-    <title>Baromètre APMD ICPE France 2025-2026 · VIGILSITE</title>
+    <meta name="twitter:title" content="Étude APMD ICPE (250 établissements, 2025-2026) · VIGILSITE" />
+    <meta name="twitter:description" content="Étude exploratoire sur 250 établissements ICPE (246 SIRET uniques) : 90,4 % de PDF scannés, 544 non-conformités et 24,0 % de risque L. 171-8." />
+    <meta name="twitter:image" content="https://vigilsite.com/assets/barometre-apmd-2026-cover.png" />
+    <title>Étude APMD ICPE (250 établissements, 2025-2026) · VIGILSITE</title>
     <link rel="stylesheet" href="/styles.css" />
     <script type="application/ld+json">
 {
@@ -47,8 +47,9 @@
       "@type": "Article",
       "@id": "https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/#article",
       "url": "https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/",
-      "headline": "Baromètre des mises en demeure ICPE en France (2025-2026)",
-      "description": "Étude sur 250 SIRET ICPE (2 700 sites sondés) : 90,4 % de PDF scannés, 544 non-conformités, 24,0 % de risque L.171-8.",
+      "headline": "Étude exploratoire sur les mises en demeure ICPE (2025-2026) — 250 établissements",
+      "description": "Étude exploratoire sur 250 établissements ICPE (246 SIRET uniques) : 90,4 % de PDF scannés, 544 non-conformités et 24,0 % de risque L. 171-8.",
+      "image": "https://vigilsite.com/assets/barometre-apmd-2026-cover.png",
       "inLanguage": "fr-FR",
       "datePublished": "2026-12-15",
       "dateModified": "2026-12-15",
@@ -63,10 +64,10 @@
     {
       "@type": "Dataset",
       "@id": "https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/#dataset",
-      "name": "Baromètre APMD ICPE France 2025-2026 (agrégats anonymisés)",
-      "description": "Agrégats statistiques des mises en demeure ICPE en France par catégorie de non-conformité, motif de risque, rubrique ICPE et département (zéro nom d'entreprise, zéro SIRET, zéro PII).",
+      "name": "Étude exploratoire APMD ICPE 2025-2026 — 250 établissements (agrégats anonymisés)",
+      "description": "Agrégats statistiques anonymisés issus d'un échantillon stratifié non probabiliste de 250 établissements ICPE (246 SIRET uniques, instantané du 11 décembre 2026) : lisibilité des PDF, 544 non-conformités, délais et composition par rubrique et département (zéro nom d'entreprise, zéro SIRET, zéro donnée personnelle).",
       "inLanguage": "fr-FR",
-      "spatialCoverage": "France",
+      "spatialCoverage": "France métropolitaine",
       "isAccessibleForFree": true,
       "license": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
       "creator": {
@@ -76,11 +77,43 @@
         {
           "@type": "DataDownload",
           "encodingFormat": "text/csv",
+          "name": "Indicateurs globaux de l'échantillon (UTF-8 sans BOM)",
+          "contentUrl": "https://vigilsite.com/data/datagouv/barometre_icpe_2026_indicateurs_globaux.csv"
+        },
+        {
+          "@type": "DataDownload",
+          "encodingFormat": "text/csv",
+          "name": "Catégories de non-conformités : 544 constats et établissements touchés (UTF-8 sans BOM)",
+          "contentUrl": "https://vigilsite.com/data/datagouv/barometre_icpe_2026_categories_nc.csv"
+        },
+        {
+          "@type": "DataDownload",
+          "encodingFormat": "text/csv",
+          "name": "Distribution des délais de mise en conformité (UTF-8 sans BOM)",
+          "contentUrl": "https://vigilsite.com/data/datagouv/barometre_icpe_2026_delais_nc.csv"
+        },
+        {
+          "@type": "DataDownload",
+          "encodingFormat": "text/csv",
+          "name": "Composition par rubrique ICPE : 10 rubriques les plus fréquentes (UTF-8 sans BOM)",
+          "contentUrl": "https://vigilsite.com/data/datagouv/barometre_icpe_2026_rubriques_echantillon.csv"
+        },
+        {
+          "@type": "DataDownload",
+          "encodingFormat": "text/csv",
+          "name": "Composition par département : 17 départements à 6 sites ou plus et ligne AUTRES (UTF-8 sans BOM)",
+          "contentUrl": "https://vigilsite.com/data/datagouv/barometre_icpe_2026_departements_echantillon.csv"
+        },
+        {
+          "@type": "DataDownload",
+          "encodingFormat": "text/csv",
+          "name": "Synthèse combinée CSV (UTF-8 sans BOM)",
           "contentUrl": "https://vigilsite.com/data/barometre_icpe_2026_agregat.csv"
         },
         {
           "@type": "DataDownload",
           "encodingFormat": "application/json",
+          "name": "Synthèse structurée JSON et métadonnées méthodologiques",
           "contentUrl": "https://vigilsite.com/data/barometre_icpe_2026_agregat.json"
         }
       ]
@@ -103,7 +136,7 @@
         {
           "@type": "ListItem",
           "position": 3,
-          "name": "Baromètre APMD ICPE 2025-2026",
+          "name": "Étude APMD ICPE 2025-2026",
           "item": "https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/"
         }
       ]
@@ -113,10 +146,10 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Pourquoi 90,4 % des arrêtés de mise en demeure ICPE échappent-ils aux moteurs de recherche classiques ?",
+          "name": "Pourquoi 90,4 % des arrêtés analysés échappent-ils aux recherches plein texte ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sur les 250 dossiers analysés, 226 arrêtés préfectoraux (90,4 %) sont publiés sur Géorisques sous forme d'images PDF scannées sans couche texte exploitable. Une extraction OCR structurée est indispensable pour lire les motifs, délais et articles cités."
+            "text": "Sur les 250 arrêtés examinés, 226 (90,4 %) sont publiés sur Géorisques sous forme de PDF scannés image sans couche texte exploitable. Une extraction OCR est nécessaire pour une indexation ou une analyse automatisée des motifs, délais et articles cités."
           }
         },
         {
@@ -124,23 +157,31 @@
           "name": "Un statut « Échéance dépassée (sans levée publiée) » signifie-t-il que l'exploitant reste en infraction ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Pas nécessairement. Cet indicateur constate uniquement que la date limite mentionnée dans l'arrêté est échue sans qu'un arrêté préfectoral de levée ait été publié sur Géorisques à la date de l'instantané. Seul le dossier complet et l'arrêté PDF officiel font foi."
+            "text": "Non. Cet indicateur constate uniquement que la date limite mentionnée dans l'arrêté est échue sans qu'un arrêté préfectoral de levée ait été publié sur Géorisques à la date de l'instantané. Cet écart peut résulter d'un délai de mise en ligne ou d'une clôture constatée par simple rapport d'inspection. Seul le dossier complet et l'arrêté PDF officiel font foi."
           }
         },
         {
           "@type": "Question",
-          "name": "Les fichiers CSV et JSON du baromètre contiennent-ils des noms d'entreprises ?",
+          "name": "Les fichiers CSV et JSON publiés contiennent-ils des noms d'entreprises ou des SIRET ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Non. Les fichiers ouverts barometre_icpe_2026_agregat.csv et .json exposent exclusivement des agrégats statistiques par catégorie, motif, rubrique et département, sans aucune dénomination d'établissement, sans SIRET et sans donnée personnelle."
+            "text": "Non. Les cinq tables CSV normalisées et les synthèses combinées CSV et JSON exposent exclusivement des agrégats statistiques par indicateur, catégorie, délai, rubrique et département (avec regroupement AUTRES sous 6 établissements), sans aucune dénomination d'exploitant, sans SIRET et sans donnée personnelle."
           }
         },
         {
           "@type": "Question",
-          "name": "Sous quelle licence peut-on réutiliser les données agrégées du baromètre ?",
+          "name": "Sous quelle licence peut-on réutiliser ces données agrégées ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Les agrégats sont issus des données publiques MTE / DREAL (API Géorisques) et DINUM publiées sous Licence Ouverte Etalab v2.0. Ils peuvent être cités et réutilisés librement avec mention de la source et de la date d'instantané."
+            "text": "Les agrégats sont issus des données publiques MTE / DREAL / BRGM (API Géorisques) et DINUM / INSEE publiées sous Licence Ouverte Etalab v2.0. Ils peuvent être cités et réutilisés librement avec mention de la source et de la date d'instantané (11 décembre 2026)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "L'échantillon de 250 établissements est-il représentatif de l'ensemble des ICPE en France ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Non. L'échantillon suit un protocole stratifié non probabiliste combinant 50 établissements pré-sélectionnés par filière (entrepôts 1510, déchets, chimie) et 200 établissements retenus par quotas régionaux égaux avec arrêt précoce dans l'ordre de pagination de l'API Géorisques. Les chiffres décrivent cette cohorte exploratoire et ne forment pas un classement national."
           }
         }
       ]
@@ -189,15 +230,15 @@
           <li class="breadcrumb-sep" aria-hidden="true">/</li>
           <li class="breadcrumb-item"><a href="/fr/icpe/">Observatoire ICPE</a></li>
           <li class="breadcrumb-sep" aria-hidden="true">/</li>
-          <li class="breadcrumb-item"><span aria-current="page">Baromètre APMD ICPE 2025-2026</span></li>
+          <li class="breadcrumb-item"><span aria-current="page">Étude APMD ICPE 2025-2026</span></li>
         </ol>
       </nav>
 
       <div class="seo-top-band">
       <header class="seo-hero">
-        <p class="eyebrow">ÉTUDE EMPIRIQUE · BAROMÈTRE 2025-2026</p>
-        <h1 class="seo-title">Baromètre des mises en demeure ICPE en France (2025-2026)</h1>
-        <p class="seo-lead">Mesure reproductible sur 2 700 sites ICPE sondés et 250 SIRET enrichis couvrant 66 départements (arrêtés du 21 janvier 2025 au 7 décembre 2026) : barrière documentaire des PDF scannés, typologie des non-conformités et écart de publication des levées.</p>
+        <p class="eyebrow">ÉTUDE EXPLORATOIRE · DONNÉES OUVERTES GÉORISQUES</p>
+        <h1 class="seo-title">Étude exploratoire sur les mises en demeure ICPE (2025-2026) — 250 établissements</h1>
+        <p class="seo-lead">Analyse exploratoire de 250 établissements ICPE (246 SIRET uniques, 2 sans SIRET renseigné) issus d'un sondage de 2 700 sites sur l'API Géorisques (instantané du 11 décembre 2026, arrêtés du 21 janvier 2025 au 7 décembre 2026). L'étude mesure la part d'arrêtés PDF scannés, classe 544 non-conformités et recense les échéances sans arrêté de levée publié, sur un échantillon stratifié non probabiliste.</p>
         <div class="seo-meta-row">
           <span>Observatoire VigilSite</span>
           <span aria-hidden="true">·</span>
@@ -209,11 +250,11 @@
       <section class="seo-kpi-strip" aria-label="Indicateurs clés">
         <div class="seo-kpi-cell">
           <span class="seo-kpi-value">90,4 %</span>
-          <span class="seo-kpi-label">PDF APMD scannés (226/250)</span>
+          <span class="seo-kpi-label">PDF APMD scannés (226/250 arrêtés)</span>
         </div>
         <div class="seo-kpi-cell">
           <span class="seo-kpi-value">544</span>
-          <span class="seo-kpi-label">Non-conformités extraites sur 66 départements</span>
+          <span class="seo-kpi-label">Non-conformités extraites (66 départements)</span>
         </div>
         <div class="seo-kpi-cell">
           <span class="seo-kpi-value">68,0 %</span>
@@ -221,44 +262,45 @@
         </div>
         <div class="seo-kpi-cell">
           <span class="seo-kpi-value">24,0 %</span>
-          <span class="seo-kpi-label">Arrêtés citant un risque de suspension L.171-8 (60 sites)</span>
+          <span class="seo-kpi-label">Mentions de suspension L. 171-8 (60 établissements)</span>
         </div>
       </section>
       </div>
 
       <article class="prose-article">
         <section class="seo-section">
-          <h2 class="seo-section-heading">1. Barrière documentaire et qualité des données amont</h2>
-          <p>Si l'article R.171-1 du Code de l'environnement impose la publication des arrêtés de mise en demeure sur le site internet des services de l'État dans le département pendant au moins deux mois, leur diffusion complémentaire en open data sur Géorisques met en évidence un écart majeur entre publication légale et exploitabilité machine. Sur 250 arrêtés préfectoraux analysés, 226 (90,4 %) sont des documents scannés comptant en moyenne 4,00 pages (4,02 pages et 0,966 Mo sur le lot de sondage amont de 262 PDF).</p>
+          <h2 class="seo-section-heading">1. Qualité des données Géorisques et lisibilité des PDF</h2>
+          <p>L'article R. 171-1 du Code de l'environnement prévoit la publication des arrêtés de mise en demeure sur le site internet des services de l'État dans le département pendant au moins deux mois. Leur diffusion ouverte sur Géorisques révèle toutefois un écart important entre mise en ligne et réutilisation automatisée. Sur 250 arrêtés préfectoraux analysés, 226 (90,4 %) sont des PDF scannés image d'une longueur moyenne de 4,00 pages (4,02 pages et 0,966 Mo sur un sondage volumétrique préalable de 262 PDF).</p>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Indicateur empirique</th><th>Valeur mesurée</th><th>Portée de l'observation</th></tr></thead>
+            <thead><tr><th>Indicateur observé</th><th>Valeur mesurée</th><th>Portée de l'observation</th></tr></thead>
             <tbody>
-            <tr><td>Établissements sondés sur API Géorisques</td><td>2 700</td><td>13 régions de France métropolitaine (instantané du 11 décembre 2026)</td></tr>
-            <tr><td>Taux de renseignement SIRET valide (14 chiffres)</td><td>96,41 %</td><td>2 603 établissements exploitables par clé SIRET</td></tr>
-            <tr><td>Actes et inspections recensés dans le pool amont</td><td>15 099</td><td>Rapports d'inspection DREAL, APMD, APC, autorisations, levées et sanctions</td></tr>
-            <tr><td>Échantillon longitudinal enrichi</td><td>250 SIRET</td><td>149 Autorisation, 101 Enregistrement, 30 sites Seveso, 62 IED</td></tr>
-            <tr><td>PDF APMD principaux scannés (échantillon de 250 SIRET)</td><td>90,4 %</td><td>226 sur 250 arrêtés (4,00 pages en moyenne)</td></tr>
-            <tr><td>Sondage volumétrique PDF amont (probe_summary)</td><td>4,02 pages · 0,966 Mo</td><td>Mesuré sur 262 PDF sondés (236 scannés, soit 90,08 %)</td></tr>
-            <tr><td>Historique longitudinal consolidé</td><td>3 136 événements</td><td>1 202 inspections DREAL, 1 934 actes administratifs, 426 PDF OCR Niveau 2 (248 SIRET)</td></tr>
+            <tr><td>Établissements sondés sur API Géorisques</td><td>2 700</td><td>13 régions métropolitaines, arrêt précoce par quota (instantané du 11 décembre 2026 ; hors amorçage sectoriel de 550 sites)</td></tr>
+            <tr><td>Établissements comportant un SIRET valide (14 chiffres)</td><td>96,41 %</td><td>2 603 sur 2 700 établissements dans le lot sondé</td></tr>
+            <tr><td>Actes et inspections recensés dans le lot sondé</td><td>15 099</td><td>Rapports d'inspection DREAL, APMD, APC, autorisations, levées et sanctions</td></tr>
+            <tr><td>Échantillon exploratoire (stratifié, non probabiliste)</td><td>250 établissements</td><td>246 SIRET uniques, 2 sans SIRET renseigné (2 paires à SIRET partagé) ; 149 Autorisation, 101 Enregistrement, 30 sites Seveso, 62 IED</td></tr>
+            <tr><td>PDF APMD principaux scannés (250 établissements)</td><td>90,4 %</td><td>226 sur 250 arrêtés (4,00 pages en moyenne ; médiane 4,0)</td></tr>
+            <tr><td>Sondage volumétrique PDF préalable</td><td>4,02 pages · 0,966 Mo</td><td>Mesuré sur 262 PDF sondés avant sélection finale des 250 APMD (236 scannés, soit 90,08 %)</td></tr>
+            <tr><td>Historique documentaire reconstitué</td><td>3 136 événements</td><td>1 202 inspections DREAL, 1 934 actes administratifs, 426 documents complémentaires traités par OCR (248 des 250 établissements)</td></tr>
             </tbody>
           </table>
         </div>
-          <aside class="callout-rail"><p>En complément de ces métriques issues de sample_250.json, la passe d'enrichissement documentaire de Niveau 2 (enrich_history.py) a mis en évidence 6,8 % de rapports DREAL natifs (21 sur 311) affectés par une table de polices ToUnicode corrompue. Consultez notre <a href="/fr/guides/api-georisques-pdf-scannes-ocr/">guide technique API Géorisques et OCR PDF</a> pour le détail des parades d'ingestion.</p></aside>
+          <aside class="callout-rail"><p>Parmi les documents natifs contrôlés en complément des 250 APMD principaux, 21 sur 308 rapports d'inspection DREAL natifs, soit 6,8 % (21 sur 311 documents PDF natifs en incluant 3 arrêtés de levée), présentaient une table de polices ToUnicode corrompue empêchant une extraction directe par pdftotext. Cette mesure a été réalisée directement sur les PDF téléchargés depuis Géorisques. Voir le <a href="/fr/guides/api-georisques-pdf-scannes-ocr/">guide technique API Géorisques et OCR PDF</a> pour le détail des vérifications.</p></aside>
         </section>
 
         <section class="seo-section">
           <h2 class="seo-section-heading">2. Typologie des non-conformités extraites</h2>
-          <p>L'extraction structurée identifie 544 non-conformités distinctes sur les 250 sites suivis (soit 2,18 non-conformités par site en moyenne). Le couple sécurité incendie et rétention domine nettement les motifs de mise en demeure, devant la régularisation administrative, les rejets aqueux et la gestion des déchets.</p>
+          <p>L'analyse recense 544 non-conformités distinctes sur 250 établissements (2,18 par établissement en moyenne, un même arrêté pouvant cumuler plusieurs prescriptions). La sécurité incendie (151 constats sur 99 établissements) et la rétention ou confinement des eaux (60 constats sur 53 établissements) forment le premier bloc.</p>
+          <p>La deuxième catégorie, Autres prescriptions techniques (96 constats, soit 17,6 %, concernant 62 établissements), couvre des écarts techniques hors grille incendie/eau/déchets : plans d'opération interne (POI) et sécurité des procédés (22), équipements sous pression ESP et tuyauteries (16), installations électriques et protection foudre (16), carrières et stabilité géotechnique (12), suivis environnementaux spécifiques (10), zones ATEX (6), toitures et génie civil (6), tours aéroréfrigérantes (4) et obligations d'exploitation diverses (4). Dans les fichiers CSV ouverts, cette catégorie est isolée sous le groupe AUTRES_TECHNIQUES ; sur le site, la vue agrégée <a href="/fr/icpe/motif/regularisation-suspension/">Régularisation et autres prescriptions</a> (122 établissements, 180 constats) l'associe aux motifs administratifs et bruit (76 établissements, 84 constats ; 16 sites en commun).</p>
   <figure class="bar-chart-card">
-    <figcaption class="bar-chart-title">Répartition des 544 non-conformités extraites (250 SIRET)</figcaption>
+    <figcaption class="bar-chart-title">Répartition des 544 non-conformités extraites (250 établissements)</figcaption>
     <svg class="bar-chart-svg" viewBox="0 0 680 338" width="680" height="338" role="img" aria-label="Graphique à barres horizontales des 544 non-conformités ICPE classées par catégorie réglementaire">
       <title>Graphique à barres horizontales des 544 non-conformités ICPE classées par catégorie réglementaire</title>
       <text x="0" y="23" class="bar-svg-label">Incendie et sprinklage</text>
       <rect x="220" y="12" width="340" height="14" rx="2" class="bar-svg-track" />
       <rect x="220" y="12" width="340" height="14" rx="2" class="bar-svg-fill-fire" />
       <text x="572" y="23" class="bar-svg-val">151 (27,8 %)</text>
-      <text x="0" y="55" class="bar-svg-label">Autres prescriptions</text>
+      <text x="0" y="55" class="bar-svg-label">Autres prescr. techniques</text>
       <rect x="220" y="44" width="340" height="14" rx="2" class="bar-svg-track" />
       <rect x="220" y="44" width="216" height="14" rx="2" class="bar-svg-fill" />
       <text x="572" y="55" class="bar-svg-val">96 (17,6 %)</text>
@@ -299,12 +341,13 @@
         </section>
 
         <section class="seo-section">
-          <h2 class="seo-section-heading">3. Statuts de conformité, délais et exposition L.171-8</h2>
-          <p>À la date de l'instantané (11 décembre 2026), 170 sites (68,0 %) présentent une échéance dépassée sans arrêté de levée publié sur Géorisques, contre 65 dossiers en cours (26,0 %) et 15 levées publiées (6,0 %). Par ailleurs, 60 arrêtés (24,0 %) mentionnent explicitement un risque de suspension d'activité au titre de l'article L.171-8, tandis que 61,2 % des non-conformités (333 sur 544) fixent un délai de 3 mois ou moins.</p>
+          <h2 class="seo-section-heading">3. Suivi des échéances publiées, délais et mentions L. 171-8</h2>
+          <p>À la date de l'instantané (11 décembre 2026), 170 des 250 dossiers (68,0 %) affichent une échéance dépassée sans arrêté de levée publié sur Géorisques, contre 65 dossiers en cours (26,0 %) et 15 levées publiées (6,0 %). Cet écart reflète uniquement l'absence d'arrêté de levée publié sur Géorisques (délai de mise en ligne ou clôture constatée dans un simple rapport d'inspection), et non une preuve d'infraction persistante.</p>
+          <p>Par ailleurs, 60 arrêtés (24,0 %) mentionnent un risque de suspension au titre de l'article L. 171-8. Trois arrêtés de mise en demeure prononcent directement une amende administrative dans leur propre texte (15 000 EUR, 10 000 EUR et 6 000 EUR), tandis que 0 arrêté de sanction distinct publié postérieurement à l'APMD suivi ne figure dans l'instantané (un arrêté de mesures d'urgence antérieur à l'APMD principal apparaît toutefois dans l'historique d'un site).</p>
   <figure class="bar-chart-card">
-    <figcaption class="bar-chart-title">Statut de mise en conformité publié et exposition L.171-8 (250 SIRET)</figcaption>
-    <svg class="bar-chart-svg" viewBox="0 0 680 146" width="680" height="146" role="img" aria-label="Graphique à barres horizontales des statuts de mise en conformité (échéance dépassée, en cours, levée publiée) et du risque de suspension L.171-8">
-      <title>Graphique à barres horizontales des statuts de mise en conformité (échéance dépassée, en cours, levée publiée) et du risque de suspension L.171-8</title>
+    <figcaption class="bar-chart-title">Statut des échéances publiées et mention L. 171-8 (250 établissements)</figcaption>
+    <svg class="bar-chart-svg" viewBox="0 0 680 146" width="680" height="146" role="img" aria-label="Graphique à barres horizontales des statuts d'échéance publiés (échéance dépassée, en cours, levée publiée) et de la mention L. 171-8">
+      <title>Graphique à barres horizontales des statuts d'échéance publiés (échéance dépassée, en cours, levée publiée) et de la mention L. 171-8</title>
       <text x="0" y="23" class="bar-svg-label">Échéance dépassée (sans levée)</text>
       <rect x="220" y="12" width="340" height="14" rx="2" class="bar-svg-track" />
       <rect x="220" y="12" width="340" height="14" rx="2" class="bar-svg-fill-fire" />
@@ -317,35 +360,38 @@
       <rect x="220" y="76" width="340" height="14" rx="2" class="bar-svg-track" />
       <rect x="220" y="76" width="30" height="14" rx="2" class="bar-svg-fill-ok" />
       <text x="572" y="87" class="bar-svg-val">15 (6,0 %)</text>
-      <text x="0" y="119" class="bar-svg-label">Mention risque suspension L.171-8</text>
+      <text x="0" y="119" class="bar-svg-label">Mention risque suspension L. 171-8</text>
       <rect x="220" y="108" width="340" height="14" rx="2" class="bar-svg-track" />
       <rect x="220" y="108" width="120" height="14" rx="2" class="bar-svg-fill" />
       <text x="572" y="119" class="bar-svg-val">60 (24,0 %)</text>
     </svg>
   </figure>
-          <h3 class="seo-subsection-heading">Distribution des délais de mise en conformité</h3>
+          <p class="muted-note">Lecture : les trois premiers statuts sont mutuellement exclusifs et totalisent 100 % des 250 établissements (170 + 65 + 15). La quatrième barre (mention L. 171-8 : 60, soit 24,0 %) est un attribut transversal qui se superpose à ces statuts.</p>
+          <h3 class="seo-subsection-heading">Distribution des délais prescrits par l'arrêté</h3>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Horizon de mise en conformité</th><th>Non-conformités</th><th>Part des prescriptions</th></tr></thead>
+            <thead><tr><th>Délai prescrit par l'arrêté</th><th>Non-conformités</th><th>Part des prescriptions</th></tr></thead>
             <tbody>
             <tr><td>Immédiat à 1 mois</td><td>71</td><td>13,1 %</td></tr>
             <tr><td>2 à 3 mois</td><td>262</td><td>48,2 %</td></tr>
             <tr><td>4 à 6 mois</td><td>115</td><td>21,1 %</td></tr>
             <tr><td>7 à 12 mois</td><td>35</td><td>6,4 %</td></tr>
             <tr><td>Plus de 12 mois</td><td>2</td><td>0,4 %</td></tr>
-            <tr><td>Date fixe ou non précisé</td><td>59</td><td>10,8 %</td></tr>
+            <tr><td>Date calendaire fixe ou non précisé</td><td>59</td><td>10,8 %</td></tr>
             </tbody>
           </table>
         </div>
+          <p class="muted-note">Note méthodologique : les cinq tranches mensuelles portent exclusivement sur les 485 prescriptions assorties d'un délai exprimé en mois (dont 333, soit 61,2 % des 544 non-conformités, à 3 mois ou moins). La ligne « Date calendaire fixe ou non précisé » (59 constats) regroupe 29 dates calendaires explicites et 30 prescriptions sans délai chiffré.</p>
         </section>
 
         <section class="seo-section">
-          <h2 class="seo-section-heading">4. Rubriques ICPE et départements les plus représentés</h2>
-          <p>Les entrepôts couverts (rubrique 1510), les substances dangereuses pour l'environnement aquatique (4510), les tours aéroréfrigérantes (2921) et les ateliers de charge (2925) concentrent une part majeure des dossiers suivis. Chaque lien ci-dessous ouvre la fiche agrégée dédiée (zéro nom d'entreprise).</p>
-          <h3 class="seo-subsection-heading">Top 10 des rubriques ICPE dans l'échantillon</h3>
+          <h2 class="seo-section-heading">4. Composition de l'échantillon par rubrique ICPE et par département</h2>
+          <p>Les tableaux ci-dessous décrivent uniquement la composition de l'échantillon de 250 établissements (50 sites pré-sélectionnés par filière, notamment entrepôts 1510, déchets et chimie, complétés par 200 sites retenus par quotas régionaux égaux dans l'ordre de pagination de l'API Géorisques, avec arrêt précoce). Ils ne constituent pas un classement national des secteurs ou départements les plus contrôlés.</p>
+          <p>L'arrêt précoce par quota régional concentre certaines régions sur les premiers départements renvoyés par l'API : les 15 établissements d'Île-de-France se situent tous en Seine-et-Marne (77), et l'Eure-et-Loir rassemble 14 établissements contre 2 dans les Bouches-du-Rhône et 2 dans le Rhône. Un même établissement relevant souvent de plusieurs rubriques ICPE, la somme des effectifs par rubrique dépasse 250.</p>
+          <h3 class="seo-subsection-heading">Principales rubriques ICPE de l'échantillon</h3>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Rubrique</th><th>Activité ICPE</th><th>SIRET</th><th>Non-conformités</th><th>Échéance dépassée</th><th>Risque L.171-8</th></tr></thead>
+            <thead><tr><th>Rubrique</th><th>Activité ICPE</th><th>Établissements</th><th>Non-conformités</th><th>Échéance dépassée</th><th>Risque L. 171-8</th></tr></thead>
             <tbody>
             <tr><td><a href="/fr/icpe/rubrique/1510/">Rubrique 1510</a></td><td>Entrepôts couverts</td><td>47</td><td>83</td><td>29</td><td>6</td></tr>
             <tr><td><a href="/fr/icpe/rubrique/4510/">Rubrique 4510</a></td><td>Danger aquatique cat. 1</td><td>42</td><td>66</td><td>21</td><td>7</td></tr>
@@ -360,10 +406,11 @@
             </tbody>
           </table>
         </div>
-          <h3 class="seo-subsection-heading">Départements comptant au moins 6 SIRET suivis</h3>
+          <p class="muted-note">Effectifs non additifs (un établissement peut relever de plusieurs rubriques). Au 10e rang de l'échantillon, les rubriques 2662 et 2663 sont ex aequo (24 établissements et 48 non-conformités chacune) ; la rubrique 2663 est présentée dans cette table.</p>
+          <h3 class="seo-subsection-heading">Départements comptant au moins 6 établissements dans l'échantillon (17 sur 66)</h3>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Département</th><th>Autorité d'inspection</th><th>SIRET</th><th>Non-conformités</th><th>Échéance dépassée</th><th>Risque L.171-8</th></tr></thead>
+            <thead><tr><th>Département</th><th>Autorité d'inspection</th><th>Établissements</th><th>Non-conformités</th><th>Échéance dépassée</th><th>Risque L. 171-8</th></tr></thead>
             <tbody>
             <tr><td><a href="/fr/icpe/departement/77-seine-et-marne/">Seine-et-Marne (77)</a></td><td>DRIEAT Île-de-France</td><td>15</td><td>42</td><td>12</td><td>5</td></tr>
             <tr><td><a href="/fr/icpe/departement/28-eure-et-loir/">Eure-et-Loir (28)</a></td><td>DREAL Centre-Val de Loire</td><td>14</td><td>29</td><td>8</td><td>0</td></tr>
@@ -385,17 +432,27 @@
             </tbody>
           </table>
         </div>
+          <p class="muted-note">Par précaution contre la ré-identification indirecte, les 49 départements comptant moins de 6 établissements (114 établissements, 244 non-conformités) sont regroupés dans la ligne AUTRES du fichier barometre_icpe_2026_departements_echantillon.csv.</p>
         </section>
 
         <section class="seo-section">
-          <h2 class="seo-section-heading">5. Méthodologie et téléchargement open data (Etalab v2.0)</h2>
-          <p>Toutes les statistiques des tableaux et graphiques ci-dessus sont calculées de manière déterministe à partir du jeu de données public sample_250.json, lui-même issu des données publiques MTE / DREAL (API Géorisques) et DINUM (API Recherche d'entreprises) sous Licence Ouverte Etalab v2.0. Les exports ouverts ci-dessous sont strictement agrégés et anonymisés : aucune dénomination d'exploitant, aucun SIRET et aucune donnée personnelle n'y figurent.</p>
+          <h2 class="seo-section-heading">5. Protocole de collecte et téléchargement open data (Etalab v2.0)</h2>
+          <p>Les agrégats proviennent d'un instantané daté du 11 décembre 2026 collecté via l'API Géorisques (MTE / DREAL / BRGM) et l'API Recherche d'entreprises (DINUM / INSEE) sous Licence Ouverte Etalab v2.0. Le protocole en deux étapes (50 sites ciblés par filière et 200 sites à quotas régionaux égaux, PDF limités à 15 Mo) reconstitue l'historique documentaire publié à cette date : il s'agit d'une étude exploratoire ponctuelle, non d'un panel probabiliste. L'extraction OCR étant automatisée et indicative, les agrégats publiés ci-dessous sont vérifiables à partir des tables ouvertes, sans nom d'entreprise, sans SIRET et sans donnée personnelle.</p>
+          <h3 class="seo-subsection-heading">Tables CSV normalisées (UTF-8 sans BOM, compatibles data.gouv.fr)</h3>
           <ul class="prose-list">
-            <li><a href="/data/barometre_icpe_2026_agregat.csv">Télécharger les agrégats du baromètre au format CSV (UTF-8 BOM, Excel)</a></li>
-            <li><a href="/data/barometre_icpe_2026_agregat.json">Télécharger les agrégats structurés au format JSON (métadonnées Etalab v2.0)</a></li>
-            <li><a href="/sources.html">Consulter le détail des sources officielles et de la licence</a></li>
+            <li><a href="/data/datagouv/barometre_icpe_2026_indicateurs_globaux.csv">barometre_icpe_2026_indicateurs_globaux.csv</a> — Indicateurs globaux de l'échantillon (UTF-8 sans BOM)</li>
+            <li><a href="/data/datagouv/barometre_icpe_2026_categories_nc.csv">barometre_icpe_2026_categories_nc.csv</a> — Catégories de non-conformités : 544 constats et établissements touchés (UTF-8 sans BOM)</li>
+            <li><a href="/data/datagouv/barometre_icpe_2026_delais_nc.csv">barometre_icpe_2026_delais_nc.csv</a> — Distribution des délais de mise en conformité (UTF-8 sans BOM)</li>
+            <li><a href="/data/datagouv/barometre_icpe_2026_rubriques_echantillon.csv">barometre_icpe_2026_rubriques_echantillon.csv</a> — Composition par rubrique ICPE : 10 rubriques les plus fréquentes (UTF-8 sans BOM)</li>
+            <li><a href="/data/datagouv/barometre_icpe_2026_departements_echantillon.csv">barometre_icpe_2026_departements_echantillon.csv</a> — Composition par département : 17 départements à 6 sites ou plus et ligne AUTRES (UTF-8 sans BOM)</li>
           </ul>
-          <aside class="callout-rail"><p>Clause de non-opposabilité : ces agrégats constituent un indicateur de veille statistique. Pour toute décision juridique, assurantielle ou foncière, seul l'arrêté PDF officiel publié sur Géorisques fait foi.</p></aside>
+          <h3 class="seo-subsection-heading">Synthèses combinées et documentation des sources</h3>
+          <ul class="prose-list">
+            <li><a href="/data/barometre_icpe_2026_agregat.csv">barometre_icpe_2026_agregat.csv</a> — Table combinée rétrocompatible (UTF-8 sans BOM, dénominateurs explicites)</li>
+            <li><a href="/data/barometre_icpe_2026_agregat.json">barometre_icpe_2026_agregat.json</a> — Synthèse JSON avec métadonnées méthodologiques et plan d'échantillonnage</li>
+            <li><a href="/sources.html">Consulter le détail des sources officielles et de la licence Etalab v2.0</a></li>
+          </ul>
+          <aside class="callout-rail"><p>Clause de non-opposabilité : VIGILSITE est un service privé indépendant, non affilié à l'État français. Ces agrégats constituent un repère exploratoire : pour toute analyse juridique, assurantielle ou foncière, seul l'arrêté PDF officiel publié sur Géorisques (art. R. 171-1) fait foi.</p></aside>
         </section>
       </article>
 
@@ -403,20 +460,24 @@
         <h2 id="faq-heading" class="seo-section-heading">Questions fréquentes</h2>
         <div class="faq-list">
           <details class="faq-item">
-            <summary class="faq-summary">Pourquoi 90,4 % des arrêtés de mise en demeure ICPE échappent-ils aux moteurs de recherche classiques ?</summary>
-            <div class="faq-answer"><p>Sur les 250 dossiers analysés, 226 arrêtés préfectoraux (90,4 %) sont publiés sur Géorisques sous forme d'images PDF scannées sans couche texte exploitable. Une extraction OCR structurée est indispensable pour lire les motifs, délais et articles cités.</p></div>
+            <summary class="faq-summary">Pourquoi 90,4 % des arrêtés analysés échappent-ils aux recherches plein texte ?</summary>
+            <div class="faq-answer"><p>Sur les 250 arrêtés examinés, 226 (90,4 %) sont publiés sur Géorisques sous forme de PDF scannés image sans couche texte exploitable. Une extraction OCR est nécessaire pour une indexation ou une analyse automatisée des motifs, délais et articles cités.</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Un statut « Échéance dépassée (sans levée publiée) » signifie-t-il que l'exploitant reste en infraction ?</summary>
-            <div class="faq-answer"><p>Pas nécessairement. Cet indicateur constate uniquement que la date limite mentionnée dans l'arrêté est échue sans qu'un arrêté préfectoral de levée ait été publié sur Géorisques à la date de l'instantané. Seul le dossier complet et l'arrêté PDF officiel font foi.</p></div>
+            <div class="faq-answer"><p>Non. Cet indicateur constate uniquement que la date limite mentionnée dans l'arrêté est échue sans qu'un arrêté préfectoral de levée ait été publié sur Géorisques à la date de l'instantané. Cet écart peut résulter d'un délai de mise en ligne ou d'une clôture constatée par simple rapport d'inspection. Seul le dossier complet et l'arrêté PDF officiel font foi.</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-summary">Les fichiers CSV et JSON du baromètre contiennent-ils des noms d'entreprises ?</summary>
-            <div class="faq-answer"><p>Non. Les fichiers ouverts barometre_icpe_2026_agregat.csv et .json exposent exclusivement des agrégats statistiques par catégorie, motif, rubrique et département, sans aucune dénomination d'établissement, sans SIRET et sans donnée personnelle.</p></div>
+            <summary class="faq-summary">Les fichiers CSV et JSON publiés contiennent-ils des noms d'entreprises ou des SIRET ?</summary>
+            <div class="faq-answer"><p>Non. Les cinq tables CSV normalisées et les synthèses combinées CSV et JSON exposent exclusivement des agrégats statistiques par indicateur, catégorie, délai, rubrique et département (avec regroupement AUTRES sous 6 établissements), sans aucune dénomination d'exploitant, sans SIRET et sans donnée personnelle.</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-summary">Sous quelle licence peut-on réutiliser les données agrégées du baromètre ?</summary>
-            <div class="faq-answer"><p>Les agrégats sont issus des données publiques MTE / DREAL (API Géorisques) et DINUM publiées sous Licence Ouverte Etalab v2.0. Ils peuvent être cités et réutilisés librement avec mention de la source et de la date d'instantané.</p></div>
+            <summary class="faq-summary">Sous quelle licence peut-on réutiliser ces données agrégées ?</summary>
+            <div class="faq-answer"><p>Les agrégats sont issus des données publiques MTE / DREAL / BRGM (API Géorisques) et DINUM / INSEE publiées sous Licence Ouverte Etalab v2.0. Ils peuvent être cités et réutilisés librement avec mention de la source et de la date d'instantané (11 décembre 2026).</p></div>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-summary">L'échantillon de 250 établissements est-il représentatif de l'ensemble des ICPE en France ?</summary>
+            <div class="faq-answer"><p>Non. L'échantillon suit un protocole stratifié non probabiliste combinant 50 établissements pré-sélectionnés par filière (entrepôts 1510, déchets, chimie) et 200 établissements retenus par quotas régionaux égaux avec arrêt précoce dans l'ordre de pagination de l'API Géorisques. Les chiffres décrivent cette cohorte exploratoire et ne forment pas un classement national.</p></div>
           </details>
         </div>
       </section>
@@ -425,16 +486,16 @@
         <h2 id="related-heading" class="seo-section-heading">Ressources associées</h2>
         <div class="related-links-grid">
           <a class="related-link-card" href="/fr/icpe/">
-            <strong>Observatoire ICPE France</strong>
+            <strong>Observatoire ICPE (vues agrégées)</strong>
             <span>Navigation agrégée par motif de risque, rubrique et département.</span>
           </a>
           <a class="related-link-card" href="/fr/guides/mise-en-demeure-icpe-l171-8/">
-            <strong>Guide juridique mise en demeure L.171-8</strong>
+            <strong>Guide juridique mise en demeure L. 171-8</strong>
             <span>Procédure contradictoire, astreintes, suspension et arrêtés de levée.</span>
           </a>
           <a class="related-link-card" href="/fr/guides/api-georisques-pdf-scannes-ocr/">
             <strong>Guide technique API Géorisques et OCR PDF</strong>
-            <span>Limites de l'API publique, PDF scannés et fiabilisation d'ingestion.</span>
+            <span>Limites de l'API publique, PDF scannés et qualité des tables ToUnicode.</span>
           </a>
         </div>
       </section>
@@ -444,13 +505,13 @@
         <div class="container">
           <div class="seo-cta-box">
             <div class="seo-cta-copy">
-              <p class="eyebrow">TEST SUR VOTRE PORTEFEUILLE</p>
-              <h2 id="cta-heading" class="seo-section-heading">Évaluer l'exposition ICPE d'une liste de SIRET</h2>
-              <p>Demandez un test pilote sur vos établissements industriels, entrepôts 1510 ou cibles d'acquisition : extraction structurée des motifs, délais et liens PDF.</p>
+              <p class="eyebrow">EXPLORATION ET RÉUTILISATION</p>
+              <h2 id="cta-heading" class="seo-section-heading">Explorer l'échantillon ou tester un périmètre d'établissements</h2>
+              <p>Consultez les 250 établissements de l'étude sur la carte interactive (avec liens directs vers les arrêtés PDF sur Géorisques), ou signalez un besoin d'extraction sur une liste de SIRET.</p>
             </div>
             <div class="seo-cta-actions">
-              <a class="btn-primary" href="/?from=barometre#audit-request-box">Demander un audit pilote</a>
-              <a class="btn-secondary" href="/?tab=map#sandbox">Explorer la carte des 250 SIRET</a>
+              <a class="btn-primary" href="/?tab=map#sandbox">Explorer la carte (250 établissements)</a>
+              <a class="btn-secondary" href="/?from=barometre#audit-request-box">Tester sur une liste de SIRET</a>
             </div>
           </div>
         </div>
@@ -486,9 +547,9 @@
           >
             <a href="/fr/icpe/">Observatoire</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Baromètre 2026</a>
+            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
+            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L. 171-8</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/solutions/bureaux-etudes-ssp/">Solutions SSP</a>
             <span class="footer-sep" aria-hidden="true">·</span>

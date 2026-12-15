@@ -1,0 +1,11 @@
+category_code,label_fr,motif_group,nc_count,nc_share_pct,sites_affected_count,sites_affected_pct
+FIRE_SAFETY_SPRINKLER,Sécurité incendie et sprinklage,FIRE,151,27.8,99,39.6
+OTHER,"Autres prescriptions techniques (POI, ESP, électricité/foudre, carrières, ATEX)",AUTRES_TECHNIQUES,96,17.6,62,24.8
+ADMINISTRATIVE_DECLARATION,Régularisation et déclarations,ADMIN,75,13.8,71,28.4
+RETENTION_CONTAINMENT,Rétention et confinement des eaux,FIRE,60,11.0,53,21.2
+WATER_DISCHARGE_VLE,Rejets aqueux et VLE eau,WATER_AIR,46,8.5,37,14.8
+WASTE_MANAGEMENT,Gestion et traçabilité des déchets,WASTE,40,7.4,37,14.8
+UNLABELED_OR_ILLEGAL_STORAGE,Stockage non conforme ou illégal,WASTE,33,6.1,32,12.8
+AIR_EMISSIONS_VLE,Émissions atmosphériques et VLE air,WATER_AIR,28,5.1,21,8.4
+NOISE_NUISANCE,Nuisances sonores et émergences,ADMIN,9,1.7,9,3.6
+PFAS_HAZARDOUS_SUBSTANCES,PFAS et substances dangereuses,WATER_AIR,6,1.1,6,2.4

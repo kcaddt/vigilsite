@@ -1,0 +1,7 @@
+deadline_bucket,label_fr,nc_count,nc_share_pct
+LE_1M,Immédiat à 1 mois (délai exprimé en mois),71,13.1
+2_3M,2 à 3 mois (délai exprimé en mois),262,48.2
+4_6M,4 à 6 mois (délai exprimé en mois),115,21.1
+7_12M,7 à 12 mois (délai exprimé en mois),35,6.4
+GT_12M,Plus de 12 mois (délai exprimé en mois),2,0.4
+UNSPECIFIED,Date calendaire fixe ou non précisé (hors délais exprimés en mois),59,10.8

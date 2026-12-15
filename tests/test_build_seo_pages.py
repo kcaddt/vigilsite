@@ -93,7 +93,8 @@ def _make_mock_page(
         "paragraphs": [
             (
                 "Les arrêtés préfectoraux publiés sur Géorisques sont majoritairement scannés "
-                "(90,4 % sur l'échantillon de 250 SIRET). Seul l'arrêté PDF officiel fait foi."
+                "(90,4 % sur l'échantillon de 250 établissements). Seul l'arrêté PDF officiel "
+                "fait foi."
             ),
         ],
         "bullets": [
@@ -184,9 +185,9 @@ def _make_mock_page(
                 "description": "Vue agrégée par motif, rubrique et département.",
             },
             {
-                "label": "Baromètre APMD ICPE 2025-2026",
+                "label": "Étude APMD ICPE 2025-2026",
                 "href": "/fr/etudes/barometre-apmd-icpe-2026/",
-                "description": "Étude empirique sur 250 SIRET et 544 non-conformités.",
+                "description": "Étude exploratoire sur 250 établissements et 544 non-conformités.",
             },
         ],
         "cta": {
@@ -195,7 +196,7 @@ def _make_mock_page(
             "copy": "Évaluez le suivi automatisé sur un lot représentatif de SIRET industriels.",
             "primary_label": "Demander un test pilote",
             "primary_href": f"/?from={from_slug}#audit-request-box",
-            "secondary_label": "Explorer les 250 SIRET",
+            "secondary_label": "Explorer les 250 établissements",
             "secondary_href": "/#sandbox",
         },
     }
@@ -367,6 +368,12 @@ def test_compute_observatory_metrics_matches_sample_250_ground_truth(
     assert metrics.pool_sites_with_valid_siret == 2603
     assert metrics.pool_siret_fill_rate_pct == 96.41
     assert metrics.total_sites == 250
+    assert metrics.valid_siret_sites == 248
+    assert metrics.unique_sirets == 246
+    assert metrics.missing_siret_sites == 2
+    assert metrics.shared_siret_pairs == 2
+    assert metrics.explicit_calendar_deadline_ncs_count == 29
+    assert metrics.truly_unspecified_deadline_ncs_count == 30
     assert metrics.departments_covered == 66
     assert metrics.autorisation_count == 149
     assert metrics.enregistrement_count == 101
@@ -397,19 +404,34 @@ def test_compute_observatory_metrics_matches_sample_250_ground_truth(
     assert metrics.lifted_count == 15
     assert metrics.sanctioned_count == 0
 
-    cat_counts = {item.code: item.count for item in metrics.categories}
-    assert cat_counts == {
-        "FIRE_SAFETY_SPRINKLER": 151,
-        "OTHER": 96,
-        "ADMINISTRATIVE_DECLARATION": 75,
-        "RETENTION_CONTAINMENT": 60,
-        "WATER_DISCHARGE_VLE": 46,
-        "WASTE_MANAGEMENT": 40,
-        "UNLABELED_OR_ILLEGAL_STORAGE": 33,
-        "AIR_EMISSIONS_VLE": 28,
-        "NOISE_NUISANCE": 9,
-        "PFAS_HAZARDOUS_SUBSTANCES": 6,
+    expected_cat_stats = {
+        "FIRE_SAFETY_SPRINKLER": ("FIRE", 151, 27.8, 99, 39.6),
+        "OTHER": ("AUTRES_TECHNIQUES", 96, 17.6, 62, 24.8),
+        "ADMINISTRATIVE_DECLARATION": ("ADMIN", 75, 13.8, 71, 28.4),
+        "RETENTION_CONTAINMENT": ("FIRE", 60, 11.0, 53, 21.2),
+        "WATER_DISCHARGE_VLE": ("WATER_AIR", 46, 8.5, 37, 14.8),
+        "WASTE_MANAGEMENT": ("WASTE", 40, 7.4, 37, 14.8),
+        "UNLABELED_OR_ILLEGAL_STORAGE": ("WASTE", 33, 6.1, 32, 12.8),
+        "AIR_EMISSIONS_VLE": ("WATER_AIR", 28, 5.1, 21, 8.4),
+        "NOISE_NUISANCE": ("ADMIN", 9, 1.7, 9, 3.6),
+        "PFAS_HAZARDOUS_SUBSTANCES": ("WATER_AIR", 6, 1.1, 6, 2.4),
     }
+    actual_cat_stats = {
+        item.code: (
+            item.csv_motif_group,
+            item.count,
+            item.share_pct,
+            item.sites_affected_count,
+            item.sites_affected_pct,
+        )
+        for item in metrics.categories
+    }
+    assert actual_cat_stats == expected_cat_stats
+    other_cat = next(item for item in metrics.categories if item.code == "OTHER")
+    assert other_cat.label_fr == (
+        "Autres prescriptions techniques (POI, ESP, électricité/foudre, carrières, ATEX)"
+    )
+    assert other_cat.chart_label_fr == "Autres prescr. techniques"
 
     motif_by_key = {m.key: m for m in metrics.motifs}
     assert set(motif_by_key) == {"FIRE", "WATER_AIR", "WASTE", "ADMIN"}
@@ -436,6 +458,18 @@ def test_compute_observatory_metrics_matches_sample_250_ground_truth(
     assert len(metrics.top_departments) == 17
     assert metrics.top_departments[0].code == "77"
     assert metrics.top_departments[0].dreal_authority == "DRIEAT Île-de-France"
+
+    other_depts = metrics.other_departments_summary
+    assert other_depts.departments_count == 49
+    assert other_depts.sites_count == 114
+    assert other_depts.sites_share_pct == 45.6
+    assert other_depts.non_conformities_count == 244
+    assert other_depts.overdue_sites_count == 78
+    assert other_depts.open_sites_count == 26
+    assert other_depts.lifted_sites_count == 10
+    assert other_depts.suspension_risk_sites_count == 25
+    assert other_depts.seveso_sites_count == 9
+    assert other_depts.ied_sites_count == 24
 
     # Metrics DTO itself must never hold any establishment_name or SIRET.
     serialized_metrics = repr(metrics).lower()
@@ -549,6 +583,182 @@ def test_barometre_svg_charts_are_csp_safe_and_accessible(real_bundle: dict[str,
     assert "170" in status_svg
     assert "65" in status_svg
     assert "15" in status_svg
+
+
+_EXPECTED_DATAGOUV_CSVS: tuple[str, ...] = (
+    "barometre_icpe_2026_indicateurs_globaux.csv",
+    "barometre_icpe_2026_categories_nc.csv",
+    "barometre_icpe_2026_delais_nc.csv",
+    "barometre_icpe_2026_rubriques_echantillon.csv",
+    "barometre_icpe_2026_departements_echantillon.csv",
+)
+_FORBIDDEN_ENTITY_MISCOUNT_RE = re.compile(
+    r"\b(?:250|248)\s+(?:monitored\s+)?sirets?\b", flags=re.IGNORECASE
+)
+_SNAKE_CASE_ASCII_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _assert_valid_datagouv_tidy_csvs(datagouv_dir: Path, real_bundle: dict[str, Any]) -> None:
+    """Validate all 5 normalized single-grain tidy CSVs for data.gouv.fr Tabular Explorer."""
+    assert datagouv_dir.is_dir(), f"Missing datagouv CSV directory: {datagouv_dir}"
+    actual_files = sorted(p.name for p in datagouv_dir.glob("*.csv"))
+    assert tuple(actual_files) == tuple(sorted(_EXPECTED_DATAGOUV_CSVS))
+
+    forbidden_sirets = [str(r["siret"]) for r in real_bundle["records"] if r.get("siret")]
+    forbidden_names = [
+        str(r["establishment_name"]).strip().lower()
+        for r in real_bundle["records"]
+        if r.get("establishment_name")
+    ]
+
+    parsed_tables: dict[str, tuple[list[str], list[dict[str, str]]]] = {}
+    for filename in _EXPECTED_DATAGOUV_CSVS:
+        path = datagouv_dir / filename
+        raw = path.read_bytes()
+        assert not raw.startswith(b"\xef\xbb\xbf"), f"Forbidden UTF-8 BOM in {filename}"
+        assert b"\r" not in raw, f"Forbidden CR/CRLF line ending in {filename}"
+        text = raw.decode("utf-8")
+        assert _EMAIL_RE.findall(text) == [], f"Email leak in {filename}"
+        assert "varacca" not in text.lower(), f"Personal name leak in {filename}"
+        assert not _FORBIDDEN_ENTITY_MISCOUNT_RE.search(text), (
+            f"250/248 SIRET wording in {filename}"
+        )
+        assert "probe_summary" not in text and "enrich_history.py" not in text
+        text_lower = text.lower()
+        for siret in forbidden_sirets:
+            assert siret not in text, f"SIRET leak {siret} in {filename}"
+        for name in forbidden_names:
+            assert name not in text_lower, f"Company name leak {name!r} in {filename}"
+
+        lines = text.splitlines()
+        assert all(line.strip() for line in lines), f"Blank line found in {filename}"
+        reader = csv.reader(io.StringIO(text), delimiter=",")
+        header = next(reader)
+        assert len(header) == len(set(header)), f"Duplicate headers in {filename}"
+        for col in header:
+            assert _SNAKE_CASE_ASCII_RE.match(col), (
+                f"Non-snake_case ASCII header {col!r} in {filename}"
+            )
+            assert len(col.encode("utf-8")) <= 63, f"Header > 63 bytes: {col!r}"
+        rows_list = list(reader)
+        assert len(rows_list) >= 1, f"Empty table: {filename}"
+        for row_idx, raw_row in enumerate(rows_list, start=2):
+            assert len(raw_row) == len(header), f"Inconsistent column count at {filename}:{row_idx}"
+        dict_rows = [dict(zip(header, raw_row, strict=True)) for raw_row in rows_list]
+        parsed_tables[filename] = (header, dict_rows)
+
+    # 1. indicateurs_globaux.csv: strictly numeric 'value' column + ISO snapshot_date.
+    ind_headers, ind_rows = parsed_tables["barometre_icpe_2026_indicateurs_globaux.csv"]
+    assert ind_headers == [
+        "metric_code",
+        "label_fr",
+        "value",
+        "unit",
+        "denominator_label",
+        "snapshot_date",
+        "scope_note",
+    ]
+    ind_by_code = {row["metric_code"]: row for row in ind_rows}
+    for ind_row in ind_rows:
+        float(ind_row["value"])  # Must parse cleanly as numeric float/int (zero dates/strings).
+        assert _ISO_DATE_RE.match(ind_row["snapshot_date"]), f"Bad snapshot_date: {ind_row}"
+    assert (
+        "Moyenne de 4,8 inspections/site" in ind_by_code["TIMELINE_INSPECTIONS_TOTAL"]["scope_note"]
+    )
+    assert int(float(ind_by_code["SAMPLE_ESTABLISHMENTS"]["value"])) == 250
+    assert int(float(ind_by_code["SAMPLE_VALID_SIRET_SITES"]["value"])) == 248
+    assert int(float(ind_by_code["SAMPLE_UNIQUE_SIRETS"]["value"])) == 246
+    assert int(float(ind_by_code["SAMPLE_MISSING_SIRET_SITES"]["value"])) == 2
+    assert int(float(ind_by_code["NON_CONFORMITIES_TOTAL"]["value"])) == 544
+    assert int(float(ind_by_code["STATUS_OVERDUE_SITES"]["value"])) == 170
+    assert int(float(ind_by_code["STATUS_OPEN_SITES"]["value"])) == 65
+    assert int(float(ind_by_code["STATUS_LIFTED_SITES"]["value"])) == 15
+    assert int(float(ind_by_code["STATUS_POST_APMD_SANCTIONED_SITES"]["value"])) == 0
+    assert int(float(ind_by_code["APMD_TEXT_FINE_OR_ASTREINTE_SITES"]["value"])) == 3
+    assert int(float(ind_by_code["SUSPENSION_RISK_L171_8_SITES"]["value"])) == 60
+
+    # 2. categories_nc.csv: exact 10 rows summing to 544 NCs, OTHER -> AUTRES_TECHNIQUES.
+    cat_headers, cat_rows = parsed_tables["barometre_icpe_2026_categories_nc.csv"]
+    assert cat_headers == [
+        "category_code",
+        "label_fr",
+        "motif_group",
+        "nc_count",
+        "nc_share_pct",
+        "sites_affected_count",
+        "sites_affected_pct",
+    ]
+    assert len(cat_rows) == 10
+    assert sum(int(r["nc_count"]) for r in cat_rows) == 544
+    cat_by_code = {r["category_code"]: r for r in cat_rows}
+    assert cat_by_code["OTHER"]["motif_group"] == "AUTRES_TECHNIQUES"
+    assert cat_by_code["OTHER"]["nc_count"] == "96"
+    assert cat_by_code["OTHER"]["sites_affected_count"] == "62"
+    assert float(cat_by_code["OTHER"]["sites_affected_pct"]) == 24.8
+    assert cat_by_code["FIRE_SAFETY_SPRINKLER"]["sites_affected_count"] == "99"
+
+    # 3. delais_nc.csv: exact 6 rows summing to 544 NCs.
+    del_headers, del_rows = parsed_tables["barometre_icpe_2026_delais_nc.csv"]
+    assert del_headers == ["deadline_bucket", "label_fr", "nc_count", "nc_share_pct"]
+    assert len(del_rows) == 6
+    assert sum(int(r["nc_count"]) for r in del_rows) == 544
+
+    # 4. rubriques_echantillon.csv: exact 10 rows with multi_label_note.
+    rub_headers, rub_rows = parsed_tables["barometre_icpe_2026_rubriques_echantillon.csv"]
+    assert rub_headers == [
+        "rubrique_code",
+        "label_fr",
+        "ministerial_order",
+        "sites_count",
+        "sites_share_pct",
+        "nc_count",
+        "overdue_sites_count",
+        "open_sites_count",
+        "lifted_sites_count",
+        "suspension_risk_sites_count",
+        "seveso_sites_count",
+        "ied_sites_count",
+        "multi_label_note",
+    ]
+    assert len(rub_rows) == 10
+    assert rub_rows[0]["rubrique_code"] == "1510"
+    assert rub_rows[0]["sites_count"] == "47"
+
+    # 5. departements_echantillon.csv: 17 depts >= 6 + 1 AUTRES row reconciling to 250 / 544.
+    dep_headers, dep_rows = parsed_tables["barometre_icpe_2026_departements_echantillon.csv"]
+    assert dep_headers == [
+        "department_code",
+        "department_name",
+        "region_name",
+        "dreal_authority",
+        "sites_count",
+        "sites_share_pct",
+        "nc_count",
+        "overdue_sites_count",
+        "open_sites_count",
+        "lifted_sites_count",
+        "suspension_risk_sites_count",
+        "seveso_sites_count",
+        "ied_sites_count",
+        "sampling_caveat",
+    ]
+    assert len(dep_rows) == 18
+    dep_codes = [r["department_code"] for r in dep_rows]
+    assert "06" in dep_codes, "Leading zero lost on department_code '06'"
+    assert dep_rows[-1]["department_code"] == "AUTRES"
+    for dep_row in dep_rows[:-1]:
+        assert int(dep_row["sites_count"]) >= 6
+    assert int(dep_rows[-1]["sites_count"]) == 114
+    assert sum(int(r["sites_count"]) for r in dep_rows) == 250
+    assert round(sum(float(r["sites_share_pct"]) for r in dep_rows), 1) == 100.0
+    assert sum(int(r["nc_count"]) for r in dep_rows) == 544
+    assert sum(int(r["overdue_sites_count"]) for r in dep_rows) == 170
+    assert sum(int(r["open_sites_count"]) for r in dep_rows) == 65
+    assert sum(int(r["lifted_sites_count"]) for r in dep_rows) == 15
+    assert sum(int(r["suspension_risk_sites_count"]) for r in dep_rows) == 60
+    assert sum(int(r["seveso_sites_count"]) for r in dep_rows) == 30
+    assert sum(int(r["ied_sites_count"]) for r in dep_rows) == 62
 
 
 def _resolve_internal_href(sandbox_dir: Path, href: str) -> Path:
@@ -683,8 +893,46 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
     barometre_html = barometre_path.read_text(encoding="utf-8")
     assert "&" not in barometre_html
     assert barometre_html.count('class="bar-chart-svg"') == 2
+    assert (
+        '<meta property="og:image" '
+        'content="https://vigilsite.com/assets/barometre-apmd-2026-cover.png" />' in barometre_html
+    )
+    assert (
+        '<meta name="twitter:image" '
+        'content="https://vigilsite.com/assets/barometre-apmd-2026-cover.png" />' in barometre_html
+    )
+    assert not _FORBIDDEN_ENTITY_MISCOUNT_RE.search(barometre_html)
+    for leaked in (
+        "probe_summary",
+        "enrich_history.py",
+        "OCR Niveau 2",
+        "Niveau 2",
+        "pool amont",
+        "Trois arrêtés de mise en demeure (3)",
+    ):
+        assert leaked not in barometre_html, f"Leaked internal identifier {leaked!r} in Baromètre"
+    for expected_disclosure in (
+        "246 SIRET uniques",
+        "non probabiliste",
+        "50",
+        "200",
+        "Seine-et-Marne",
+        "Eure-et-Loir",
+        "ne constituent pas un classement national",
+        "Autres prescriptions techniques",
+        "0 arrêté de sanction distinct",
+        "21 sur 308 rapports d'inspection DREAL natifs",
+        "L. 171-8",
+        "R. 171-1",
+        "Explorer la carte (250 établissements)",
+    ):
+        assert expected_disclosure in barometre_html, (
+            f"Missing Baromètre disclosure/editorial check: {expected_disclosure!r}"
+        )
     assert "/data/barometre_icpe_2026_agregat.csv" in barometre_html
     assert "/data/barometre_icpe_2026_agregat.json" in barometre_html
+    for csv_name in _EXPECTED_DATAGOUV_CSVS:
+        assert f"/data/datagouv/{csv_name}" in barometre_html
     baro_ld_match = re.search(
         r'<script type="application/ld\+json">(.*?)</script>', barometre_html, flags=re.DOTALL
     )
@@ -692,9 +940,24 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
     baro_ld = json.loads(baro_ld_match.group(1))
     baro_types = {node.get("@type") for node in baro_ld["@graph"]}
     assert {"Article", "Dataset", "BreadcrumbList", "FAQPage"}.issubset(baro_types)
+    baro_faq_node = next(n for n in baro_ld["@graph"] if n.get("@type") == "FAQPage")
+    assert len(baro_faq_node["mainEntity"]) == 5
+    assert any(
+        "représentatif" in item["name"].lower()
+        and item["acceptedAnswer"]["text"].startswith("Non.")
+        for item in baro_faq_node["mainEntity"]
+    )
+    baro_dataset_node = next(n for n in baro_ld["@graph"] if n.get("@type") == "Dataset")
+    dist_urls = {d["contentUrl"] for d in baro_dataset_node["distribution"]}
+    for csv_name in _EXPECTED_DATAGOUV_CSVS:
+        assert f"https://vigilsite.com/data/datagouv/{csv_name}" in dist_urls
 
     obs_master_html = (sandbox_dir / "fr" / "icpe" / "index.html").read_text(encoding="utf-8")
     assert "&" not in obs_master_html
+    assert (
+        '<meta property="og:image" content="https://vigilsite.com/assets/og-image.png" />'
+        in obs_master_html
+    )
     for slug in _EXPECTED_MOTIF_SLUGS:
         assert f'href="/{slug}/"' in obs_master_html
     for code in _EXPECTED_RUBRIQUE_CODES:
@@ -705,14 +968,22 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
         assert f'href="/{guide_slug}/"' in obs_master_html
     assert 'href="/fr/etudes/barometre-apmd-icpe-2026/"' in obs_master_html
 
-    # Strict ZERO establishment_name and ZERO siret leak across all 32 /fr/icpe/ hubs,
-    # the Baromètre page, and the aggregated CSV + JSON benchmark exports.
-    zero_leak_files = sorted((sandbox_dir / "fr" / "icpe").rglob("*.html")) + [
-        barometre_path,
-        report.csv_path,
-        report.json_path,
-    ]
-    assert len(zero_leak_files) == 35  # 32 observatory hubs + 1 barometre + csv + json
+    # Strict ZERO establishment_name, ZERO siret, and ZERO '250/248 SIRET' leaks across
+    # all 32 /fr/icpe/ hubs, Baromètre, aggregated CSV + JSON, and all 5 tidy datagouv CSVs.
+    datagouv_dir = sandbox_dir / "data" / "datagouv"
+    _assert_valid_datagouv_tidy_csvs(datagouv_dir, real_bundle)
+    datagouv_csv_files = sorted(datagouv_dir.glob("*.csv"))
+    assert len(datagouv_csv_files) == 5
+    zero_leak_files = (
+        sorted((sandbox_dir / "fr" / "icpe").rglob("*.html"))
+        + [
+            barometre_path,
+            report.csv_path,
+            report.json_path,
+        ]
+        + datagouv_csv_files
+    )
+    assert len(zero_leak_files) == 40  # 32 hubs + 1 barometre + legacy csv/json + 5 tidy CSVs
 
     forbidden_sirets = [str(r["siret"]) for r in real_bundle["records"] if r.get("siret")]
     forbidden_names = [
@@ -724,31 +995,71 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
         text = file_path.read_text(encoding="utf-8")
         if file_path.suffix == ".html":
             assert "&" not in text, f"Unexpected '&' in generator-authored page {file_path}"
+        assert not _FORBIDDEN_ENTITY_MISCOUNT_RE.search(text), (
+            f"Forbidden 250/248 SIRET wording in {file_path}"
+        )
         text_lower = text.lower()
         for siret in forbidden_sirets:
             assert siret not in text, f"SIRET leak {siret} in {file_path}"
         for name in forbidden_names:
             assert name not in text_lower, f"Establishment name leak {name!r} in {file_path}"
 
-    # Verify aggregated CSV (UTF-8 BOM + structure + accuracy).
+    # Verify fixed legacy aggregated CSV (UTF-8 without BOM, LF, share_pct + share_denominator).
     csv_raw = report.csv_path.read_bytes()
-    assert csv_raw.startswith(b"\xef\xbb\xbf")
-    csv_rows = list(csv.DictReader(io.StringIO(csv_raw.decode("utf-8-sig"))))
+    assert not csv_raw.startswith(b"\xef\xbb\xbf")
+    assert b"\r" not in csv_raw
+    csv_reader = csv.DictReader(io.StringIO(csv_raw.decode("utf-8")))
+    assert csv_reader.fieldnames is not None
+    assert "sites_share_pct" not in csv_reader.fieldnames
+    assert "share_pct" in csv_reader.fieldnames
+    assert "share_denominator" in csv_reader.fieldnames
+    csv_rows = list(csv_reader)
     sections = {row["section"] for row in csv_rows}
     assert sections == {"GLOBAL", "CATEGORY", "MOTIF", "RUBRIQUE", "DEPARTMENT", "DEADLINE_BUCKET"}
     global_map = {row["code"]: row for row in csv_rows if row["section"] == "GLOBAL"}
-    assert global_map["ENRICHED_SAMPLE_SIRETS"]["sites_count"] == "250"
-    assert global_map["NON_CONFORMITIES_TOTAL"]["non_conformities_count"] == "544"
+    assert "NON_CONFORMITIES_TOTAL" not in global_map
+    assert global_map["ENRICHED_SAMPLE_ESTABLISHMENTS"]["sites_count"] == "250"
+    assert global_map["ENRICHED_SAMPLE_ESTABLISHMENTS"]["non_conformities_count"] == "544"
+    for row in csv_rows:
+        if row["section"] in {"CATEGORY", "DEADLINE_BUCKET"}:
+            assert row["share_denominator"] == "non_conformities_544"
 
-    # Verify aggregated JSON metadata & slices.
+    # Verify aggregated JSON metadata, sampling design, and privacy filtering.
     agg_json = json.loads(report.json_path.read_text(encoding="utf-8"))
     assert "Etalab" in agg_json["license"]
+    for attribution_org in ("MTE", "DREAL", "BRGM", "DINUM", "INSEE", "Etalab v2.0"):
+        assert attribution_org in agg_json["source_attribution"], (
+            f"Missing {attribution_org!r} in agregat.json source_attribution"
+        )
+    assert "0 PII" not in agg_json["privacy_notice"]
     assert agg_json["global_metrics"]["total_sites"] == 250
+    assert agg_json["global_metrics"]["valid_siret_sites"] == 248
+    assert agg_json["global_metrics"]["unique_sirets"] == 246
+    assert agg_json["global_metrics"]["missing_siret_sites"] == 2
     assert agg_json["global_metrics"]["total_non_conformities"] == 544
+    methodology = agg_json["methodology"]
+    sampling = agg_json["sampling_design"]
+    assert sampling["total_establishments"] == 250
+    assert sampling["unique_valid_sirets"] == 246
+    assert sampling["establishments_without_siret"] == 2
+    assert sampling["shared_siret_pairs"] == 2
+    assert "fine_vs_sanction_note" in methodology
+    assert "deadline_buckets_note" in methodology
+    assert "c_map_provenance_note" in methodology
     assert len(agg_json["categories"]) == 10
     assert len(agg_json["motifs"]) == 4
     assert len(agg_json["top_rubriques"]) == 10
     assert len(agg_json["top_departments"]) == 17
+    for rub_entry in agg_json["top_rubriques"]:
+        for dep_cell in rub_entry["top_departments"]:
+            assert dep_cell["sites_count"] >= 3, (
+                f"Privacy leak: cross-tab cell <= 2 in rubrique {rub_entry['code']}: {dep_cell}"
+            )
+    for dep_entry in agg_json["top_departments"]:
+        for rub_cell in dep_entry["top_rubriques"]:
+            assert rub_cell["sites_count"] >= 3, (
+                f"Privacy leak: cross-tab cell <= 2 in dept {dep_entry['code']}: {rub_cell}"
+            )
 
     # Verify schema.json synced byte-for-byte.
     assert report.schema_copy_path == (
@@ -788,6 +1099,7 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
     ):
         assert required in llms_text, f"Missing marker {required!r} in llms.txt"
     assert "Ouvrir la fiche complète (historique & rubriques)" not in llms_text
+    assert not _FORBIDDEN_ENTITY_MISCOUNT_RE.search(llms_text)
     assert _EMAIL_RE.findall(llms_text) == []
     assert "varacca" not in llms_text.lower()
 
@@ -1053,6 +1365,10 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
         seen_descriptions.add(desc_text)
 
         if rel_path.startswith("fr/"):
+            assert "Niveau 2" not in html, f"Leaked internal label 'Niveau 2' in {rel_path}"
+            assert "dans le pool initial" not in html, (
+                f"Anglicism 'dans le pool initial' in {rel_path}"
+            )
             assert len(title_text) <= 65, f"Title > 65 chars ({len(title_text)}) in {rel_path}"
             assert len(desc_text) <= 160, f"Desc > 160 chars ({len(desc_text)}) in {rel_path}"
             assert not re.search(r"&(?!(?:lt|gt|quot);)", html), f"Forbidden raw '&' in {rel_path}"
@@ -1078,14 +1394,21 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
                 assert len(ld_questions) >= 2
                 assert visible_summaries == ld_questions, f"FAQPage mismatch in {rel_path}"
 
-    # 3. Zero establishment_name or SIRET leaks across all 32 /fr/icpe/ hubs, Baromètre, CSV, JSON.
+    # 3. Zero establishment_name, SIRET, or '250/248 SIRET' leaks across hubs, Baromètre, exports.
     csv_path = sandbox_dir / "data" / "barometre_icpe_2026_agregat.csv"
     json_path = sandbox_dir / "data" / "barometre_icpe_2026_agregat.json"
+    datagouv_dir = sandbox_dir / "data" / "datagouv"
     barometre_path = sandbox_dir / "fr" / "etudes" / "barometre-apmd-icpe-2026" / "index.html"
     obs_hubs = sorted((sandbox_dir / "fr" / "icpe").rglob("*.html"))
     assert len(obs_hubs) == 32
     assert csv_path.is_file()
     assert json_path.is_file()
+    live_agg_json = json.loads(json_path.read_text(encoding="utf-8"))
+    for attribution_org in ("MTE", "DREAL", "BRGM", "DINUM", "INSEE", "Etalab v2.0"):
+        assert attribution_org in live_agg_json["source_attribution"], (
+            f"Missing {attribution_org!r} in live agregat.json source_attribution"
+        )
+    _assert_valid_datagouv_tidy_csvs(datagouv_dir, real_bundle)
 
     forbidden_sirets = [str(r["siret"]) for r in real_bundle["records"] if r.get("siret")]
     forbidden_names = [
@@ -1095,16 +1418,34 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
     ]
     for artifact_path in obs_hubs + [barometre_path, csv_path, json_path]:
         text = artifact_path.read_text(encoding="utf-8")
+        assert not _FORBIDDEN_ENTITY_MISCOUNT_RE.search(text), (
+            f"Forbidden 250/248 SIRET wording in {artifact_path}"
+        )
         text_lower = text.lower()
         for siret in forbidden_sirets:
             assert siret not in text, f"SIRET leak {siret} in {artifact_path}"
         for name in forbidden_names:
             assert name not in text_lower, f"Company name leak {name!r} in {artifact_path}"
 
+    # 3b. Content sources (guides.json, verticals.json, sources.html) stay entity-accurate.
+    for content_file in (
+        REPO_SAMPLE_DIR / "seo_content" / "guides.json",
+        REPO_SAMPLE_DIR / "seo_content" / "verticals.json",
+        sandbox_dir / "sources.html",
+    ):
+        content_text = content_file.read_text(encoding="utf-8")
+        assert not _FORBIDDEN_ENTITY_MISCOUNT_RE.search(content_text), (
+            f"Forbidden 250/248 SIRET wording in {content_file}"
+        )
+        assert "21 sur 311 rapports d'inspection" not in content_text
+        assert "21/311) des rapports d'inspection" not in content_text
+        assert "311 rapports d'inspection DREAL natifs" not in content_text
+
     # 4. Schema byte-parity and live llms.txt checks.
     schema_copy = sandbox_dir / "schemas" / "v1" / "industrial-regulatory-act.schema.json"
     assert schema_copy.read_bytes() == REAL_SCHEMA_PATH.read_bytes()
     llms_text = (sandbox_dir / "llms.txt").read_text(encoding="utf-8")
+    assert not _FORBIDDEN_ENTITY_MISCOUNT_RE.search(llms_text)
     for marker in (
         "VIGILSITE",
         "https://vigilsite.com/",
@@ -1113,5 +1454,6 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
         "Fiche complète",
         "https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/",
         "https://vigilsite.com/fr/icpe/",
+        "https://vigilsite.com/data/datagouv/barometre_icpe_2026_indicateurs_globaux.csv",
     ):
         assert marker in llms_text

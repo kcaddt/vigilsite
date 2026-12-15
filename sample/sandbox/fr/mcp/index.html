@@ -200,7 +200,7 @@
         </div>
         <div class="seo-kpi-cell">
           <span class="seo-kpi-value">426 docs</span>
-          <span class="seo-kpi-label">enrichis en OCR Niveau 2 dans l'échantillon de 250 SIRET</span>
+          <span class="seo-kpi-label">documents complémentaires traités par OCR sur 248 des 250 établissements</span>
         </div>
       </section>
       </div>
@@ -209,13 +209,13 @@
         <section class="seo-section">
           <h2 class="seo-section-heading">Pourquoi un wrapper MCP brut sur API Géorisques reste aveugle aux risques</h2>
           <p>Plusieurs connecteurs MCP open-source français interrogent directement l'API publique Géorisques afin de renvoyer les métadonnées d'une installation classée (coordonnées, régime, liste des rubriques et URLs de documents). Pour un agent IA chargé de préparer un audit SSP, une note de souscription incendie ou une revue juridique d'acquisition, ces métadonnées seules ne permettent pas d'identifier le motif réel d'une mise en demeure.</p>
-          <p>Les mesures empiriques de VIGILSITE expliquent cette limite : 90,4 % des arrêtés de mise en demeure analysés (226 sur 250, 4,0 pages en moyenne sur les 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont des scans image sans texte extractible, et lors de la passe d'enrichissement OCR Niveau 2, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21 sur 311) présentent une table ToUnicode corrompue qui renvoie des caractères incohérents. Sans couche OCR structurée en amont, le modèle de langage reçoit un lien PDF opaque et ne peut ni qualifier la non-conformité ni vérifier si l'échéance est dépassée sans levée publiée (68,0 % des sites suivis).</p>
+          <p>Les mesures empiriques de VIGILSITE expliquent cette limite : 90,4 % des arrêtés de mise en demeure analysés (226 sur 250, 4,0 pages en moyenne sur les 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont des scans image sans texte extractible, et 6,8 % des rapports d'inspection DREAL natifs contrôlés en complément (21 sur 308 rapports natifs ; 21 sur 311 documents natifs en incluant 3 arrêtés de levée) présentent une table ToUnicode corrompue qui renvoie des caractères incohérents. Sans couche OCR structurée en amont, le modèle de langage reçoit un lien PDF opaque et ne peut ni qualifier la non-conformité ni vérifier si l'échéance est dépassée sans levée publiée (68,0 % des sites suivis).</p>
         <div class="table-wrap">
           <table class="data-table">
             <thead><tr><th>Critère d'exploitation par un agent IA</th><th>Wrapper MCP Géorisques brut</th><th>Serveur MCP VIGILSITE (pilote)</th></tr></thead>
             <tbody>
             <tr><td>Lecture des 90,4 % d'APMD scannés</td><td>Impossible (lien PDF image brut uniquement)</td><td>Non-conformités structurées (10 catégories, sévérité, échéance, article)</td></tr>
-            <tr><td>Rapports DREAL à police ToUnicode brisée (6,8 %)</td><td>Texte illisible ou absent</td><td>Synthèses OCR Niveau 2 (nombre de NC majeures et suite inspecteur)</td></tr>
+            <tr><td>Rapports DREAL à police ToUnicode brisée (6,8 %)</td><td>Texte illisible ou absent</td><td>Synthèses OCR complémentaires (nombre de NC majeures et suite inspecteur)</td></tr>
             <tr><td>Statut administratif (levée vs échéance dépassée)</td><td>Non calculé</td><td>Statut factuel déterministe (OPEN, OVERDUE, LIFTED, SANCTIONED)</td></tr>
             <tr><td>Vérification anti-hallucination</td><td>Aucune citation de page</td><td>Numéro de page exact (base 1) et lien HTTPS officiel georisques.gouv.fr</td></tr>
             <tr><td>Audit multi-SIRET en un appel</td><td>Itération manuelle site par site</td><td>Outil dédié check_portfolio_sirets (1 à 100 SIRET avec synthèse agrégée)</td></tr>
@@ -290,7 +290,7 @@
           <h2 class="seo-section-heading">Feuille de route de déploiement et cadre de gouvernance IA</h2>
           <p>Le contrat MCP est publié aujourd'hui en prévisualisation pilote (x-status: pilot-preview, accès sur demande) afin d'ajuster les signatures d'outils avec les premiers cabinets, bureaux d'études, assureurs et équipes data pilotes. La publication du paquet open-source client (exécutable localement via uvx en mode stdio ou connecté en HTTP distant) interviendra à l'issue de la phase de validation pilote.</p>
           <p>L'architecture respecte strictement les exigences de gouvernance des données en entreprise : aucune donnée personnelle RGPD (personnes morales et installations physiques uniquement), réutilisation encadrée par la Licence Ouverte Etalab v2.0, outils strictement en lecture seule et rappel constant que seul l'arrêté PDF officiel fait foi.</p>
-          <aside class="callout-rail"><p>Contrat MCP v1 · Accès pilote sur demande. Aucune clé en libre-service n'est émise à ce stade ; le manifeste JSON complet (/schemas/mcp-tools.json) et l'échantillon public de 250 SIRET permettent dès aujourd'hui d'évaluer l'intégration dans vos invites et agents métier.</p></aside>
+          <aside class="callout-rail"><p>Contrat MCP v1 · Accès pilote sur demande. Aucune clé en libre-service n'est émise à ce stade ; le manifeste JSON complet (/schemas/mcp-tools.json) et l'échantillon public de 250 établissements permettent dès aujourd'hui d'évaluer l'intégration dans vos invites et agents métier.</p></aside>
         </section>
       </article>
 
@@ -381,9 +381,9 @@
           >
             <a href="/fr/icpe/">Observatoire</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Baromètre 2026</a>
+            <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
+            <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L. 171-8</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/solutions/bureaux-etudes-ssp/">Solutions SSP</a>
             <span class="footer-sep" aria-hidden="true">·</span>
