@@ -12,8 +12,11 @@ from __future__ import annotations
 
 import argparse
 import csv
+import http.client
 import json
 import logging
+import math
+import re
 import time
 import unicodedata
 import urllib.error
@@ -33,6 +36,13 @@ DEFAULT_TIMEOUT_SECONDS = 10.0
 DEFAULT_DELAY_SECONDS = 0.35
 MAX_RESPONSE_BYTES = 1_048_576
 CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+ALL_INTENTS: tuple[str, ...] = (
+    "api_data_mcp",
+    "compliance_risk_apmd",
+    "lookup_siret",
+    "monitoring_tooling",
+    "question_informational",
+)
 
 
 class SuggestProbeError(Exception):
@@ -58,7 +68,7 @@ class SuggestionRecord:
 
     Attributes:
         suggestion: Exact suggestion string returned by Google Suggest.
-        normalized: Lowercased ASCII-folded deduplication key.
+        normalized: Lowercased, accent- and separator-folded deduplication key.
         intent: Classified primary search intent.
         is_question: Whether the suggestion is phrased as a question.
         archetypes: Matched VigilSite buyer archetypes.
@@ -138,39 +148,211 @@ DEFAULT_SEEDS: tuple[SeedSpec, ...] = (
     SeedSpec("quel délai mise en demeure icpe", "question_informational"),
 )
 
-_QUESTION_STARTERS: tuple[str, ...] = (
-    "comment ",
-    "ou trouver",
-    "ou consulter",
-    "que faire",
-    "quel ",
-    "quelle ",
-    "quelles ",
-    "quels ",
-    "qui ",
-    "quand ",
-    "pourquoi ",
-    "est ce ",
-    "est-ce ",
-    "peut on ",
-    "peut-on ",
-    "savoir si ",
-    "combien ",
+_LOCALE_CODE_RE: re.Pattern[str] = re.compile(r"^[a-zA-Z]{2}$")
+_PUNCT_TO_SPACE_RE: re.Pattern[str] = re.compile(r"['\u2019`\-/]+")
+
+# Explicit interrogatives claim question_informational; bare "savoir si" stays
+# transactional in lookup_siret while still setting is_question=True.
+_INTERROGATIVE_RE: re.Pattern[str] = re.compile(
+    r"^(?:comment|ou\b|que\s+(?:faire|signifie|risque|risquent)|qu\s+est\s+ce"
+    r"|quels?|quelles?|qui|quand|pourquoi|est\s+ce|peut\s+on|doit\s+on|faut\s+il"
+    r"|combien|existe\s+t\s+il|y\s+a\s+t\s+il)\b"
+)
+_QUESTION_STARTER_RE: re.Pattern[str] = re.compile(
+    r"^(?:comment|ou\b|que\s+(?:faire|signifie|risque|risquent)|qu\s+est\s+ce"
+    r"|quels?|quelles?|qui|quand|pourquoi|est\s+ce|peut\s+on|doit\s+on|faut\s+il"
+    r"|combien|existe\s+t\s+il|y\s+a\s+t\s+il|savoir\s+si)\b"
+)
+
+# Ordered non-target noise patterns; "careers" precedes "careers_inspector_role"
+# so explicit job-seeker queries (e.g. "inspecteur icpe salaire") keep the narrower label.
+_NOISE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "careers",
+        re.compile(
+            r"\b(?:salaire|concours|recrutement|emploi|formation|fiche\s+metier"
+            r"|offres?\s+d\s+emploi|stage|alternance|devenir\s+inspecteur)\b"
+        ),
+    ),
+    ("careers_inspector_role", re.compile(r"\binspecteurs?\s+icpe\b")),
+    (
+        "non_france",
+        re.compile(
+            r"\b(?:bruxelles|wallonie|belgique|flandre|suisse|quebec"
+            r"|permis\s+d\s+environnement)\b"
+        ),
+    ),
+    (
+        "single_site_sme",
+        re.compile(
+            r"\b(?:mon\s+entreprise|ma\s+societe|mon\s+etablissement"
+            r"|particuliers?|poulailler|piscine)\b"
+        ),
+    ),
+    ("regime_declaration", re.compile(r"\bdeclarations?\b")),
+    ("single_site_teleprocedure", re.compile(r"\ben\s+ligne\b")),
+    ("navigational_url_junk", re.compile(r"\bhttps?\s+www\b")),
+)
+_NON_BUYER_NOISE_REASONS: frozenset[str] = frozenset(
+    {"careers", "careers_inspector_role", "non_france", "navigational_url_junk"}
+)
+
+# In French ICPE search, bare "mcp icpe" denotes EU Directive (UE) 2015/2193
+# (Medium Combustion Plant, rubriques 2910/3110), not Model Context Protocol.
+# Require explicit developer/AI context before routing "mcp" to api_data_mcp.
+_DEV_MCP_RE: re.Pattern[str] = re.compile(
+    r"\bmcp\b(?=.*\b(?:serveurs?|servers?|claude|anthropic|llm|agents?|ai|ia|api"
+    r"|georisques|client)\b)"
+    r"|\b(?:serveurs?|servers?|claude|anthropic|llm|agents?|ai|ia|api"
+    r"|georisques|client)\b.*\bmcp\b"
+)
+_DIRECTIVE_MCP_RE: re.Pattern[str] = re.compile(
+    r"\b(?:directive\s+mcp|mcp\s+2910|2910\s+mcp|mcp\s+combustion|mcp\s+icpe|icpe\s+mcp)\b"
+)
+
+_RAPPORT_DE_BASE_RE: re.Pattern[str] = re.compile(r"\brapport\s+de\s+base\b")
+_ENFORCEMENT_ACT_RE: re.Pattern[str] = re.compile(
+    r"\b(?:mises?\s+en\s+demeure|apmd|non\s+respect|non\s+conformites?"
+    r"|sanctions?|suspensions?|astreintes?|amendes?|consignations?"
+    r"|l\.?\s*171(?:\s*\d+)?|inspections?|rapport\s+inspection"
+    r"|rapport\s+d\s+inspection)\b"
+)
+
+_INTENT_API_STRONG_RE: re.Pattern[str] = re.compile(
+    r"\b(?:apis?|csv|json|qgis|sig|gis|geojson|shapefile|shp|wfs|wms|excel"
+    r"|webhooks?|scraping|open\s*data|data\.?\s*gouv|datasets?|bdd"
+    r"|export(?:er)?(?:\s+(?:csv|json|excel|icpe|donnees|georisques|sig))?)\b"
+)
+_INTENT_API_SOFT_RE: re.Pattern[str] = re.compile(
+    r"\b(?:bases?\s+(?:de\s+)?donnees?|donnees|data|telecharg(?:er|ement)"
+    r"|jeux?\s+de\s+donnees)\b"
+)
+_INTENT_MONITORING_RE: re.Pattern[str] = re.compile(
+    r"\b(?:veille|alertes?|notifications?|logiciels?|outils?|monitoring|plateformes?)\b"
+    r"|\bsuivi\s+(?:icpe|reglementaire|arretes?|conformite|mise\s+en\s+demeure)\b"
+)
+_INTENT_COMPLIANCE_STRONG_RE: re.Pattern[str] = re.compile(
+    r"\b(?:mises?\s+en\s+demeure|apmd|non\s+respect|non\s+conformites?"
+    r"|sanctions?|suspensions?|astreintes?|amendes?|consignations?"
+    r"|inspections?|rapport\s+d\s+inspection|rapport\s+inspection"
+    r"|l\.?\s*171(?:\s*\d+)?|l\.?\s*514\s*20|rapport\s+de\s+base"
+    r"|attes(?:\s+(?:secur?|memoire|travaux))?|cessations?"
+    r"|pollu\w*|depollu\w*|pfas|seveso|incendies?|apsad|d9a?|retentions?"
+    r"|sinistres?|audits?|due\s+diligence|passifs?"
+    r"|garanties?\s+financieres?|ied|aria|redevances?\s+pfas)\b"
+)
+_INTENT_COMPLIANCE_RUBRIQUE_RE: re.Pattern[str] = re.compile(
+    r"\b(?:1510|2515|2710|2711|2712|2713|2714|2716|2718|2910|2921|4510)\b"
+)
+_INTENT_LOOKUP_RE: re.Pattern[str] = re.compile(
+    r"\b(?:sirets?|sirene?|recherch\w*|savoir\s+si|listes?|cartes?|annuaires?"
+    r"|consulter|trouver|verifier|georisques?"
+    r"|(?<!rapport de )base\s+(?:nationale\s+)?icpe"
+    r"|base\s+des\s+installations|base\s+installations"
+    r"|aida\s+ineris|nomenclature|raa|arretes?\s+prefector(?:al|aux))\b"
+)
+
+# Bare "georisques" is intentionally left unmapped so modifiers drive archetype tags.
+# "dreal" excludes bare "base (nationale) icpe dreal" database lookups from law_firms.
+_ARCHETYPE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "ssp",
+        re.compile(
+            r"\b(?:(?:de)?pollu\w*|ssp|sols?|sous\s+sols?|eaux?\s+souterraines?"
+            r"|piezo\w*|cessations?|attes|rapport\s+de\s+base|qgis|sig|gis|geojson"
+            r"|shapefile|cartes?|terrains?|basias|basol|sis|ied|pfas|audits?"
+            r"|due\s+diligence|passifs?|l\.?\s*514\s*20|bruits?|acoustiques?"
+            r"|dechets?|vhu|aria|seveso|mises?\s+en\s+demeure|apmd|non\s+respect"
+            r"|non\s+conformites?|sanctions?|suspensions?|astreintes?|amendes?"
+            r"|consignations?|l\.?\s*171(?:\s*\d+)?|inspections?|rapport\s+inspection"
+            r"|arretes?\s+prefector(?:al|aux)|2515|2712|2713|2714|4510|d9a?|retentions?)\b"
+        ),
+    ),
+    (
+        "insurers_brokers",
+        re.compile(
+            r"\b(?:incendies?|apsad|d9a?|retentions?|sprinklers?|assurances?"
+            r"|sinistres?|risques?|seveso|aria|pfas|garanties?\s+financieres?"
+            r"|non\s+conformites?|passifs?|due\s+diligence|mises?\s+en\s+demeure"
+            r"|apmd|non\s+respect|sanctions?|suspensions?|astreintes?|amendes?"
+            r"|consignations?|l\.?\s*171(?:\s*\d+)?|inspections?|rapport\s+inspection"
+            r"|1510|2515|2712|2713|2714|2921|4510|vhu|dechets?|tar|legionelles?"
+            r"|alertes?|notifications?|sirets?|sirene?)\b"
+        ),
+    ),
+    (
+        "reits_funds",
+        re.compile(
+            r"\b(?:1510|entrepots?|logistiques?|terrains?|fonciers?|foncieres?"
+            r"|cessations?|attes|rapport\s+de\s+base|passifs?|due\s+diligence"
+            r"|audits?|l\.?\s*514\s*20|garanties?\s+financieres?"
+            r"|mises?\s+en\s+demeure|apmd|non\s+respect|sanctions?|suspensions?"
+            r"|astreintes?|amendes?|consignations?|l\.?\s*171(?:\s*\d+)?|2921|tar"
+            r"|d9a?|retentions?|incendies?|qgis|sig|gis|cartes?|alertes?"
+            r"|notifications?|sirets?|sirene?)\b"
+        ),
+    ),
+    (
+        "ehs_esg_saas",
+        re.compile(
+            r"\b(?:apis?|csv|json|webhooks?|scraping|open\s*data|data\.?\s*gouv"
+            r"|datasets?|bdd|qgis|sig|gis|geojson|shapefile|excel"
+            r"|bases?\s+(?:de\s+)?donnees?|(?<!rapport de )base\s+(?:nationale\s+)?icpe"
+            r"|base\s+des\s+installations|base\s+installations|base\s+aria"
+            r"|donnees|data|logiciels?|outils?|plateformes?|monitoring|veille"
+            r"|alertes?|notifications?|sirets?|sirene?|non\s+conformites?|ied"
+            r"|2921|tar|redevances?)\b"
+        ),
+    ),
+    (
+        "law_firms",
+        re.compile(
+            r"\b(?:mises?\s+en\s+demeure|apmd|non\s+respect|non\s+conformites?"
+            r"|sanctions?|suspensions?|astreintes?|amendes?|consignations?"
+            r"|contester|recours|contentieux|l\.?\s*171(?:\s*\d+)?"
+            r"|l\.?\s*514\s*20|due\s+diligence|audits?|passifs?|rapport\s+de\s+base"
+            r"|cessations?|garanties?\s+financieres?|pfas|redevances?|seveso|ied"
+            r"|arretes?|inspections?|rapport\s+inspection"
+            r"|(?<!base icpe )(?<!base nationale icpe )dreal|bruits?)\b"
+        ),
+    ),
 )
 
 
 def normalize_text(value: str) -> str:
-    """Return a lowercased, accent-stripped, single-spaced normalization key.
+    """Return a lowercased, accent-, ligature-, and separator-folded key.
+
+    Expands ``œ``/``æ`` to ``oe``/``ae``, strips NFKD combining marks, replaces
+    apostrophes/backticks/hyphens/slashes with spaces, and collapses whitespace.
+    Other non-combining symbols (such as ``.`` or ``—``) are preserved.
 
     Args:
         value: Arbitrary French text string.
 
     Returns:
-        Normalized ASCII-folded string suitable for deduplication and matching.
+        Normalized string suitable for deduplication and word-boundary matching.
     """
-    collapsed = " ".join(value.strip().lower().split())
-    decomposed = unicodedata.normalize("NFKD", collapsed)
-    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    folded = value.strip().lower().replace("œ", "oe").replace("æ", "ae")
+    decomposed = unicodedata.normalize("NFKD", folded)
+    stripped_marks = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    spaced = _PUNCT_TO_SPACE_RE.sub(" ", stripped_marks)
+    return " ".join(spaced.split())
+
+
+def classify_noise(query: str) -> str | None:
+    """Return a non-target noise category label when ``query`` is out of B2B scope.
+
+    Args:
+        query: Raw French search query.
+
+    Returns:
+        Matched noise category slug, or ``None`` for in-scope B2B queries.
+    """
+    folded = normalize_text(query)
+    for reason, pattern in _NOISE_PATTERNS:
+        if pattern.search(folded):
+            return reason
+    return None
 
 
 def is_question_query(query: str) -> bool:
@@ -180,19 +362,25 @@ def is_question_query(query: str) -> bool:
         query: Raw French search query.
 
     Returns:
-        True if the query ends with ``?`` or begins with a French interrogative.
+        True if the query ends with ``?`` or begins with a French interrogative
+        (including ``savoir si``).
     """
     stripped = query.strip()
     if not stripped:
         return False
     if stripped.endswith("?"):
         return True
-    folded = normalize_text(stripped)
-    return any(folded.startswith(prefix) for prefix in _QUESTION_STARTERS)
+    return _QUESTION_STARTER_RE.search(normalize_text(stripped)) is not None
 
 
 def classify_intent(query: str, fallback_bucket: str) -> str:
     """Classify a collected suggestion into a primary VigilSite intent bucket.
+
+    Precedence order: explicit interrogatives (excluding bare ``savoir si``),
+    strong technical/developer-qualified MCP, EU Directive MCP (2015/2193),
+    monitoring tooling, soft data/download tokens (unless enforcement or
+    ``rapport de base``), strong compliance/enforcement, lookup/SIRET,
+    standalone rubrique codes, then ``fallback_bucket``.
 
     Args:
         query: Collected French suggestion string.
@@ -202,141 +390,53 @@ def classify_intent(query: str, fallback_bucket: str) -> str:
         One of ``api_data_mcp``, ``monitoring_tooling``, ``lookup_siret``,
         ``compliance_risk_apmd``, or ``question_informational``.
     """
-    folded = normalize_text(query)
-    if any(
-        token in folded
-        for token in (
-            "api",
-            "csv",
-            "json",
-            "qgis",
-            "sig",
-            "geojson",
-            "shapefile",
-            "export",
-            "excel",
-            "webhook",
-            "mcp",
-            "scraping",
-            "open data",
-            "opendata",
-            "base de donnees",
-            "telecharger",
-        )
+    stripped = query.strip()
+    folded = normalize_text(stripped)
+    if stripped.endswith("?") or _INTERROGATIVE_RE.search(folded):
+        return "question_informational"
+    if _DEV_MCP_RE.search(folded) or _INTENT_API_STRONG_RE.search(folded):
+        return "api_data_mcp"
+    if _DIRECTIVE_MCP_RE.search(folded):
+        return "compliance_risk_apmd"
+    if _INTENT_MONITORING_RE.search(folded):
+        return "monitoring_tooling"
+    # Guard soft download/data words so enforcement acts and IED baseline reports
+    # are not pulled into api_data_mcp.
+    if (
+        _INTENT_API_SOFT_RE.search(folded)
+        and not _ENFORCEMENT_ACT_RE.search(folded)
+        and not _RAPPORT_DE_BASE_RE.search(folded)
     ):
         return "api_data_mcp"
-    if any(
-        token in folded
-        for token in ("veille", "alerte", "logiciel", "outil", "suivi", "monitoring", "plateforme")
-    ):
-        return "monitoring_tooling"
-    if any(
-        token in folded
-        for token in (
-            "siret",
-            "siren",
-            "recherche",
-            "savoir si",
-            "liste",
-            "carte",
-            "annuaire",
-            "consulter",
-            "trouver",
-            "verifier",
-            "georisques",
-        )
-    ):
-        return "lookup_siret"
-    if any(
-        token in folded
-        for token in (
-            "mise en demeure",
-            "apmd",
-            "sanction",
-            "suspension",
-            "astreinte",
-            "amende",
-            "inspection",
-            "dreal",
-            "1510",
-            "seveso",
-            "pollu",
-            "cessation",
-            "pfas",
-            "incendie",
-            "apsad",
-            "audit",
-            "due diligence",
-            "passif",
-            "non conformite",
-        )
-    ):
+    if _INTENT_COMPLIANCE_STRONG_RE.search(folded):
         return "compliance_risk_apmd"
-    if is_question_query(query):
-        return "question_informational"
+    if _INTENT_LOOKUP_RE.search(folded):
+        return "lookup_siret"
+    if _INTENT_COMPLIANCE_RUBRIQUE_RE.search(folded):
+        return "compliance_risk_apmd"
     return fallback_bucket
 
 
 def detect_archetypes(query: str) -> tuple[str, ...]:
     """Tag which VigilSite buyer archetypes match a French search query.
 
+    Returns an empty tuple for non-buyer noise (careers, non-France, URL junk)
+    and leaves bare ``georisques`` portal lookups untagged. Bare ``mcp icpe``
+    is excluded from ``ehs_esg_saas`` because of the EU Directive 2015/2193
+    acronym collision; only developer-qualified MCP queries tag ``ehs_esg_saas``.
+
     Args:
         query: Collected French suggestion string.
 
     Returns:
-        Sorted tuple of matching archetype slugs (empty if generic).
+        Sorted tuple of matching archetype slugs (empty if generic or non-buyer noise).
     """
+    if classify_noise(query) in _NON_BUYER_NOISE_REASONS:
+        return ()
     folded = normalize_text(query)
-    matched: list[str] = []
-    if any(
-        token in folded
-        for token in (
-            "pollu",
-            "ssp",
-            "sol",
-            "piezo",
-            "cessation",
-            "qgis",
-            "terrain",
-            "basias",
-            "basol",
-            "sis",
-            "audit",
-            "passif",
-        )
-    ):
-        matched.append("ssp")
-    if any(
-        token in folded
-        for token in ("incendie", "apsad", "assurance", "sinistre", "risque", "seveso", "1510")
-    ):
-        matched.append("insurers_brokers")
-    if any(
-        token in folded
-        for token in ("1510", "entrepot", "logistique", "terrain", "foncier", "cessation", "passif")
-    ):
-        matched.append("reits_funds")
-    if any(
-        token in folded
-        for token in ("api", "csv", "json", "webhook", "mcp", "logiciel", "veille", "siret", "base")
-    ):
+    matched = [name for name, pattern in _ARCHETYPE_PATTERNS if pattern.search(folded)]
+    if _DEV_MCP_RE.search(folded):
         matched.append("ehs_esg_saas")
-    if any(
-        token in folded
-        for token in (
-            "mise en demeure",
-            "sanction",
-            "suspension",
-            "astreinte",
-            "contester",
-            "recours",
-            "l.171",
-            "due diligence",
-            "arrete",
-            "dreal",
-        )
-    ):
-        matched.append("law_firms")
     return tuple(sorted(set(matched)))
 
 
@@ -366,11 +466,16 @@ def build_suggest_url(query: str, language: str = "fr", country: str = "fr") -> 
         Validated HTTPS URL pointing strictly to ``suggestqueries.google.com``.
 
     Raises:
-        SuggestProbeError: If ``query`` is blank or the URL host fails validation.
+        SuggestProbeError: If ``query`` is blank, ``language``/``country`` is not a
+            two-letter ASCII code, or the URL host fails validation.
     """
     cleaned = query.strip()
     if not cleaned:
         raise SuggestProbeError("Seed query must not be empty.")
+    if not _LOCALE_CODE_RE.fullmatch(language):
+        raise SuggestProbeError(f"Invalid two-letter language code: {language!r}")
+    if not _LOCALE_CODE_RE.fullmatch(country):
+        raise SuggestProbeError(f"Invalid two-letter country code: {country!r}")
     params = urllib.parse.urlencode(
         {
             "client": "firefox",
@@ -466,9 +571,10 @@ class GoogleSuggestFetcher:
             },
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:  # noqa: S310
+            # build_suggest_url() restricts url to https:// and ALLOWED_SUGGEST_HOSTS.
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 body = response.read(MAX_RESPONSE_BYTES + 1)
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError) as exc:
             raise SuggestProbeError(f"Autocomplete request failed for {query!r}: {exc}") from exc
 
         if len(body) > MAX_RESPONSE_BYTES:
@@ -557,7 +663,7 @@ def write_outputs(
     json_path = output_dir / "seo_suggestions.json"
     csv_path = output_dir / "seo_suggestions.csv"
 
-    intent_counts: dict[str, int] = {}
+    intent_counts: dict[str, int] = {intent: 0 for intent in ALL_INTENTS}
     question_count = 0
     for rec in records:
         intent_counts[rec.intent] = intent_counts.get(rec.intent, 0) + 1
@@ -604,7 +710,14 @@ def write_outputs(
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    """Parse command-line arguments for the SEO autocomplete probe."""
+    """Parse and validate command-line arguments for the SEO autocomplete probe.
+
+    Args:
+        argv: Optional argument list (defaults to ``sys.argv[1:]``).
+
+    Returns:
+        Validated ``argparse.Namespace`` with ``output_dir``, ``delay``, and ``timeout``.
+    """
     parser = argparse.ArgumentParser(
         description="Collect French Google Autocomplete suggestions for VigilSite ICPE discovery."
     )
@@ -626,11 +739,23 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=DEFAULT_TIMEOUT_SECONDS,
         help="HTTP request timeout in seconds (default: 10.0).",
     )
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        parser.error("--timeout must be a finite number greater than 0.")
+    if not math.isfinite(args.delay) or args.delay < 0:
+        parser.error("--delay must be a finite number greater than or equal to 0.")
+    return args
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entry point for the VigilSite SEO autocomplete probe."""
+    """CLI entry point for the VigilSite SEO autocomplete probe.
+
+    Args:
+        argv: Optional argument list passed to ``parse_args``.
+
+    Returns:
+        Exit status ``0`` when at least one suggestion is collected, else ``1``.
+    """
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     args = parse_args(argv)
     fetcher = GoogleSuggestFetcher(timeout=args.timeout)
