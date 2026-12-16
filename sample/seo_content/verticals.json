@@ -648,24 +648,7 @@
       },
       "breadcrumb_label": "Éditeurs SaaS EHS et ESG",
       "published_date": "2026-12-16",
-      "kpis": [
-        {
-          "value": "90,4 %",
-          "label": "des mises en demeure ICPE sont des PDF scannés (226 sur 250 analysés)"
-        },
-        {
-          "value": "96,41 %",
-          "label": "des sites ICPE ont un SIRET renseigné (2 700 sites sondés)"
-        },
-        {
-          "value": "500 SIRET",
-          "label": "contrôlables par requête via l'endpoint batch REST"
-        },
-        {
-          "value": "Etalab v2.0",
-          "label": "données publiques réutilisables dans un produit commercial"
-        }
-      ],
+      "kpis": [],
       "sections": [
         {
           "heading": "Pourquoi l'intégration directe de Géorisques coûte cher à maintenir",
@@ -814,24 +797,7 @@
       },
       "breadcrumb_label": "API REST et Webhooks",
       "published_date": "2026-12-16",
-      "kpis": [
-        {
-          "value": "OpenAPI 3.1",
-          "label": "spécification téléchargeable et JSON Schema 2020-12"
-        },
-        {
-          "value": "500 SIRET",
-          "label": "par requête sur l'endpoint batch POST /v1/portfolios/batch"
-        },
-        {
-          "value": "HMAC-SHA256",
-          "label": "signature des webhooks sur le corps brut (X-VigilSite-Signature)"
-        },
-        {
-          "value": "250 sites",
-          "label": "jeu de données JSON réel téléchargeable sans inscription"
-        }
-      ],
+      "kpis": [],
       "sections": [
         {
           "heading": "Accès pilote et fichiers de spécification",
@@ -993,24 +959,7 @@
       },
       "breadcrumb_label": "Serveur MCP",
       "published_date": "2026-12-16",
-      "kpis": [
-        {
-          "value": "3 outils",
-          "label": "en lecture seule (readOnlyHint: true, idempotentHint: true)"
-        },
-        {
-          "value": "100 SIRET",
-          "label": "analysables en un seul appel via check_portfolio_sirets"
-        },
-        {
-          "value": "90,4 %",
-          "label": "des mises en demeure sont des PDF scannés illisibles en brut"
-        },
-        {
-          "value": "Page + PDF",
-          "label": "chaque constat cite sa page exacte et le lien officiel Géorisques"
-        }
-      ],
+      "kpis": [],
       "sections": [
         {
           "heading": "Pourquoi un wrapper MCP direct sur Géorisques ne suffit pas",

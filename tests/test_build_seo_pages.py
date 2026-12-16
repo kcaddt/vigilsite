@@ -1614,6 +1614,12 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
         ("fr/api", api_html),
         ("fr/mcp", mcp_html),
     ):
+        assert 'class="seo-kpi-strip"' not in page_html, (
+            f"Unexpected header KPI strip on {page_name}"
+        )
+        assert 'class="seo-top-band"' not in page_html, (
+            f"Unexpected 2-column top-band wrapper without KPIs on {page_name}"
+        )
         for forbidden_phrase in (
             "JSON v1 normalisé",
             "police ToUnicode brisée",
