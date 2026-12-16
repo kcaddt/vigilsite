@@ -1,0 +1,3 @@
+# Permanent redirects for retired Wave 1 pages (Cloudflare Workers Static Assets)
+/fr/guides/api-georisques-pdf-scannes-ocr /fr/solutions/saas-ehs-esg/ 301
+/fr/guides/api-georisques-pdf-scannes-ocr/ /fr/solutions/saas-ehs-esg/ 301

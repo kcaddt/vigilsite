@@ -85,12 +85,12 @@ On a fresh domain, do not spam all 37 canonical URLs at once; manually inspect a
 | 9 | `https://vigilsite.com/fr/guides/mise-en-demeure-icpe-l171-8/` | Core legal pillar guide (`L.171-7` / `L.171-8` / `R.171-1`) |
 | 10 | `https://vigilsite.com/fr/api/` | Developer PLG page linking to `/fr/mcp/` and static `/schemas/*.json` |
 
-*(48 hours later, if crawl quota allows, inspect the remaining 5 editorial/technical hubs: `/fr/mcp/`, `/fr/guides/rubrique-1510-entrepot-incendie/`, `/fr/guides/api-georisques-pdf-scannes-ocr/`, `/fr/guides/audit-icpe-due-diligence-ssp-ma/`, and `/fr/icpe/rubrique/1510/`.)*
+*(48 hours later, if crawl quota allows, inspect the remaining 4 editorial/technical hubs: `/fr/mcp/`, `/fr/guides/rubrique-1510-entrepot-incendie/`, `/fr/guides/audit-icpe-due-diligence-ssp-ma/`, and `/fr/icpe/rubrique/1510/`.)*
 
 ### 2.4 Weekly GSC Triage Checklist
 
-- **Pages (Indexing):** Track `Indexed / 37` and inspect any canonical URL stuck in `Discovered - currently not indexed` or `Crawled - currently not indexed`. The `10` navigable `noindex, follow` hubs (`9` departments with `6–7` sites + `/fr/icpe/motif/regularisation-suspension/`) and `404.html` are expected under `Excluded by 'noindex' tag` (not errors).
-- **Canonical integrity:** Confirm Google selects the exact URL declared in `<link rel="canonical">` (trailing slash on `/` and all `34` indexed `/fr/*/` pages; intentionally extensionless without trailing slash on `/sources` and `/confidentialite`), with zero duplicate variants.
+- **Pages (Indexing):** Track `Indexed / 36` and inspect any canonical URL stuck in `Discovered - currently not indexed` or `Crawled - currently not indexed`. The `10` navigable `noindex, follow` hubs (`9` departments with `6–7` sites + `/fr/icpe/motif/regularisation-suspension/`) and `404.html` are expected under `Excluded by 'noindex' tag` (not errors); retired `/fr/guides/api-georisques-pdf-scannes-ocr/` redirects `301` to `/fr/solutions/saas-ehs-esg/`.
+- **Canonical integrity:** Confirm Google selects the exact URL declared in `<link rel="canonical">` (trailing slash on `/` and all `33` indexed `/fr/*/` pages; intentionally extensionless without trailing slash on `/sources` and `/confidentialite`), with zero duplicate variants.
 - **Enhancements / Structured Data:** Check zero errors on `BreadcrumbList`, `FAQPage`, and `Dataset` schemas.
 - **Core Web Vitals:** Confirm `100%` Good URLs on mobile and desktop (static HTML + self-hosted WOFF2 fonts + zero third-party JS on `/fr/*`).
 
@@ -244,7 +244,7 @@ Run this audit on the **first Monday of every month** in clean, logged-out or me
 |---:|---|---|
 | `Q1` | Core BOFU (`/` + `/fr/guides/audit-icpe-due-diligence-ssp-ma/`) | `Comment vérifier les arrêtés de mise en demeure ICPE d'un site industriel par SIRET en France ?` |
 | `Q2` | Empirical Study (`/fr/etudes/barometre-apmd-icpe-2026/`) | `Quelle part des arrêtés de mise en demeure ICPE sur Géorisques sont des PDF scannés ?` |
-| `Q3` | Technical / SaaS CTO (`/fr/guides/api-georisques-pdf-scannes-ocr/` + `/fr/api/`) | `Quelles sont les limites de l'API Géorisques pour la veille automatisée des arrêtés ICPE ?` |
+| `Q3` | Technical / SaaS CTO (`/fr/solutions/saas-ehs-esg/` + `/fr/api/`) | `Quelles sont les limites de l'API Géorisques pour la veille automatisée des arrêtés ICPE ?` |
 | `Q4` | Insurers & Logistics REITs (`/fr/solutions/assureurs-courtiers/` + `/fr/guides/rubrique-1510-entrepot-incendie/`) | `Comment surveiller les mises en demeure incendie et sprinklage sur un portefeuille d'entrepôts rubrique 1510 ?` |
 | `Q5` | Legal & Compliance (`/fr/guides/mise-en-demeure-icpe-l171-8/` + `/fr/solutions/avocats-environnement/`) | `Que risque un exploitant ICPE en cas d'échéance dépassée d'une mise en demeure L.171-8 sans arrêté de levée publié ?` |
 | `Q6` | SSP Consultancies (`/fr/solutions/bureaux-etudes-ssp/`) | `Existe-t-il un outil ou une API pour auditer le passif DREAL et ICPE en due diligence Phase 1 SSP ?` |

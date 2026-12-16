@@ -724,8 +724,8 @@
               "href": "/fr/api/"
             },
             {
-              "label": "Lire le retour technique sur l'API Géorisques et l'OCR des PDF",
-              "href": "/fr/guides/api-georisques-pdf-scannes-ocr/"
+              "label": "Découvrir le serveur MCP ICPE",
+              "href": "/fr/mcp/"
             }
           ]
         },
@@ -768,9 +768,9 @@
           "description": "Outils en lecture seule pour brancher Claude, Cursor ou vos agents IA internes."
         },
         {
-          "label": "Guide API Géorisques et OCR",
-          "href": "/fr/guides/api-georisques-pdf-scannes-ocr/",
-          "description": "Retour terrain sur l'API Géorisques, les coupures réseau et l'extraction OCR des PDF."
+          "label": "Étude exploratoire APMD ICPE 2025–2026",
+          "href": "/fr/etudes/barometre-apmd-icpe-2026/",
+          "description": "Données empiriques sur les 250 établissements, les PDF scannés et les statuts."
         }
       ],
       "cta": {
@@ -930,9 +930,9 @@
           "description": "Comparatif build vs buy face à l'API Géorisques brute et cadre de réutilisation commerciale."
         },
         {
-          "label": "Guide technique API Géorisques et OCR",
-          "href": "/fr/guides/api-georisques-pdf-scannes-ocr/",
-          "description": "Retour terrain sur l'API Géorisques, les coupures réseau et l'extraction OCR des PDF."
+          "label": "Étude exploratoire APMD ICPE 2025–2026",
+          "href": "/fr/etudes/barometre-apmd-icpe-2026/",
+          "description": "Données empiriques complètes sur les 250 établissements, les scans et les statuts."
         }
       ],
       "cta": {

@@ -56,7 +56,6 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 
 - [Arrêté de mise en demeure ICPE (L.171-7 et L.171-8)](https://vigilsite.com/fr/guides/mise-en-demeure-icpe-l171-8/)
 - [Rubrique 1510 : entrepôts couverts et sécurité incendie](https://vigilsite.com/fr/guides/rubrique-1510-entrepot-incendie/)
-- [API Géorisques, PDF scannés et pipeline OCR](https://vigilsite.com/fr/guides/api-georisques-pdf-scannes-ocr/)
 - [Audit passif ICPE en due diligence SSP et cession](https://vigilsite.com/fr/guides/audit-icpe-due-diligence-ssp-ma/)
 
 ## Legal and Contact

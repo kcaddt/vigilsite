@@ -4129,7 +4129,9 @@ def render_barometre_page(
         RelatedLink(
             label="Documentation API REST et webhooks",
             href="/fr/api/",
-            description="Endpoints, OpenAPI 3.1, jeu public de 250 établissements et webhooks signés.",
+            description=(
+                "Endpoints, OpenAPI 3.1, jeu public de 250 établissements et webhooks signés."
+            ),
         ),
     )
 

@@ -32,7 +32,6 @@ _EXPECTED_VERTICAL_SLUGS = (
 _EXPECTED_GUIDE_SLUGS = (
     "fr/guides/mise-en-demeure-icpe-l171-8",
     "fr/guides/rubrique-1510-entrepot-incendie",
-    "fr/guides/api-georisques-pdf-scannes-ocr",
     "fr/guides/audit-icpe-due-diligence-ssp-ma",
 )
 _EXPECTED_MOTIF_SLUGS = (
@@ -339,16 +338,6 @@ def mock_workspace(tmp_path: Path) -> dict[str, Path]:
             "Observatoire ICPE",
             "/fr/icpe/",
             "guide-1510",
-        ),
-        _make_mock_page(
-            "fr/guides/api-georisques-pdf-scannes-ocr",
-            "TechArticle",
-            "API Géorisques et PDF scannés OCR · VIGILSITE",
-            "API Géorisques et OCR PDF",
-            "Observatoire ICPE",
-            "/fr/icpe/",
-            "guide-api-ocr",
-            include_code=True,
         ),
         _make_mock_page(
             "fr/guides/audit-icpe-due-diligence-ssp-ma",
@@ -858,11 +847,11 @@ def _resolve_internal_href(sandbox_dir: Path, href: str) -> Path:
     return candidate
 
 
-def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invariants(
+def test_build_all_generates_43_pages_and_enforces_all_seo_and_security_invariants(
     mock_workspace: dict[str, Path],
     real_bundle: dict[str, Any],
 ) -> None:
-    """End-to-end build in tmp_path produces 44 valid HTML pages, exports, schema, sitemap, llms."""
+    """End-to-end build in tmp_path produces 43 valid HTML pages, exports, schema, sitemap, llms."""
     sandbox_dir = mock_workspace["sandbox_dir"]
     report = bsp.build_all(
         sandbox_dir=sandbox_dir,
@@ -872,7 +861,7 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
         published_date="2026-12-15",
     )
 
-    assert len(report.generated_html_paths) == 44
+    assert len(report.generated_html_paths) == 43
 
     # Verify exact URL paths generated.
     expected_slugs: set[str] = set()
@@ -883,7 +872,7 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
     expected_slugs.update(_EXPECTED_MOTIF_SLUGS)
     expected_slugs.update(f"fr/icpe/rubrique/{code}" for code in _EXPECTED_RUBRIQUE_CODES)
     expected_slugs.update(f"fr/icpe/departement/{slug}" for slug in _EXPECTED_DEPT_SLUGS)
-    assert len(expected_slugs) == 44
+    assert len(expected_slugs) == 43
 
     actual_slugs = {
         path.parent.relative_to(sandbox_dir).as_posix() for path in report.generated_html_paths
@@ -1162,13 +1151,13 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
     )
     assert report.schema_copy_path.read_bytes() == REAL_SCHEMA_PATH.read_bytes()
 
-    # Verify deterministic sitemap.xml with exact 37 indexable URLs (10 thin hubs noindexed).
+    # Verify deterministic sitemap.xml with exact 36 indexable URLs (10 thin hubs noindexed).
     sitemap_path = sandbox_dir / "sitemap.xml"
     root = ET.fromstring(sitemap_path.read_text(encoding="utf-8"))
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     locs = [elem.text for elem in root.findall("sm:url/sm:loc", ns)]
-    assert len(locs) == 37
-    assert len(set(locs)) == 37
+    assert len(locs) == 36
+    assert len(set(locs)) == 36
     assert "https://vigilsite.com/" in locs
     assert "https://vigilsite.com/confidentialite" in locs
     assert "https://vigilsite.com/sources" in locs
@@ -1440,15 +1429,26 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
 
     all_html_files = sorted(sandbox_dir.rglob("*.html"))
     generated_fr_html = sorted((sandbox_dir / "fr").rglob("*.html"))
-    assert len(generated_fr_html) == 44
-    assert len(all_html_files) == 48  # index, confidentialite, sources, 404 + 44 /fr/ pages
+    assert len(generated_fr_html) == 43
+    assert len(all_html_files) == 47  # index, confidentialite, sources, 404 + 43 /fr/ pages
+    assert not (sandbox_dir / "fr" / "guides" / "api-georisques-pdf-scannes-ocr").exists()
 
-    # 1. Exact 37-URL sitemap parity against indexable HTML pages (excl. 404 + 10 noindex hubs).
+    redirects_text = (sandbox_dir / "_redirects").read_text(encoding="utf-8")
+    assert (
+        "/fr/guides/api-georisques-pdf-scannes-ocr /fr/solutions/saas-ehs-esg/ 301"
+        in redirects_text
+    )
+    assert (
+        "/fr/guides/api-georisques-pdf-scannes-ocr/ /fr/solutions/saas-ehs-esg/ 301"
+        in redirects_text
+    )
+
+    # 1. Exact 36-URL sitemap parity against indexable HTML pages (excl. 404 + 10 noindex hubs).
     sitemap_root = ET.fromstring((sandbox_dir / "sitemap.xml").read_text(encoding="utf-8"))
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     sitemap_locs = [elem.text for elem in sitemap_root.findall("sm:url/sm:loc", ns) if elem.text]
-    assert len(sitemap_locs) == 37
-    assert len(set(sitemap_locs)) == 37
+    assert len(sitemap_locs) == 36
+    assert len(set(sitemap_locs)) == 36
 
     sitemap_files = {_sitemap_loc_to_file(sandbox_dir, loc).resolve() for loc in sitemap_locs}
     for target_file in sitemap_files:
