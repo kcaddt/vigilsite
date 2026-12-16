@@ -854,3 +854,97 @@ def test_datagouv_open_data_exports_and_sources_enforce_privacy_and_attribution(
     assert "<code>SIRET</code>" not in sources_html
     assert "<code>georisques.gouv.fr</code>" not in sources_html
     assert "&amp;" not in sources_html
+
+
+def test_homepage_seo_snippet_isolation_and_programmatic_discovery() -> None:
+    """Homepage isolates sandbox records from snippets and surfaces API/MCP and brand identity."""
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    js = APP_JS.read_text(encoding="utf-8")
+    llms_text = LLMS_TXT.read_text(encoding="utf-8")
+
+    # 1. Dynamic 250-site sandbox shell is isolated from search snippets via data-nosnippet,
+    #    while Hero and Band 3 intro remain fully snippetable.
+    assert '<div class="sandbox-shell" data-nosnippet>' in html
+    hero_end = html.index("</section>", html.index('class="hero-band"'))
+    assert "data-nosnippet" not in html[:hero_end]
+    band_intro_start = html.index('<div class="band-intro">')
+    sandbox_shell_start = html.index('<div class="sandbox-shell" data-nosnippet>')
+    band_intro_html = html[band_intro_start:sandbox_shell_start]
+    assert "data-nosnippet" not in band_intro_html
+
+    # 2. Visible clickable links to /fr/api/ and /fr/mcp/ inside Band 3 intro (not hidden/footer).
+    assert '<a class="legal-inline-link" href="/fr/api/">API REST</a>' in band_intro_html
+    assert '<a class="legal-inline-link" href="/fr/mcp/">MCP</a>' in band_intro_html
+
+    # 3. Meta description leads with VigilSite, stays <= 160 chars, covers API/Webhooks/MCP,
+    #    and never claims unsupported Parquet exports.
+    meta_match = re.search(
+        r'<meta\s+name="description"\s+content="([^"]+)"\s*/>',
+        html,
+        flags=re.DOTALL,
+    )
+    assert meta_match is not None, "Missing <meta name='description'> in index.html"
+    meta_desc = " ".join(meta_match.group(1).split())
+    assert meta_desc.startswith("VigilSite ")
+    assert len(meta_desc) <= 160, f"Meta description too long ({len(meta_desc)} chars): {meta_desc}"
+    for required_token in ("SIRET", "ICPE", "Géorisques", "CSV", "API REST", "Webhooks", "MCP"):
+        assert required_token in meta_desc, f"Missing {required_token!r} in meta description"
+    assert "parquet" not in html.lower()
+
+    og_match = re.search(
+        r'<meta\s+property="og:description"\s+content="([^"]+)"\s*/>',
+        html,
+        flags=re.DOTALL,
+    )
+    tw_match = re.search(
+        r'<meta\s+name="twitter:description"\s+content="([^"]+)"\s*/>',
+        html,
+        flags=re.DOTALL,
+    )
+    assert og_match is not None and "MCP" in og_match.group(1)
+    assert tw_match is not None and "MCP" in tw_match.group(1)
+
+    # 4. Brand entity disambiguation (alternateName + verified LinkedIn sameAs) in JSON-LD.
+    ld_match = re.search(
+        r'<script type="application/ld\+json">(.*?)</script>',
+        html,
+        flags=re.DOTALL,
+    )
+    assert ld_match is not None
+    ld_data = json.loads(ld_match.group(1))
+    nodes_by_type = {node.get("@type"): node for node in ld_data.get("@graph", [])}
+    org = nodes_by_type["Organization"]
+    website = nodes_by_type["WebSite"]
+    assert org.get("alternateName") == ["VigilSite", "vigilsite.com"]
+    assert website.get("alternateName") == ["VigilSite", "vigilsite.com"]
+    assert "https://www.linkedin.com/company/vigilsite" in (org.get("sameAs") or [])
+    for token in ("API REST", "Webhooks", "MCP"):
+        assert token in str(org.get("description") or "")
+
+    # 5. llms.txt surfaces REST API, OpenAPI 3.1, Webhooks, and MCP in its opening 10 lines.
+    opening_llms = "\n".join(llms_text.splitlines()[:10])
+    for token in ("API", "OpenAPI 3.1", "Webhook", "MCP"):
+        assert token in opening_llms, f"Missing {token!r} in llms.txt opening block"
+    assert "parquet" not in llms_text.lower()
+
+    # 6. app.js lazy-renders only the active sandbox view to avoid dumping 250 hidden records
+    #    into the initial DOM crawled by search engines.
+    assert "function renderResultCount()" in js
+    assert "function renderActiveView()" in js
+    render_all_start = js.index("function renderAllViews()")
+    switch_view_start = js.index("function switchView(", render_all_start)
+    render_all_body = js[render_all_start:switch_view_start]
+    assert "renderResultCount();" in render_all_body
+    assert "renderActiveView();" in render_all_body
+    for eager_fn in (
+        "renderSiteList();",
+        "renderSiteDetail();",
+        "renderPortfolioTable();",
+        "renderDevPanel();",
+    ):
+        assert eager_fn not in render_all_body, (
+            f"renderAllViews() must not eagerly render hidden tab via {eager_fn}"
+        )
+    switch_view_end = js.index("function downloadFilteredCsv(", switch_view_start)
+    switch_view_body = js[switch_view_start:switch_view_end]
+    assert "renderActiveView();" in switch_view_body

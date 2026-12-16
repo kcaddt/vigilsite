@@ -1771,14 +1771,21 @@ function renderMissingBanner() {
 }
 
 /**
- * Render filtered site list enforcing a strict max-2-tag budget per row.
+ * Update the global filtered establishment counter across all sandbox views.
  */
-function renderSiteList() {
-  const listEl = document.getElementById("site-list");
+function renderResultCount() {
   const countEl = document.getElementById("result-count");
   if (countEl) {
     countEl.textContent = `${state.filtered.length} / ${state.records.length} établissement${state.records.length > 1 ? "s" : ""}`;
   }
+}
+
+/**
+ * Render filtered site list enforcing a strict max-2-tag budget per row.
+ */
+function renderSiteList() {
+  const listEl = document.getElementById("site-list");
+  renderResultCount();
   if (!listEl) {
     return;
   }
@@ -2634,9 +2641,6 @@ function renderMapDetailPanel(selected) {
   );
   openBtn.addEventListener("click", () => {
     state.selectedSiteId = selected.site_id;
-    renderSiteList();
-    renderSiteDetail();
-    renderDevPanel();
     switchView("risk");
   });
   actions.append(openBtn);
@@ -3046,6 +3050,22 @@ function renderDevPanel() {
   }
 }
 
+/**
+ * Render only the currently active sandbox panel so hidden tabs stay empty in the initial DOM.
+ */
+function renderActiveView() {
+  if (state.activeView === "map") {
+    renderFranceMap();
+  } else if (state.activeView === "risk") {
+    renderSiteList();
+    renderSiteDetail();
+  } else if (state.activeView === "portfolio") {
+    renderPortfolioTable();
+  } else if (state.activeView === "dev") {
+    renderDevPanel();
+  }
+}
+
 function renderAllViews() {
   state.filtered = state.records.filter(
     (rec) => matchesQuickFilter(rec, state.activeFilter) && matchesSearchQuery(rec, state.query)
@@ -3057,12 +3077,9 @@ function renderAllViews() {
     state.selectedSiteId = state.filtered[0].site_id;
   }
 
+  renderResultCount();
   renderMissingBanner();
-  renderSiteList();
-  renderSiteDetail();
-  renderFranceMap();
-  renderPortfolioTable();
-  renderDevPanel();
+  renderActiveView();
 }
 
 function switchView(viewName) {
@@ -3080,8 +3097,8 @@ function switchView(viewName) {
       btn.setAttribute("aria-selected", String(isActive));
     }
   }
-  if (viewName === "map") {
-    renderFranceMap();
+  if (state.records.length > 0) {
+    renderActiveView();
   }
 }
 

@@ -9,7 +9,7 @@
     />
     <meta
       name="description"
-      content="Plus de 25 000 inspections ICPE réalisées en France (2025). VigilSite suit les mises en demeure, motifs, délais et risques de suspension par SIRET."
+      content="VigilSite structure par SIRET les arrêtés et mises en demeure ICPE (Géorisques) : motifs, délais, risque L.171-8, export CSV, API REST JSON, Webhooks et MCP."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#143d2b" />
@@ -27,7 +27,7 @@
     />
     <meta
       property="og:description"
-      content="Motifs, délais et risques de suspension extraits des arrêtés préfectoraux Géorisques pour chaque établissement : carte interactive, export CSV, API JSON et alerting Webhook."
+      content="Motifs, délais et risques de suspension extraits des arrêtés préfectoraux Géorisques par SIRET : carte interactive, export CSV, API REST JSON, Webhooks et serveur MCP."
     />
     <meta property="og:image" content="https://vigilsite.com/assets/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -43,7 +43,7 @@
     />
     <meta
       name="twitter:description"
-      content="Motifs, délais et risques de suspension extraits des arrêtés préfectoraux Géorisques pour chaque établissement."
+      content="Arrêtés et mises en demeure ICPE (Géorisques) structurés par SIRET : motifs, délais, export CSV, API REST JSON, Webhooks et MCP."
     />
     <meta name="twitter:image" content="https://vigilsite.com/assets/og-image.png" />
     <title>VIGILSITE · Veille ICPE et mises en demeure par SIRET</title>
@@ -56,20 +56,23 @@
             "@type": "Organization",
             "@id": "https://vigilsite.com/#organization",
             "name": "VIGILSITE",
+            "alternateName": ["VigilSite", "vigilsite.com"],
             "url": "https://vigilsite.com/",
             "logo": "https://vigilsite.com/favicon.svg",
+            "sameAs": ["https://www.linkedin.com/company/vigilsite"],
             "contactPoint": {
               "@type": "ContactPoint",
               "contactType": "sales",
               "url": "https://vigilsite.com/#audit-request-box",
               "availableLanguage": ["fr", "en"]
             },
-            "description": "Veille réglementaire ICPE : suivi continu et structuration des arrêtés préfectoraux par SIRET en France."
+            "description": "Veille réglementaire ICPE : suivi continu et structuration par SIRET des arrêtés préfectoraux Géorisques en France (observatoire web, export CSV, API REST JSON, Webhooks et serveur MCP)."
           },
           {
             "@type": "WebSite",
             "@id": "https://vigilsite.com/#website",
             "name": "VIGILSITE",
+            "alternateName": ["VigilSite", "vigilsite.com"],
             "url": "https://vigilsite.com/",
             "inLanguage": "fr-FR",
             "publisher": { "@id": "https://vigilsite.com/#organization" }
@@ -434,8 +437,9 @@
             </h2>
             <p class="muted-note">
               Consultez les arrêtés en ligne, exportez vos lots (Excel, Power BI, QGIS) ou branchez
-              les alertes à vos outils (CRM, Teams, plateformes EHS) via API REST, Webhooks ou MCP
-              (Claude, Copilot).
+              les alertes à vos outils (CRM, Teams, plateformes EHS) via
+              <a class="legal-inline-link" href="/fr/api/">API REST</a>, Webhooks ou
+              <a class="legal-inline-link" href="/fr/mcp/">MCP</a> (Claude, Copilot).
             </p>
           </div>
 
@@ -447,7 +451,7 @@
           ></div>
           <div id="load-error-banner" class="error-banner" hidden aria-live="assertive"></div>
 
-          <div class="sandbox-shell">
+          <div class="sandbox-shell" data-nosnippet>
             <div class="sandbox-controls">
               <div class="search-row">
                 <label class="sr-only" for="search-input">

@@ -1207,6 +1207,14 @@ def test_build_all_generates_44_pages_and_enforces_all_seo_and_security_invarian
     assert not _FORBIDDEN_ENTITY_MISCOUNT_RE.search(llms_text)
     assert _EMAIL_RE.findall(llms_text) == []
     assert "varacca" not in llms_text.lower()
+    opening_llms = "\n".join(llms_text.splitlines()[:10])
+    for token in ("API", "OpenAPI 3.1", "Webhook", "MCP"):
+        assert token in opening_llms, f"Missing {token!r} in generated llms.txt opening block"
+    assert "parquet" not in llms_text.lower()
+
+    org_node = bsp._organization_node()
+    assert org_node["alternateName"] == ["VigilSite", "vigilsite.com"]
+    assert "https://www.linkedin.com/company/vigilsite" in org_node["sameAs"]
 
 
 def test_french_date_and_pluralization_helpers() -> None:

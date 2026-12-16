@@ -3233,8 +3233,10 @@ def _organization_node() -> dict[str, Any]:
         "@type": "Organization",
         "@id": f"{SITE_BASE_URL}/#organization",
         "name": "VIGILSITE",
+        "alternateName": ["VigilSite", "vigilsite.com"],
         "url": f"{SITE_BASE_URL}/",
         "logo": f"{SITE_BASE_URL}/favicon.svg",
+        "sameAs": ["https://www.linkedin.com/company/vigilsite"],
     }
 
 
@@ -4125,9 +4127,9 @@ def render_barometre_page(
             description="Procédure contradictoire, astreintes, suspension et arrêtés de levée.",
         ),
         RelatedLink(
-            label="Guide technique API Géorisques et OCR PDF",
-            href="/fr/guides/api-georisques-pdf-scannes-ocr/",
-            description="Limites de l'API publique, PDF scannés et qualité des tables ToUnicode.",
+            label="Documentation API REST et webhooks",
+            href="/fr/api/",
+            description="Endpoints, OpenAPI 3.1, jeu public de 250 établissements et webhooks signés.",
         ),
     )
 
@@ -4200,9 +4202,7 @@ def render_barometre_page(
                 "21 sur 308 rapports d'inspection DREAL natifs, soit 6,8 % (21 sur 311 documents "
                 "PDF natifs en incluant 3 arrêtés de levée), présentaient une table de polices "
                 "ToUnicode corrompue empêchant une extraction directe par pdftotext. Cette mesure "
-                "a été réalisée directement sur les PDF téléchargés depuis Géorisques. Voir le "
-                '<a href="/fr/guides/api-georisques-pdf-scannes-ocr/">guide technique API '
-                "Géorisques et OCR PDF</a> pour le détail des vérifications."
+                "a été réalisée directement sur les PDF téléchargés depuis Géorisques."
                 "</p></aside>\n"
                 "        </section>\n\n"
                 '        <section class="seo-section">\n'
@@ -4566,12 +4566,6 @@ def _render_observatory_master(
             '            <span class="hub-card-title">'
             "Rubrique 1510 : entrepôts et incendie</span>\n"
             '            <span class="hub-card-meta">AM 11/04/2017, sprinklage, rétention et SDIS'
-            "</span>\n"
-            "          </a>",
-            '          <a class="hub-card" href="/fr/guides/api-georisques-pdf-scannes-ocr/">\n'
-            '            <span class="hub-card-eyebrow">GUIDE TECHNIQUE</span>\n'
-            '            <span class="hub-card-title">API Géorisques et PDF scannés OCR</span>\n'
-            '            <span class="hub-card-meta">Architecture d\'ingestion, CMap et fiabilité'
             "</span>\n"
             "          </a>",
             '          <a class="hub-card" href="/fr/guides/audit-icpe-due-diligence-ssp-ma/">\n'
@@ -7106,10 +7100,6 @@ def write_llms_txt(
             f"{SITE_BASE_URL}/fr/guides/rubrique-1510-entrepot-incendie/",
         ),
         (
-            "API Géorisques, PDF scannés et pipeline OCR",
-            f"{SITE_BASE_URL}/fr/guides/api-georisques-pdf-scannes-ocr/",
-        ),
-        (
             "Audit passif ICPE en due diligence SSP et cession",
             f"{SITE_BASE_URL}/fr/guides/audit-icpe-due-diligence-ssp-ma/",
         ),
@@ -7122,12 +7112,16 @@ def write_llms_txt(
             '> French ICPE regulatory intelligence platform (`"Veille réglementaire ICPE"`): '
             "continuous monitoring and longitudinal regulatory dossiers (DREAL inspection reports, "
             "formal notices / APMD, lifting orders, sanctions, and authorized ICPE rubriques) "
-            "indexed by SIRET across metropolitan France (excluding DROM-COM)."
+            "indexed by SIRET across metropolitan France (excluding DROM-COM), delivered via "
+            "web observatory, CSV/JSON exports, REST JSON API (OpenAPI 3.1), HMAC-SHA256 "
+            "Webhooks, and a read-only MCP server."
         ),
         "",
         (
             "VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on "
-            "Géorisques into verifiable, geolocated per-SIRET longitudinal dossiers. Every SIRET "
+            "Géorisques into verifiable, geolocated per-SIRET longitudinal dossiers accessible "
+            "via interactive web portal, batch CSV/JSON exports, REST JSON API (`/fr/api/`), "
+            "signed Webhooks (`icpe.apmd.detected`), and MCP tools (`/fr/mcp/`). Every SIRET "
             'dossier (`"Fiche complète par SIRET"`) unifies four core pillars:'
         ),
         "",

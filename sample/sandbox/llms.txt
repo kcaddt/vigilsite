@@ -1,8 +1,8 @@
 # VIGILSITE
 
-> French ICPE regulatory intelligence platform (`"Veille réglementaire ICPE"`): continuous monitoring and longitudinal regulatory dossiers (DREAL inspection reports, formal notices / APMD, lifting orders, sanctions, and authorized ICPE rubriques) indexed by SIRET across metropolitan France (excluding DROM-COM).
+> French ICPE regulatory intelligence platform (`"Veille réglementaire ICPE"`): continuous monitoring and longitudinal regulatory dossiers (DREAL inspection reports, formal notices / APMD, lifting orders, sanctions, and authorized ICPE rubriques) indexed by SIRET across metropolitan France (excluding DROM-COM), delivered via web observatory, CSV/JSON exports, REST JSON API (OpenAPI 3.1), HMAC-SHA256 Webhooks, and a read-only MCP server.
 
-VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on Géorisques into verifiable, geolocated per-SIRET longitudinal dossiers. Every SIRET dossier (`"Fiche complète par SIRET"`) unifies four core pillars:
+VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on Géorisques into verifiable, geolocated per-SIRET longitudinal dossiers accessible via interactive web portal, batch CSV/JSON exports, REST JSON API (`/fr/api/`), signed Webhooks (`icpe.apmd.detected`), and MCP tools (`/fr/mcp/`). Every SIRET dossier (`"Fiche complète par SIRET"`) unifies four core pillars:
 
 1. **Longitudinal counters and publication-grounded compliance status** (`"Compteurs et statut du site"`): total DREAL inspections (and 2025-2026 activity), published ICPE acts, OCR document count, and verified status (`"En cours"`, `"Échéance dépassée (sans levée publiée)"`, `"Levée publiée"`, or `"Sanction / Astreinte"`).
 2. **Extracted formal notice grounds** (`"Motifs extraits"`): non-conformity categories, referenced articles, compliance deadlines, and suspension risk signals (Article L.171-8 of the French Environmental Code) with exact PDF page citations.
