@@ -6,8 +6,8 @@
     "version": "1.0.0-pilot",
     "x-status": "pilot-preview",
     "x-availability": "Accès pilote sur demande uniquement (https://vigilsite.com/#audit-request-box). Aucun portail libre-service de création de clés API n'est ouvert à ce stade.",
-    "summary": "Contrat OpenAPI 3.1 (aperçu pilote) pour les dossiers ICPE structurés par SIRET, l'audit de portefeuilles multi-SIRET et les alertes Webhook.",
-    "description": "Contrat technique de prévisualisation pilote (pilot-preview) aligné 1:1 sur le schéma canonique IndustrialRegulatoryAct v1 de VIGILSITE. Les données proviennent des sources publiques MTE / DREAL (API Géorisques) et DINUM (API Recherche d'entreprises), réutilisées sous Licence Ouverte Etalab v2.0. Zéro donnée personnelle (personnes morales, SIRET, SIREN et installations ICPE uniquement). Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel publié sur georisques.gouv.fr fait foi.",
+    "summary": "Spécification OpenAPI 3.1 (phase pilote) pour les dossiers ICPE par SIRET, l'audit de portefeuilles multi-SIRET et les webhooks.",
+    "description": "Spécification API v1 de VigilSite (accès pilote sur demande) reposant sur le JSON Schema IndustrialRegulatoryAct v1. Les données proviennent des sources publiques MTE / DREAL (API Géorisques) et DINUM (API Recherche d'entreprises), réutilisées sous Licence Ouverte Etalab v2.0. Données centrées sur les personnes morales (SIRET, SIREN) et installations ICPE, sans extraction d'emails ni de téléphones ; voir https://vigilsite.com/confidentialite. Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel publié sur georisques.gouv.fr fait foi.",
     "contact": {
       "name": "Équipe VigilSite",
       "url": "https://vigilsite.com/#audit-request-box"
@@ -18,7 +18,7 @@
     }
   },
   "externalDocs": {
-    "description": "Documentation API pilote et schéma canonique JSON Schema 2020-12",
+    "description": "Documentation API et JSON Schema 2020-12",
     "url": "https://vigilsite.com/fr/api/"
   },
   "servers": [
@@ -792,7 +792,7 @@
       "IndustrialRegulatoryAct": {
         "type": "object",
         "x-canonical-schema-url": "https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json",
-        "description": "Dossier réglementaire industriel normalisé aligné 1:1 avec industrial-regulatory-act.schema.json (v1).",
+        "description": "Dossier réglementaire industriel conforme au JSON Schema industrial-regulatory-act.schema.json (v1).",
         "required": [
           "country_code",
           "regime_framework",
@@ -812,7 +812,7 @@
           "regime_framework": { "$ref": "#/components/schemas/RegimeFramework" },
           "site_id": {
             "type": "string",
-            "description": "Identifiant national canonique de l'installation (Code AIOT / S3IC en France)."
+            "description": "Identifiant national de l'installation (Code AIOT / S3IC en France)."
           },
           "siret": {
             "type": ["string", "null"],

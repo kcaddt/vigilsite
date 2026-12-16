@@ -581,6 +581,65 @@ def test_render_content_page_rejects_ampersands_and_oversized_meta() -> None:
         bsp.render_content_page(bad_desc)
 
 
+def test_esc_inline_code_escapes_html_before_wrapping_backticks() -> None:
+    """Inline backtick helper escapes HTML entities before inserting <code> tags."""
+    rendered = bsp._esc_inline_code(
+        "Route `GET /v1/sites/{siret}` et `<script>alert(1)</script>` en toute sécurité"
+    )
+    assert rendered == (
+        "Route <code>GET /v1/sites/{siret}</code> et "
+        "<code>&lt;script&gt;alert(1)&lt;/script&gt;</code> en toute sécurité"
+    )
+    assert bsp._esc_inline_code("Un seul `backtick reste littéral") == (
+        "Un seul `backtick reste littéral"
+    )
+    assert bsp._esc_inline_code("Multi\n`ligne`") == "Multi\n<code>ligne</code>"
+    assert bsp._esc_inline_code("Pas de `saut\nde ligne`") == "Pas de `saut\nde ligne`"
+
+
+def test_render_content_page_supports_inline_code_and_multiple_code_blocks() -> None:
+    """Content sections render inline <code> spans and multiple code_blocks cards safely."""
+    page = _make_mock_page(
+        "fr/api",
+        "TechArticle",
+        "API ICPE REST et Webhooks · VIGILSITE",
+        "API REST",
+        "Développeurs",
+        "/fr/api/",
+        "api",
+    )
+    page["sections"][0]["paragraphs"] = [
+        "Appelez `GET /v1/sites/{siret}` avec l'en-tête `Authorization`."
+    ]
+    page["sections"][0]["bullets"] = ["Signature `X-VigilSite-Signature` au format `sha256=<hex>`."]
+    page["sections"][0]["callout"] = "Testez avec `/data/sample_250.json`."
+    page["sections"][0]["table"] = {
+        "headers": ["Endpoint", "Rôle"],
+        "rows": [["`GET /v1/sites/{siret}`", "Retourne `data` et `meta`."]],
+    }
+    page["sections"][0]["code_blocks"] = [
+        {"label": "cURL · Requête", "code": 'curl "https://api.vigilsite.com/v1/sites/123"'},
+        {"label": "JSON · Réponse 200 OK", "code": '{"data": {"site_id": "0001"}}'},
+    ]
+
+    _, html = bsp.render_content_page(page)
+    assert "<code>GET /v1/sites/{siret}</code>" in html
+    assert "<code>Authorization</code>" in html
+    assert "<code>X-VigilSite-Signature</code>" in html
+    assert "<code>sha256=&lt;hex&gt;</code>" in html
+    assert "<code>/data/sample_250.json</code>" in html
+    assert "<td><code>GET /v1/sites/{siret}</code></td>" in html
+    assert html.count('class="code-card"') == 2
+    assert "<span>cURL · Requête</span>" in html
+    assert "<span>JSON · Réponse 200 OK</span>" in html
+
+    # <title>, <meta>, and JSON-LD must never contain <code> tags or raw backticks.
+    head_match = re.search(r"<head>(.*?)</head>", html, flags=re.DOTALL)
+    assert head_match is not None
+    assert "<code>" not in head_match.group(1)
+    assert "`" not in head_match.group(1)
+
+
 def test_barometre_svg_charts_are_csp_safe_and_accessible(real_bundle: dict[str, Any]) -> None:
     """Baromètre SVG bar charts use CSS classes only (zero style=), valid roles, exact values."""
     metrics = bsp.compute_observatory_metrics(real_bundle)
@@ -1542,6 +1601,54 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
         assert "21 sur 311 rapports d'inspection" not in content_text
         assert "21/311) des rapports d'inspection" not in content_text
         assert "311 rapports d'inspection DREAL natifs" not in content_text
+
+    # 3c. Developer & SaaS pages enforce natural CTO/dev copy and zero internal leaks.
+    saas_html = (sandbox_dir / "fr" / "solutions" / "saas-ehs-esg" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    api_html = (sandbox_dir / "fr" / "api" / "index.html").read_text(encoding="utf-8")
+    mcp_html = (sandbox_dir / "fr" / "mcp" / "index.html").read_text(encoding="utf-8")
+
+    for page_name, page_html in (
+        ("fr/solutions/saas-ehs-esg", saas_html),
+        ("fr/api", api_html),
+        ("fr/mcp", mcp_html),
+    ):
+        for forbidden_phrase in (
+            "JSON v1 normalisé",
+            "police ToUnicode brisée",
+            "table ToUnicode",
+            "dans l'enveloppe meta",
+            "à la racine",
+            "aligné 1:1",
+            "secours OCR multimodal",
+            "enveloppes allégées",
+            "vues aplaties",
+            "Surface fonctionnelle",
+            "enrich_history.py",
+            "Niveau 2",
+            "workflows",
+        ):
+            assert forbidden_phrase not in page_html, (
+                f"Forbidden clunky/internal phrasing {forbidden_phrase!r} on {page_name}"
+            )
+
+    assert "<code>GET /v1/sites/{siret}</code>" in api_html
+    assert "<code>X-VigilSite-Delivery-Id</code>" in api_html
+    assert "sha256=" in api_html
+    assert api_html.count('class="code-card"') >= 3
+
+    assert "<code>lookup_icpe_by_siret</code>" in mcp_html
+    assert '"example_call"' not in mcp_html
+    assert mcp_html.count('class="code-card"') >= 2
+
+    openapi_text = (sandbox_dir / "schemas" / "openapi.json").read_text(encoding="utf-8")
+    assert "Zéro donnée personnelle" not in openapi_text
+    assert "aligné 1:1" not in openapi_text
+
+    mcp_manifest_text = (sandbox_dir / "schemas" / "mcp-tools.json").read_text(encoding="utf-8")
+    assert "enrich_history.py" not in mcp_manifest_text
+    assert "Niveau 2" not in mcp_manifest_text
 
     # 4. Schema byte-parity and live llms.txt checks.
     schema_copy = sandbox_dir / "schemas" / "v1" / "industrial-regulatory-act.schema.json"

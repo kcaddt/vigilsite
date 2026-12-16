@@ -2900,6 +2900,17 @@ h1 {
   margin: 0;
 }
 
+.prose-article :not(pre) > code,
+.data-table :not(pre) > code,
+.callout-rail :not(pre) > code {
+  padding: 1px 5px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  font-size: 0.87em;
+}
+
 /* Inline CSP-safe SVG horizontal bar charts */
 .bar-chart-card {
   margin: 10px 0;

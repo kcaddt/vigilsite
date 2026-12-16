@@ -16,7 +16,7 @@
     "contact_url": "https://vigilsite.com/#audit-request-box"
   },
   "differentiation_vs_raw_georisques_wrappers": {
-    "summary": "Les wrappers MCP génériques branchés directement sur l'API Géorisques ne restituent que les métadonnées de l'établissement et des liens PDF bruts. Sur l'échantillon exploratoire de 250 établissements (246 SIRET uniques) suivis par VigilSite, 90,4 % des arrêtés de mise en demeure (226/250, 4,0 pages en moyenne sur ces 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont des scans image sans couche texte, et lors de la passe d'enrichissement OCR Niveau 2, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21/308 rapports natifs ; 21/311 documents PDF natifs en incluant 3 arrêtés de levée) présentent une table de police ToUnicode corrompue rendant pdftotext illisible.",
+    "summary": "Les connecteurs MCP branchés directement sur l'API Géorisques ne restituent que les métadonnées d'établissement et des liens PDF bruts. Sur l'échantillon de 250 établissements (246 SIRET uniques) analysé par VigilSite, 90,4 % des mises en demeure (226/250) sont des scans image sans couche texte, et 6,8 % des rapports d'inspection DREAL natifs contrôlés (21/308) ont un encodage texte corrompu nécessitant une reprise OCR.",
     "empirical_benchmarks": {
       "pool_sites_scanned": 2700,
       "siret_fill_rate_pct": 96.41,
@@ -29,7 +29,7 @@
       "probed_pdf_mean_pages": 4.02,
       "corrupted_tounicode_dreal_pdf_pct": 6.8,
       "corrupted_tounicode_dreal_pdf_ratio": "21/308",
-      "corrupted_tounicode_dreal_pdf_source": "Passe d'enrichissement OCR Niveau 2 (enrich_history.py, 21/308 rapports DREAL natifs ; 21/311 documents PDF natifs en incluant 3 arrêtés de levée)",
+      "corrupted_tounicode_dreal_pdf_source": "Analyse des documents complémentaires Géorisques (21/308 rapports d'inspection DREAL natifs ; 21/311 documents PDF natifs en incluant 3 arrêtés de levée)",
       "structured_non_conformities_extracted": 544,
       "l2_ocr_documents_extracted": 426,
       "overdue_without_published_lifting_pct": 68.0,
@@ -46,7 +46,7 @@
       "Extraction OCR structurée des 10 catégories de non-conformités avec sévérité, échéance et article réglementaire",
       "Citation exacte de la page PDF (base 1) et lien direct vers l'arrêté officiel georisques.gouv.fr",
       "Statut administratif déterministe (OPEN, OVERDUE, LIFTED, SANCTIONED) issu des actes publiés",
-      "Synthèses OCR Niveau 2 sur les inspections DREAL récentes, arrêtés de levée et sanctions (426 documents extraits)",
+      "Synthèses structurées des inspections DREAL récentes, arrêtés de levée et sanctions (426 documents extraits)",
       "Contrôle batch multi-SIRET conçu pour les processus métier d'audit SSP, souscription assurance, foncières 1510 et juristes"
     ]
   },
@@ -108,7 +108,7 @@
           },
           "dossier": {
             "type": ["object", "null"],
-            "description": "Objet conforme au schéma canonique https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json.",
+            "description": "Objet conforme au JSON Schema https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json.",
             "properties": {
               "country_code": { "type": "string", "pattern": "^[A-Z]{2}$" },
               "regime_framework": {

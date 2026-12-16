@@ -9,7 +9,7 @@
     />
     <meta
       name="description"
-      content="Contrat OpenAPI 3.1 pilote et schéma JSON v1 de VigilSite : consultation par SIRET, audit batch multi-SIRET et alertes Webhook icpe.apmd.detected."
+      content="Documentation API REST (OpenAPI 3.1) et Webhooks VigilSite : consultation ICPE par SIRET, contrôle batch jusqu'à 500 sites et alertes signées HMAC-SHA256."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#143d2b" />
@@ -21,16 +21,16 @@
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:site_name" content="VIGILSITE" />
     <meta property="og:url" content="https://vigilsite.com/fr/api/" />
-    <meta property="og:title" content="API ICPE REST JSON et Webhooks par SIRET · VIGILSITE" />
-    <meta property="og:description" content="Contrat OpenAPI 3.1 pilote et schéma JSON v1 de VigilSite : consultation par SIRET, audit batch multi-SIRET et alertes Webhook icpe.apmd.detected." />
+    <meta property="og:title" content="API ICPE REST et Webhooks par SIRET · VIGILSITE" />
+    <meta property="og:description" content="Documentation API REST (OpenAPI 3.1) et Webhooks VigilSite : consultation ICPE par SIRET, contrôle batch jusqu'à 500 sites et alertes signées HMAC-SHA256." />
     <meta property="og:image" content="https://vigilsite.com/assets/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="API ICPE REST JSON et Webhooks par SIRET · VIGILSITE" />
-    <meta name="twitter:description" content="Contrat OpenAPI 3.1 pilote et schéma JSON v1 de VigilSite : consultation par SIRET, audit batch multi-SIRET et alertes Webhook icpe.apmd.detected." />
+    <meta name="twitter:title" content="API ICPE REST et Webhooks par SIRET · VIGILSITE" />
+    <meta name="twitter:description" content="Documentation API REST (OpenAPI 3.1) et Webhooks VigilSite : consultation ICPE par SIRET, contrôle batch jusqu'à 500 sites et alertes signées HMAC-SHA256." />
     <meta name="twitter:image" content="https://vigilsite.com/assets/og-image.png" />
-    <title>API ICPE REST JSON et Webhooks par SIRET · VIGILSITE</title>
+    <title>API ICPE REST et Webhooks par SIRET · VIGILSITE</title>
     <link rel="stylesheet" href="/styles.css" />
     <script type="application/ld+json">
 {
@@ -47,12 +47,12 @@
       "@type": "TechArticle",
       "@id": "https://vigilsite.com/fr/api/#page",
       "url": "https://vigilsite.com/fr/api/",
-      "name": "API ICPE REST JSON et Webhooks par SIRET · VIGILSITE",
-      "headline": "API ICPE REST JSON et Webhooks structurés par SIRET",
-      "description": "Contrat OpenAPI 3.1 pilote et schéma JSON v1 de VigilSite : consultation par SIRET, audit batch multi-SIRET et alertes Webhook icpe.apmd.detected.",
+      "name": "API ICPE REST et Webhooks par SIRET · VIGILSITE",
+      "headline": "API REST et Webhooks ICPE par SIRET",
+      "description": "Documentation API REST (OpenAPI 3.1) et Webhooks VigilSite : consultation ICPE par SIRET, contrôle batch jusqu'à 500 sites et alertes signées HMAC-SHA256.",
       "inLanguage": "fr-FR",
-      "datePublished": "2026-12-15",
-      "dateModified": "2026-12-15",
+      "datePublished": "2026-12-16",
+      "dateModified": "2026-12-16",
       "isPartOf": {
         "@id": "https://vigilsite.com/#website"
       },
@@ -92,34 +92,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Puis-je obtenir immédiatement une clé API en libre-service ?",
+          "name": "Comment obtenir une clé API ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Non. L'API v1 est actuellement au stade de contrat de prévisualisation pilote (pilot-preview). Vous pouvez télécharger librement le contrat OpenAPI 3.1, le schéma JSON v1 et l'échantillon public de 250 établissements ICPE, puis demander un cadrage pilote via le formulaire de contact."
+            "text": "L'API v1 est en phase pilote et n'a pas encore de portail libre-service. Vous pouvez télécharger la spécification OpenAPI 3.1, le JSON Schema et l'échantillon public de 250 établissements sans inscription, puis demander un jeton pilote via le formulaire de contact."
           }
         },
         {
           "@type": "Question",
-          "name": "Comment tester la compatibilité de nos modèles de données avant un pilote ?",
+          "name": "Comment tester nos parseurs JSON avant un pilote ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Téléchargez le schéma canonique /schemas/v1/industrial-regulatory-act.schema.json ainsi que /data/sample_250.json (250 dossiers réels enrichis avec historique DREAL et 426 synthèses complémentaires : 290 texte natif, 136 OCR) pour valider vos parseurs JSON sans aucune inscription."
+            "text": "Téléchargez /schemas/v1/industrial-regulatory-act.schema.json et /data/sample_250.json (250 établissements réels avec historique DREAL et synthèses d'inspections) pour valider votre désérialisation et vos types directement en local."
           }
         },
         {
           "@type": "Question",
-          "name": "Comment sont authentifiés et sécurisés les Webhooks icpe.apmd.detected ?",
+          "name": "Comment vérifier la signature d'un webhook ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Chaque livraison Webhook inclut un identifiant de livraison dédié (X-VigilSite-Delivery-Id), le nom d'événement (X-VigilSite-Event) et une signature HMAC-SHA256 calculée sur le corps brut JSON (X-VigilSite-Signature) avec un secret partagé lors du cadrage pilote."
+            "text": "Calculez un HMAC-SHA256 sur le corps brut de la requête HTTP avec votre secret partagé, préfixez le condensat hexadécimal par sha256= et comparez-le en temps constant à l'en-tête X-VigilSite-Signature. Utilisez X-VigilSite-Delivery-Id pour dédupliquer les relances."
           }
         },
         {
           "@type": "Question",
-          "name": "Les champs retournés garantissent-ils l'absence de données personnelles RGPD ?",
+          "name": "Quelles règles de licence et de confidentialité s'appliquent ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Les flux sont centrés sur les personnes morales (SIRET, SIREN), les codes AIOT et les prescriptions techniques issues de données publiques ouvertes (Licence Ouverte Etalab v2.0), sans extraction d'emails ni de téléphones. Les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles, les limites et modalités de retrait figurent sur /confidentialite."
+            "text": "Les données proviennent de sources publiques ouvertes (MTE / DREAL et DINUM) sous Licence Ouverte Etalab v2.0. Les flux ciblent les personnes morales (SIRET, SIREN) et installations ICPE, sans extraction d'emails ni de téléphones ; les modalités liées aux entreprises individuelles présentes dans Géorisques figurent sur /confidentialite."
           }
         }
       ]
@@ -174,13 +174,13 @@
 
       <div class="seo-top-band">
       <header class="seo-hero">
-        <p class="eyebrow">DÉVELOPPEURS · CONTRAT API V1 (ACCÈS PILOTE SUR DEMANDE)</p>
-        <h1 class="seo-title">API ICPE REST JSON et Webhooks structurés par SIRET</h1>
-        <p class="seo-lead">Contrat API v1 · Accès pilote sur demande. Consultez les spécifications OpenAPI 3.1 et JSON Schema 2020-12 pour intégrer les dossiers ICPE, non-conformités OCR et alertes Webhook icpe.apmd.detected dans vos systèmes.</p>
+        <p class="eyebrow">DÉVELOPPEURS · API REST ET WEBHOOKS</p>
+        <h1 class="seo-title">API REST et Webhooks ICPE par SIRET</h1>
+        <p class="seo-lead">Interrogez les dossiers ICPE, les mises en demeure structurées et l'historique DREAL par SIRET en JSON, ou recevez une alerte Webhook à chaque nouvel arrêté publié. Spécification OpenAPI 3.1 ouverte ; accès API sur demande en phase pilote.</p>
         <div class="seo-meta-row">
           <span>Observatoire VigilSite</span>
           <span aria-hidden="true">·</span>
-          <span>Mis à jour le 15 décembre 2026</span>
+          <span>Mis à jour le 16 décembre 2026</span>
           <span aria-hidden="true">·</span>
           <span>Source : API Géorisques (Etalab v2.0)</span>
         </div>
@@ -188,55 +188,54 @@
       <section class="seo-kpi-strip" aria-label="Indicateurs clés">
         <div class="seo-kpi-cell">
           <span class="seo-kpi-value">OpenAPI 3.1</span>
-          <span class="seo-kpi-label">contrat pilote (pilot-preview), objet dossier aligné 1:1 sur le schéma v1</span>
+          <span class="seo-kpi-label">spécification téléchargeable et JSON Schema 2020-12</span>
         </div>
         <div class="seo-kpi-cell">
-          <span class="seo-kpi-value">3 routes + 1</span>
-          <span class="seo-kpi-label">endpoints REST et événement Webhook signé HMAC-SHA256</span>
+          <span class="seo-kpi-value">500 SIRET</span>
+          <span class="seo-kpi-label">par requête sur l'endpoint batch POST /v1/portfolios/batch</span>
         </div>
         <div class="seo-kpi-cell">
-          <span class="seo-kpi-value">90,4 %</span>
-          <span class="seo-kpi-label">d'APMD scannés (226/250), page PDF sur 544/544 griefs et article sur 543/544</span>
+          <span class="seo-kpi-value">HMAC-SHA256</span>
+          <span class="seo-kpi-label">signature des webhooks sur le corps brut (X-VigilSite-Signature)</span>
         </div>
         <div class="seo-kpi-cell">
-          <span class="seo-kpi-value">Pilote</span>
-          <span class="seo-kpi-label">accès sur demande (aucun portail libre-service ouvert)</span>
+          <span class="seo-kpi-value">250 sites</span>
+          <span class="seo-kpi-label">jeu de données JSON réel téléchargeable sans inscription</span>
         </div>
       </section>
       </div>
 
       <article class="prose-article">
         <section class="seo-section">
-          <h2 class="seo-section-heading">Statut du contrat API v1 et accès pilote</h2>
-          <p>Le contrat OpenAPI 3.1 publié sur cette page documente l'interface technique cible de VigilSite (statut x-status: pilot-preview). Aucun portail libre-service de création de clés API n'est ouvert à ce stade : les accès pilotes sont provisionnés sur demande lors du cadrage B2B, et le jeu d'essai public de 250 établissements (246 SIRET uniques, sample_250.json) permet de valider immédiatement votre désérialisation contre des données réelles.</p>
-          <p>Les dossiers complets suivent le schéma canonique JSON Schema 2020-12 industrial-regulatory-act.schema.json (encapsulés dans les enveloppes REST data/records/items et meta). Les alertes Webhook (IcpeApmdDetectedWebhookEvent) et les vues résumées MCP réutilisent les mêmes énumérations métier dans des formats dédiés, documentés dans openapi.json et mcp-tools.json.</p>
-          <aside class="callout-rail"><p>Contrat API v1 · Accès pilote sur demande. Toutes les réponses proviennent des données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0), centrées sur les personnes morales et installations physiques, sans extraction d'emails ni de téléphones (les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles ; voir /confidentialite). Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi.</p></aside>
+          <h2 class="seo-section-heading">Accès pilote et fichiers de spécification</h2>
+          <p>L'API v1 est en phase pilote : il n'existe pas encore de portail libre-service pour créer une clé, les jetons Bearer sont provisionnés sur demande. Vous pouvez néanmoins télécharger librement la spécification OpenAPI 3.1, le JSON Schema et un échantillon réel de 250 établissements (246 SIRET uniques) pour valider vos parseurs et vos modèles dès maintenant.</p>
+          <p>Les endpoints REST, les événements Webhook et les outils MCP partagent les mêmes identifiants (<code>siret</code>, <code>siren</code>, <code>site_id</code>) ainsi que les mêmes statuts et catégories de non-conformité.</p>
           <ul class="prose-list">
             <li><a href="/schemas/openapi.json">Télécharger la spécification OpenAPI 3.1 (/schemas/openapi.json)</a></li>
-            <li><a href="/schemas/v1/industrial-regulatory-act.schema.json">Consulter le schéma canonique v1 (/schemas/v1/industrial-regulatory-act.schema.json)</a></li>
-            <li><a href="/data/sample_250.json">Inspecter le jeu public de 250 établissements (/data/sample_250.json)</a></li>
+            <li><a href="/schemas/v1/industrial-regulatory-act.schema.json">Consulter le JSON Schema d'un dossier (/schemas/v1/industrial-regulatory-act.schema.json)</a></li>
+            <li><a href="/data/sample_250.json">Télécharger le jeu de données réel : 250 établissements (/data/sample_250.json)</a></li>
           </ul>
         </section>
         <section class="seo-section">
-          <h2 class="seo-section-heading">Surface fonctionnelle : endpoints REST et Webhook</h2>
-          <p>L'interface couvre les trois opérations de consultation les plus demandées par les équipes risque, assurance, foncières et éditeurs SaaS, complétées par une notification Webhook signée.</p>
+          <h2 class="seo-section-heading">Endpoints et webhooks</h2>
+          <p>L'API expose trois routes REST en lecture et un événement Webhook push pour la surveillance de portefeuille.</p>
         <div class="table-wrap">
           <table class="data-table">
             <thead><tr><th>Opération</th><th>Méthode et chemin</th><th>Rôle et paramètres principaux</th></tr></thead>
             <tbody>
-            <tr><td>Fiche complète par SIRET</td><td>GET /v1/sites/{siret}</td><td>Retourne le dossier ICPE longitudinal complet : statut administratif, non-conformités OCR, rubriques quantifiées et timeline DREAL.</td></tr>
-            <tr><td>Audit portefeuille batch</td><td>POST /v1/portfolios/batch</td><td>Contrôle jusqu'à 500 SIRET par requête avec filtres sur catégories OCR, statuts administratifs et mention de suspension L.171-8.</td></tr>
-            <tr><td>Recherche transversale d'actes</td><td>GET /v1/acts</td><td>Liste paginée par curseur (limit, cursor) filtrable par department, rubrique, category, act_type, enforcement_status, since et suspension_risk.</td></tr>
-            <tr><td>Notification Webhook (push dès détection)</td><td>POST icpe.apmd.detected</td><td>Notification HTTP signée HMAC-SHA256 (X-VigilSite-Signature) lors de la détection d'une nouvelle mise en demeure sur un SIRET suivi.</td></tr>
+            <tr><td>Dossier par SIRET</td><td><code>GET /v1/sites/{siret}</code></td><td>Fiche ICPE complète d'un SIRET (14 chiffres) : statut, motifs extraits, rubriques quantifiées et historique DREAL (<code>include_timeline</code>, <code>include_rubriques_detailed</code>).</td></tr>
+            <tr><td>Contrôle batch</td><td><code>POST /v1/portfolios/batch</code></td><td>Audit jusqu'à 500 SIRET par requête avec filtres sur <code>categories</code>, <code>enforcement_statuses</code> et <code>suspension_risk_only</code>.</td></tr>
+            <tr><td>Recherche d'actes</td><td><code>GET /v1/acts</code></td><td>Liste paginée par curseur (<code>limit</code>, <code>cursor</code>) filtrable par <code>department</code>, <code>rubrique</code>, <code>category</code>, <code>act_type</code>, <code>enforcement_status</code>, <code>since</code> et <code>suspension_risk</code>.</td></tr>
+            <tr><td>Alerte Webhook</td><td><code>POST icpe.apmd.detected</code></td><td>Notification HTTP signée HMAC-SHA256 dès la détection d'une nouvelle mise en demeure sur un SIRET suivi.</td></tr>
             </tbody>
           </table>
         </div>
         </section>
         <section class="seo-section">
-          <h2 class="seo-section-heading">Exemples de requêtes REST (aperçu pilote)</h2>
-          <p>Les requêtes authentifiées utilisent un jeton Bearer provisionné lors du pilote. Pour le contrôle multi-SIRET, l'endpoint POST /v1/portfolios/batch privilégie un corps JSON typé plutôt que des chaînes de requête complexes.</p>
+          <h2 class="seo-section-heading">Exemples de requêtes et réponse JSON</h2>
+          <p>Toutes les requêtes utilisent l'en-tête <code>Authorization: Bearer &lt;token&gt;</code>. Pour un audit multi-SIRET, <code>POST /v1/portfolios/batch</code> accepte un corps JSON typé plutôt que des paramètres d'URL.</p>
           <div class="code-card">
-            <div class="code-card-head"><span>cURL · Consultation d'un SIRET et contrôle batch (aperçu pilote)</span></div>
+            <div class="code-card-head"><span>cURL · Consultation par SIRET et contrôle batch</span></div>
             <pre class="code-block"><code># 1. Consultation d'un dossier ICPE par SIRET (14 chiffres)
 curl -X GET "https://api.vigilsite.com/v1/sites/99999999900014" \
   -H "Authorization: Bearer VOTRE_JETON_PILOTE" \
@@ -253,12 +252,59 @@ curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
     "include_timeline": false
   }'</code></pre>
           </div>
+          <div class="code-card">
+            <div class="code-card-head"><span>JSON · Réponse 200 OK de GET /v1/sites/{siret} (extrait)</span></div>
+            <pre class="code-block"><code>{
+  "data": {
+    "country_code": "FR",
+    "regime_framework": "FR_ICPE",
+    "site_id": "0009900001",
+    "siret": "99999999900014",
+    "siren": "999999999",
+    "establishment_name": "EXEMPLE LOGISTIQUE NORD SAS",
+    "act_type": "APMD_FORMAL_NOTICE",
+    "act_date": "2026-10-15",
+    "enforcement_status": {
+      "code": "OPEN",
+      "label_fr": "En cours (sans levée publiée)",
+      "earliest_deadline_date": "2027-01-15"
+    },
+    "financial_exposure": {
+      "has_fine_or_astreinte": false,
+      "suspension_risk": true
+    },
+    "non_conformities": [
+      {
+        "category": "FIRE_SAFETY_SPRINKLER",
+        "severity": "MAJOR",
+        "summary": "Débit simultané insuffisant sur les poteaux incendie et justificatif d'extinction automatique manquant.",
+        "compliance_deadline_date": "2027-01-15",
+        "referenced_article": "Point 13 de l'annexe II de l'arrêté ministériel du 11 avril 2017",
+        "source_pdf_page": 2
+      }
+    ],
+    "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID",
+    "extracted_at": "2026-12-11T15:26:11Z"
+  },
+  "meta": {
+    "api_status": "pilot-preview",
+    "schema_url": "https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json",
+    "source_attribution": "Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)",
+    "disclaimer": "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel publié sur georisques.gouv.fr fait foi."
+  }
+}</code></pre>
+          </div>
         </section>
         <section class="seo-section">
-          <h2 class="seo-section-heading">Contrat Webhook icpe.apmd.detected et vérification de signature</h2>
-          <p>Lorsqu'un nouvel arrêté préfectoral de mise en demeure ou de sanction est publié sur Géorisques pour un SIRET surveillé, VigilSite effectue l'extraction OCR (y compris sur les APMD scannés, 90,4 % dans l'échantillon de 250 sites, et les rapports DREAL natifs à table ToUnicode corrompue, 6,8 % soit 21 sur 308 contrôlés), calcule le statut factuel et émet un événement JSON icpe.apmd.detected signé par en-tête X-VigilSite-Signature (HMAC-SHA256 sur le corps brut).</p>
+          <h2 class="seo-section-heading">Webhooks : en-têtes, signature HMAC et payload</h2>
+          <p>Lorsqu'une nouvelle mise en demeure ou sanction est détectée sur un SIRET surveillé, VigilSite envoie une requête HTTP <code>POST</code> en JSON sur votre endpoint avec trois en-têtes de contrôle :</p>
+          <ul class="prose-list">
+            <li><code>X-VigilSite-Event</code> : nom de l'événement (<code>icpe.apmd.detected</code>).</li>
+            <li><code>X-VigilSite-Delivery-Id</code> : identifiant unique de livraison pour gérer l'idempotence et éviter les doubles traitements.</li>
+            <li><code>X-VigilSite-Signature</code> : signature HMAC-SHA256 du corps brut HTTP au format <code>sha256=&lt;hex&gt;</code>, à comparer en temps constant avec votre secret partagé.</li>
+          </ul>
           <div class="code-card">
-            <div class="code-card-head"><span>JSON · Payload Webhook icpe.apmd.detected (exemple synthétique)</span></div>
+            <div class="code-card-head"><span>JSON · Payload webhook icpe.apmd.detected</span></div>
             <pre class="code-block"><code>{
   "event_id": "evt_icpe_0009900001_2026-10-15",
   "event_type": "icpe.apmd.detected",
@@ -296,14 +342,15 @@ curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
           </div>
         </section>
         <section class="seo-section">
-          <h2 class="seo-section-heading">Garanties de schéma et traçabilité réglementaire</h2>
-          <p>Chaque enregistrement expose les 10 valeurs d'énumération de non_conformities[].category (FIRE_SAFETY_SPRINKLER, RETENTION_CONTAINMENT, WATER_DISCHARGE_VLE, AIR_EMISSIONS_VLE, PFAS_HAZARDOUS_SUBSTANCES, UNLABELED_OR_ILLEGAL_STORAGE, WASTE_MANAGEMENT, NOISE_NUISANCE, ADMINISTRATIVE_DECLARATION, OTHER) et les 4 statuts déterministes d'enforcement_status.code (OPEN, OVERDUE, LIFTED, SANCTIONED).</p>
-          <p>Toutes les URL sources pointent vers georisques.gouv.fr afin que tout système consommateur puisse présenter la copie PDF administrative officielle à l'utilisateur final.</p>
+          <h2 class="seo-section-heading">Modèle de données, identifiants et licence</h2>
+          <p>Les réponses s'appuient sur des clés publiques stables et des énumérations fermées pour faciliter le stockage relationnel, l'indexation et les règles métier.</p>
           <ul class="prose-list">
-            <li>Identifiants stables : site_id (Code AIOT / S3IC), siret (14 chiffres) et siren (9 chiffres).</li>
-            <li>Attribution Licence Ouverte Etalab v2.0 et avertissement de non-opposabilité dans l'enveloppe meta des réponses REST, et à la racine de chaque payload Webhook.</li>
-            <li>Données centrées sur les personnes morales et installations industrielles physiques, sans extraction d'emails ni de téléphones (les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles ; voir /confidentialite).</li>
+            <li>Identifiants stables : <code>site_id</code> (code AIOT Géorisques), <code>siret</code> (14 chiffres) et <code>siren</code> (9 chiffres), complétés par <code>country_code</code> et <code>regime_framework</code>.</li>
+            <li>Statuts (<code>enforcement_status.code</code>) : <code>OPEN</code> (en cours), <code>OVERDUE</code> (échéance dépassée sans levée publiée), <code>LIFTED</code> (levée publiée) et <code>SANCTIONED</code> (sanction ou astreinte publiée).</li>
+            <li>Motifs (<code>non_conformities[].category</code>) : 10 catégories typées couvrant sécurité incendie, rétention, rejets eau et air, PFAS, stockages non autorisés, déchets, bruit, administratif et autres prescriptions (liste complète dans le JSON Schema).</li>
+            <li>Traçabilité et licence : chaque fiche renvoie vers le PDF officiel sur georisques.gouv.fr avec le numéro de page cité. Les données amont (MTE / DREAL et DINUM) sont sous Licence Ouverte Etalab v2.0.</li>
           </ul>
+          <aside class="callout-rail"><p>Données centrées sur les personnes morales et sites ICPE, sans extraction d'emails ni de téléphones (voir /confidentialite pour le traitement des entreprises individuelles). Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi.</p></aside>
         </section>
       </article>
 
@@ -311,20 +358,20 @@ curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
         <h2 id="faq-heading" class="seo-section-heading">Questions fréquentes</h2>
         <div class="faq-list">
           <details class="faq-item">
-            <summary class="faq-summary">Puis-je obtenir immédiatement une clé API en libre-service ?</summary>
-            <div class="faq-answer"><p>Non. L'API v1 est actuellement au stade de contrat de prévisualisation pilote (pilot-preview). Vous pouvez télécharger librement le contrat OpenAPI 3.1, le schéma JSON v1 et l'échantillon public de 250 établissements ICPE, puis demander un cadrage pilote via le formulaire de contact.</p></div>
+            <summary class="faq-summary">Comment obtenir une clé API ?</summary>
+            <div class="faq-answer"><p>L'API v1 est en phase pilote et n'a pas encore de portail libre-service. Vous pouvez télécharger la spécification OpenAPI 3.1, le JSON Schema et l'échantillon public de 250 établissements sans inscription, puis demander un jeton pilote via le formulaire de contact.</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-summary">Comment tester la compatibilité de nos modèles de données avant un pilote ?</summary>
-            <div class="faq-answer"><p>Téléchargez le schéma canonique /schemas/v1/industrial-regulatory-act.schema.json ainsi que /data/sample_250.json (250 dossiers réels enrichis avec historique DREAL et 426 synthèses complémentaires : 290 texte natif, 136 OCR) pour valider vos parseurs JSON sans aucune inscription.</p></div>
+            <summary class="faq-summary">Comment tester nos parseurs JSON avant un pilote ?</summary>
+            <div class="faq-answer"><p>Téléchargez /schemas/v1/industrial-regulatory-act.schema.json et /data/sample_250.json (250 établissements réels avec historique DREAL et synthèses d'inspections) pour valider votre désérialisation et vos types directement en local.</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-summary">Comment sont authentifiés et sécurisés les Webhooks icpe.apmd.detected ?</summary>
-            <div class="faq-answer"><p>Chaque livraison Webhook inclut un identifiant de livraison dédié (X-VigilSite-Delivery-Id), le nom d'événement (X-VigilSite-Event) et une signature HMAC-SHA256 calculée sur le corps brut JSON (X-VigilSite-Signature) avec un secret partagé lors du cadrage pilote.</p></div>
+            <summary class="faq-summary">Comment vérifier la signature d'un webhook ?</summary>
+            <div class="faq-answer"><p>Calculez un HMAC-SHA256 sur le corps brut de la requête HTTP avec votre secret partagé, préfixez le condensat hexadécimal par sha256= et comparez-le en temps constant à l'en-tête X-VigilSite-Signature. Utilisez X-VigilSite-Delivery-Id pour dédupliquer les relances.</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-summary">Les champs retournés garantissent-ils l'absence de données personnelles RGPD ?</summary>
-            <div class="faq-answer"><p>Les flux sont centrés sur les personnes morales (SIRET, SIREN), les codes AIOT et les prescriptions techniques issues de données publiques ouvertes (Licence Ouverte Etalab v2.0), sans extraction d'emails ni de téléphones. Les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles, les limites et modalités de retrait figurent sur /confidentialite.</p></div>
+            <summary class="faq-summary">Quelles règles de licence et de confidentialité s'appliquent ?</summary>
+            <div class="faq-answer"><p>Les données proviennent de sources publiques ouvertes (MTE / DREAL et DINUM) sous Licence Ouverte Etalab v2.0. Les flux ciblent les personnes morales (SIRET, SIREN) et installations ICPE, sans extraction d'emails ni de téléphones ; les modalités liées aux entreprises individuelles présentes dans Géorisques figurent sur /confidentialite.</p></div>
           </details>
         </div>
       </section>
@@ -334,15 +381,15 @@ curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
         <div class="related-links-grid">
           <a class="related-link-card" href="/fr/mcp/">
             <strong>Serveur MCP ICPE</strong>
-            <span>Manifeste d'outils MCP pour brancher Claude, Cursor ou vos agents IA sur le même schéma.</span>
+            <span>Outils MCP en lecture seule pour connecter Claude, Cursor ou vos agents IA au même modèle.</span>
           </a>
           <a class="related-link-card" href="/fr/solutions/saas-ehs-esg/">
-            <strong>Solution Éditeurs SaaS EHS et ESG</strong>
-            <span>Cas d'usage OEM et analyse des coûts cachés de maintenance de l'API Géorisques.</span>
+            <strong>Solution éditeurs SaaS EHS et ESG</strong>
+            <span>Comparatif build vs buy face à l'API Géorisques brute et cadre de réutilisation commerciale.</span>
           </a>
           <a class="related-link-card" href="/fr/guides/api-georisques-pdf-scannes-ocr/">
             <strong>Guide technique API Géorisques et OCR</strong>
-            <span>Retour d'ingénierie sur v1 vs v2, coupures chunked, scans 90,4 % et bug ToUnicode.</span>
+            <span>Retour terrain sur l'API Géorisques, les coupures réseau et l'extraction OCR des PDF.</span>
           </a>
         </div>
       </section>
@@ -353,12 +400,12 @@ curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
           <div class="seo-cta-box">
             <div class="seo-cta-copy">
               <p class="eyebrow">ACCÈS PILOTE · API ET WEBHOOKS</p>
-              <h2 id="cta-heading" class="seo-section-heading">Cadrer un pilote API ou Webhook sur vos SIRET</h2>
-              <p>Présentez votre volumétrie de SIRET et votre mode de consommation cible (REST batch ou Webhook) pour ouvrir un accès pilote dédié.</p>
+              <h2 id="cta-heading" class="seo-section-heading">Ouvrir un accès pilote API ou Webhook</h2>
+              <p>Précisez votre volumétrie de SIRET et le mode d'intégration souhaité (REST batch ou webhook) pour obtenir un jeton pilote.</p>
             </div>
             <div class="seo-cta-actions">
               <a class="btn-primary" href="/?from=api#audit-request-box">Demander un accès pilote API</a>
-              <a class="btn-secondary" href="/?tab=dev#sandbox">Voir un aperçu simplifié dans la démo</a>
+              <a class="btn-secondary" href="/?tab=dev#sandbox">Voir un aperçu dans la démo</a>
             </div>
           </div>
         </div>

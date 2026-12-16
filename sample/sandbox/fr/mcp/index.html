@@ -9,7 +9,7 @@
     />
     <meta
       name="description"
-      content="Connectez vos agents IA au contrat MCP pilote VigilSite : extraction OCR des 90,4 % d'APMD scannés, statuts administratifs et contrôle multi-SIRET."
+      content="Serveur MCP VigilSite : 3 outils en lecture seule pour donner à vos agents IA accès aux dossiers ICPE et mises en demeure cités à la page."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#143d2b" />
@@ -21,16 +21,16 @@
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:site_name" content="VIGILSITE" />
     <meta property="og:url" content="https://vigilsite.com/fr/mcp/" />
-    <meta property="og:title" content="Serveur MCP ICPE structuré par SIRET · VIGILSITE" />
-    <meta property="og:description" content="Connectez vos agents IA au contrat MCP pilote VigilSite : extraction OCR des 90,4 % d'APMD scannés, statuts administratifs et contrôle multi-SIRET." />
+    <meta property="og:title" content="Serveur MCP ICPE : dossiers structurés par SIRET · VIGILSITE" />
+    <meta property="og:description" content="Serveur MCP VigilSite : 3 outils en lecture seule pour donner à vos agents IA accès aux dossiers ICPE et mises en demeure cités à la page." />
     <meta property="og:image" content="https://vigilsite.com/assets/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Serveur MCP ICPE structuré par SIRET · VIGILSITE" />
-    <meta name="twitter:description" content="Connectez vos agents IA au contrat MCP pilote VigilSite : extraction OCR des 90,4 % d'APMD scannés, statuts administratifs et contrôle multi-SIRET." />
+    <meta name="twitter:title" content="Serveur MCP ICPE : dossiers structurés par SIRET · VIGILSITE" />
+    <meta name="twitter:description" content="Serveur MCP VigilSite : 3 outils en lecture seule pour donner à vos agents IA accès aux dossiers ICPE et mises en demeure cités à la page." />
     <meta name="twitter:image" content="https://vigilsite.com/assets/og-image.png" />
-    <title>Serveur MCP ICPE structuré par SIRET · VIGILSITE</title>
+    <title>Serveur MCP ICPE : dossiers structurés par SIRET · VIGILSITE</title>
     <link rel="stylesheet" href="/styles.css" />
     <script type="application/ld+json">
 {
@@ -47,12 +47,12 @@
       "@type": "TechArticle",
       "@id": "https://vigilsite.com/fr/mcp/#page",
       "url": "https://vigilsite.com/fr/mcp/",
-      "name": "Serveur MCP ICPE structuré par SIRET · VIGILSITE",
-      "headline": "Serveur MCP pour la conformité ICPE et les arrêtés structurés",
-      "description": "Connectez vos agents IA au contrat MCP pilote VigilSite : extraction OCR des 90,4 % d'APMD scannés, statuts administratifs et contrôle multi-SIRET.",
+      "name": "Serveur MCP ICPE : dossiers structurés par SIRET · VIGILSITE",
+      "headline": "Serveur MCP pour la conformité ICPE par SIRET",
+      "description": "Serveur MCP VigilSite : 3 outils en lecture seule pour donner à vos agents IA accès aux dossiers ICPE et mises en demeure cités à la page.",
       "inLanguage": "fr-FR",
-      "datePublished": "2026-12-15",
-      "dateModified": "2026-12-15",
+      "datePublished": "2026-12-16",
+      "dateModified": "2026-12-16",
       "isPartOf": {
         "@id": "https://vigilsite.com/#website"
       },
@@ -92,15 +92,15 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Quelle est la différence entre le serveur MCP VigilSite et un wrapper MCP Géorisques standard ?",
+          "name": "Quelle est la différence avec un serveur MCP branché directement sur Géorisques ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Un wrapper Géorisques standard retourne les métadonnées d'établissement et des URL vers des PDF dont 90,4 % des mises en demeure sont des scans image. Le serveur MCP VigilSite renvoie les non-conformités déjà extraites par OCR, l'article réglementaire, le numéro de page, le statut administratif calculé et le risque de suspension L.171-8."
+            "text": "Un wrapper Géorisques direct renvoie les métadonnées du site et des liens vers des PDF dont 90,4 % des mises en demeure sont des scans image. Le serveur MCP VigilSite expose les non-conformités déjà extraites, l'article visé, le numéro de page, le statut administratif calculé et le risque de suspension L.171-8."
           }
         },
         {
           "@type": "Question",
-          "name": "Les outils MCP peuvent-ils modifier ou écrire des données externes ?",
+          "name": "Les outils peuvent-ils écrire ou modifier des données externes ?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Non. Les trois outils (lookup_icpe_by_siret, list_recent_apmd, check_portfolio_sirets) sont déclarés strictement en lecture seule (readOnlyHint: true, destructiveHint: false) et interrogent uniquement les dossiers publics structurés."
@@ -108,18 +108,18 @@
         },
         {
           "@type": "Question",
-          "name": "Le serveur MCP est-il déjà disponible en libre-service sur PyPI ?",
+          "name": "Le paquet client est-il déjà disponible sur PyPI ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Pas encore. Le contrat et le manifeste JSON sont publiés en prévisualisation pilote (pilot-preview) pour recueillir les retours des équipes techniques pilotes avant la publication publique du paquet client."
+            "text": "Pas encore. Le manifeste d'outils est publié en accès pilote afin de valider les signatures avec les premières équipes utilisatrices avant de publier le paquet client open-source."
           }
         },
         {
           "@type": "Question",
-          "name": "Comment limiter les risques d'hallucination juridique dans un assistant IA branché sur MCP ?",
+          "name": "Comment éviter qu'un modèle invente une obligation réglementaire ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Chaque résultat d'outil inclut le numéro de page PDF exact, le lien direct vers le document officiel sur georisques.gouv.fr et la mention que seul l'arrêté PDF officiel fait foi, ce qui permet d'imposer à l'agent IA une vérification systématique des citations."
+            "text": "Chaque résultat inclut le numéro de page PDF exact, le lien direct vers le document officiel sur georisques.gouv.fr et la mention que seul l'arrêté PDF officiel fait foi, ce qui permet d'imposer à l'agent de toujours citer et vérifier la source."
           }
         }
       ]
@@ -174,13 +174,13 @@
 
       <div class="seo-top-band">
       <header class="seo-hero">
-        <p class="eyebrow">DÉVELOPPEURS · MODEL CONTEXT PROTOCOL (ACCÈS PILOTE SUR DEMANDE)</p>
-        <h1 class="seo-title">Serveur MCP pour la conformité ICPE et les arrêtés structurés</h1>
-        <p class="seo-lead">Contrat MCP v1 · Accès pilote sur demande. Exposez des dossiers ICPE structurés par OCR, cités à la page et centrés sur les personnes morales à vos assistants IA (Claude, Cursor, VS Code ou agents internes) au lieu de simples liens PDF bruts.</p>
+        <p class="eyebrow">DÉVELOPPEURS · MODEL CONTEXT PROTOCOL (MCP)</p>
+        <h1 class="seo-title">Serveur MCP pour la conformité ICPE par SIRET</h1>
+        <p class="seo-lead">Donnez à vos agents IA (Claude, Cursor, VS Code ou agents internes) un accès direct aux dossiers ICPE et mises en demeure déjà extraits, avec citation exacte de la page PDF officielle. Contrat MCP en accès pilote sur demande.</p>
         <div class="seo-meta-row">
           <span>Observatoire VigilSite</span>
           <span aria-hidden="true">·</span>
-          <span>Mis à jour le 15 décembre 2026</span>
+          <span>Mis à jour le 16 décembre 2026</span>
           <span aria-hidden="true">·</span>
           <span>Source : API Géorisques (Etalab v2.0)</span>
         </div>
@@ -188,114 +188,112 @@
       <section class="seo-kpi-strip" aria-label="Indicateurs clés">
         <div class="seo-kpi-cell">
           <span class="seo-kpi-value">3 outils</span>
-          <span class="seo-kpi-label">en lecture seule alignés sur le schéma canonique v1</span>
+          <span class="seo-kpi-label">en lecture seule (readOnlyHint: true, idempotentHint: true)</span>
+        </div>
+        <div class="seo-kpi-cell">
+          <span class="seo-kpi-value">100 SIRET</span>
+          <span class="seo-kpi-label">analysables en un seul appel via check_portfolio_sirets</span>
         </div>
         <div class="seo-kpi-cell">
           <span class="seo-kpi-value">90,4 %</span>
-          <span class="seo-kpi-label">d'APMD scannés invisibles aux wrappers Géorisques bruts</span>
+          <span class="seo-kpi-label">des mises en demeure sont des PDF scannés illisibles en brut</span>
         </div>
         <div class="seo-kpi-cell">
-          <span class="seo-kpi-value">6,8 %</span>
-          <span class="seo-kpi-label">de rapports DREAL natifs (21/308) détectés avec bug ToUnicode et basculés en OCR</span>
-        </div>
-        <div class="seo-kpi-cell">
-          <span class="seo-kpi-value">426 docs</span>
-          <span class="seo-kpi-label">synthèses complémentaires extraites (290 texte natif, 136 OCR) sur 248 des 250 sites</span>
+          <span class="seo-kpi-value">Page + PDF</span>
+          <span class="seo-kpi-label">chaque constat cite sa page exacte et le lien officiel Géorisques</span>
         </div>
       </section>
       </div>
 
       <article class="prose-article">
         <section class="seo-section">
-          <h2 class="seo-section-heading">Pourquoi un wrapper MCP brut sur l'API Géorisques reste aveugle aux risques</h2>
-          <p>Plusieurs connecteurs MCP open-source français interrogent directement l'API publique Géorisques afin de renvoyer les métadonnées d'une installation classée (coordonnées, régime, liste des rubriques et URL de documents). Pour un agent IA chargé de préparer un audit SSP, une note de souscription incendie ou une revue juridique d'acquisition, ces métadonnées seules ne permettent pas d'identifier le motif réel d'une mise en demeure.</p>
-          <p>Les mesures empiriques de VigilSite expliquent cette limite : 90,4 % des arrêtés de mise en demeure analysés (226 sur 250, 4,0 pages en moyenne sur les 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont des scans image sans texte extractible, et 6,8 % des rapports d'inspection DREAL natifs contrôlés en complément (21 sur 308 rapports natifs ; 21 sur 311 documents natifs en incluant 3 arrêtés de levée) présentent une table ToUnicode corrompue qui renvoie des caractères incohérents. Sans couche OCR structurée en amont, le modèle de langage reçoit un lien PDF opaque et ne peut ni qualifier la non-conformité ni vérifier si l'échéance est dépassée sans levée publiée (68,0 % des sites suivis).</p>
+          <h2 class="seo-section-heading">Pourquoi un wrapper MCP direct sur Géorisques ne suffit pas</h2>
+          <p>Des connecteurs MCP open-source interrogent déjà directement l'API publique Géorisques pour récupérer les métadonnées d'une installation (coordonnées, régime, rubriques, liste d'URL de documents). C'est pratique pour localiser un site, mais insuffisant dès qu'un agent doit qualifier un risque ICPE pour un audit SSP, une souscription incendie ou une revue juridique.</p>
+          <p>La limite vient des pièces publiées : plus de 90 % des mises en demeure ICPE sont des PDF scannés sans texte exploitable, certains rapports DREAL natifs ont un encodage corrompu et aucun statut consolidé n'indique si une échéance est dépassée ou levée. Avec VigilSite, le modèle interroge directement des motifs structurés et vérifiables au lieu de recevoir des liens PDF opaques.</p>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Critère d'exploitation par un agent IA</th><th>Wrapper MCP Géorisques brut</th><th>Serveur MCP VigilSite (pilote)</th></tr></thead>
+            <thead><tr><th>Critère côté agent IA</th><th>Wrapper MCP Géorisques brut</th><th>Serveur MCP VigilSite</th></tr></thead>
             <tbody>
-            <tr><td>Lecture des 90,4 % d'APMD scannés</td><td>Impossible (lien PDF image brut uniquement)</td><td>Non-conformités structurées (10 catégories, sévérité, échéance, article)</td></tr>
-            <tr><td>Rapports DREAL natifs à police ToUnicode brisée (6,8 %)</td><td>Texte illisible ou absent</td><td>Synthèses complémentaires (texte natif et OCR : NC majeures et suite inspecteur)</td></tr>
-            <tr><td>Statut administratif (levée vs échéance dépassée)</td><td>Non calculé</td><td>Statut factuel déterministe (OPEN, OVERDUE, LIFTED, SANCTIONED)</td></tr>
-            <tr><td>Vérification anti-hallucination</td><td>Aucune citation de page</td><td>Numéro de page exact (base 1) et lien HTTPS officiel georisques.gouv.fr</td></tr>
-            <tr><td>Audit multi-SIRET en un appel</td><td>Itération manuelle site par site</td><td>Outil dédié check_portfolio_sirets (1 à 100 SIRET avec synthèse agrégée)</td></tr>
+            <tr><td>Mises en demeure scannées (90,4 %)</td><td>Lien PDF image uniquement</td><td>Motifs extraits (10 catégories), sévérité, échéance et article visé</td></tr>
+            <tr><td>Rapports d'inspection DREAL</td><td>Lien PDF brut, texte parfois illisible</td><td>Synthèses structurées des contrôles récents et suites inspecteur</td></tr>
+            <tr><td>Statut administratif du site</td><td>Non calculé</td><td>Statut calculé d'après les actes publiés (<code>OPEN</code>, <code>OVERDUE</code>, <code>LIFTED</code>, <code>SANCTIONED</code>)</td></tr>
+            <tr><td>Traçabilité anti-hallucination</td><td>Aucune citation de page</td><td>Numéro de page PDF exact et lien HTTPS officiel georisques.gouv.fr</td></tr>
+            <tr><td>Contrôle multi-SIRET</td><td>Boucle site par site côté agent</td><td>Un seul appel <code>check_portfolio_sirets</code> (1 à 100 SIRET avec compteurs)</td></tr>
             </tbody>
           </table>
         </div>
         </section>
         <section class="seo-section">
-          <h2 class="seo-section-heading">Les 3 outils MCP en lecture seule (manifeste pilote)</h2>
-          <p>Le contrat MCP VigilSite expose trois outils déterministes en lecture seule (annotations MCP readOnlyHint: true, destructiveHint: false, idempotentHint: true), dont les sorties réutilisent les mêmes énumérations métier que l'API REST v1, dans des enveloppes allégées pour les agents (dossier complet sur lookup_icpe_by_siret, vues aplaties sur list_recent_apmd et check_portfolio_sirets, et enveloppe meta.status).</p>
+          <h2 class="seo-section-heading">Les 3 outils MCP en lecture seule</h2>
+          <p>Les trois outils exposés sont strictement en lecture seule (<code>readOnlyHint: true</code>, <code>destructiveHint: false</code>, <code>idempotentHint: true</code>) et réutilisent les mêmes statuts et catégories que l'API REST v1.</p>
           <ul class="prose-list">
-            <li>lookup_icpe_by_siret : renvoie le dossier ICPE longitudinal complet d'un SIRET à 14 chiffres (statut administratif, non-conformités OCR citées à la page, risque de suspension L.171-8, rubriques quantifiées et timeline DREAL).</li>
-            <li>list_recent_apmd : filtre les APMD et sanctions ICPE par department, rubrique (ex. 1510, 2921, 4510), category, enforcement_status, since_date, suspension_risk_only et limit (1 à 50).</li>
-            <li>check_portfolio_sirets : contrôle en un appel une liste de 1 à 100 SIRET et retourne une synthèse agrégée (compteurs OPEN, OVERDUE, LIFTED, SANCTIONED, ventilation par motif) ainsi que les dossiers sourcés.</li>
+            <li><code>lookup_icpe_by_siret</code> : renvoie le dossier ICPE complet d'un SIRET à 14 chiffres (statut, non-conformités citées à la page, risque de suspension L.171-8, rubriques quantifiées et historique DREAL via <code>include_timeline</code>, <code>include_rubriques_detailed</code>, <code>max_timeline_items</code>).</li>
+            <li><code>list_recent_apmd</code> : recherche les mises en demeure et sanctions récentes par <code>department</code>, <code>rubrique</code> (ex. 1510, 2921, 4510), <code>category</code>, <code>enforcement_status</code>, <code>since_date</code> ou <code>suspension_risk_only</code> (<code>limit</code> de 1 à 50).</li>
+            <li><code>check_portfolio_sirets</code> : audite en un seul appel une liste de 1 à 100 SIRET et retourne une synthèse chiffrée (<code>OPEN</code>, <code>OVERDUE</code>, <code>LIFTED</code>, <code>SANCTIONED</code>, ventilation par motif) ainsi que les fiches sourcées des sites concernés.</li>
           </ul>
           <ul class="prose-list">
             <li><a href="/schemas/mcp-tools.json">Télécharger le manifeste complet des outils MCP (/schemas/mcp-tools.json)</a></li>
-            <li><a href="/schemas/v1/industrial-regulatory-act.schema.json">Consulter le schéma canonique v1 (/schemas/v1/industrial-regulatory-act.schema.json)</a></li>
+            <li><a href="/schemas/v1/industrial-regulatory-act.schema.json">Consulter le JSON Schema d'un dossier (/schemas/v1/industrial-regulatory-act.schema.json)</a></li>
           </ul>
         </section>
         <section class="seo-section">
-          <h2 class="seo-section-heading">Exemple d'appel et de réponse structurée MCP</h2>
-          <p>Chaque réponse MCP inclut l'attribution Licence Ouverte Etalab v2.0 et la mention de non-opposabilité dans meta, et chaque dossier trouvé renvoie vers le PDF officiel sur georisques.gouv.fr afin que l'assistant IA cite ses sources sans inventer de référence.</p>
+          <h2 class="seo-section-heading">Exemple d'appel et de réponse</h2>
+          <p>Chaque réponse inclut le numéro de page PDF exact, le lien direct vers le document officiel sur georisques.gouv.fr et la mention de licence Etalab v2.0. Votre prompt système peut ainsi imposer à l'agent de citer systématiquement la pièce d'origine.</p>
           <div class="code-card">
-            <div class="code-card-head"><span>JSON · Extrait abrégé d'appel MCP lookup_icpe_by_siret (exemple complet dans /schemas/mcp-tools.json)</span></div>
+            <div class="code-card-head"><span>Appel outil · lookup_icpe_by_siret</span></div>
             <pre class="code-block"><code>{
-  "example_call": {
-    "name": "lookup_icpe_by_siret",
-    "arguments": {
-      "siret": "99999999900014",
-      "include_timeline": true,
-      "include_rubriques_detailed": true,
-      "max_timeline_items": 10
-    }
-  },
-  "example_response": {
-    "found": true,
-    "dossier": {
-      "country_code": "FR",
-      "regime_framework": "FR_ICPE",
-      "site_id": "0009900001",
-      "siret": "99999999900014",
-      "establishment_name": "EXEMPLE LOGISTIQUE NORD SAS",
-      "act_type": "APMD_FORMAL_NOTICE",
-      "act_date": "2026-10-15",
-      "enforcement_status": {
-        "code": "OPEN",
-        "label_fr": "En cours (sans levée publiée)",
-        "earliest_deadline_date": "2027-01-15"
-      },
-      "financial_exposure": {
-        "suspension_risk": true
-      },
-      "non_conformities": [
-        {
-          "category": "FIRE_SAFETY_SPRINKLER",
-          "severity": "MAJOR",
-          "summary": "Débit simultané insuffisant sur les poteaux incendie et justificatif d'extinction automatique manquant.",
-          "referenced_article": "Point 13 de l'annexe II de l'arrêté ministériel du 11 avril 2017",
-          "source_pdf_page": 2
-        }
-      ],
-      "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID",
-      "source_pdf_is_scanned": true,
-      "extracted_at": "2026-12-11T15:26:11Z"
+  "siret": "99999999900014",
+  "include_timeline": true,
+  "include_rubriques_detailed": true,
+  "max_timeline_items": 10
+}</code></pre>
+          </div>
+          <div class="code-card">
+            <div class="code-card-head"><span>Réponse · JSON (extrait)</span></div>
+            <pre class="code-block"><code>{
+  "found": true,
+  "dossier": {
+    "country_code": "FR",
+    "regime_framework": "FR_ICPE",
+    "site_id": "0009900001",
+    "siret": "99999999900014",
+    "establishment_name": "EXEMPLE LOGISTIQUE NORD SAS",
+    "act_type": "APMD_FORMAL_NOTICE",
+    "act_date": "2026-10-15",
+    "enforcement_status": {
+      "code": "OPEN",
+      "label_fr": "En cours (sans levée publiée)",
+      "earliest_deadline_date": "2027-01-15"
     },
-    "meta": {
-      "status": "pilot-preview",
-      "source_attribution": "Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)",
-      "disclaimer": "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi."
-    }
+    "financial_exposure": {
+      "suspension_risk": true
+    },
+    "non_conformities": [
+      {
+        "category": "FIRE_SAFETY_SPRINKLER",
+        "severity": "MAJOR",
+        "summary": "Débit simultané insuffisant sur les poteaux incendie et justificatif d'extinction automatique manquant.",
+        "referenced_article": "Point 13 de l'annexe II de l'arrêté ministériel du 11 avril 2017",
+        "source_pdf_page": 2
+      }
+    ],
+    "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID",
+    "source_pdf_is_scanned": true,
+    "extracted_at": "2026-12-11T15:26:11Z"
+  },
+  "meta": {
+    "status": "pilot-preview",
+    "source_attribution": "Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)",
+    "disclaimer": "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi."
   }
 }</code></pre>
           </div>
         </section>
         <section class="seo-section">
-          <h2 class="seo-section-heading">Feuille de route de déploiement et cadre de gouvernance IA</h2>
-          <p>Le contrat MCP est publié à ce stade en prévisualisation pilote (x-status: pilot-preview, accès sur demande) afin d'ajuster les signatures d'outils avec les premiers cabinets, bureaux d'études, assureurs et équipes data pilotes. La publication du paquet open-source client (exécutable localement via uvx en mode stdio ou connecté en Streamable HTTP, MCP 2025-03-26) interviendra à l'issue de la phase de validation pilote.</p>
-          <p>L'architecture répond aux exigences de gouvernance des données en entreprise : données centrées sur les personnes morales et installations physiques, sans extraction d'emails ni de téléphones (les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles ; voir /confidentialite), réutilisation encadrée par la Licence Ouverte Etalab v2.0, outils en lecture seule et rappel constant que seul l'arrêté PDF officiel fait foi.</p>
-          <aside class="callout-rail"><p>Contrat MCP v1 · Accès pilote sur demande. Aucune clé en libre-service n'est émise à ce stade ; le manifeste JSON complet (/schemas/mcp-tools.json) et l'échantillon public de 250 établissements permettent d'évaluer l'intégration dans vos prompts et agents métier.</p></aside>
+          <h2 class="seo-section-heading">Transports, accès pilote et cadre de données</h2>
+          <p>Le contrat suit la spécification MCP 2025-03-26, avec prise en charge prévue des transports <code>stdio</code> (exécution locale via <code>uvx</code>) et <code>Streamable HTTP</code> (connecteur distant pour agents internes). Le serveur est actuellement en phase pilote sur demande afin d'ajuster les signatures d'outils avec les premières équipes utilisatrices avant publication du paquet client open-source.</p>
+          <p>Les outils interrogent exclusivement des données publiques sous Licence Ouverte Etalab v2.0 (MTE / DREAL et DINUM), centrées sur les personnes morales et sites industriels, sans emails ni téléphones (voir /confidentialite). Les synthèses accélèrent la lecture mais seul l'arrêté PDF officiel fait foi.</p>
+          <aside class="callout-rail"><p>Pour tester le format dans vos prompts ou évaluer un agent dès maintenant, téléchargez <code>/schemas/mcp-tools.json</code> et le jeu public de 250 établissements (<code>/data/sample_250.json</code>).</p></aside>
         </section>
       </article>
 
@@ -303,20 +301,20 @@
         <h2 id="faq-heading" class="seo-section-heading">Questions fréquentes</h2>
         <div class="faq-list">
           <details class="faq-item">
-            <summary class="faq-summary">Quelle est la différence entre le serveur MCP VigilSite et un wrapper MCP Géorisques standard ?</summary>
-            <div class="faq-answer"><p>Un wrapper Géorisques standard retourne les métadonnées d'établissement et des URL vers des PDF dont 90,4 % des mises en demeure sont des scans image. Le serveur MCP VigilSite renvoie les non-conformités déjà extraites par OCR, l'article réglementaire, le numéro de page, le statut administratif calculé et le risque de suspension L.171-8.</p></div>
+            <summary class="faq-summary">Quelle est la différence avec un serveur MCP branché directement sur Géorisques ?</summary>
+            <div class="faq-answer"><p>Un wrapper Géorisques direct renvoie les métadonnées du site et des liens vers des PDF dont 90,4 % des mises en demeure sont des scans image. Le serveur MCP VigilSite expose les non-conformités déjà extraites, l'article visé, le numéro de page, le statut administratif calculé et le risque de suspension L.171-8.</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-summary">Les outils MCP peuvent-ils modifier ou écrire des données externes ?</summary>
+            <summary class="faq-summary">Les outils peuvent-ils écrire ou modifier des données externes ?</summary>
             <div class="faq-answer"><p>Non. Les trois outils (lookup_icpe_by_siret, list_recent_apmd, check_portfolio_sirets) sont déclarés strictement en lecture seule (readOnlyHint: true, destructiveHint: false) et interrogent uniquement les dossiers publics structurés.</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-summary">Le serveur MCP est-il déjà disponible en libre-service sur PyPI ?</summary>
-            <div class="faq-answer"><p>Pas encore. Le contrat et le manifeste JSON sont publiés en prévisualisation pilote (pilot-preview) pour recueillir les retours des équipes techniques pilotes avant la publication publique du paquet client.</p></div>
+            <summary class="faq-summary">Le paquet client est-il déjà disponible sur PyPI ?</summary>
+            <div class="faq-answer"><p>Pas encore. Le manifeste d'outils est publié en accès pilote afin de valider les signatures avec les premières équipes utilisatrices avant de publier le paquet client open-source.</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-summary">Comment limiter les risques d'hallucination juridique dans un assistant IA branché sur MCP ?</summary>
-            <div class="faq-answer"><p>Chaque résultat d'outil inclut le numéro de page PDF exact, le lien direct vers le document officiel sur georisques.gouv.fr et la mention que seul l'arrêté PDF officiel fait foi, ce qui permet d'imposer à l'agent IA une vérification systématique des citations.</p></div>
+            <summary class="faq-summary">Comment éviter qu'un modèle invente une obligation réglementaire ?</summary>
+            <div class="faq-answer"><p>Chaque résultat inclut le numéro de page PDF exact, le lien direct vers le document officiel sur georisques.gouv.fr et la mention que seul l'arrêté PDF officiel fait foi, ce qui permet d'imposer à l'agent de toujours citer et vérifier la source.</p></div>
           </details>
         </div>
       </section>
@@ -325,16 +323,16 @@
         <h2 id="related-heading" class="seo-section-heading">Ressources associées</h2>
         <div class="related-links-grid">
           <a class="related-link-card" href="/fr/api/">
-            <strong>Contrat API REST et Webhooks</strong>
-            <span>Endpoints REST JSON, OpenAPI 3.1 et Webhooks partageant le même modèle de données.</span>
+            <strong>Documentation API REST et webhooks</strong>
+            <span>Endpoints REST, OpenAPI 3.1 et webhooks signés partageant le même modèle de données.</span>
           </a>
           <a class="related-link-card" href="/fr/solutions/saas-ehs-esg/">
-            <strong>Solution Éditeurs SaaS EHS et ESG</strong>
-            <span>Intégration OEM et comparaison technique avec l'API Géorisques brute.</span>
+            <strong>Solution éditeurs SaaS EHS et ESG</strong>
+            <span>Intégration produit et comparaison technique avec l'API Géorisques brute.</span>
           </a>
           <a class="related-link-card" href="/fr/etudes/barometre-apmd-icpe-2026/">
             <strong>Étude exploratoire APMD ICPE 2025–2026</strong>
-            <span>Données empiriques complètes étayant les taux de scans (90,4 %) et statuts (68,0 %).</span>
+            <span>Données empiriques complètes sur les 250 établissements, les scans et les statuts.</span>
           </a>
         </div>
       </section>
@@ -345,12 +343,12 @@
           <div class="seo-cta-box">
             <div class="seo-cta-copy">
               <p class="eyebrow">ACCÈS PILOTE · AGENTS IA ET MCP</p>
-              <h2 id="cta-heading" class="seo-section-heading">Tester les outils MCP ICPE dans vos processus métier IA</h2>
-              <p>Partagez votre environnement cible (Claude, Cursor, Copilot ou agent interne) et votre cas d'usage ICPE pour participer au cadrage pilote MCP.</p>
+              <h2 id="cta-heading" class="seo-section-heading">Tester le serveur MCP sur vos cas d'usage IA</h2>
+              <p>Indiquez votre client cible (Claude, Cursor, VS Code ou agent interne) et vos besoins ICPE pour rejoindre le pilote MCP.</p>
             </div>
             <div class="seo-cta-actions">
               <a class="btn-primary" href="/?from=mcp#audit-request-box">Demander un accès pilote MCP</a>
-              <a class="btn-secondary" href="/?tab=dev#sandbox">Voir un aperçu simplifié dans la démo</a>
+              <a class="btn-secondary" href="/?tab=dev#sandbox">Voir un aperçu dans la démo</a>
             </div>
           </div>
         </div>

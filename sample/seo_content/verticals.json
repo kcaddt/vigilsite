@@ -638,226 +638,226 @@
       "slug": "fr/solutions/saas-ehs-esg",
       "schema_type": "WebPage",
       "eyebrow": "SOLUTIONS · ÉDITEURS SAAS EHS, ESG ET KYB",
-      "title": "Flux API ICPE et Géorisques pour SaaS EHS et ESG · VIGILSITE",
-      "meta_description": "Intégrez les arrêtés ICPE structurés dans votre SaaS EHS, ESG ou KYB sans maintenir l'OCR des 90,4 % de scans ni le secours ToUnicode des PDF DREAL.",
-      "h1": "Intégrer un flux ICPE structuré dans votre SaaS EHS, ESG ou KYB",
-      "lead": "Évitez de maintenir un pipeline de scraping Géorisques, d'OCR sur des arrêtés scannés et de résolution de statuts en interne : consommez un schéma JSON v1 normalisé, des Webhooks par SIRET et un contrat MCP documenté (accès pilote sur demande).",
+      "title": "API ICPE et Géorisques pour SaaS EHS et ESG · VIGILSITE",
+      "meta_description": "Intégrez les arrêtés ICPE structurés par SIRET dans votre SaaS EHS, ESG ou KYB via API REST, webhooks ou MCP, sans maintenir de pipeline OCR.",
+      "h1": "Intégrer la veille ICPE dans votre SaaS EHS, ESG ou KYB",
+      "lead": "Récupérez les dossiers ICPE, les mises en demeure extraites des PDF préfectoraux et les alertes par SIRET via API REST, webhooks ou MCP, sans construire ni maintenir un pipeline Géorisques et OCR en interne.",
       "breadcrumb_parent": {
         "label": "Solutions",
         "href": "/#use-cases"
       },
       "breadcrumb_label": "Éditeurs SaaS EHS et ESG",
-      "published_date": "2026-12-15",
+      "published_date": "2026-12-16",
       "kpis": [
         {
           "value": "90,4 %",
-          "label": "de PDF APMD scannés exigeant un pipeline OCR dédié (226 sur 250)"
-        },
-        {
-          "value": "6,8 %",
-          "label": "de rapports DREAL natifs à table ToUnicode corrompue (21 sur 308 rapports natifs)"
+          "label": "des mises en demeure ICPE sont des PDF scannés (226 sur 250 analysés)"
         },
         {
           "value": "96,41 %",
-          "label": "de couverture SIRET mesurée sur 2 700 sites ICPE sondés"
+          "label": "des sites ICPE ont un SIRET renseigné (2 700 sites sondés)"
         },
         {
-          "value": "B2B",
-          "label": "données centrées personnes morales sous Licence Ouverte Etalab v2.0"
+          "value": "500 SIRET",
+          "label": "contrôlables par requête via l'endpoint batch REST"
+        },
+        {
+          "value": "Etalab v2.0",
+          "label": "données publiques réutilisables dans un produit commercial"
         }
       ],
       "sections": [
         {
-          "heading": "Les quatre pièges techniques de l'ingestion directe de l'API Géorisques",
+          "heading": "Pourquoi l'intégration directe de Géorisques coûte cher à maintenir",
           "paragraphs": [
-            "Sur le papier, brancher une plateforme EHS, un outil de conformité CSRD ou un moteur de scoring fournisseur KYB sur l'API publique Géorisques paraît trivial. En exploitation réelle, la collecte et l'exploitation fiable des arrêtés ICPE mobilisent une maintenance continue éloignée du cœur métier d'un éditeur SaaS.",
-            "Les sondes techniques exécutées par VigilSite sur 2 700 établissements ICPE et 250 dossiers enrichis documentent quatre frictions récurrentes que notre couche d'ingestion absorbe avant exposition JSON."
+            "Appeler l'API publique Géorisques pour afficher les métadonnées d'un site prend une demi-journée. Maintenir en production une veille fiable sur les arrêtés ICPE pour un SaaS EHS, CSRD ou KYB est un tout autre sujet.",
+            "En pratique, quatre contraintes reviennent systématiquement dès que l'on industrialise la collecte sur le référentiel français :"
           ],
           "bullets": [
-            "Mur OCR des arrêtés préfectoraux : 90,4 % des mises en demeure primaires (226 sur 250, 4,0 pages en moyenne sur les 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont des scans image sans couche texte.",
-            "Corruptions silencieuses des PDF natifs : lors de l'analyse complémentaire des documents récents, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21 sur 308 rapports ; 21 sur 311 documents natifs en incluant 3 levées) embarquent une table de police ToUnicode défectueuse qui produit des suites illisibles sous pdftotext, imposant une détection automatique de ratio alphabétique et un basculement OCR.",
-            "Instabilités réseau amont et écrasement d'horodatage : le proxy F5 BIG-IP de l'API Géorisques v1 coupe ponctuellement les réponses chunked volumineuses (IncompleteRead), et le champ date_maj est écrasé à chaque mise à jour sans historique natif de première apparition.",
-            "Cycle de vie procédural non calculé : la source publique ne fournit aucun indicateur consolidé distinguant, dans l'échantillon exploratoire de 250 sites, une mise en demeure en cours (26,0 %), une échéance dépassée sans levée publiée (68,0 %) ou une levée publiée (6,0 %)."
+            "Des arrêtés presque tous scannés : 90,4 % des mises en demeure analysées (226 sur 250, environ 4 pages en moyenne) sont des images scannées sans couche texte. Sans OCR dédié, on ne récupère qu'un lien PDF.",
+            "Des PDF natifs parfois illisibles : même quand un rapport d'inspection DREAL contient du texte natif, des encodages de police cassés rendent l'extraction classique (`pdftotext`) inexploitable (6,8 % sur notre échantillon) et imposent une détection qualité suivie d'une reprise OCR.",
+            "Une collecte amont instable et sans historique : l'API Géorisques coupe ponctuellement les transferts volumineux (`IncompleteRead`) et écrase `date_maj` à chaque mise à jour sans conserver la première date de parution. Détecter un nouvel arrêté demande donc un polling régulier et une déduplication propre.",
+            "Aucun statut consolidé : les inspections, mises en demeure, levées et sanctions sont publiées comme fichiers indépendants, sans calcul de l'état courant du site (en cours, échéance dépassée sans levée publiée, levé ou sanctionné)."
           ]
         },
         {
-          "heading": "Comparatif technique : intégration brute vs flux structuré VigilSite",
+          "heading": "API Géorisques brute vs VigilSite",
           "paragraphs": [
-            "Voici ce que le contrat VigilSite v1 ajoute par rapport à une consommation directe de l'API Géorisques."
+            "VigilSite absorbe la collecte, l'OCR, le suivi dans le temps et l'alerting pour exposer directement des dossiers exploitables dans votre produit."
           ],
           "table": {
             "headers": [
-              "Capacité produit pour vos clients",
+              "Besoin produit",
               "API Géorisques brute",
-              "Flux JSON, Webhook et MCP VigilSite"
+              "VigilSite (API, webhooks et MCP)"
             ],
             "rows": [
               [
-                "Clé d'entrée SIRET à 14 chiffres",
+                "Clé d'entrée SIRET",
                 "Présent sur 96,41 % des sites, pas de contrôle batch dédié",
-                "Consultation unitaire par SIRET et contrôle batch multi-SIRET"
+                "Consultation par SIRET et audit batch jusqu'à 500 SIRET par requête"
               ],
               [
-                "Contenu des APMD scannés (90,4 %)",
+                "Mises en demeure scannées (90,4 %)",
                 "Lien PDF image non indexé",
                 "10 catégories structurées, sévérité, délai, article visé et page PDF"
               ],
               [
-                "Rapports DREAL natifs à police ToUnicode brisée (6,8 %)",
-                "Texte corrompu sous extracteurs classiques",
-                "Détection automatique et secours OCR multimodal complémentaire"
+                "Rapports d'inspection DREAL",
+                "Lien PDF brut, texte parfois corrompu",
+                "Détection des textes illisibles, reprise OCR et synthèse des constats"
               ],
               [
-                "Statut administratif (en cours, dépassé, levé)",
+                "Statut administratif",
                 "Non calculé",
-                "Résolveur déterministe basé sur les arrêtés et levées publiés"
+                "Statut calculé d'après les arrêtés et levées publiés (`OPEN`, `OVERDUE`, `LIFTED`, `SANCTIONED`)"
               ],
               [
-                "Alerte événementielle portefeuille",
-                "Aucun Webhook natif (polling requis)",
-                "Événement Webhook signé icpe.apmd.detected par SIRET surveillé"
+                "Alertes sur portefeuille",
+                "Aucun webhook (polling requis)",
+                "Webhook `icpe.apmd.detected` signé HMAC-SHA256 dès détection"
               ],
               [
-                "Ouverture européenne future",
+                "Évolution européenne",
                 "Spécifique France",
-                "Schéma Europe-ready (country_code, regime_framework FR_ICPE / EU_IED)"
+                "Modèle conçu pour s'étendre en Europe (`country_code`, `regime_framework`)"
               ]
             ]
           }
         },
         {
-          "heading": "Schéma JSON prêt pour l'Europe et périmètre RGPD maîtrisé",
+          "heading": "API REST, webhooks et modèle pensé pour l'Europe",
           "paragraphs": [
-            "Le contrat v1 (industrial-regulatory-act.schema.json) est conçu dès l'origine pour éviter toute refonte lors d'une extension européenne (champs country_code ISO 3166-1 et regime_framework supportant FR_ICPE, DE_BIMSCHG, ES_AAI, IT_AIA et EU_IED). Il repose exclusivement sur des données publiques ouvertes sous Licence Ouverte Etalab v2.0 (MTE / DREAL et DINUM), centrées sur les personnes morales et sans extraction d'emails ni de téléphones (voir /confidentialite).",
-            "Les contrats techniques API REST, Webhook et MCP sont publiés en prévisualisation pilote (accès pilote sur demande, sans portail libre-service actif à ce stade) afin de permettre à vos équipes produit et ingénierie de valider le modèle de données avant intégration."
+            "L'API REST, les webhooks et le serveur MCP partagent le même modèle JSON (`industrial-regulatory-act.schema.json`). La couverture actuelle porte sur les ICPE en France (`FR_ICPE`), mais les champs `country_code` et `regime_framework` (`DE_BIMSCHG`, `ES_AAI`, `IT_AIA`, `EU_IED`) sont déjà prévus pour ajouter d'autres registres européens sans casser vos modèles de données.",
+            "Les spécifications OpenAPI 3.1, JSON Schema et MCP sont publiques ; les accès API et webhooks sont ouverts sur demande pendant la phase pilote."
           ],
           "code_block": {
-            "label": "Extrait abrégé · Webhook icpe.apmd.detected (champs requis complets sur /fr/api/)",
+            "label": "JSON · Extrait d'événement webhook icpe.apmd.detected",
             "code": "{\n  \"event_type\": \"icpe.apmd.detected\",\n  \"portfolio_match\": {\n    \"siret\": \"99999999900014\",\n    \"establishment_name\": \"EXEMPLE LOGISTIQUE NORD SAS\"\n  },\n  \"enforcement_status\": {\n    \"code\": \"OPEN\",\n    \"earliest_deadline_date\": \"2027-01-15\"\n  },\n  \"risk_summary\": {\n    \"non_conformity_count\": 1,\n    \"suspension_risk\": true,\n    \"source_pdf_url\": \"https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID\"\n  }\n}"
           },
           "links": [
             {
-              "label": "Consulter la documentation API REST et Webhooks",
+              "label": "Consulter la documentation API REST et webhooks",
               "href": "/fr/api/"
             },
             {
-              "label": "Lire le guide technique API Géorisques, PDF scannés et OCR",
+              "label": "Lire le retour technique sur l'API Géorisques et l'OCR des PDF",
               "href": "/fr/guides/api-georisques-pdf-scannes-ocr/"
             }
           ]
         },
         {
-          "heading": "Conformité juridique pour vos clients finaux",
+          "heading": "Licence commerciale et traçabilité dans votre interface",
           "paragraphs": [
-            "Chaque réponse API (dans l'enveloppe meta) et chaque événement Webhook (à la racine) inclut l'attribution Licence Ouverte Etalab v2.0 et la mention de non-opposabilité ; chaque dossier trouvé embarque l'URL HTTPS officielle du document sur georisques.gouv.fr. Vous pouvez afficher un lien direct de vérification dans votre interface EHS, ESG ou KYB tout en maîtrisant la traçabilité réglementaire."
+            "Les données amont (MTE / DREAL via Géorisques et DINUM) sont publiées sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale dans un SaaS sous réserve de mentionner la source et la date de mise à jour. Chaque fiche retournée embarque le lien HTTPS direct vers l'arrêté PDF officiel sur georisques.gouv.fr ainsi que le numéro de page cité : vous pouvez l'afficher dans votre interface pour que vos utilisateurs vérifient toujours la pièce d'origine.",
+            "Le périmètre porte sur les personnes morales et les sites industriels, sans collecte d'emails ni de téléphones (les fiches publiques Géorisques pouvant ponctuellement mentionner des entreprises individuelles ; voir /confidentialite)."
           ],
-          "callout": "Vous pouvez inspecter immédiatement le schéma JSON Schema 2020-12 complet et tester le format sur le jeu public de 250 établissements avant tout cadrage OEM."
+          "callout": "Le JSON Schema complet et le jeu public de 250 établissements réels (`/data/sample_250.json`) sont téléchargeables librement pour tester votre intégration avant d'ouvrir un pilote."
         }
       ],
       "faqs": [
         {
-          "question": "Existe-t-il déjà un portail en libre-service pour générer une clé API ?",
-          "answer": "Non. Les contrats OpenAPI 3.1 et MCP sont publiés en prévisualisation pilote (pilot-preview). L'accès API et les Webhooks sur portefeuille sont ouverts sur demande dans le cadre d'un cadrage pilote B2B."
+          "question": "Comment démarrer un test technique ou obtenir un accès API ?",
+          "answer": "Vous pouvez télécharger immédiatement la spécification OpenAPI 3.1, le JSON Schema et l'échantillon réel de 250 établissements sans inscription. Il n'y a pas encore de portail libre-service pour générer une clé : les jetons API et webhooks pilotes sont fournis sur demande."
         },
         {
-          "question": "Quelles licences encadrent la réutilisation des données dans un SaaS commercial ?",
-          "answer": "Les sources amont (MTE / DREAL via l'API Géorisques et DINUM via l'API Recherche d'entreprises) sont publiées sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale sous réserve de mention de la source, de la date de mise à jour et de non-dénaturation. Les données sont centrées sur les personnes morales et installations physiques, sans extraction d'emails ni de téléphones (les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles ; voir /confidentialite)."
+          "question": "Peut-on réutiliser ces données dans un SaaS commercial ?",
+          "answer": "Oui. Les sources publiques amont (MTE / DREAL via Géorisques et DINUM via l'API Recherche d'entreprises) sont sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale sous réserve d'afficher la source, la date de mise à jour et de ne pas dénaturer les actes. Les données portent sur les personnes morales et sites industriels, sans emails ni téléphones (détail sur /confidentialite)."
         },
         {
-          "question": "Comment gérez-vous les 6,8 % de rapports DREAL natifs dont l'extraction texte est corrompue ?",
-          "answer": "Le pipeline évalue la lisibilité alphabétique du texte retourné par pdftotext. Lorsque la table ToUnicode du PDF génère une proportion anormale de symboles, le document est automatiquement redirigé vers l'extraction OCR multimodale afin de préserver la qualité des synthèses."
+          "question": "Comment gérez-vous les PDF scannés ou mal encodés ?",
+          "answer": "Chaque PDF passe d'abord par une détection de couche texte. Les arrêtés scannés (90,4 % des mises en demeure) partent directement en OCR, et les PDF natifs dont l'extraction texte sort des caractères corrompus basculent automatiquement en OCR. Chaque constat inclut le lien direct vers le PDF officiel et le numéro de page pour vérification."
         },
         {
-          "question": "Le schéma est-il figé ou déjà compatible avec d'autres pays européens (IED 2.0) ?",
-          "answer": "Le schéma canonique v1 inclut nativement country_code et regime_framework (FR_ICPE, DE_BIMSCHG, ES_AAI, IT_AIA, EU_IED) afin de préparer l'ajout ultérieur d'autres registres industriels européens sans casser vos modèles de données."
+          "question": "Le format est-il prêt pour d'autres pays européens ?",
+          "answer": "La couverture actuelle concerne les installations ICPE en France. Le schéma v1 inclut déjà country_code et regime_framework (FR_ICPE, DE_BIMSCHG, ES_AAI, IT_AIA, EU_IED) afin de préparer l'ajout ultérieur d'autres registres européens sans modifier votre modèle de données."
         }
       ],
       "related_links": [
         {
-          "label": "Contrat API REST et Webhooks",
+          "label": "Documentation API REST et webhooks",
           "href": "/fr/api/",
-          "description": "Endpoints pilotes, schéma JSON v1, signature Webhook et spécification OpenAPI 3.1."
+          "description": "Endpoints, exemples cURL et JSON, signature HMAC des webhooks et OpenAPI 3.1."
         },
         {
           "label": "Serveur MCP ICPE",
           "href": "/fr/mcp/",
-          "description": "Exposition des outils ICPE structurés pour assistants IA et agents métier."
+          "description": "Outils en lecture seule pour brancher Claude, Cursor ou vos agents IA internes."
         },
         {
-          "label": "Guide API Géorisques et PDF scannés",
+          "label": "Guide API Géorisques et OCR",
           "href": "/fr/guides/api-georisques-pdf-scannes-ocr/",
-          "description": "Analyse technique de v1 vs v2, IncompleteRead, scans 90,4 % et bug ToUnicode."
+          "description": "Retour terrain sur l'API Géorisques, les coupures réseau et l'extraction OCR des PDF."
         }
       ],
       "cta": {
-        "eyebrow": "CADRAGE PILOTE · ÉDITEURS SAAS",
-        "heading": "Valider le schéma JSON sur votre cas d'intégration",
-        "copy": "Partagez vos volumes de SIRET cibles et vos besoins Webhook ou API pour définir un pilote technique adapté à votre produit.",
+        "eyebrow": "PILOTE TECHNIQUE · ÉDITEURS SAAS",
+        "heading": "Tester le flux ICPE sur votre cas d'intégration",
+        "copy": "Indiquez vos volumes de SIRET et votre mode d'intégration cible (REST batch, webhooks ou MCP) pour ouvrir un pilote.",
         "primary_label": "Demander un accès pilote API",
         "primary_href": "/?from=solutions-saas#audit-request-box",
-        "secondary_label": "Explorer les aperçus simplifiés dans la démo",
+        "secondary_label": "Voir un aperçu dans la démo",
         "secondary_href": "/?tab=dev#sandbox"
       }
     },
     {
       "slug": "fr/api",
       "schema_type": "TechArticle",
-      "eyebrow": "DÉVELOPPEURS · CONTRAT API V1 (ACCÈS PILOTE SUR DEMANDE)",
-      "title": "API ICPE REST JSON et Webhooks par SIRET · VIGILSITE",
-      "meta_description": "Contrat OpenAPI 3.1 pilote et schéma JSON v1 de VigilSite : consultation par SIRET, audit batch multi-SIRET et alertes Webhook icpe.apmd.detected.",
-      "h1": "API ICPE REST JSON et Webhooks structurés par SIRET",
-      "lead": "Contrat API v1 · Accès pilote sur demande. Consultez les spécifications OpenAPI 3.1 et JSON Schema 2020-12 pour intégrer les dossiers ICPE, non-conformités OCR et alertes Webhook icpe.apmd.detected dans vos systèmes.",
+      "eyebrow": "DÉVELOPPEURS · API REST ET WEBHOOKS",
+      "title": "API ICPE REST et Webhooks par SIRET · VIGILSITE",
+      "meta_description": "Documentation API REST (OpenAPI 3.1) et Webhooks VigilSite : consultation ICPE par SIRET, contrôle batch jusqu'à 500 sites et alertes signées HMAC-SHA256.",
+      "h1": "API REST et Webhooks ICPE par SIRET",
+      "lead": "Interrogez les dossiers ICPE, les mises en demeure structurées et l'historique DREAL par SIRET en JSON, ou recevez une alerte Webhook à chaque nouvel arrêté publié. Spécification OpenAPI 3.1 ouverte ; accès API sur demande en phase pilote.",
       "breadcrumb_parent": {
         "label": "Solutions",
         "href": "/#use-cases"
       },
       "breadcrumb_label": "API REST et Webhooks",
-      "published_date": "2026-12-15",
+      "published_date": "2026-12-16",
       "kpis": [
         {
           "value": "OpenAPI 3.1",
-          "label": "contrat pilote (pilot-preview), objet dossier aligné 1:1 sur le schéma v1"
+          "label": "spécification téléchargeable et JSON Schema 2020-12"
         },
         {
-          "value": "3 routes + 1",
-          "label": "endpoints REST et événement Webhook signé HMAC-SHA256"
+          "value": "500 SIRET",
+          "label": "par requête sur l'endpoint batch POST /v1/portfolios/batch"
         },
         {
-          "value": "90,4 %",
-          "label": "d'APMD scannés (226/250), page PDF sur 544/544 griefs et article sur 543/544"
+          "value": "HMAC-SHA256",
+          "label": "signature des webhooks sur le corps brut (X-VigilSite-Signature)"
         },
         {
-          "value": "Pilote",
-          "label": "accès sur demande (aucun portail libre-service ouvert)"
+          "value": "250 sites",
+          "label": "jeu de données JSON réel téléchargeable sans inscription"
         }
       ],
       "sections": [
         {
-          "heading": "Statut du contrat API v1 et accès pilote",
+          "heading": "Accès pilote et fichiers de spécification",
           "paragraphs": [
-            "Le contrat OpenAPI 3.1 publié sur cette page documente l'interface technique cible de VigilSite (statut x-status: pilot-preview). Aucun portail libre-service de création de clés API n'est ouvert à ce stade : les accès pilotes sont provisionnés sur demande lors du cadrage B2B, et le jeu d'essai public de 250 établissements (246 SIRET uniques, sample_250.json) permet de valider immédiatement votre désérialisation contre des données réelles.",
-            "Les dossiers complets suivent le schéma canonique JSON Schema 2020-12 industrial-regulatory-act.schema.json (encapsulés dans les enveloppes REST data/records/items et meta). Les alertes Webhook (IcpeApmdDetectedWebhookEvent) et les vues résumées MCP réutilisent les mêmes énumérations métier dans des formats dédiés, documentés dans openapi.json et mcp-tools.json."
+            "L'API v1 est en phase pilote : il n'existe pas encore de portail libre-service pour créer une clé, les jetons Bearer sont provisionnés sur demande. Vous pouvez néanmoins télécharger librement la spécification OpenAPI 3.1, le JSON Schema et un échantillon réel de 250 établissements (246 SIRET uniques) pour valider vos parseurs et vos modèles dès maintenant.",
+            "Les endpoints REST, les événements Webhook et les outils MCP partagent les mêmes identifiants (`siret`, `siren`, `site_id`) ainsi que les mêmes statuts et catégories de non-conformité."
           ],
-          "callout": "Contrat API v1 · Accès pilote sur demande. Toutes les réponses proviennent des données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0), centrées sur les personnes morales et installations physiques, sans extraction d'emails ni de téléphones (les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles ; voir /confidentialite). Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi.",
           "links": [
             {
               "label": "Télécharger la spécification OpenAPI 3.1 (/schemas/openapi.json)",
               "href": "/schemas/openapi.json"
             },
             {
-              "label": "Consulter le schéma canonique v1 (/schemas/v1/industrial-regulatory-act.schema.json)",
+              "label": "Consulter le JSON Schema d'un dossier (/schemas/v1/industrial-regulatory-act.schema.json)",
               "href": "/schemas/v1/industrial-regulatory-act.schema.json"
             },
             {
-              "label": "Inspecter le jeu public de 250 établissements (/data/sample_250.json)",
+              "label": "Télécharger le jeu de données réel : 250 établissements (/data/sample_250.json)",
               "href": "/data/sample_250.json"
             }
           ]
         },
         {
-          "heading": "Surface fonctionnelle : endpoints REST et Webhook",
+          "heading": "Endpoints et webhooks",
           "paragraphs": [
-            "L'interface couvre les trois opérations de consultation les plus demandées par les équipes risque, assurance, foncières et éditeurs SaaS, complétées par une notification Webhook signée."
+            "L'API expose trois routes REST en lecture et un événement Webhook push pour la surveillance de portefeuille."
           ],
           "table": {
             "headers": [
@@ -867,189 +867,201 @@
             ],
             "rows": [
               [
-                "Fiche complète par SIRET",
-                "GET /v1/sites/{siret}",
-                "Retourne le dossier ICPE longitudinal complet : statut administratif, non-conformités OCR, rubriques quantifiées et timeline DREAL."
+                "Dossier par SIRET",
+                "`GET /v1/sites/{siret}`",
+                "Fiche ICPE complète d'un SIRET (14 chiffres) : statut, motifs extraits, rubriques quantifiées et historique DREAL (`include_timeline`, `include_rubriques_detailed`)."
               ],
               [
-                "Audit portefeuille batch",
-                "POST /v1/portfolios/batch",
-                "Contrôle jusqu'à 500 SIRET par requête avec filtres sur catégories OCR, statuts administratifs et mention de suspension L.171-8."
+                "Contrôle batch",
+                "`POST /v1/portfolios/batch`",
+                "Audit jusqu'à 500 SIRET par requête avec filtres sur `categories`, `enforcement_statuses` et `suspension_risk_only`."
               ],
               [
-                "Recherche transversale d'actes",
-                "GET /v1/acts",
-                "Liste paginée par curseur (limit, cursor) filtrable par department, rubrique, category, act_type, enforcement_status, since et suspension_risk."
+                "Recherche d'actes",
+                "`GET /v1/acts`",
+                "Liste paginée par curseur (`limit`, `cursor`) filtrable par `department`, `rubrique`, `category`, `act_type`, `enforcement_status`, `since` et `suspension_risk`."
               ],
               [
-                "Notification Webhook (push dès détection)",
-                "POST icpe.apmd.detected",
-                "Notification HTTP signée HMAC-SHA256 (X-VigilSite-Signature) lors de la détection d'une nouvelle mise en demeure sur un SIRET suivi."
+                "Alerte Webhook",
+                "`POST icpe.apmd.detected`",
+                "Notification HTTP signée HMAC-SHA256 dès la détection d'une nouvelle mise en demeure sur un SIRET suivi."
               ]
             ]
           }
         },
         {
-          "heading": "Exemples de requêtes REST (aperçu pilote)",
+          "heading": "Exemples de requêtes et réponse JSON",
           "paragraphs": [
-            "Les requêtes authentifiées utilisent un jeton Bearer provisionné lors du pilote. Pour le contrôle multi-SIRET, l'endpoint POST /v1/portfolios/batch privilégie un corps JSON typé plutôt que des chaînes de requête complexes."
+            "Toutes les requêtes utilisent l'en-tête `Authorization: Bearer <token>`. Pour un audit multi-SIRET, `POST /v1/portfolios/batch` accepte un corps JSON typé plutôt que des paramètres d'URL."
           ],
-          "code_block": {
-            "label": "cURL · Consultation d'un SIRET et contrôle batch (aperçu pilote)",
-            "code": "# 1. Consultation d'un dossier ICPE par SIRET (14 chiffres)\ncurl -X GET \"https://api.vigilsite.com/v1/sites/99999999900014\" \\\n  -H \"Authorization: Bearer VOTRE_JETON_PILOTE\" \\\n  -H \"Accept: application/json\"\n\n# 2. Contrôle batch d'un portefeuille multi-SIRET\ncurl -X POST \"https://api.vigilsite.com/v1/portfolios/batch\" \\\n  -H \"Authorization: Bearer VOTRE_JETON_PILOTE\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"sirets\": [\"99999999900014\", \"88888888800027\"],\n    \"categories\": [\"FIRE_SAFETY_SPRINKLER\", \"RETENTION_CONTAINMENT\"],\n    \"enforcement_statuses\": [\"OPEN\", \"OVERDUE\"],\n    \"include_timeline\": false\n  }'"
-          }
+          "code_blocks": [
+            {
+              "label": "cURL · Consultation par SIRET et contrôle batch",
+              "code": "# 1. Consultation d'un dossier ICPE par SIRET (14 chiffres)\ncurl -X GET \"https://api.vigilsite.com/v1/sites/99999999900014\" \\\n  -H \"Authorization: Bearer VOTRE_JETON_PILOTE\" \\\n  -H \"Accept: application/json\"\n\n# 2. Contrôle batch d'un portefeuille multi-SIRET\ncurl -X POST \"https://api.vigilsite.com/v1/portfolios/batch\" \\\n  -H \"Authorization: Bearer VOTRE_JETON_PILOTE\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"sirets\": [\"99999999900014\", \"88888888800027\"],\n    \"categories\": [\"FIRE_SAFETY_SPRINKLER\", \"RETENTION_CONTAINMENT\"],\n    \"enforcement_statuses\": [\"OPEN\", \"OVERDUE\"],\n    \"include_timeline\": false\n  }'"
+            },
+            {
+              "label": "JSON · Réponse 200 OK de GET /v1/sites/{siret} (extrait)",
+              "code": "{\n  \"data\": {\n    \"country_code\": \"FR\",\n    \"regime_framework\": \"FR_ICPE\",\n    \"site_id\": \"0009900001\",\n    \"siret\": \"99999999900014\",\n    \"siren\": \"999999999\",\n    \"establishment_name\": \"EXEMPLE LOGISTIQUE NORD SAS\",\n    \"act_type\": \"APMD_FORMAL_NOTICE\",\n    \"act_date\": \"2026-10-15\",\n    \"enforcement_status\": {\n      \"code\": \"OPEN\",\n      \"label_fr\": \"En cours (sans levée publiée)\",\n      \"earliest_deadline_date\": \"2027-01-15\"\n    },\n    \"financial_exposure\": {\n      \"has_fine_or_astreinte\": false,\n      \"suspension_risk\": true\n    },\n    \"non_conformities\": [\n      {\n        \"category\": \"FIRE_SAFETY_SPRINKLER\",\n        \"severity\": \"MAJOR\",\n        \"summary\": \"Débit simultané insuffisant sur les poteaux incendie et justificatif d'extinction automatique manquant.\",\n        \"compliance_deadline_date\": \"2027-01-15\",\n        \"referenced_article\": \"Point 13 de l'annexe II de l'arrêté ministériel du 11 avril 2017\",\n        \"source_pdf_page\": 2\n      }\n    ],\n    \"source_pdf_url\": \"https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID\",\n    \"extracted_at\": \"2026-12-11T15:26:11Z\"\n  },\n  \"meta\": {\n    \"api_status\": \"pilot-preview\",\n    \"schema_url\": \"https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json\",\n    \"source_attribution\": \"Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)\",\n    \"disclaimer\": \"Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel publié sur georisques.gouv.fr fait foi.\"\n  }\n}"
+            }
+          ]
         },
         {
-          "heading": "Contrat Webhook icpe.apmd.detected et vérification de signature",
+          "heading": "Webhooks : en-têtes, signature HMAC et payload",
           "paragraphs": [
-            "Lorsqu'un nouvel arrêté préfectoral de mise en demeure ou de sanction est publié sur Géorisques pour un SIRET surveillé, VigilSite effectue l'extraction OCR (y compris sur les APMD scannés, 90,4 % dans l'échantillon de 250 sites, et les rapports DREAL natifs à table ToUnicode corrompue, 6,8 % soit 21 sur 308 contrôlés), calcule le statut factuel et émet un événement JSON icpe.apmd.detected signé par en-tête X-VigilSite-Signature (HMAC-SHA256 sur le corps brut)."
+            "Lorsqu'une nouvelle mise en demeure ou sanction est détectée sur un SIRET surveillé, VigilSite envoie une requête HTTP `POST` en JSON sur votre endpoint avec trois en-têtes de contrôle :"
+          ],
+          "bullets": [
+            "`X-VigilSite-Event` : nom de l'événement (`icpe.apmd.detected`).",
+            "`X-VigilSite-Delivery-Id` : identifiant unique de livraison pour gérer l'idempotence et éviter les doubles traitements.",
+            "`X-VigilSite-Signature` : signature HMAC-SHA256 du corps brut HTTP au format `sha256=<hex>`, à comparer en temps constant avec votre secret partagé."
           ],
           "code_block": {
-            "label": "JSON · Payload Webhook icpe.apmd.detected (exemple synthétique)",
+            "label": "JSON · Payload webhook icpe.apmd.detected",
             "code": "{\n  \"event_id\": \"evt_icpe_0009900001_2026-10-15\",\n  \"event_type\": \"icpe.apmd.detected\",\n  \"delivered_at\": \"2026-12-11T15:26:11Z\",\n  \"portfolio_match\": {\n    \"siret\": \"99999999900014\",\n    \"siren\": \"999999999\",\n    \"establishment_name\": \"EXEMPLE LOGISTIQUE NORD SAS\"\n  },\n  \"enforcement_status\": {\n    \"code\": \"OPEN\",\n    \"label_fr\": \"En cours (sans levée publiée)\",\n    \"earliest_deadline_date\": \"2027-01-15\"\n  },\n  \"risk_summary\": {\n    \"act_type\": \"APMD_FORMAL_NOTICE\",\n    \"act_date\": \"2026-10-15\",\n    \"non_conformity_count\": 1,\n    \"suspension_risk\": true,\n    \"source_pdf_url\": \"https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID\"\n  },\n  \"non_conformities\": [\n    {\n      \"category\": \"FIRE_SAFETY_SPRINKLER\",\n      \"severity\": \"MAJOR\",\n      \"summary\": \"Débit simultané insuffisant sur les poteaux incendie et justificatif d'extinction automatique manquant.\",\n      \"compliance_deadline_date\": \"2027-01-15\",\n      \"referenced_article\": \"Point 13 de l'annexe II de l'arrêté ministériel du 11 avril 2017\",\n      \"source_pdf_page\": 2\n    }\n  ],\n  \"source_attribution\": \"Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)\",\n  \"disclaimer\": \"Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi.\"\n}"
           }
         },
         {
-          "heading": "Garanties de schéma et traçabilité réglementaire",
+          "heading": "Modèle de données, identifiants et licence",
           "paragraphs": [
-            "Chaque enregistrement expose les 10 valeurs d'énumération de non_conformities[].category (FIRE_SAFETY_SPRINKLER, RETENTION_CONTAINMENT, WATER_DISCHARGE_VLE, AIR_EMISSIONS_VLE, PFAS_HAZARDOUS_SUBSTANCES, UNLABELED_OR_ILLEGAL_STORAGE, WASTE_MANAGEMENT, NOISE_NUISANCE, ADMINISTRATIVE_DECLARATION, OTHER) et les 4 statuts déterministes d'enforcement_status.code (OPEN, OVERDUE, LIFTED, SANCTIONED).",
-            "Toutes les URL sources pointent vers georisques.gouv.fr afin que tout système consommateur puisse présenter la copie PDF administrative officielle à l'utilisateur final."
+            "Les réponses s'appuient sur des clés publiques stables et des énumérations fermées pour faciliter le stockage relationnel, l'indexation et les règles métier."
           ],
           "bullets": [
-            "Identifiants stables : site_id (Code AIOT / S3IC), siret (14 chiffres) et siren (9 chiffres).",
-            "Attribution Licence Ouverte Etalab v2.0 et avertissement de non-opposabilité dans l'enveloppe meta des réponses REST, et à la racine de chaque payload Webhook.",
-            "Données centrées sur les personnes morales et installations industrielles physiques, sans extraction d'emails ni de téléphones (les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles ; voir /confidentialite)."
-          ]
+            "Identifiants stables : `site_id` (code AIOT Géorisques), `siret` (14 chiffres) et `siren` (9 chiffres), complétés par `country_code` et `regime_framework`.",
+            "Statuts (`enforcement_status.code`) : `OPEN` (en cours), `OVERDUE` (échéance dépassée sans levée publiée), `LIFTED` (levée publiée) et `SANCTIONED` (sanction ou astreinte publiée).",
+            "Motifs (`non_conformities[].category`) : 10 catégories typées couvrant sécurité incendie, rétention, rejets eau et air, PFAS, stockages non autorisés, déchets, bruit, administratif et autres prescriptions (liste complète dans le JSON Schema).",
+            "Traçabilité et licence : chaque fiche renvoie vers le PDF officiel sur georisques.gouv.fr avec le numéro de page cité. Les données amont (MTE / DREAL et DINUM) sont sous Licence Ouverte Etalab v2.0."
+          ],
+          "callout": "Données centrées sur les personnes morales et sites ICPE, sans extraction d'emails ni de téléphones (voir /confidentialite pour le traitement des entreprises individuelles). Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi."
         }
       ],
       "faqs": [
         {
-          "question": "Puis-je obtenir immédiatement une clé API en libre-service ?",
-          "answer": "Non. L'API v1 est actuellement au stade de contrat de prévisualisation pilote (pilot-preview). Vous pouvez télécharger librement le contrat OpenAPI 3.1, le schéma JSON v1 et l'échantillon public de 250 établissements ICPE, puis demander un cadrage pilote via le formulaire de contact."
+          "question": "Comment obtenir une clé API ?",
+          "answer": "L'API v1 est en phase pilote et n'a pas encore de portail libre-service. Vous pouvez télécharger la spécification OpenAPI 3.1, le JSON Schema et l'échantillon public de 250 établissements sans inscription, puis demander un jeton pilote via le formulaire de contact."
         },
         {
-          "question": "Comment tester la compatibilité de nos modèles de données avant un pilote ?",
-          "answer": "Téléchargez le schéma canonique /schemas/v1/industrial-regulatory-act.schema.json ainsi que /data/sample_250.json (250 dossiers réels enrichis avec historique DREAL et 426 synthèses complémentaires : 290 texte natif, 136 OCR) pour valider vos parseurs JSON sans aucune inscription."
+          "question": "Comment tester nos parseurs JSON avant un pilote ?",
+          "answer": "Téléchargez /schemas/v1/industrial-regulatory-act.schema.json et /data/sample_250.json (250 établissements réels avec historique DREAL et synthèses d'inspections) pour valider votre désérialisation et vos types directement en local."
         },
         {
-          "question": "Comment sont authentifiés et sécurisés les Webhooks icpe.apmd.detected ?",
-          "answer": "Chaque livraison Webhook inclut un identifiant de livraison dédié (X-VigilSite-Delivery-Id), le nom d'événement (X-VigilSite-Event) et une signature HMAC-SHA256 calculée sur le corps brut JSON (X-VigilSite-Signature) avec un secret partagé lors du cadrage pilote."
+          "question": "Comment vérifier la signature d'un webhook ?",
+          "answer": "Calculez un HMAC-SHA256 sur le corps brut de la requête HTTP avec votre secret partagé, préfixez le condensat hexadécimal par sha256= et comparez-le en temps constant à l'en-tête X-VigilSite-Signature. Utilisez X-VigilSite-Delivery-Id pour dédupliquer les relances."
         },
         {
-          "question": "Les champs retournés garantissent-ils l'absence de données personnelles RGPD ?",
-          "answer": "Les flux sont centrés sur les personnes morales (SIRET, SIREN), les codes AIOT et les prescriptions techniques issues de données publiques ouvertes (Licence Ouverte Etalab v2.0), sans extraction d'emails ni de téléphones. Les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles, les limites et modalités de retrait figurent sur /confidentialite."
+          "question": "Quelles règles de licence et de confidentialité s'appliquent ?",
+          "answer": "Les données proviennent de sources publiques ouvertes (MTE / DREAL et DINUM) sous Licence Ouverte Etalab v2.0. Les flux ciblent les personnes morales (SIRET, SIREN) et installations ICPE, sans extraction d'emails ni de téléphones ; les modalités liées aux entreprises individuelles présentes dans Géorisques figurent sur /confidentialite."
         }
       ],
       "related_links": [
         {
           "label": "Serveur MCP ICPE",
           "href": "/fr/mcp/",
-          "description": "Manifeste d'outils MCP pour brancher Claude, Cursor ou vos agents IA sur le même schéma."
+          "description": "Outils MCP en lecture seule pour connecter Claude, Cursor ou vos agents IA au même modèle."
         },
         {
-          "label": "Solution Éditeurs SaaS EHS et ESG",
+          "label": "Solution éditeurs SaaS EHS et ESG",
           "href": "/fr/solutions/saas-ehs-esg/",
-          "description": "Cas d'usage OEM et analyse des coûts cachés de maintenance de l'API Géorisques."
+          "description": "Comparatif build vs buy face à l'API Géorisques brute et cadre de réutilisation commerciale."
         },
         {
           "label": "Guide technique API Géorisques et OCR",
           "href": "/fr/guides/api-georisques-pdf-scannes-ocr/",
-          "description": "Retour d'ingénierie sur v1 vs v2, coupures chunked, scans 90,4 % et bug ToUnicode."
+          "description": "Retour terrain sur l'API Géorisques, les coupures réseau et l'extraction OCR des PDF."
         }
       ],
       "cta": {
         "eyebrow": "ACCÈS PILOTE · API ET WEBHOOKS",
-        "heading": "Cadrer un pilote API ou Webhook sur vos SIRET",
-        "copy": "Présentez votre volumétrie de SIRET et votre mode de consommation cible (REST batch ou Webhook) pour ouvrir un accès pilote dédié.",
+        "heading": "Ouvrir un accès pilote API ou Webhook",
+        "copy": "Précisez votre volumétrie de SIRET et le mode d'intégration souhaité (REST batch ou webhook) pour obtenir un jeton pilote.",
         "primary_label": "Demander un accès pilote API",
         "primary_href": "/?from=api#audit-request-box",
-        "secondary_label": "Voir un aperçu simplifié dans la démo",
+        "secondary_label": "Voir un aperçu dans la démo",
         "secondary_href": "/?tab=dev#sandbox"
       }
     },
     {
       "slug": "fr/mcp",
       "schema_type": "TechArticle",
-      "eyebrow": "DÉVELOPPEURS · MODEL CONTEXT PROTOCOL (ACCÈS PILOTE SUR DEMANDE)",
-      "title": "Serveur MCP ICPE structuré par SIRET · VIGILSITE",
-      "meta_description": "Connectez vos agents IA au contrat MCP pilote VigilSite : extraction OCR des 90,4 % d'APMD scannés, statuts administratifs et contrôle multi-SIRET.",
-      "h1": "Serveur MCP pour la conformité ICPE et les arrêtés structurés",
-      "lead": "Contrat MCP v1 · Accès pilote sur demande. Exposez des dossiers ICPE structurés par OCR, cités à la page et centrés sur les personnes morales à vos assistants IA (Claude, Cursor, VS Code ou agents internes) au lieu de simples liens PDF bruts.",
+      "eyebrow": "DÉVELOPPEURS · MODEL CONTEXT PROTOCOL (MCP)",
+      "title": "Serveur MCP ICPE : dossiers structurés par SIRET · VIGILSITE",
+      "meta_description": "Serveur MCP VigilSite : 3 outils en lecture seule pour donner à vos agents IA accès aux dossiers ICPE et mises en demeure cités à la page.",
+      "h1": "Serveur MCP pour la conformité ICPE par SIRET",
+      "lead": "Donnez à vos agents IA (Claude, Cursor, VS Code ou agents internes) un accès direct aux dossiers ICPE et mises en demeure déjà extraits, avec citation exacte de la page PDF officielle. Contrat MCP en accès pilote sur demande.",
       "breadcrumb_parent": {
         "label": "Développeurs",
         "href": "/fr/api/"
       },
       "breadcrumb_label": "Serveur MCP",
-      "published_date": "2026-12-15",
+      "published_date": "2026-12-16",
       "kpis": [
         {
           "value": "3 outils",
-          "label": "en lecture seule alignés sur le schéma canonique v1"
+          "label": "en lecture seule (readOnlyHint: true, idempotentHint: true)"
+        },
+        {
+          "value": "100 SIRET",
+          "label": "analysables en un seul appel via check_portfolio_sirets"
         },
         {
           "value": "90,4 %",
-          "label": "d'APMD scannés invisibles aux wrappers Géorisques bruts"
+          "label": "des mises en demeure sont des PDF scannés illisibles en brut"
         },
         {
-          "value": "6,8 %",
-          "label": "de rapports DREAL natifs (21/308) détectés avec bug ToUnicode et basculés en OCR"
-        },
-        {
-          "value": "426 docs",
-          "label": "synthèses complémentaires extraites (290 texte natif, 136 OCR) sur 248 des 250 sites"
+          "value": "Page + PDF",
+          "label": "chaque constat cite sa page exacte et le lien officiel Géorisques"
         }
       ],
       "sections": [
         {
-          "heading": "Pourquoi un wrapper MCP brut sur l'API Géorisques reste aveugle aux risques",
+          "heading": "Pourquoi un wrapper MCP direct sur Géorisques ne suffit pas",
           "paragraphs": [
-            "Plusieurs connecteurs MCP open-source français interrogent directement l'API publique Géorisques afin de renvoyer les métadonnées d'une installation classée (coordonnées, régime, liste des rubriques et URL de documents). Pour un agent IA chargé de préparer un audit SSP, une note de souscription incendie ou une revue juridique d'acquisition, ces métadonnées seules ne permettent pas d'identifier le motif réel d'une mise en demeure.",
-            "Les mesures empiriques de VigilSite expliquent cette limite : 90,4 % des arrêtés de mise en demeure analysés (226 sur 250, 4,0 pages en moyenne sur les 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont des scans image sans texte extractible, et 6,8 % des rapports d'inspection DREAL natifs contrôlés en complément (21 sur 308 rapports natifs ; 21 sur 311 documents natifs en incluant 3 arrêtés de levée) présentent une table ToUnicode corrompue qui renvoie des caractères incohérents. Sans couche OCR structurée en amont, le modèle de langage reçoit un lien PDF opaque et ne peut ni qualifier la non-conformité ni vérifier si l'échéance est dépassée sans levée publiée (68,0 % des sites suivis)."
+            "Des connecteurs MCP open-source interrogent déjà directement l'API publique Géorisques pour récupérer les métadonnées d'une installation (coordonnées, régime, rubriques, liste d'URL de documents). C'est pratique pour localiser un site, mais insuffisant dès qu'un agent doit qualifier un risque ICPE pour un audit SSP, une souscription incendie ou une revue juridique.",
+            "La limite vient des pièces publiées : plus de 90 % des mises en demeure ICPE sont des PDF scannés sans texte exploitable, certains rapports DREAL natifs ont un encodage corrompu et aucun statut consolidé n'indique si une échéance est dépassée ou levée. Avec VigilSite, le modèle interroge directement des motifs structurés et vérifiables au lieu de recevoir des liens PDF opaques."
           ],
           "table": {
             "headers": [
-              "Critère d'exploitation par un agent IA",
+              "Critère côté agent IA",
               "Wrapper MCP Géorisques brut",
-              "Serveur MCP VigilSite (pilote)"
+              "Serveur MCP VigilSite"
             ],
             "rows": [
               [
-                "Lecture des 90,4 % d'APMD scannés",
-                "Impossible (lien PDF image brut uniquement)",
-                "Non-conformités structurées (10 catégories, sévérité, échéance, article)"
+                "Mises en demeure scannées (90,4 %)",
+                "Lien PDF image uniquement",
+                "Motifs extraits (10 catégories), sévérité, échéance et article visé"
               ],
               [
-                "Rapports DREAL natifs à police ToUnicode brisée (6,8 %)",
-                "Texte illisible ou absent",
-                "Synthèses complémentaires (texte natif et OCR : NC majeures et suite inspecteur)"
+                "Rapports d'inspection DREAL",
+                "Lien PDF brut, texte parfois illisible",
+                "Synthèses structurées des contrôles récents et suites inspecteur"
               ],
               [
-                "Statut administratif (levée vs échéance dépassée)",
+                "Statut administratif du site",
                 "Non calculé",
-                "Statut factuel déterministe (OPEN, OVERDUE, LIFTED, SANCTIONED)"
+                "Statut calculé d'après les actes publiés (`OPEN`, `OVERDUE`, `LIFTED`, `SANCTIONED`)"
               ],
               [
-                "Vérification anti-hallucination",
+                "Traçabilité anti-hallucination",
                 "Aucune citation de page",
-                "Numéro de page exact (base 1) et lien HTTPS officiel georisques.gouv.fr"
+                "Numéro de page PDF exact et lien HTTPS officiel georisques.gouv.fr"
               ],
               [
-                "Audit multi-SIRET en un appel",
-                "Itération manuelle site par site",
-                "Outil dédié check_portfolio_sirets (1 à 100 SIRET avec synthèse agrégée)"
+                "Contrôle multi-SIRET",
+                "Boucle site par site côté agent",
+                "Un seul appel `check_portfolio_sirets` (1 à 100 SIRET avec compteurs)"
               ]
             ]
           }
         },
         {
-          "heading": "Les 3 outils MCP en lecture seule (manifeste pilote)",
+          "heading": "Les 3 outils MCP en lecture seule",
           "paragraphs": [
-            "Le contrat MCP VigilSite expose trois outils déterministes en lecture seule (annotations MCP readOnlyHint: true, destructiveHint: false, idempotentHint: true), dont les sorties réutilisent les mêmes énumérations métier que l'API REST v1, dans des enveloppes allégées pour les agents (dossier complet sur lookup_icpe_by_siret, vues aplaties sur list_recent_apmd et check_portfolio_sirets, et enveloppe meta.status)."
+            "Les trois outils exposés sont strictement en lecture seule (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`) et réutilisent les mêmes statuts et catégories que l'API REST v1."
           ],
           "bullets": [
-            "lookup_icpe_by_siret : renvoie le dossier ICPE longitudinal complet d'un SIRET à 14 chiffres (statut administratif, non-conformités OCR citées à la page, risque de suspension L.171-8, rubriques quantifiées et timeline DREAL).",
-            "list_recent_apmd : filtre les APMD et sanctions ICPE par department, rubrique (ex. 1510, 2921, 4510), category, enforcement_status, since_date, suspension_risk_only et limit (1 à 50).",
-            "check_portfolio_sirets : contrôle en un appel une liste de 1 à 100 SIRET et retourne une synthèse agrégée (compteurs OPEN, OVERDUE, LIFTED, SANCTIONED, ventilation par motif) ainsi que les dossiers sourcés."
+            "`lookup_icpe_by_siret` : renvoie le dossier ICPE complet d'un SIRET à 14 chiffres (statut, non-conformités citées à la page, risque de suspension L.171-8, rubriques quantifiées et historique DREAL via `include_timeline`, `include_rubriques_detailed`, `max_timeline_items`).",
+            "`list_recent_apmd` : recherche les mises en demeure et sanctions récentes par `department`, `rubrique` (ex. 1510, 2921, 4510), `category`, `enforcement_status`, `since_date` ou `suspension_risk_only` (`limit` de 1 à 50).",
+            "`check_portfolio_sirets` : audite en un seul appel une liste de 1 à 100 SIRET et retourne une synthèse chiffrée (`OPEN`, `OVERDUE`, `LIFTED`, `SANCTIONED`, ventilation par motif) ainsi que les fiches sourcées des sites concernés."
           ],
           "links": [
             {
@@ -1057,72 +1069,78 @@
               "href": "/schemas/mcp-tools.json"
             },
             {
-              "label": "Consulter le schéma canonique v1 (/schemas/v1/industrial-regulatory-act.schema.json)",
+              "label": "Consulter le JSON Schema d'un dossier (/schemas/v1/industrial-regulatory-act.schema.json)",
               "href": "/schemas/v1/industrial-regulatory-act.schema.json"
             }
           ]
         },
         {
-          "heading": "Exemple d'appel et de réponse structurée MCP",
+          "heading": "Exemple d'appel et de réponse",
           "paragraphs": [
-            "Chaque réponse MCP inclut l'attribution Licence Ouverte Etalab v2.0 et la mention de non-opposabilité dans meta, et chaque dossier trouvé renvoie vers le PDF officiel sur georisques.gouv.fr afin que l'assistant IA cite ses sources sans inventer de référence."
+            "Chaque réponse inclut le numéro de page PDF exact, le lien direct vers le document officiel sur georisques.gouv.fr et la mention de licence Etalab v2.0. Votre prompt système peut ainsi imposer à l'agent de citer systématiquement la pièce d'origine."
           ],
-          "code_block": {
-            "label": "JSON · Extrait abrégé d'appel MCP lookup_icpe_by_siret (exemple complet dans /schemas/mcp-tools.json)",
-            "code": "{\n  \"example_call\": {\n    \"name\": \"lookup_icpe_by_siret\",\n    \"arguments\": {\n      \"siret\": \"99999999900014\",\n      \"include_timeline\": true,\n      \"include_rubriques_detailed\": true,\n      \"max_timeline_items\": 10\n    }\n  },\n  \"example_response\": {\n    \"found\": true,\n    \"dossier\": {\n      \"country_code\": \"FR\",\n      \"regime_framework\": \"FR_ICPE\",\n      \"site_id\": \"0009900001\",\n      \"siret\": \"99999999900014\",\n      \"establishment_name\": \"EXEMPLE LOGISTIQUE NORD SAS\",\n      \"act_type\": \"APMD_FORMAL_NOTICE\",\n      \"act_date\": \"2026-10-15\",\n      \"enforcement_status\": {\n        \"code\": \"OPEN\",\n        \"label_fr\": \"En cours (sans levée publiée)\",\n        \"earliest_deadline_date\": \"2027-01-15\"\n      },\n      \"financial_exposure\": {\n        \"suspension_risk\": true\n      },\n      \"non_conformities\": [\n        {\n          \"category\": \"FIRE_SAFETY_SPRINKLER\",\n          \"severity\": \"MAJOR\",\n          \"summary\": \"Débit simultané insuffisant sur les poteaux incendie et justificatif d'extinction automatique manquant.\",\n          \"referenced_article\": \"Point 13 de l'annexe II de l'arrêté ministériel du 11 avril 2017\",\n          \"source_pdf_page\": 2\n        }\n      ],\n      \"source_pdf_url\": \"https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID\",\n      \"source_pdf_is_scanned\": true,\n      \"extracted_at\": \"2026-12-11T15:26:11Z\"\n    },\n    \"meta\": {\n      \"status\": \"pilot-preview\",\n      \"source_attribution\": \"Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)\",\n      \"disclaimer\": \"Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi.\"\n    }\n  }\n}"
-          }
+          "code_blocks": [
+            {
+              "label": "Appel outil · lookup_icpe_by_siret",
+              "code": "{\n  \"siret\": \"99999999900014\",\n  \"include_timeline\": true,\n  \"include_rubriques_detailed\": true,\n  \"max_timeline_items\": 10\n}"
+            },
+            {
+              "label": "Réponse · JSON (extrait)",
+              "code": "{\n  \"found\": true,\n  \"dossier\": {\n    \"country_code\": \"FR\",\n    \"regime_framework\": \"FR_ICPE\",\n    \"site_id\": \"0009900001\",\n    \"siret\": \"99999999900014\",\n    \"establishment_name\": \"EXEMPLE LOGISTIQUE NORD SAS\",\n    \"act_type\": \"APMD_FORMAL_NOTICE\",\n    \"act_date\": \"2026-10-15\",\n    \"enforcement_status\": {\n      \"code\": \"OPEN\",\n      \"label_fr\": \"En cours (sans levée publiée)\",\n      \"earliest_deadline_date\": \"2027-01-15\"\n    },\n    \"financial_exposure\": {\n      \"suspension_risk\": true\n    },\n    \"non_conformities\": [\n      {\n        \"category\": \"FIRE_SAFETY_SPRINKLER\",\n        \"severity\": \"MAJOR\",\n        \"summary\": \"Débit simultané insuffisant sur les poteaux incendie et justificatif d'extinction automatique manquant.\",\n        \"referenced_article\": \"Point 13 de l'annexe II de l'arrêté ministériel du 11 avril 2017\",\n        \"source_pdf_page\": 2\n      }\n    ],\n    \"source_pdf_url\": \"https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID\",\n    \"source_pdf_is_scanned\": true,\n    \"extracted_at\": \"2026-12-11T15:26:11Z\"\n  },\n  \"meta\": {\n    \"status\": \"pilot-preview\",\n    \"source_attribution\": \"Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)\",\n    \"disclaimer\": \"Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi.\"\n  }\n}"
+            }
+          ]
         },
         {
-          "heading": "Feuille de route de déploiement et cadre de gouvernance IA",
+          "heading": "Transports, accès pilote et cadre de données",
           "paragraphs": [
-            "Le contrat MCP est publié à ce stade en prévisualisation pilote (x-status: pilot-preview, accès sur demande) afin d'ajuster les signatures d'outils avec les premiers cabinets, bureaux d'études, assureurs et équipes data pilotes. La publication du paquet open-source client (exécutable localement via uvx en mode stdio ou connecté en Streamable HTTP, MCP 2025-03-26) interviendra à l'issue de la phase de validation pilote.",
-            "L'architecture répond aux exigences de gouvernance des données en entreprise : données centrées sur les personnes morales et installations physiques, sans extraction d'emails ni de téléphones (les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles ; voir /confidentialite), réutilisation encadrée par la Licence Ouverte Etalab v2.0, outils en lecture seule et rappel constant que seul l'arrêté PDF officiel fait foi."
+            "Le contrat suit la spécification MCP 2025-03-26, avec prise en charge prévue des transports `stdio` (exécution locale via `uvx`) et `Streamable HTTP` (connecteur distant pour agents internes). Le serveur est actuellement en phase pilote sur demande afin d'ajuster les signatures d'outils avec les premières équipes utilisatrices avant publication du paquet client open-source.",
+            "Les outils interrogent exclusivement des données publiques sous Licence Ouverte Etalab v2.0 (MTE / DREAL et DINUM), centrées sur les personnes morales et sites industriels, sans emails ni téléphones (voir /confidentialite). Les synthèses accélèrent la lecture mais seul l'arrêté PDF officiel fait foi."
           ],
-          "callout": "Contrat MCP v1 · Accès pilote sur demande. Aucune clé en libre-service n'est émise à ce stade ; le manifeste JSON complet (/schemas/mcp-tools.json) et l'échantillon public de 250 établissements permettent d'évaluer l'intégration dans vos prompts et agents métier."
+          "callout": "Pour tester le format dans vos prompts ou évaluer un agent dès maintenant, téléchargez `/schemas/mcp-tools.json` et le jeu public de 250 établissements (`/data/sample_250.json`)."
         }
       ],
       "faqs": [
         {
-          "question": "Quelle est la différence entre le serveur MCP VigilSite et un wrapper MCP Géorisques standard ?",
-          "answer": "Un wrapper Géorisques standard retourne les métadonnées d'établissement et des URL vers des PDF dont 90,4 % des mises en demeure sont des scans image. Le serveur MCP VigilSite renvoie les non-conformités déjà extraites par OCR, l'article réglementaire, le numéro de page, le statut administratif calculé et le risque de suspension L.171-8."
+          "question": "Quelle est la différence avec un serveur MCP branché directement sur Géorisques ?",
+          "answer": "Un wrapper Géorisques direct renvoie les métadonnées du site et des liens vers des PDF dont 90,4 % des mises en demeure sont des scans image. Le serveur MCP VigilSite expose les non-conformités déjà extraites, l'article visé, le numéro de page, le statut administratif calculé et le risque de suspension L.171-8."
         },
         {
-          "question": "Les outils MCP peuvent-ils modifier ou écrire des données externes ?",
+          "question": "Les outils peuvent-ils écrire ou modifier des données externes ?",
           "answer": "Non. Les trois outils (lookup_icpe_by_siret, list_recent_apmd, check_portfolio_sirets) sont déclarés strictement en lecture seule (readOnlyHint: true, destructiveHint: false) et interrogent uniquement les dossiers publics structurés."
         },
         {
-          "question": "Le serveur MCP est-il déjà disponible en libre-service sur PyPI ?",
-          "answer": "Pas encore. Le contrat et le manifeste JSON sont publiés en prévisualisation pilote (pilot-preview) pour recueillir les retours des équipes techniques pilotes avant la publication publique du paquet client."
+          "question": "Le paquet client est-il déjà disponible sur PyPI ?",
+          "answer": "Pas encore. Le manifeste d'outils est publié en accès pilote afin de valider les signatures avec les premières équipes utilisatrices avant de publier le paquet client open-source."
         },
         {
-          "question": "Comment limiter les risques d'hallucination juridique dans un assistant IA branché sur MCP ?",
-          "answer": "Chaque résultat d'outil inclut le numéro de page PDF exact, le lien direct vers le document officiel sur georisques.gouv.fr et la mention que seul l'arrêté PDF officiel fait foi, ce qui permet d'imposer à l'agent IA une vérification systématique des citations."
+          "question": "Comment éviter qu'un modèle invente une obligation réglementaire ?",
+          "answer": "Chaque résultat inclut le numéro de page PDF exact, le lien direct vers le document officiel sur georisques.gouv.fr et la mention que seul l'arrêté PDF officiel fait foi, ce qui permet d'imposer à l'agent de toujours citer et vérifier la source."
         }
       ],
       "related_links": [
         {
-          "label": "Contrat API REST et Webhooks",
+          "label": "Documentation API REST et webhooks",
           "href": "/fr/api/",
-          "description": "Endpoints REST JSON, OpenAPI 3.1 et Webhooks partageant le même modèle de données."
+          "description": "Endpoints REST, OpenAPI 3.1 et webhooks signés partageant le même modèle de données."
         },
         {
-          "label": "Solution Éditeurs SaaS EHS et ESG",
+          "label": "Solution éditeurs SaaS EHS et ESG",
           "href": "/fr/solutions/saas-ehs-esg/",
-          "description": "Intégration OEM et comparaison technique avec l'API Géorisques brute."
+          "description": "Intégration produit et comparaison technique avec l'API Géorisques brute."
         },
         {
           "label": "Étude exploratoire APMD ICPE 2025–2026",
           "href": "/fr/etudes/barometre-apmd-icpe-2026/",
-          "description": "Données empiriques complètes étayant les taux de scans (90,4 %) et statuts (68,0 %)."
+          "description": "Données empiriques complètes sur les 250 établissements, les scans et les statuts."
         }
       ],
       "cta": {
         "eyebrow": "ACCÈS PILOTE · AGENTS IA ET MCP",
-        "heading": "Tester les outils MCP ICPE dans vos processus métier IA",
-        "copy": "Partagez votre environnement cible (Claude, Cursor, Copilot ou agent interne) et votre cas d'usage ICPE pour participer au cadrage pilote MCP.",
+        "heading": "Tester le serveur MCP sur vos cas d'usage IA",
+        "copy": "Indiquez votre client cible (Claude, Cursor, VS Code ou agent interne) et vos besoins ICPE pour rejoindre le pilote MCP.",
         "primary_label": "Demander un accès pilote MCP",
         "primary_href": "/?from=mcp#audit-request-box",
-        "secondary_label": "Voir un aperçu simplifié dans la démo",
+        "secondary_label": "Voir un aperçu dans la démo",
         "secondary_href": "/?tab=dev#sandbox"
       }
     }

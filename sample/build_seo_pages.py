@@ -124,6 +124,7 @@ _UNSAFE_AMP_RE = re.compile(r"&(?!(?:lt|gt|quot);)")
 _CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 _ISO_DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 _SIRET_RE = re.compile(r"^\d{14}$")
+_INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
 
 
 class SeoBuildError(ValueError):
@@ -2366,6 +2367,12 @@ def _esc_text(value: str) -> str:
     return html.escape(value, quote=False)
 
 
+def _esc_inline_code(value: str) -> str:
+    """Escape HTML first, then wrap single-line `backtick` tokens in <code> tags."""
+    # Escape before regex substitution so angle brackets inside backticks remain safe text.
+    return _INLINE_CODE_RE.sub(r"<code>\1</code>", _esc_text(value))
+
+
 def _esc_attr(value: str) -> str:
     """Escape a double-quoted HTML attribute value without creating &#x27;."""
     return html.escape(value, quote=False).replace('"', "&quot;")
@@ -3355,6 +3362,7 @@ def _render_table(
     rows: Sequence[Sequence[str]],
     *,
     raw_html_cells: bool = False,
+    inline_code_cells: bool = False,
 ) -> str:
     """Render a responsive institutional data table wrapped in .table-wrap."""
     head_cells = "".join(f"<th>{_esc_text(header)}</th>" for header in headers)
@@ -3362,6 +3370,8 @@ def _render_table(
     for row in rows:
         if raw_html_cells:
             cells = "".join(f"<td>{cell}</td>" for cell in row)
+        elif inline_code_cells:
+            cells = "".join(f"<td>{_esc_inline_code(cell)}</td>" for cell in row)
         else:
             cells = "".join(f"<td>{_esc_text(cell)}</td>" for cell in row)
         body_rows.append(f"            <tr>{cells}</tr>")
@@ -3669,25 +3679,25 @@ def _render_content_section(section: dict[str, Any]) -> str:
     for para in section.get("paragraphs") or []:
         text = str(para).strip()
         if text:
-            parts.append(f"          <p>{_esc_text(text)}</p>")
+            parts.append(f"          <p>{_esc_inline_code(text)}</p>")
 
     bullets = [str(b).strip() for b in (section.get("bullets") or []) if str(b).strip()]
     if bullets:
-        items = "\n".join(f"            <li>{_esc_text(bullet)}</li>" for bullet in bullets)
+        items = "\n".join(f"            <li>{_esc_inline_code(bullet)}</li>" for bullet in bullets)
         parts.append(f'          <ul class="prose-list">\n{items}\n          </ul>')
 
     callout = section.get("callout")
     if isinstance(callout, str) and callout.strip():
-        parts.append(
-            f'          <aside class="callout-rail"><p>{_esc_text(callout.strip())}</p></aside>'
-        )
+        callout_html = _esc_inline_code(callout.strip())
+        parts.append(f'          <aside class="callout-rail"><p>{callout_html}</p></aside>')
     elif isinstance(callout, dict):
         c_title = str(callout.get("title") or "").strip()
         c_text = str(callout.get("text") or callout.get("body") or "").strip()
         if c_text:
             prefix = f"<strong>{_esc_text(c_title)} :</strong> " if c_title else ""
+            callout_html = _esc_inline_code(c_text)
             parts.append(
-                f'          <aside class="callout-rail"><p>{prefix}{_esc_text(c_text)}</p></aside>'
+                f'          <aside class="callout-rail"><p>{prefix}{callout_html}</p></aside>'
             )
 
     table = section.get("table")
@@ -3695,10 +3705,15 @@ def _render_content_section(section: dict[str, Any]) -> str:
         headers = [str(h) for h in (table.get("headers") or [])]
         rows = [[str(cell) for cell in row] for row in (table.get("rows") or [])]
         if headers and rows:
-            parts.append(_render_table(headers, rows))
+            parts.append(_render_table(headers, rows, inline_code_cells=True))
 
-    code_block = section.get("code_block")
-    if isinstance(code_block, dict):
+    raw_code_blocks: list[dict[str, Any]] = []
+    if isinstance(section.get("code_block"), dict):
+        raw_code_blocks.append(section["code_block"])
+    for block in section.get("code_blocks") or []:
+        if isinstance(block, dict):
+            raw_code_blocks.append(block)
+    for code_block in raw_code_blocks:
         code_text = str(code_block.get("code") or "")
         if code_text:
             label = str(code_block.get("label") or code_block.get("title") or "Exemple")

@@ -9,7 +9,7 @@
     />
     <meta
       name="description"
-      content="Intégrez les arrêtés ICPE structurés dans votre SaaS EHS, ESG ou KYB sans maintenir l'OCR des 90,4 % de scans ni le secours ToUnicode des PDF DREAL."
+      content="Intégrez les arrêtés ICPE structurés par SIRET dans votre SaaS EHS, ESG ou KYB via API REST, webhooks ou MCP, sans maintenir de pipeline OCR."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#143d2b" />
@@ -21,16 +21,16 @@
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:site_name" content="VIGILSITE" />
     <meta property="og:url" content="https://vigilsite.com/fr/solutions/saas-ehs-esg/" />
-    <meta property="og:title" content="Flux API ICPE et Géorisques pour SaaS EHS et ESG · VIGILSITE" />
-    <meta property="og:description" content="Intégrez les arrêtés ICPE structurés dans votre SaaS EHS, ESG ou KYB sans maintenir l'OCR des 90,4 % de scans ni le secours ToUnicode des PDF DREAL." />
+    <meta property="og:title" content="API ICPE et Géorisques pour SaaS EHS et ESG · VIGILSITE" />
+    <meta property="og:description" content="Intégrez les arrêtés ICPE structurés par SIRET dans votre SaaS EHS, ESG ou KYB via API REST, webhooks ou MCP, sans maintenir de pipeline OCR." />
     <meta property="og:image" content="https://vigilsite.com/assets/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Flux API ICPE et Géorisques pour SaaS EHS et ESG · VIGILSITE" />
-    <meta name="twitter:description" content="Intégrez les arrêtés ICPE structurés dans votre SaaS EHS, ESG ou KYB sans maintenir l'OCR des 90,4 % de scans ni le secours ToUnicode des PDF DREAL." />
+    <meta name="twitter:title" content="API ICPE et Géorisques pour SaaS EHS et ESG · VIGILSITE" />
+    <meta name="twitter:description" content="Intégrez les arrêtés ICPE structurés par SIRET dans votre SaaS EHS, ESG ou KYB via API REST, webhooks ou MCP, sans maintenir de pipeline OCR." />
     <meta name="twitter:image" content="https://vigilsite.com/assets/og-image.png" />
-    <title>Flux API ICPE et Géorisques pour SaaS EHS et ESG · VIGILSITE</title>
+    <title>API ICPE et Géorisques pour SaaS EHS et ESG · VIGILSITE</title>
     <link rel="stylesheet" href="/styles.css" />
     <script type="application/ld+json">
 {
@@ -47,12 +47,12 @@
       "@type": "WebPage",
       "@id": "https://vigilsite.com/fr/solutions/saas-ehs-esg/#page",
       "url": "https://vigilsite.com/fr/solutions/saas-ehs-esg/",
-      "name": "Flux API ICPE et Géorisques pour SaaS EHS et ESG · VIGILSITE",
-      "headline": "Intégrer un flux ICPE structuré dans votre SaaS EHS, ESG ou KYB",
-      "description": "Intégrez les arrêtés ICPE structurés dans votre SaaS EHS, ESG ou KYB sans maintenir l'OCR des 90,4 % de scans ni le secours ToUnicode des PDF DREAL.",
+      "name": "API ICPE et Géorisques pour SaaS EHS et ESG · VIGILSITE",
+      "headline": "Intégrer la veille ICPE dans votre SaaS EHS, ESG ou KYB",
+      "description": "Intégrez les arrêtés ICPE structurés par SIRET dans votre SaaS EHS, ESG ou KYB via API REST, webhooks ou MCP, sans maintenir de pipeline OCR.",
       "inLanguage": "fr-FR",
-      "datePublished": "2026-12-15",
-      "dateModified": "2026-12-15",
+      "datePublished": "2026-12-16",
+      "dateModified": "2026-12-16",
       "isPartOf": {
         "@id": "https://vigilsite.com/#website"
       },
@@ -88,34 +88,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Existe-t-il déjà un portail en libre-service pour générer une clé API ?",
+          "name": "Comment démarrer un test technique ou obtenir un accès API ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Non. Les contrats OpenAPI 3.1 et MCP sont publiés en prévisualisation pilote (pilot-preview). L'accès API et les Webhooks sur portefeuille sont ouverts sur demande dans le cadre d'un cadrage pilote B2B."
+            "text": "Vous pouvez télécharger immédiatement la spécification OpenAPI 3.1, le JSON Schema et l'échantillon réel de 250 établissements sans inscription. Il n'y a pas encore de portail libre-service pour générer une clé : les jetons API et webhooks pilotes sont fournis sur demande."
           }
         },
         {
           "@type": "Question",
-          "name": "Quelles licences encadrent la réutilisation des données dans un SaaS commercial ?",
+          "name": "Peut-on réutiliser ces données dans un SaaS commercial ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Les sources amont (MTE / DREAL via l'API Géorisques et DINUM via l'API Recherche d'entreprises) sont publiées sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale sous réserve de mention de la source, de la date de mise à jour et de non-dénaturation. Les données sont centrées sur les personnes morales et installations physiques, sans extraction d'emails ni de téléphones (les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles ; voir /confidentialite)."
+            "text": "Oui. Les sources publiques amont (MTE / DREAL via Géorisques et DINUM via l'API Recherche d'entreprises) sont sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale sous réserve d'afficher la source, la date de mise à jour et de ne pas dénaturer les actes. Les données portent sur les personnes morales et sites industriels, sans emails ni téléphones (détail sur /confidentialite)."
           }
         },
         {
           "@type": "Question",
-          "name": "Comment gérez-vous les 6,8 % de rapports DREAL natifs dont l'extraction texte est corrompue ?",
+          "name": "Comment gérez-vous les PDF scannés ou mal encodés ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Le pipeline évalue la lisibilité alphabétique du texte retourné par pdftotext. Lorsque la table ToUnicode du PDF génère une proportion anormale de symboles, le document est automatiquement redirigé vers l'extraction OCR multimodale afin de préserver la qualité des synthèses."
+            "text": "Chaque PDF passe d'abord par une détection de couche texte. Les arrêtés scannés (90,4 % des mises en demeure) partent directement en OCR, et les PDF natifs dont l'extraction texte sort des caractères corrompus basculent automatiquement en OCR. Chaque constat inclut le lien direct vers le PDF officiel et le numéro de page pour vérification."
           }
         },
         {
           "@type": "Question",
-          "name": "Le schéma est-il figé ou déjà compatible avec d'autres pays européens (IED 2.0) ?",
+          "name": "Le format est-il prêt pour d'autres pays européens ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Le schéma canonique v1 inclut nativement country_code et regime_framework (FR_ICPE, DE_BIMSCHG, ES_AAI, IT_AIA, EU_IED) afin de préparer l'ajout ultérieur d'autres registres industriels européens sans casser vos modèles de données."
+            "text": "La couverture actuelle concerne les installations ICPE en France. Le schéma v1 inclut déjà country_code et regime_framework (FR_ICPE, DE_BIMSCHG, ES_AAI, IT_AIA, EU_IED) afin de préparer l'ajout ultérieur d'autres registres européens sans modifier votre modèle de données."
           }
         }
       ]
@@ -171,12 +171,12 @@
       <div class="seo-top-band">
       <header class="seo-hero">
         <p class="eyebrow">SOLUTIONS · ÉDITEURS SAAS EHS, ESG ET KYB</p>
-        <h1 class="seo-title">Intégrer un flux ICPE structuré dans votre SaaS EHS, ESG ou KYB</h1>
-        <p class="seo-lead">Évitez de maintenir un pipeline de scraping Géorisques, d'OCR sur des arrêtés scannés et de résolution de statuts en interne : consommez un schéma JSON v1 normalisé, des Webhooks par SIRET et un contrat MCP documenté (accès pilote sur demande).</p>
+        <h1 class="seo-title">Intégrer la veille ICPE dans votre SaaS EHS, ESG ou KYB</h1>
+        <p class="seo-lead">Récupérez les dossiers ICPE, les mises en demeure extraites des PDF préfectoraux et les alertes par SIRET via API REST, webhooks ou MCP, sans construire ni maintenir un pipeline Géorisques et OCR en interne.</p>
         <div class="seo-meta-row">
           <span>Observatoire VigilSite</span>
           <span aria-hidden="true">·</span>
-          <span>Mis à jour le 15 décembre 2026</span>
+          <span>Mis à jour le 16 décembre 2026</span>
           <span aria-hidden="true">·</span>
           <span>Source : API Géorisques (Etalab v2.0)</span>
         </div>
@@ -184,58 +184,58 @@
       <section class="seo-kpi-strip" aria-label="Indicateurs clés">
         <div class="seo-kpi-cell">
           <span class="seo-kpi-value">90,4 %</span>
-          <span class="seo-kpi-label">de PDF APMD scannés exigeant un pipeline OCR dédié (226 sur 250)</span>
-        </div>
-        <div class="seo-kpi-cell">
-          <span class="seo-kpi-value">6,8 %</span>
-          <span class="seo-kpi-label">de rapports DREAL natifs à table ToUnicode corrompue (21 sur 308 rapports natifs)</span>
+          <span class="seo-kpi-label">des mises en demeure ICPE sont des PDF scannés (226 sur 250 analysés)</span>
         </div>
         <div class="seo-kpi-cell">
           <span class="seo-kpi-value">96,41 %</span>
-          <span class="seo-kpi-label">de couverture SIRET mesurée sur 2 700 sites ICPE sondés</span>
+          <span class="seo-kpi-label">des sites ICPE ont un SIRET renseigné (2 700 sites sondés)</span>
         </div>
         <div class="seo-kpi-cell">
-          <span class="seo-kpi-value">B2B</span>
-          <span class="seo-kpi-label">données centrées personnes morales sous Licence Ouverte Etalab v2.0</span>
+          <span class="seo-kpi-value">500 SIRET</span>
+          <span class="seo-kpi-label">contrôlables par requête via l'endpoint batch REST</span>
+        </div>
+        <div class="seo-kpi-cell">
+          <span class="seo-kpi-value">Etalab v2.0</span>
+          <span class="seo-kpi-label">données publiques réutilisables dans un produit commercial</span>
         </div>
       </section>
       </div>
 
       <article class="prose-article">
         <section class="seo-section">
-          <h2 class="seo-section-heading">Les quatre pièges techniques de l'ingestion directe de l'API Géorisques</h2>
-          <p>Sur le papier, brancher une plateforme EHS, un outil de conformité CSRD ou un moteur de scoring fournisseur KYB sur l'API publique Géorisques paraît trivial. En exploitation réelle, la collecte et l'exploitation fiable des arrêtés ICPE mobilisent une maintenance continue éloignée du cœur métier d'un éditeur SaaS.</p>
-          <p>Les sondes techniques exécutées par VigilSite sur 2 700 établissements ICPE et 250 dossiers enrichis documentent quatre frictions récurrentes que notre couche d'ingestion absorbe avant exposition JSON.</p>
+          <h2 class="seo-section-heading">Pourquoi l'intégration directe de Géorisques coûte cher à maintenir</h2>
+          <p>Appeler l'API publique Géorisques pour afficher les métadonnées d'un site prend une demi-journée. Maintenir en production une veille fiable sur les arrêtés ICPE pour un SaaS EHS, CSRD ou KYB est un tout autre sujet.</p>
+          <p>En pratique, quatre contraintes reviennent systématiquement dès que l'on industrialise la collecte sur le référentiel français :</p>
           <ul class="prose-list">
-            <li>Mur OCR des arrêtés préfectoraux : 90,4 % des mises en demeure primaires (226 sur 250, 4,0 pages en moyenne sur les 250 APMD ; 4,02 pages sur les 262 PDF sondés) sont des scans image sans couche texte.</li>
-            <li>Corruptions silencieuses des PDF natifs : lors de l'analyse complémentaire des documents récents, 6,8 % des rapports d'inspection DREAL natifs contrôlés (21 sur 308 rapports ; 21 sur 311 documents natifs en incluant 3 levées) embarquent une table de police ToUnicode défectueuse qui produit des suites illisibles sous pdftotext, imposant une détection automatique de ratio alphabétique et un basculement OCR.</li>
-            <li>Instabilités réseau amont et écrasement d'horodatage : le proxy F5 BIG-IP de l'API Géorisques v1 coupe ponctuellement les réponses chunked volumineuses (IncompleteRead), et le champ date_maj est écrasé à chaque mise à jour sans historique natif de première apparition.</li>
-            <li>Cycle de vie procédural non calculé : la source publique ne fournit aucun indicateur consolidé distinguant, dans l'échantillon exploratoire de 250 sites, une mise en demeure en cours (26,0 %), une échéance dépassée sans levée publiée (68,0 %) ou une levée publiée (6,0 %).</li>
+            <li>Des arrêtés presque tous scannés : 90,4 % des mises en demeure analysées (226 sur 250, environ 4 pages en moyenne) sont des images scannées sans couche texte. Sans OCR dédié, on ne récupère qu'un lien PDF.</li>
+            <li>Des PDF natifs parfois illisibles : même quand un rapport d'inspection DREAL contient du texte natif, des encodages de police cassés rendent l'extraction classique (<code>pdftotext</code>) inexploitable (6,8 % sur notre échantillon) et imposent une détection qualité suivie d'une reprise OCR.</li>
+            <li>Une collecte amont instable et sans historique : l'API Géorisques coupe ponctuellement les transferts volumineux (<code>IncompleteRead</code>) et écrase <code>date_maj</code> à chaque mise à jour sans conserver la première date de parution. Détecter un nouvel arrêté demande donc un polling régulier et une déduplication propre.</li>
+            <li>Aucun statut consolidé : les inspections, mises en demeure, levées et sanctions sont publiées comme fichiers indépendants, sans calcul de l'état courant du site (en cours, échéance dépassée sans levée publiée, levé ou sanctionné).</li>
           </ul>
         </section>
         <section class="seo-section">
-          <h2 class="seo-section-heading">Comparatif technique : intégration brute vs flux structuré VigilSite</h2>
-          <p>Voici ce que le contrat VigilSite v1 ajoute par rapport à une consommation directe de l'API Géorisques.</p>
+          <h2 class="seo-section-heading">API Géorisques brute vs VigilSite</h2>
+          <p>VigilSite absorbe la collecte, l'OCR, le suivi dans le temps et l'alerting pour exposer directement des dossiers exploitables dans votre produit.</p>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Capacité produit pour vos clients</th><th>API Géorisques brute</th><th>Flux JSON, Webhook et MCP VigilSite</th></tr></thead>
+            <thead><tr><th>Besoin produit</th><th>API Géorisques brute</th><th>VigilSite (API, webhooks et MCP)</th></tr></thead>
             <tbody>
-            <tr><td>Clé d'entrée SIRET à 14 chiffres</td><td>Présent sur 96,41 % des sites, pas de contrôle batch dédié</td><td>Consultation unitaire par SIRET et contrôle batch multi-SIRET</td></tr>
-            <tr><td>Contenu des APMD scannés (90,4 %)</td><td>Lien PDF image non indexé</td><td>10 catégories structurées, sévérité, délai, article visé et page PDF</td></tr>
-            <tr><td>Rapports DREAL natifs à police ToUnicode brisée (6,8 %)</td><td>Texte corrompu sous extracteurs classiques</td><td>Détection automatique et secours OCR multimodal complémentaire</td></tr>
-            <tr><td>Statut administratif (en cours, dépassé, levé)</td><td>Non calculé</td><td>Résolveur déterministe basé sur les arrêtés et levées publiés</td></tr>
-            <tr><td>Alerte événementielle portefeuille</td><td>Aucun Webhook natif (polling requis)</td><td>Événement Webhook signé icpe.apmd.detected par SIRET surveillé</td></tr>
-            <tr><td>Ouverture européenne future</td><td>Spécifique France</td><td>Schéma Europe-ready (country_code, regime_framework FR_ICPE / EU_IED)</td></tr>
+            <tr><td>Clé d'entrée SIRET</td><td>Présent sur 96,41 % des sites, pas de contrôle batch dédié</td><td>Consultation par SIRET et audit batch jusqu'à 500 SIRET par requête</td></tr>
+            <tr><td>Mises en demeure scannées (90,4 %)</td><td>Lien PDF image non indexé</td><td>10 catégories structurées, sévérité, délai, article visé et page PDF</td></tr>
+            <tr><td>Rapports d'inspection DREAL</td><td>Lien PDF brut, texte parfois corrompu</td><td>Détection des textes illisibles, reprise OCR et synthèse des constats</td></tr>
+            <tr><td>Statut administratif</td><td>Non calculé</td><td>Statut calculé d'après les arrêtés et levées publiés (<code>OPEN</code>, <code>OVERDUE</code>, <code>LIFTED</code>, <code>SANCTIONED</code>)</td></tr>
+            <tr><td>Alertes sur portefeuille</td><td>Aucun webhook (polling requis)</td><td>Webhook <code>icpe.apmd.detected</code> signé HMAC-SHA256 dès détection</td></tr>
+            <tr><td>Évolution européenne</td><td>Spécifique France</td><td>Modèle conçu pour s'étendre en Europe (<code>country_code</code>, <code>regime_framework</code>)</td></tr>
             </tbody>
           </table>
         </div>
         </section>
         <section class="seo-section">
-          <h2 class="seo-section-heading">Schéma JSON prêt pour l'Europe et périmètre RGPD maîtrisé</h2>
-          <p>Le contrat v1 (industrial-regulatory-act.schema.json) est conçu dès l'origine pour éviter toute refonte lors d'une extension européenne (champs country_code ISO 3166-1 et regime_framework supportant FR_ICPE, DE_BIMSCHG, ES_AAI, IT_AIA et EU_IED). Il repose exclusivement sur des données publiques ouvertes sous Licence Ouverte Etalab v2.0 (MTE / DREAL et DINUM), centrées sur les personnes morales et sans extraction d'emails ni de téléphones (voir /confidentialite).</p>
-          <p>Les contrats techniques API REST, Webhook et MCP sont publiés en prévisualisation pilote (accès pilote sur demande, sans portail libre-service actif à ce stade) afin de permettre à vos équipes produit et ingénierie de valider le modèle de données avant intégration.</p>
+          <h2 class="seo-section-heading">API REST, webhooks et modèle pensé pour l'Europe</h2>
+          <p>L'API REST, les webhooks et le serveur MCP partagent le même modèle JSON (<code>industrial-regulatory-act.schema.json</code>). La couverture actuelle porte sur les ICPE en France (<code>FR_ICPE</code>), mais les champs <code>country_code</code> et <code>regime_framework</code> (<code>DE_BIMSCHG</code>, <code>ES_AAI</code>, <code>IT_AIA</code>, <code>EU_IED</code>) sont déjà prévus pour ajouter d'autres registres européens sans casser vos modèles de données.</p>
+          <p>Les spécifications OpenAPI 3.1, JSON Schema et MCP sont publiques ; les accès API et webhooks sont ouverts sur demande pendant la phase pilote.</p>
           <div class="code-card">
-            <div class="code-card-head"><span>Extrait abrégé · Webhook icpe.apmd.detected (champs requis complets sur /fr/api/)</span></div>
+            <div class="code-card-head"><span>JSON · Extrait d'événement webhook icpe.apmd.detected</span></div>
             <pre class="code-block"><code>{
   "event_type": "icpe.apmd.detected",
   "portfolio_match": {
@@ -254,14 +254,15 @@
 }</code></pre>
           </div>
           <ul class="prose-list">
-            <li><a href="/fr/api/">Consulter la documentation API REST et Webhooks</a></li>
-            <li><a href="/fr/guides/api-georisques-pdf-scannes-ocr/">Lire le guide technique API Géorisques, PDF scannés et OCR</a></li>
+            <li><a href="/fr/api/">Consulter la documentation API REST et webhooks</a></li>
+            <li><a href="/fr/guides/api-georisques-pdf-scannes-ocr/">Lire le retour technique sur l'API Géorisques et l'OCR des PDF</a></li>
           </ul>
         </section>
         <section class="seo-section">
-          <h2 class="seo-section-heading">Conformité juridique pour vos clients finaux</h2>
-          <p>Chaque réponse API (dans l'enveloppe meta) et chaque événement Webhook (à la racine) inclut l'attribution Licence Ouverte Etalab v2.0 et la mention de non-opposabilité ; chaque dossier trouvé embarque l'URL HTTPS officielle du document sur georisques.gouv.fr. Vous pouvez afficher un lien direct de vérification dans votre interface EHS, ESG ou KYB tout en maîtrisant la traçabilité réglementaire.</p>
-          <aside class="callout-rail"><p>Vous pouvez inspecter immédiatement le schéma JSON Schema 2020-12 complet et tester le format sur le jeu public de 250 établissements avant tout cadrage OEM.</p></aside>
+          <h2 class="seo-section-heading">Licence commerciale et traçabilité dans votre interface</h2>
+          <p>Les données amont (MTE / DREAL via Géorisques et DINUM) sont publiées sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale dans un SaaS sous réserve de mentionner la source et la date de mise à jour. Chaque fiche retournée embarque le lien HTTPS direct vers l'arrêté PDF officiel sur georisques.gouv.fr ainsi que le numéro de page cité : vous pouvez l'afficher dans votre interface pour que vos utilisateurs vérifient toujours la pièce d'origine.</p>
+          <p>Le périmètre porte sur les personnes morales et les sites industriels, sans collecte d'emails ni de téléphones (les fiches publiques Géorisques pouvant ponctuellement mentionner des entreprises individuelles ; voir /confidentialite).</p>
+          <aside class="callout-rail"><p>Le JSON Schema complet et le jeu public de 250 établissements réels (<code>/data/sample_250.json</code>) sont téléchargeables librement pour tester votre intégration avant d'ouvrir un pilote.</p></aside>
         </section>
       </article>
 
@@ -269,20 +270,20 @@
         <h2 id="faq-heading" class="seo-section-heading">Questions fréquentes</h2>
         <div class="faq-list">
           <details class="faq-item">
-            <summary class="faq-summary">Existe-t-il déjà un portail en libre-service pour générer une clé API ?</summary>
-            <div class="faq-answer"><p>Non. Les contrats OpenAPI 3.1 et MCP sont publiés en prévisualisation pilote (pilot-preview). L'accès API et les Webhooks sur portefeuille sont ouverts sur demande dans le cadre d'un cadrage pilote B2B.</p></div>
+            <summary class="faq-summary">Comment démarrer un test technique ou obtenir un accès API ?</summary>
+            <div class="faq-answer"><p>Vous pouvez télécharger immédiatement la spécification OpenAPI 3.1, le JSON Schema et l'échantillon réel de 250 établissements sans inscription. Il n'y a pas encore de portail libre-service pour générer une clé : les jetons API et webhooks pilotes sont fournis sur demande.</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-summary">Quelles licences encadrent la réutilisation des données dans un SaaS commercial ?</summary>
-            <div class="faq-answer"><p>Les sources amont (MTE / DREAL via l'API Géorisques et DINUM via l'API Recherche d'entreprises) sont publiées sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale sous réserve de mention de la source, de la date de mise à jour et de non-dénaturation. Les données sont centrées sur les personnes morales et installations physiques, sans extraction d'emails ni de téléphones (les fiches publiques Géorisques pouvant marginalement inclure des entreprises individuelles ; voir /confidentialite).</p></div>
+            <summary class="faq-summary">Peut-on réutiliser ces données dans un SaaS commercial ?</summary>
+            <div class="faq-answer"><p>Oui. Les sources publiques amont (MTE / DREAL via Géorisques et DINUM via l'API Recherche d'entreprises) sont sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale sous réserve d'afficher la source, la date de mise à jour et de ne pas dénaturer les actes. Les données portent sur les personnes morales et sites industriels, sans emails ni téléphones (détail sur /confidentialite).</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-summary">Comment gérez-vous les 6,8 % de rapports DREAL natifs dont l'extraction texte est corrompue ?</summary>
-            <div class="faq-answer"><p>Le pipeline évalue la lisibilité alphabétique du texte retourné par pdftotext. Lorsque la table ToUnicode du PDF génère une proportion anormale de symboles, le document est automatiquement redirigé vers l'extraction OCR multimodale afin de préserver la qualité des synthèses.</p></div>
+            <summary class="faq-summary">Comment gérez-vous les PDF scannés ou mal encodés ?</summary>
+            <div class="faq-answer"><p>Chaque PDF passe d'abord par une détection de couche texte. Les arrêtés scannés (90,4 % des mises en demeure) partent directement en OCR, et les PDF natifs dont l'extraction texte sort des caractères corrompus basculent automatiquement en OCR. Chaque constat inclut le lien direct vers le PDF officiel et le numéro de page pour vérification.</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-summary">Le schéma est-il figé ou déjà compatible avec d'autres pays européens (IED 2.0) ?</summary>
-            <div class="faq-answer"><p>Le schéma canonique v1 inclut nativement country_code et regime_framework (FR_ICPE, DE_BIMSCHG, ES_AAI, IT_AIA, EU_IED) afin de préparer l'ajout ultérieur d'autres registres industriels européens sans casser vos modèles de données.</p></div>
+            <summary class="faq-summary">Le format est-il prêt pour d'autres pays européens ?</summary>
+            <div class="faq-answer"><p>La couverture actuelle concerne les installations ICPE en France. Le schéma v1 inclut déjà country_code et regime_framework (FR_ICPE, DE_BIMSCHG, ES_AAI, IT_AIA, EU_IED) afin de préparer l'ajout ultérieur d'autres registres européens sans modifier votre modèle de données.</p></div>
           </details>
         </div>
       </section>
@@ -291,16 +292,16 @@
         <h2 id="related-heading" class="seo-section-heading">Ressources associées</h2>
         <div class="related-links-grid">
           <a class="related-link-card" href="/fr/api/">
-            <strong>Contrat API REST et Webhooks</strong>
-            <span>Endpoints pilotes, schéma JSON v1, signature Webhook et spécification OpenAPI 3.1.</span>
+            <strong>Documentation API REST et webhooks</strong>
+            <span>Endpoints, exemples cURL et JSON, signature HMAC des webhooks et OpenAPI 3.1.</span>
           </a>
           <a class="related-link-card" href="/fr/mcp/">
             <strong>Serveur MCP ICPE</strong>
-            <span>Exposition des outils ICPE structurés pour assistants IA et agents métier.</span>
+            <span>Outils en lecture seule pour brancher Claude, Cursor ou vos agents IA internes.</span>
           </a>
           <a class="related-link-card" href="/fr/guides/api-georisques-pdf-scannes-ocr/">
-            <strong>Guide API Géorisques et PDF scannés</strong>
-            <span>Analyse technique de v1 vs v2, IncompleteRead, scans 90,4 % et bug ToUnicode.</span>
+            <strong>Guide API Géorisques et OCR</strong>
+            <span>Retour terrain sur l'API Géorisques, les coupures réseau et l'extraction OCR des PDF.</span>
           </a>
         </div>
       </section>
@@ -310,13 +311,13 @@
         <div class="container">
           <div class="seo-cta-box">
             <div class="seo-cta-copy">
-              <p class="eyebrow">CADRAGE PILOTE · ÉDITEURS SAAS</p>
-              <h2 id="cta-heading" class="seo-section-heading">Valider le schéma JSON sur votre cas d'intégration</h2>
-              <p>Partagez vos volumes de SIRET cibles et vos besoins Webhook ou API pour définir un pilote technique adapté à votre produit.</p>
+              <p class="eyebrow">PILOTE TECHNIQUE · ÉDITEURS SAAS</p>
+              <h2 id="cta-heading" class="seo-section-heading">Tester le flux ICPE sur votre cas d'intégration</h2>
+              <p>Indiquez vos volumes de SIRET et votre mode d'intégration cible (REST batch, webhooks ou MCP) pour ouvrir un pilote.</p>
             </div>
             <div class="seo-cta-actions">
               <a class="btn-primary" href="/?from=solutions-saas#audit-request-box">Demander un accès pilote API</a>
-              <a class="btn-secondary" href="/?tab=dev#sandbox">Explorer les aperçus simplifiés dans la démo</a>
+              <a class="btn-secondary" href="/?tab=dev#sandbox">Voir un aperçu dans la démo</a>
             </div>
           </div>
         </div>
