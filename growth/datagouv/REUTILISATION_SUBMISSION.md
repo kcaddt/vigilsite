@@ -131,7 +131,7 @@ Sources publiques : MTE / DREAL / BRGM (API Géorisques), DINUM (API Recherche d
 | **Type** | `type: visualization` | `Visualisation` *(note: `Article` and `Étude` do NOT exist in `data.gouv.fr`)* |
 | **Thématique** | `topic: environment_and_energy` | `Environnement et énergie` *(note: `Environnement et ressources` does NOT exist)* |
 | **URL** | `url` *(globally unique, zero UTMs)* | `https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/` |
-| **Image de couverture** | `image` | `niches/01-vigilsite-icpe/sample/sandbox/assets/barometre-apmd-2026-cover.png` (`1200 x 630 px`, `81.6 KB`, `88 px` horizontal safe margin for `16:9` cards) |
+| **Image de couverture** | `image` | `niches/01-vigilsite-icpe/sample/sandbox/assets/barometre-apmd-2026-cover.png` (`1200 x 630 px`, `382 KB`, `86 px` horizontal safe margin for `16:9` cards; dark Forest Green cartographic cover with real 250-site map) |
 | **API associées (Dataservices)** | `dataservices` | 1. `API Géorisques` (`672cf9b96136ac3468829100`, BRGM)<br>2. `API Recherche d’Entreprises` (`672cf684c3488a0c533f7094`, DINUM) |
 | **Jeux de données associés** | `datasets` | 1. `Installations classées pour la protection de l'environnement (ICPE) - France métropolitaine et DROM` (`66631f6d5ff38efa62d385ac`, BRGM)<br>2. `Mises en demeure ICPE (2025-2026) — Agrégats exploratoires sur 250 établissements` *(VigilSite — created in Step 1)*<br>3. *(Optional)* `Base Sirene des entreprises et de leurs établissements (SIREN, SIRET)` (`5b7ffc618b4c4169d30727e0`, Insee) |
 | **Mots-clés** `[FR Market Copy]` | `tags` *(3–96 chars each)* | `icpe, georisques, dreal, mise-en-demeure, risques-industriels, seveso, ocr, environnement` |
@@ -183,8 +183,8 @@ Sources publiques : MTE / DREAL / BRGM (API Géorisques), DINUM (API Recherche d
 
 Upload `niches/01-vigilsite-icpe/sample/sandbox/assets/barometre-apmd-2026-cover.png` (do **NOT** upload the site-wide `og-image.png`, which displays an individual operator card):
 
-- [ ] **Dimensions & weight:** `1200 x 630 px` PNG (`81.6 KB`, landscape `1.90:1`, resized cleanly by `udata` to `800 x 420 px`).
-- [ ] **`16:9` card crop safety:** All text and KPI blocks sit inside `>= 88 px` horizontal margins (`>= 84 px` required) and `>= 50 px` vertical margins (`>= 48 px` required), preventing edge clipping on `data.gouv.fr`'s `aspect-video object-cover` reuse cards (~`42 px` side crop).
+- [ ] **Dimensions & weight:** `1200 x 630 px` PNG (`382 KB`, landscape `1.90:1`, resized cleanly by `udata` to `800 x 420 px`).
+- [ ] **`16:9` card crop safety:** All text, France map, and KPI blocks sit inside `>= 86 px` horizontal margins (`>= 84 px` required) and `>= 46 px` vertical margins, preventing edge clipping on `data.gouv.fr`'s `aspect-video object-cover` reuse cards (~`42 px` side crop).
 - [ ] **Zero privacy or moderation risk:** Zero company names, zero SIRETs, zero `"Portail de données Géorisques"` ambiguity, zero SaaS/pricing banner; displays strictly aggregate metrics (`90,4 %`, `544`, `68,0 %`, `24,0 %`) and Etalab v2.0 attribution.
 
 ---
