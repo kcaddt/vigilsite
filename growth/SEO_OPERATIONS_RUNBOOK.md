@@ -216,9 +216,14 @@ Log weekly metrics every Monday (keep detailed lead logs in gitignored `data/01-
 
 | Week (ISO) | GSC Indexed (`/37`) | GSC Impressions | GSC Clicks | Bing Indexed (`/37`) | CF Visits (Total) | Top `/fr/` Landing Pages | Top Referrer Hosts (`data.gouv.fr`, press, AI) | B2B Form Leads (by `source_page`) | Qualified Discovery Calls Booked |
 |---|---:|---:|---:|---:|---:|---|---|---:|---:|
-| `2026-W51` | `0 / 37` | `0` | `0` | `0 / 37` | `0` | — | — | `0` | `0` |
+| `2026-W51` | `0 / 37` | `0` | `0` | `0 / 37` | `0` | — | `data.gouv.fr` published (`2026-12-17`) | `0` | `0` |
 | `2026-W52` | — | — | — | — | — | — | — | — | — |
 | `2027-W01` | — | — | — | — | — | — | — | — | — |
+
+**Live Off-Site Institutional Anchor URLs (`data.gouv.fr`, published `2026-12-17`):**
+- Organization (`vigilsite`, ID `6b23aa9868706a89a7086799`): `https://www.data.gouv.fr/organizations/vigilsite`
+- Companion Exploratory Dataset (ID `6b23ade4459c5694375f4fbf`, `quality.score = 1.0`): `https://www.data.gouv.fr/datasets/mises-en-demeure-icpe-2025-2026-agregats-exploratoires-sur-250-etablissements`
+- Official Réutilisation (linked to BRGM `API Géorisques`, DINUM `API Recherche d’Entreprises`, BRGM ICPE dataset, VigilSite dataset, INSEE Sirene): `https://www.data.gouv.fr/reuses/mises-en-demeure-icpe-2025-2026-pdf-georisques-et-motifs-sur-250-etablissements`
 
 ---
 

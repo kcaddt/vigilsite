@@ -1021,6 +1021,25 @@ def test_build_all_generates_43_pages_and_enforces_all_seo_and_security_invarian
         for item in baro_faq_node["mainEntity"]
     )
     baro_dataset_node = next(n for n in baro_ld["@graph"] if n.get("@type") == "Dataset")
+    assert baro_dataset_node["sameAs"] == (
+        "https://www.data.gouv.fr/datasets/"
+        "mises-en-demeure-icpe-2025-2026-agregats-exploratoires-sur-250-etablissements"
+    )
+    assert baro_dataset_node["isBasedOn"] == (
+        "https://www.data.gouv.fr/datasets/"
+        "installations-classees-pour-la-protection-de-lenvironnement-icpe-"
+        "france-metropolitaine-et-drom-3"
+    )
+    assert (
+        'href="https://www.data.gouv.fr/datasets/'
+        'mises-en-demeure-icpe-2025-2026-agregats-exploratoires-sur-250-etablissements"'
+        in barometre_html
+    )
+    assert (
+        'href="https://www.data.gouv.fr/reuses/'
+        'mises-en-demeure-icpe-2025-2026-pdf-georisques-et-motifs-sur-250-etablissements"'
+        in barometre_html
+    )
     dist_urls = {d["contentUrl"] for d in baro_dataset_node["distribution"]}
     for csv_name in _EXPECTED_DATAGOUV_CSVS:
         assert f"https://vigilsite.com/data/datagouv/{csv_name}" in dist_urls
@@ -1204,6 +1223,17 @@ def test_build_all_generates_43_pages_and_enforces_all_seo_and_security_invarian
     org_node = bsp._organization_node()
     assert org_node["alternateName"] == ["VigilSite", "vigilsite.com"]
     assert "https://www.linkedin.com/company/vigilsite" in org_node["sameAs"]
+    assert "https://www.data.gouv.fr/organizations/vigilsite" in org_node["sameAs"]
+    assert "https://www.data.gouv.fr/organizations/vigilsite" in llms_text
+    assert (
+        "https://www.data.gouv.fr/datasets/"
+        "mises-en-demeure-icpe-2025-2026-agregats-exploratoires-sur-250-etablissements" in llms_text
+    )
+    assert (
+        "https://www.data.gouv.fr/reuses/"
+        "mises-en-demeure-icpe-2025-2026-pdf-georisques-et-motifs-sur-250-etablissements"
+        in llms_text
+    )
 
 
 def test_french_date_and_pluralization_helpers() -> None:

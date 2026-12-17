@@ -43,6 +43,20 @@ NOINDEX_ROBOTS = "noindex, follow"
 MAX_TITLE_LENGTH = 65
 MAX_DESCRIPTION_LENGTH = 160
 BAROMETRE_COVER_URL = f"{SITE_BASE_URL}/assets/barometre-apmd-2026-cover.png"
+DATAGOUV_ORG_URL = "https://www.data.gouv.fr/organizations/vigilsite"
+DATAGOUV_DATASET_URL = (
+    "https://www.data.gouv.fr/datasets/"
+    "mises-en-demeure-icpe-2025-2026-agregats-exploratoires-sur-250-etablissements"
+)
+DATAGOUV_REUSE_URL = (
+    "https://www.data.gouv.fr/reuses/"
+    "mises-en-demeure-icpe-2025-2026-pdf-georisques-et-motifs-sur-250-etablissements"
+)
+DATAGOUV_BRGM_ICPE_DATASET_URL = (
+    "https://www.data.gouv.fr/datasets/"
+    "installations-classees-pour-la-protection-de-lenvironnement-icpe-"
+    "france-metropolitaine-et-drom-3"
+)
 
 DATAGOUV_TIDY_CSV_SPECS: tuple[tuple[str, str], ...] = (
     (
@@ -3236,7 +3250,10 @@ def _organization_node() -> dict[str, Any]:
         "alternateName": ["VigilSite", "vigilsite.com"],
         "url": f"{SITE_BASE_URL}/",
         "logo": f"{SITE_BASE_URL}/favicon.svg",
-        "sameAs": ["https://www.linkedin.com/company/vigilsite"],
+        "sameAs": [
+            "https://www.linkedin.com/company/vigilsite",
+            DATAGOUV_ORG_URL,
+        ],
     }
 
 
@@ -4385,6 +4402,13 @@ def render_barometre_page(
                 '            <li><a href="/data/barometre_icpe_2026_agregat.json">'
                 "barometre_icpe_2026_agregat.json</a> — Synthèse JSON avec métadonnées "
                 "méthodologiques et plan d'échantillonnage</li>\n"
+                f'            <li><a href="{DATAGOUV_DATASET_URL}" target="_blank" '
+                'rel="noopener noreferrer">Jeu de données publié sur data.gouv.fr</a> — '
+                "Accès aux 5 tables CSV et à l'explorateur tabulaire Etalab</li>\n"
+                f'            <li><a href="{DATAGOUV_REUSE_URL}" target="_blank" '
+                'rel="noopener noreferrer">Fiche de réutilisation officielle sur data.gouv.fr'
+                "</a> — Rattachée à l'API Géorisques (BRGM) et à l'API Recherche d'entreprises"
+                "</li>\n"
                 '            <li><a href="/sources">'
                 "Consulter le détail des sources officielles et de la licence Etalab v2.0"
                 "</a></li>\n"
@@ -4461,6 +4485,8 @@ def render_barometre_page(
             "spatialCoverage": "France métropolitaine",
             "isAccessibleForFree": True,
             "license": ETALAB_LICENSE_URL,
+            "sameAs": DATAGOUV_DATASET_URL,
+            "isBasedOn": DATAGOUV_BRGM_ICPE_DATASET_URL,
             "creator": {"@id": f"{SITE_BASE_URL}/#organization"},
             "distribution": dataset_distributions,
         },
@@ -4747,6 +4773,8 @@ def _render_observatory_master(
             "spatialCoverage": "France métropolitaine",
             "isAccessibleForFree": True,
             "license": ETALAB_LICENSE_URL,
+            "sameAs": DATAGOUV_DATASET_URL,
+            "isBasedOn": DATAGOUV_BRGM_ICPE_DATASET_URL,
             "creator": {"@id": f"{SITE_BASE_URL}/#organization"},
             "distribution": [
                 {
@@ -7206,6 +7234,11 @@ def write_llms_txt(
             "`API Géorisques` and DINUM legal registry `recherche-entreprises.api.gouv.fr`."
         ),
         f"- **License:** {ETALAB_LICENSE_LABEL} ({ETALAB_LICENSE_URL}).",
+        (
+            f"- **Official data.gouv.fr presence:** Organization ({DATAGOUV_ORG_URL}), "
+            f"exploratory open dataset ({DATAGOUV_DATASET_URL}), and official Réutilisation "
+            f"({DATAGOUV_REUSE_URL})."
+        ),
         (
             "- **Privacy (GDPR):** Focused on legal entities (SIRET / SIREN / AIOT) and physical "
             "ICPE sites; no extracted emails or phone numbers. Aggregated CSV/JSON exports and "

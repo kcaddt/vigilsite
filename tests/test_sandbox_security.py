@@ -918,6 +918,7 @@ def test_homepage_seo_snippet_isolation_and_programmatic_discovery() -> None:
     assert org.get("alternateName") == ["VigilSite", "vigilsite.com"]
     assert website.get("alternateName") == ["VigilSite", "vigilsite.com"]
     assert "https://www.linkedin.com/company/vigilsite" in (org.get("sameAs") or [])
+    assert "https://www.data.gouv.fr/organizations/vigilsite" in (org.get("sameAs") or [])
     for token in ("API REST", "Webhooks", "MCP"):
         assert token in str(org.get("description") or "")
 

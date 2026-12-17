@@ -20,6 +20,7 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 
 - **Upstream Sources:** French Ministry of Ecological Transition (MTE / DREAL) via `API Géorisques` and DINUM legal registry `recherche-entreprises.api.gouv.fr`.
 - **License:** Licence Ouverte / Open Licence Etalab v2.0 (https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
+- **Official data.gouv.fr presence:** Organization (https://www.data.gouv.fr/organizations/vigilsite), exploratory open dataset (https://www.data.gouv.fr/datasets/mises-en-demeure-icpe-2025-2026-agregats-exploratoires-sur-250-etablissements), and official Réutilisation (https://www.data.gouv.fr/reuses/mises-en-demeure-icpe-2025-2026-pdf-georisques-et-motifs-sur-250-etablissements).
 - **Privacy (GDPR):** Focused on legal entities (SIRET / SIREN / AIOT) and physical ICPE sites; no extracted emails or phone numbers. Aggregated CSV/JSON exports and /fr/icpe/ hubs contain zero company names, zero SIRETs, and zero personal data; in the exploratory `sample_250.json`, natural-person names on the 6 sole-proprietor records (SIRENE `nature_juridique` 1000) are redacted while keeping public AIOT/SIRET identifiers and all aggregate counts unchanged. Only the official Géorisques PDF order has legal force.
 
 ## Interactive Portal and Open Data
