@@ -35,7 +35,7 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 - [Open-Data Tidy CSV — Départements de l'échantillon (seuil >= 6 + AUTRES)](https://vigilsite.com/data/datagouv/barometre_icpe_2026_departements_echantillon.csv)
 - [Combined Aggregated CSV (Etalab v2.0, UTF-8 without BOM, zero company names)](https://vigilsite.com/data/barometre_icpe_2026_agregat.csv)
 - [Combined Aggregated JSON (Etalab v2.0, methodology metadata, zero company names)](https://vigilsite.com/data/barometre_icpe_2026_agregat.json)
-- [Observatoire ICPE France métropolitaine (32 aggregated hubs: 1 master hub, 4 motifs (3 indexed), 10 rubriques, 17 departments (8 indexed with >= 8 sites))](https://vigilsite.com/fr/icpe/)
+- [Base ICPE et Observatoire France métropolitaine (38 aggregated hubs: 1 master hub, 4 motifs (3 indexed), 16 rubriques, 17 departments (8 indexed with >= 8 sites))](https://vigilsite.com/fr/icpe/)
 
 ## Target B2B Vertical Solutions
 
@@ -56,8 +56,12 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 ## Reference Pillar Guides
 
 - [Arrêté de mise en demeure ICPE (L.171-7 et L.171-8)](https://vigilsite.com/fr/guides/mise-en-demeure-icpe-l171-8/)
-- [Rubrique 1510 : entrepôts couverts et sécurité incendie](https://vigilsite.com/fr/guides/rubrique-1510-entrepot-incendie/)
-- [Audit passif ICPE en due diligence SSP et cession](https://vigilsite.com/fr/guides/audit-icpe-due-diligence-ssp-ma/)
+- [Guide ICPE 1510 : entrepôts couverts et sécurité incendie](https://vigilsite.com/fr/guides/rubrique-1510-entrepot-incendie/)
+- [Audit ICPE : due diligence SSP, BASIAS, BASOL et cession](https://vigilsite.com/fr/guides/audit-icpe-due-diligence-ssp-ma/)
+- [BASIAS, BASOL, CASIAS, SIS et Base ICPE en due diligence sols](https://vigilsite.com/fr/guides/basias-basol-casias-icpe/)
+- [Porter à connaissance ICPE (R.181-46 et R.512-46-23)](https://vigilsite.com/fr/guides/porter-a-connaissance-icpe/)
+- [Inspection ICPE DREAL : déroulement, contradictoire et suites](https://vigilsite.com/fr/guides/inspection-icpe-dreal/)
+- [Garanties financières ICPE (L.516-1 et Loi Industrie Verte)](https://vigilsite.com/fr/guides/garanties-financieres-icpe/)
 
 ## Legal and Contact
 

@@ -216,9 +216,9 @@
       "slug": "fr/guides/rubrique-1510-entrepot-incendie",
       "schema_type": "Article",
       "eyebrow": "GUIDE SECTORIEL · OBSERVATOIRE VIGILSITE",
-      "title": "Rubrique 1510 ICPE : entrepôt, incendie et APMD · VIGILSITE",
-      "meta_description": "Seuils de la rubrique 1510, arrêté du 11 avril 2017, motifs incendie et rétention sur 47 sites classés 1510 et répartition des obligations exploitant-bailleur.",
-      "h1": "Rubrique 1510 ICPE : arrêté du 11 avril 2017, incendie et risques exploitant-bailleur",
+      "title": "Guide ICPE 1510 : entrepôt, incendie et APMD · VIGILSITE",
+      "meta_description": "Guide ICPE 1510 : seuils de classement, arrêté du 11 avril 2017, défense incendie et rétention D9A sur 47 sites classés 1510, risques bailleur et exploitant.",
+      "h1": "Guide ICPE 1510 : entrepôt couvert, arrêté du 11 avril 2017 et sécurité incendie",
       "lead": "La rubrique 1510 concentre le principal risque réglementaire ICPE de l'immobilier logistique en France. Sur 47 établissements portant cette rubrique et visés par un APMD en 2025-2026, défense incendie et confinement des eaux regroupent 60,2 % des non-conformités (50 sur 83). Les écarts administratifs (9) et le photovoltaïque en toiture (3 constats sur un unique site) pèsent nettement moins.",
       "breadcrumb_parent": {
         "label": "Observatoire ICPE",
@@ -375,6 +375,10 @@
             {
               "label": "Lire le guide procédure L.171-8 et suivi de levée",
               "href": "/fr/guides/mise-en-demeure-icpe-l171-8/"
+            },
+            {
+              "label": "Lire le guide porter à connaissance ICPE (R.512-46-23 et R.181-46)",
+              "href": "/fr/guides/porter-a-connaissance-icpe/"
             }
           ]
         }
@@ -428,9 +432,9 @@
       "slug": "fr/guides/audit-icpe-due-diligence-ssp-ma",
       "schema_type": "Article",
       "eyebrow": "GUIDE MÉTHODOLOGIQUE · OBSERVATOIRE VIGILSITE",
-      "title": "Audit passif ICPE par SIRET en due diligence SSP · VIGILSITE",
-      "meta_description": "Méthodologie d'audit passif ICPE par SIRET en Phase 1 SSP et acquisitions : croisement AIOT, rapports DREAL, signaux sols, rapport IED et garantie de passif.",
-      "h1": "Audit passif ICPE par SIRET en due diligence Phase 1 SSP et cessions-acquisitions : méthodologie complète",
+      "title": "Audit ICPE : due diligence, BASIAS, BASOL · VIGILSITE",
+      "meta_description": "Méthodologie d'audit ICPE par SIRET en due diligence SSP : croiser Base ICPE, BASIAS (CASIAS), BASOL, rapports DREAL, rapport IED et garantie de passif.",
+      "h1": "Audit ICPE en due diligence : croiser Base ICPE, BASIAS, BASOL et arrêtés DREAL",
       "lead": "En Phase 1 SSP comme en due diligence d'acquisition industrielle, les bases sols historiques ne suffisent plus à cerner le passif en formation. Voici comment croiser, en quatre étapes à partir d'un SIRET, Code AIOT, rubriques quantifiées, rapports DREAL et arrêtés scannés. La méthode s'appuie sur 250 dossiers et 1 202 rapports analysés.",
       "breadcrumb_parent": {
         "label": "Observatoire ICPE",
@@ -460,9 +464,15 @@
         {
           "heading": "1. Pourquoi l'audit ICPE par SIRET complète la Phase 1 SSP",
           "paragraphs": [
-            "En Phase 1 SSP (prestation A110 de la norme NF X31-620-2 : étude historique, documentaire et mémorielle) ou avant une cession-acquisition industrielle, les inventaires d'anciens sites et les secteurs d'information sur les sols ne captent que les pollutions déjà recensées. Les actes récents de police ICPE révèlent les passifs en cours de formation : défauts de confinement, réseaux piézométriques lacunaires, dépôts de déchets dangereux ou rejets aqueux hors normes.",
+            "En Phase 1 SSP (prestation A110 de la norme NF X31-620-2 : étude historique, documentaire et mémorielle) ou avant une cession-acquisition industrielle, les inventaires historiques CASIAS (ex-BASIAS), BASOL (intégré dans InfoSols) et les secteurs d'information sur les sols (SIS, art. L.125-6) ne captent que les pollutions passées ou déjà instruites. Les actes récents de police ICPE (Base ICPE sur Géorisques) révèlent au contraire les passifs en cours de formation : défauts de confinement, réseaux piézométriques lacunaires, dépôts de déchets dangereux ou rejets aqueux hors normes.",
             "Lors d'une cession de terrain (et non d'une cession de titres sociaux), l'article L.514-20 du Code de l'environnement encadre l'information due par le vendeur. Si une ICPE soumise à autorisation ou à enregistrement a été exploitée sur la parcelle, il doit en informer l'acquéreur par écrit. Il signale aussi, pour autant qu'il les connaisse, les dangers ou inconvénients importants qui en résultent. S'il était exploitant, il précise si son activité a entraîné la manipulation ou le stockage de substances chimiques ou radioactives. En cas de manquement et de pollution rendant le terrain impropre à la destination précisée dans le contrat, l'acquéreur dispose de deux ans à compter de la découverte de la pollution pour agir. Il peut demander la résolution de la vente, la restitution d'une partie du prix ou la réhabilitation aux frais du vendeur, si son coût ne paraît pas disproportionné par rapport au prix de vente.",
             "L'échantillon exploratoire non probabiliste de 250 établissements déjà visés par un APMD 2025-2026 illustre la fréquence de ces signaux (tous en Autorisation ou Enregistrement, dont 50 sites d'amorçage sectoriel incluant déchets et chimie-agro). La moitié, soit 125 sites (50,0 %), présente au moins une non-conformité liée aux sols, aux eaux ou aux déchets. Ces 185 constats couvrent la rétention et le confinement (60), les rejets aqueux et eaux souterraines (46), la gestion des déchets (40), les stockages non étiquetés ou non conformes (33) et les PFAS ou substances dangereuses (6)."
+          ],
+          "links": [
+            {
+              "label": "Comparer BASIAS, BASOL, CASIAS, SIS et Base ICPE",
+              "href": "/fr/guides/basias-basol-casias-icpe/"
+            }
           ]
         },
         {
@@ -571,7 +581,7 @@
         },
         {
           "question": "Que vérifier en priorité si une cible présente un APMD à échéance dépassée sans levée publiée ?",
-          "answer": "Consultez d'abord les rapports d'inspection DREAL postérieurs à l'arrêté, de demander au vendeur les justificatifs de mise en conformité transmis à l'inspection ainsi que toute correspondance préfectorale récente, puis d'encadrer les travaux résiduels dans le protocole d'acquisition et la garantie de passif."
+          "answer": "Consultez d'abord les rapports d'inspection DREAL postérieurs à l'arrêté, demandez au vendeur les justificatifs de mise en conformité transmis à l'inspection ainsi que toute correspondance préfectorale récente, puis encadrez les travaux résiduels dans le protocole d'acquisition et la garantie de passif."
         },
         {
           "question": "Toutes les ICPE d'un site cible apparaissent-elles dans l'API Géorisques ?",
@@ -607,6 +617,656 @@
         "primary_href": "/?from=guide-due-diligence#audit-request-box",
         "secondary_label": "Filtrer les motifs eau, air et PFAS",
         "secondary_href": "/?filter=WATER_AIR#sandbox"
+      }
+    },
+    {
+      "slug": "fr/guides/basias-basol-casias-icpe",
+      "schema_type": "Article",
+      "eyebrow": "GUIDE BASES PUBLIQUES · OBSERVATOIRE VIGILSITE",
+      "title": "BASIAS, BASOL, CASIAS et ICPE : due diligence · VIGILSITE",
+      "meta_description": "Différences entre BASIAS (devenu CASIAS), BASOL (InfoSols), SIS (L.125-6) et Base ICPE sur Géorisques : comment croiser ces 4 bases en audit sols et cession.",
+      "h1": "BASIAS, BASOL, CASIAS, SIS et Base ICPE : quelle base interroger en audit sols ?",
+      "lead": "Lors d'une étude historique Phase 1 SSP ou d'un audit foncier industriel, confondre BASIAS (désormais CASIAS), BASOL (intégré dans InfoSols), SIS et la Base ICPE laisse des angles morts majeurs. Voici le périmètre juridique exact de chaque référentiel public sur Géorisques et la méthode pour les croiser efficacement.",
+      "breadcrumb_parent": {
+        "label": "Observatoire ICPE",
+        "href": "/fr/icpe/"
+      },
+      "breadcrumb_label": "BASIAS, BASOL, CASIAS et ICPE",
+      "published_date": "2026-12-18",
+      "kpis": [
+        {
+          "value": "4 bases",
+          "label": "Référentiels complémentaires sur Géorisques (CASIAS, InfoSols/BASOL, SIS, ICPE)"
+        },
+        {
+          "value": "50,0 %",
+          "label": "Sites sous APMD avec signal sols, eau, rétention ou déchets (125/250)"
+        },
+        {
+          "value": "90,4 %",
+          "label": "Arrêtés APMD de la Base ICPE publiés en PDF scannés image (226/250)"
+        },
+        {
+          "value": "L.125-6",
+          "label": "Base légale des Secteurs d'Information sur les Sols (SIS)"
+        }
+      ],
+      "sections": [
+        {
+          "heading": "1. Comparatif opérationnel : CASIAS (ex-BASIAS), BASOL (InfoSols), SIS et Base ICPE",
+          "paragraphs": [
+            "Les professionnels de l'immobilier industriel, les bureaux d'études SSP et les avocats emploient encore couramment les sigles historiques BASIAS et BASOL. Sur le portail Géorisques du Ministère de la Transition écologique et du BRGM, l'architecture a évolué vers une consolidation sous InfoSols : la CASIAS a intégré l'ancien inventaire BASIAS, tandis que les fiches BASOL ont été regroupées au sein de la base des sites et sols pollués ou potentiellement pollués appelant une action des pouvoirs publics.",
+            "Ces trois couches sols ne recouvrent pas la Base ICPE (installations classées en exploitation ou en cessation). Chaque référentiel répond à une question juridique et temporelle différente : mémoire d'une activité ancienne, pollution connue suivie par l'État, servitude d'information urbanistique ou police administrative active sur un site industriel en fonctionnement."
+          ],
+          "table": {
+            "headers": [
+              "Référentiel Géorisques",
+              "Nature juridique",
+              "Ce qu'il prouve réellement",
+              "Angle mort principal"
+            ],
+            "rows": [
+              [
+                "CASIAS (ex-BASIAS)",
+                "Inventaire historique mémoriel des anciens sites industriels et activités de services",
+                "Une activité potentiellement polluante a existé sur ou près de la parcelle",
+                "Ne prouve ni l'existence ni l'absence de pollution avérée des sols"
+              ],
+              [
+                "Ex-BASOL (InfoSols SSP)",
+                "Base des sites et sols pollués ou potentiellement pollués appelant une action des pouvoirs publics",
+                "Pollution suspectée ou avérée ayant déjà motivé une instruction ou une gestion suivie par l'État",
+                "Ne capture pas les dérives récentes de rétention ou rejets sur un site actif non encore diagnostiqué"
+              ],
+              [
+                "SIS (art. L.125-6)",
+                "Secteurs d'Information sur les Sols arrêtés par le préfet et annexés aux documents d'urbanisme",
+                "Pollution connue imposant une étude de sols et une attestation en cas de changement d'usage ou permis",
+                "Couvre uniquement les terrains non exploités en ICPE active soumis à arrêté préfectoral SIS"
+              ],
+              [
+                "Base ICPE (Géorisques)",
+                "Registre des installations classées (Autorisation, Enregistrement, partiellement Déclaration)",
+                "Rubriques, capacités, rapports DREAL, arrêtés préfectoraux et mises en demeure en cours",
+                "90,4 % des APMD du panel sont des PDF scannés image sans moteur de recherche plein texte"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "2. Pourquoi un terrain absent de BASOL et des SIS peut quand même porter un passif",
+          "paragraphs": [
+            "En pratique, l'erreur la plus fréquente en pré-qualification foncière consiste à s'arrêter à un État des Risques (ERP) vierge de SIS et à l'absence de fiche ex-BASOL. Or un site industriel en activité soumis à autorisation ou enregistrement ICPE n'a généralement pas vocation à figurer en SIS tant qu'il reste encadré par la police des installations classées.",
+            "C'est précisément dans les rapports d'inspection DREAL et les arrêtés de mise en demeure de la Base ICPE qu'apparaissent les premiers indices de dégradation environnementale : cuvettes de rétention fissurées, piézomètres absents ou non analysés, bassins de lixiviats non étanches, rejets aqueux dépassant les valeurs limites ou stockages de déchets dangereux hors abri. Dans l'échantillon exploratoire de 250 sites sous APMD, 125 établissements (50,0 %) portent au moins un constat lié à la rétention, aux rejets aqueux, aux déchets ou aux substances dangereuses."
+          ],
+          "bullets": [
+            "Site absent de CASIAS mais présent en Base ICPE : activité récente en exploitation, souvent logistique (1510), chimie (4510) ou déchets (2713/2714), où le risque réside dans les prescriptions d'exploitation et les écarts DREAL.",
+            "Site présent en CASIAS sans fiche BASOL : mémoire historique imposant de vérifier les activités passées (cuves enterrées, ateliers de traitement de surface, anciens dépôts pétroliers 4734).",
+            "Site présent en Base ICPE avec statut IED (62 sites dans le panel) : exigence de rapport de base (art. L.515-30 et R.515-59) fixant l'état de référence des sols et nappes opposable lors de la cessation."
+          ]
+        },
+        {
+          "heading": "3. Méthode en 4 vérifications pour croiser sols et Base ICPE",
+          "paragraphs": [
+            "Un croisement rigoureux associe systématiquement une entrée géographique (parcelle cadastrale et rayon de voisinage) et une entrée juridique (SIRET de l'exploitant actuel, anciens exploitants et Code AIOT). La seule recherche par SIRET sur Géorisques ne retrouve pas les anciens exploitants radiés rattachés à la même parcelle, tandis que la seule carte CASIAS ignore les mises en demeure récentes signées par le préfet.",
+            "L'ordre suivant limite les faux négatifs lors d'une Phase 1 SSP (prestation A110 de la norme NF X31-620-2) ou d'une revue d'acquisition :"
+          ],
+          "bullets": [
+            "1. Requête géographique sur Géorisques (CASIAS, InfoSols SSP et SIS) sur l'emprise cadastrale et son voisinage hydraulique amont/aval.",
+            "2. Vérification de l'obligation d'information vendeur au titre de l'article L.514-20 du Code de l'environnement dès qu'une ICPE en Autorisation ou Enregistrement a été exploitée sur le terrain.",
+            "3. Extraction de la fiche Base ICPE complète (Code AIOT, rubriques quantifiées, statut Seveso/IED, historique des 1 202 rapports DREAL et actes préfectoraux).",
+            "4. Lecture OCR des arrêtés préfectoraux récents (APMD, arrêtés complémentaires et levées) afin de repérer les prescriptions piézométriques, de confinement ou de mise en sécurité."
+          ]
+        },
+        {
+          "heading": "4. Limites d'interprétation des données ouvertes Géorisques",
+          "paragraphs": [
+            "Les quatre bases accessibles via Géorisques sont publiées sous Licence Ouverte Etalab v2.0 mais restent hétérogènes dans leur fraîcheur. L'inventaire CASIAS comporte des géolocalisations parfois approximatives au centroïde communal, et la Base ICPE couvre de manière inégale les installations relevant de la simple Déclaration.",
+            "Pour les équipes SSP et les conseils juridiques, l'automatisation sert à fiabiliser la collecte documentaire et la traçabilité des PDF officiels, jamais à se substituer à l'interprétation hydrogéologique ni aux investigations de terrain Phase 2 lorsque des indices concordants apparaissent."
+          ],
+          "callout": "Précaution méthodologique : VigilSite agrège exclusivement des données publiques ouvertes (MTE / DREAL / BRGM, Licence Ouverte Etalab v2.0). Les synthèses ne remplacent ni une prestation certifiée NF X31-620 ni un avis juridique.",
+          "links": [
+            {
+              "label": "Lire le guide complet Audit ICPE en due diligence SSP",
+              "href": "/fr/guides/audit-icpe-due-diligence-ssp-ma/"
+            },
+            {
+              "label": "Explorer la Base ICPE et l'Observatoire par rubrique",
+              "href": "/fr/icpe/"
+            },
+            {
+              "label": "Voir le motif Eau, air et PFAS",
+              "href": "/fr/icpe/motif/eau-air-pfas/"
+            }
+          ]
+        }
+      ],
+      "faqs": [
+        {
+          "question": "BASIAS existe-t-elle toujours ou a-t-elle été remplacée par CASIAS ?",
+          "answer": "L'ancien inventaire BASIAS a été intégré dans la CASIAS (Carte des Anciens Sites Industriels et Activités de Services) sur le portail Géorisques. Elle conserve la mémoire des activités industrielles ou de services passées sans attester à elle seule d'une pollution avérée."
+        },
+        {
+          "question": "Quelle est la différence entre ex-BASOL et un Secteur d'Information sur les Sols (SIS) ?",
+          "answer": "Ex-BASOL (regroupé dans InfoSols sur Géorisques) recense les sites et sols pollués ou potentiellement pollués appelant une action des pouvoirs publics. Les SIS, instaurés par l'article L.125-6 du Code de l'environnement, sont des périmètres arrêtés par le préfet et annexés au PLU qui déclenchent des études de sols et attestations obligatoires lors de projets d'aménagement ou de changement d'usage."
+        },
+        {
+          "question": "Pourquoi interroger la Base ICPE si un terrain ne figure ni en SIS ni en BASOL ?",
+          "answer": "Une ICPE en activité relève de la police préfectorale des installations classées plutôt que du classement en SIS. Des fuites de rétention, des dépassements de rejets aqueux ou des obligations de surveillance piézométrique apparaissent d'abord dans les rapports d'inspection DREAL et les arrêtés de mise en demeure de la Base ICPE."
+        },
+        {
+          "question": "Comment la recherche par SIRET complète-t-elle la recherche cadastrale CASIAS/SIS ?",
+          "answer": "La recherche cadastrale identifie le passé de la parcelle (CASIAS, SIS, InfoSols), tandis que la recherche par SIRET et Code AIOT remonte les titres ICPE en vigueur, les rubriques quantifiées et les arrêtés préfectoraux récents de l'exploitant actuel ou du groupe cible."
+        }
+      ],
+      "related_links": [
+        {
+          "label": "Guide Audit ICPE en due diligence SSP",
+          "href": "/fr/guides/audit-icpe-due-diligence-ssp-ma/",
+          "description": "Méthodologie complète en 4 étapes : SIRET, Code AIOT, chronologie DREAL et garantie de passif."
+        },
+        {
+          "label": "Solution Bureaux d'études SSP",
+          "href": "/fr/solutions/bureaux-etudes-ssp/",
+          "description": "Pré-qualification automatisée des arrêtés ICPE scannés par SIRET avant visite terrain."
+        },
+        {
+          "label": "Base ICPE : observatoire et rubriques",
+          "href": "/fr/icpe/",
+          "description": "Agrégats exploratoires sur 250 établissements, 16 rubriques et 17 départements."
+        }
+      ],
+      "cta": {
+        "eyebrow": "AUDIT SOLS ET BASE ICPE",
+        "heading": "Croiser automatiquement vos SIRET cibles avec les arrêtés DREAL",
+        "copy": "Transmettez jusqu'à 10 SIRET pour obtenir une pré-qualification structurée des rubriques ICPE, inspections DREAL et mises en demeure extraites de PDF scannés.",
+        "primary_label": "Tester sur vos SIRET cibles",
+        "primary_href": "/?from=guide-due-diligence#audit-request-box",
+        "secondary_label": "Explorer la carte (250 sites)",
+        "secondary_href": "/#sandbox"
+      }
+    },
+    {
+      "slug": "fr/guides/porter-a-connaissance-icpe",
+      "schema_type": "Article",
+      "eyebrow": "GUIDE PROCÉDURE · OBSERVATOIRE VIGILSITE",
+      "title": "Porter à connaissance ICPE : procédure DREAL · VIGILSITE",
+      "meta_description": "Porter à connaissance ICPE (art. R.181-46 en Autorisation et R.512-46-23 en Enregistrement) : modification notable vs substantielle, délais et risque APMD.",
+      "h1": "Porter à connaissance ICPE (R.181-46 et R.512-46-23) : procédure, délais et risques DREAL",
+      "lead": "Toute modification notable d'une installation classée (extension d'entrepôt, nouveau stockage, hausse de capacité ou changement de procédé) doit être portée à la connaissance du préfet avant sa réalisation. Réalisée sans dossier préalable, elle expose l'exploitant à une mise en demeure L.171-8 ou L.171-7 lors du contrôle DREAL suivant.",
+      "breadcrumb_parent": {
+        "label": "Observatoire ICPE",
+        "href": "/fr/icpe/"
+      },
+      "breadcrumb_label": "Porter à connaissance ICPE",
+      "published_date": "2026-12-18",
+      "kpis": [
+        {
+          "value": "R.181-46",
+          "label": "Cadre du porter à connaissance en Autorisation environnementale"
+        },
+        {
+          "value": "R.512-46-23",
+          "label": "Cadre du porter à connaissance en régime d'Enregistrement"
+        },
+        {
+          "value": "28,4 %",
+          "label": "Sites du panel touchés par un grief administratif ou déclaration (71/250)"
+        },
+        {
+          "value": "1 à 3 mois",
+          "label": "Délai usuel imposé par APMD pour déposer un dossier de régularisation"
+        }
+      ],
+      "sections": [
+        {
+          "heading": "1. Modification notable ou substantielle : les critères R.181-46 et R.512-46-23",
+          "paragraphs": [
+            "Le Code de l'environnement encadre strictement l'évolution en cours de vie d'une ICPE afin d'éviter qu'un site ne s'écarte progressivement du périmètre étudié dans son arrêté initial. Deux articles miroirs structurent la procédure selon le régime administratif de l'établissement : l'article R.181-46 pour l'Autorisation environnementale et l'article R.512-46-23 pour l'Enregistrement.",
+            "Dans les deux régimes, l'exploitant doit transmettre au préfet, avant toute réalisation, un dossier de porter à connaissance (PAC) comportant tous les éléments d'appréciation utiles (plans, incidence sur les rubriques, étude des dangers ou des incidences, moyens incendie et rejets). L'inspection des installations classées (DREAL ou DRIEAT) qualifie ensuite la modification pour déterminer les suites administratives."
+          ],
+          "table": {
+            "headers": [
+              "Qualification DREAL",
+              "Critères principaux",
+              "Suite administrative",
+              "Impact calendrier"
+            ],
+            "rows": [
+              [
+                "Modification non notable",
+                "Évolution mineure sans incidence sur les dangers, inconvénients ou prescriptions",
+                "Simple information ou prise d'acte sans procédure lourde",
+                "Poursuite immédiate sous réserve de traçabilité"
+              ],
+              [
+                "Modification notable non substantielle",
+                "Nouvel équipement, ajustement de stockage ou procédé maîtrisé sans franchissement critique",
+                "Prise d'acte préfectorale ou arrêté préfectoral complémentaire (APC) fixant des prescriptions adaptées",
+                "Instruction DREAL de quelques mois avant ou avec prescriptions"
+              ],
+              [
+                "Modification substantielle",
+                "Franchissement d'un seuil d'évaluation environnementale, extension majeure ou dangers et inconvénients nouveaux significatifs",
+                "Obligation de déposer une nouvelle demande complète d'autorisation ou d'enregistrement",
+                "Instruction complète avec consultation du public et étude d'impact"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "2. Cas pratiques déclenchant un porter à connaissance en entreprise",
+          "paragraphs": [
+            "Sur les plateformes logistiques (rubrique 1510), les usines agroalimentaires ou les sites de déchets, le défaut de porter à connaissance naît rarement d'une volonté de fraude : il résulte d'ajustements opérationnels décidés pour répondre à un client ou à une contrainte industrielle sans passage préalable par la fonction HSE.",
+            "Les quatre situations suivantes reviennent de manière récurrente dans les constats DREAL :"
+          ],
+          "bullets": [
+            "Évolution des matières stockées en entrepôt 1510 ou 1530 : arrivée de produits inflammables (4331), d'aérosols, de plastiques (2663) ou hausse de la hauteur de stockage modifiant les flux thermiques.",
+            "Modification des utilités et équipements annexes : remplacement d'une installation frigorifique (rubrique 1185), ajout d'une zone de charge de batteries lithium (2925-2) ou pose de panneaux photovoltaïques en toiture.",
+            "Augmentation des capacités de traitement ou de stockage de déchets (rubriques 2710, 2713, 2714, 2781) au-delà des volumes visés dans l'arrêté préfectoral initial.",
+            "Réaménagement interne affectant la défense incendie, les voies engins SDIS, les murs coupe-feu ou le dimensionnement du bassin de confinement des eaux d'extinction."
+          ]
+        },
+        {
+          "heading": "3. Conséquences d'un oubli : de la visite DREAL à la mise en demeure",
+          "paragraphs": [
+            "Lorsque l'inspecteur constate sur site une activité ou un aménagement non couvert par le titre en vigueur, deux fondements peuvent être mobilisés. Si l'extension fait basculer le site dans une nouvelle rubrique ou un régime supérieur sans titre, le préfet applique l'article L.171-7 (exploitation sans titre), avec possibilité de mesures conservatoires ou de suspension immédiate jusqu'à régularisation.",
+            "Si l'écart porte sur une modification notable non déclarée au sein d'un site déjà titré, la mise en demeure vise les articles L.171-8 et R.181-46 ou R.512-46-23, enjoignant à l'exploitant de déposer un dossier complet sous 1 à 3 mois ou de revenir à la configuration autorisée. Dans le panel exploratoire de 250 établissements, 71 sites (28,4 %) présentent au moins un grief relevant de la famille administrative et déclarative (75 constats sur 544)."
+          ]
+        },
+        {
+          "heading": "4. Vigilance bailleur, assureur et acquéreur sur les arrêtés complémentaires",
+          "paragraphs": [
+            "Un porter à connaissance aboutit fréquemment à un arrêté préfectoral complémentaire (APC) : dans l'échantillon de 250 sites, les historiques Géorisques recensent 1 159 arrêtés complémentaires pour 183 arrêtés d'autorisation initiaux. Ces actes modifient concrètement les capacités autorisées, les délais de travaux ou les prescriptions incendie opposables.",
+            "Pour une foncière propriétaire d'un entrepôt loué ou un acquéreur en due diligence, comparer l'activité réelle du locataire avec le dernier tableau de classement ICPE publié évite de découvrir trop tard une exploitation hors périmètre."
+          ],
+          "callout": "Information réglementaire : ce guide présente le cadre général des articles R.181-46 et R.512-46-23 du Code de l'environnement à titre documentaire. L'appréciation du caractère substantiel d'un projet relève toujours de l'instruction préfectorale et du conseil d'un spécialiste.",
+          "links": [
+            {
+              "label": "Lire le guide mise en demeure ICPE (L.171-7 et L.171-8)",
+              "href": "/fr/guides/mise-en-demeure-icpe-l171-8/"
+            },
+            {
+              "label": "Lire le guide ICPE 1510 : entrepôts et incendie",
+              "href": "/fr/guides/rubrique-1510-entrepot-incendie/"
+            },
+            {
+              "label": "Explorer le hub Rubrique 1185 (gaz fluorés)",
+              "href": "/fr/icpe/rubrique/1185/"
+            }
+          ]
+        }
+      ],
+      "faqs": [
+        {
+          "question": "Quel article du Code de l'environnement régit le porter à connaissance ICPE ?",
+          "answer": "L'article R.181-46 encadre le porter à connaissance pour les installations soumises à Autorisation environnementale. L'article R.512-46-23 fixe le dispositif équivalent pour les installations soumises au régime de l'Enregistrement."
+        },
+        {
+          "question": "Faut-il déposer le porter à connaissance avant de démarrer les travaux ?",
+          "answer": "Oui. Les articles R.181-46 et R.512-46-23 imposent une transmission préalable au préfet, avant la réalisation de la modification notable, accompagnée de tous les éléments techniques permettant à l'inspection DREAL d'apprécier les impacts."
+        },
+        {
+          "question": "Quelle différence existe entre modification notable et modification substantielle ?",
+          "answer": "Une modification notable non substantielle peut être encadrée par un arrêté préfectoral complémentaire ou une prise d'acte. Une modification substantielle (franchissement de seuils critiques, nouveaux dangers ou inconvénients significatifs) exige une nouvelle demande complète d'autorisation ou d'enregistrement."
+        },
+        {
+          "question": "Quel risque court l'exploitant s'il réalise une modification notable sans PAC ?",
+          "answer": "Lors d'une inspection DREAL, l'absence de porter à connaissance expose l'exploitant à une mise en demeure de régulariser ou de remettre le site dans sa configuration initiale (art. L.171-8, ou L.171-7 en cas d'exploitation sans titre), avec risque d'amende, d'astreinte ou de suspension en cas d'inexécution."
+        }
+      ],
+      "related_links": [
+        {
+          "label": "Guide Mise en demeure ICPE (L.171-8)",
+          "href": "/fr/guides/mise-en-demeure-icpe-l171-8/",
+          "description": "Procédure contradictoire, délais d'exécution, sanctions financières et levées."
+        },
+        {
+          "label": "Guide Inspection ICPE DREAL",
+          "href": "/fr/guides/inspection-icpe-dreal/",
+          "description": "Comment se déroule une visite d'inspection et comment lire un rapport DREAL."
+        },
+        {
+          "label": "Solution Foncières et logistique",
+          "href": "/fr/solutions/foncieres-logistique/",
+          "description": "Suivi des arrêtés préfectoraux et modifications sur actifs loués par SIRET."
+        }
+      ],
+      "cta": {
+        "eyebrow": "SUIVI DES ARRÊTÉS ET MODIFICATIONS",
+        "heading": "Détecter les mises en demeure et arrêtés complémentaires sur vos sites",
+        "copy": "Testez la veille VigilSite sur une liste de SIRET pour suivre automatiquement les APMD, arrêtés complémentaires et historiques d'inspections DREAL.",
+        "primary_label": "Tester sur votre liste de SIRET",
+        "primary_href": "/?from=guide-l171-8#audit-request-box",
+        "secondary_label": "Explorer la Base ICPE",
+        "secondary_href": "/fr/icpe/"
+      }
+    },
+    {
+      "slug": "fr/guides/inspection-icpe-dreal",
+      "schema_type": "Article",
+      "eyebrow": "GUIDE CONTRÔLE · OBSERVATOIRE VIGILSITE",
+      "title": "Inspection ICPE DREAL : déroulement et suites · VIGILSITE",
+      "meta_description": "Inspection ICPE par la DREAL (25 920 visites nationales en 2025) : visite inopinée ou annoncée, rapport contradictoire L.171-6 et L.514-5, publication et APMD.",
+      "h1": "Inspection ICPE par la DREAL : déroulement de la visite, contradictoire et suites administratives",
+      "lead": "Chaque année, l'inspection des installations classées conduit plus de 25 000 visites sur le terrain (25 920 en 2025 selon le Ministère de la Transition écologique). De la visite annoncée ou inopinée au rapport contradictoire (L.171-6 et L.514-5) puis à l'éventuel arrêté de mise en demeure, voici la mécanique exacte d'un contrôle DREAL.",
+      "breadcrumb_parent": {
+        "label": "Observatoire ICPE",
+        "href": "/fr/icpe/"
+      },
+      "breadcrumb_label": "Inspection ICPE DREAL",
+      "published_date": "2026-12-18",
+      "kpis": [
+        {
+          "value": "25 920",
+          "label": "Visites d'inspection ICPE conduites en France en 2025 (MTE)"
+        },
+        {
+          "value": "3 821",
+          "label": "Arrêtés de mise en demeure ICPE signés en France en 2024 (MTE)"
+        },
+        {
+          "value": "1 202",
+          "label": "Rapports d'inspection archivés sur les 250 sites du panel (4,8 par site)"
+        },
+        {
+          "value": "L.171-6",
+          "label": "Obligation de transmission du rapport et phase contradictoire préalable"
+        }
+      ],
+      "sections": [
+        {
+          "heading": "1. Qui inspecte les ICPE et comment sont ciblées les visites ?",
+          "paragraphs": [
+            "En France métropolitaine, la police des installations classées est exercée par l'inspection des installations classées, rattachée aux DREAL en région, à la DRIEAT en Île-de-France, ou aux DDETSPP/DDPP pour les établissements agricoles, abattoirs et activités agroalimentaires (et aux DEAL outre-mer). Les visites peuvent être programmées dans le cadre du plan pluriannuel d'inspection (notamment pour les sites Seveso et IED), thématiques (actions nationales sur les entrepôts 1510, la sécurité incendie, les déchets ou les PFAS), ou réactives à la suite d'un incident ou d'une plainte de riverains.",
+            "Les visites peuvent être annoncées (avec envoi préalable d'une liste de pièces à préparer) ou totalement inopinées : l'article L.171-1 du Code de l'environnement confère aux inspecteurs un droit d'accès aux locaux professionnels durant les heures d'activité, sans préavis, ainsi que le droit de consulter tout document utile et d'effectuer des prélèvements."
+          ],
+          "table": {
+            "headers": [
+              "Étape de l'inspection",
+              "Base légale",
+              "Document produit",
+              "Visibilité publique sur Géorisques"
+            ],
+            "rows": [
+              [
+                "Visite sur site (annoncée ou inopinée)",
+                "Art. L.171-1 à L.171-5",
+                "Constatations terrain, vérification des équipements et registres",
+                "Non publiée avant finalisation du rapport"
+              ],
+              [
+                "Rapport d'inspection et contradictoire",
+                "Art. L.171-6 et L.514-5",
+                "Rapport transmis simultanément au préfet et à l'exploitant (délai d'observations)",
+                "Publié en PDF sur Géorisques (fiches établissements A et E)"
+              ],
+              [
+                "Suites administratives (si NC majeure)",
+                "Art. L.171-7 ou L.171-8-I",
+                "Arrêté préfectoral de mise en demeure (APMD) avec échéances",
+                "Publié sur le site préfectoral (art. R.171-1) et sur Géorisques"
+              ],
+              [
+                "Contrôle de récolement et levée ou sanction",
+                "Art. L.171-8-II",
+                "Nouveau rapport DREAL, arrêté de levée ou arrêté de sanction (amende, astreinte, suspension)",
+                "Publication fréquemment différée ou en PDF scannés image"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "2. Ce que vérifie concrètement l'inspecteur sur le terrain",
+          "paragraphs": [
+            "Une inspection ICPE confronte systématiquement la réalité physique du site aux prescriptions opposables (arrêté préfectoral individuel, arrêtés complémentaires et arrêtés ministériels sectoriels). Sur les 250 établissements de l'échantillon exploratoire VigilSite (qui totalisent 1 202 rapports d'inspection publiés, soit 4,8 visites archivées par site en moyenne et 574 rapports sur 2025-2026), la répartition des 544 non-conformités ayant conduit à un APMD montre clairement les priorités de contrôle :",
+            "La sécurité incendie et le sprinklage représentent le premier poste (151 constats sur 99 sites, soit 39,6 % des établissements), suivis des prescriptions techniques transverses comme les POI, ATEX, foudre ou équipements sous pression (96 constats sur 62 sites), de la conformité administrative et des modifications notables (75 constats sur 71 sites) et de la rétention ou du confinement des eaux d'extinction (60 constats sur 53 sites)."
+          ],
+          "bullets": [
+            "Avant la visite : cohérence entre les rubriques autorisées et les quantités réellement présentes (produits dangereux, combustibles 1510, fluides 1185, puissance thermique 2910).",
+            "Sur le terrain : disponibilité réelle des moyens incendie (poteaux, sprinklage, vannes de confinement), état des cuvettes de rétention, stockage et étiquetage des déchets.",
+            "Sur pièces : rapports de vérifications périodiques (électricité, foudre, sprinklage, étanchéité), résultats d'autosurveillance eau/air/piézomètres (GIDAF) et exercices SDIS."
+          ]
+        },
+        {
+          "heading": "3. Lire les constats du rapport et préparer la phase contradictoire",
+          "paragraphs": [
+            "Le rapport d'inspection distingue les observations mineures (simples recommandations ou demandes de compléments) des non-conformités majeures justifiant une proposition d'arrêté préfectoral de mise en demeure. Conformément aux articles L.171-6 et L.514-5, l'exploitant reçoit le rapport avant la signature de tout arrêté contraignant et dispose d'un délai (souvent 15 jours dans la pratique courante) pour formuler ses observations écrites.",
+            "Cette fenêtre contradictoire est décisive : elle permet de corriger une erreur matérielle, de transmettre une attestation de conformité déjà disponible ou de négocier un calendrier de travaux réaliste avant que les échéances ne deviennent juridiquement opposables. Dans le panel de 250 APMD, 61,2 % des délais exprimés en mois (333 sur 544 non-conformités) sont inférieurs ou égaux à 3 mois."
+          ]
+        },
+        {
+          "heading": "4. Exploitation des rapports d'inspection par les assureurs, foncières et équipes fusions-acquisitions",
+          "paragraphs": [
+            "Parce que les rapports d'inspection DREAL sont publiés en open data sur Géorisques (avec un format PDF natif plus fréquent que pour les APMD scannés à 90,4 %), ils forment un signal avancé précieux pour les tiers exposés au site. Un enchaînement de rapports relevant les mêmes écarts incendie ou rétention annonce souvent une mise en demeure imminente, bien avant qu'une sanction L.171-8-II ne soit prise.",
+            "À l'inverse, lorsqu'une mise en demeure apparaît à échéance dépassée sans arrêté de levée publié (170 sites sur 250, soit 68,0 %), la lecture d'un rapport d'inspection postérieur est indispensable pour vérifier si la conformité a été constatée sur site sans publication d'un arrêté formel de levée."
+          ],
+          "callout": "Cadre d'usage : les statistiques citées proviennent des bilans publics du MTE (2024-2025) et de l'échantillon exploratoire VigilSite de 250 sites (instantané du 11 décembre 2026). Seul le rapport ou l'arrêté PDF officiel notifié fait foi.",
+          "links": [
+            {
+              "label": "Lire le guide Mise en demeure ICPE (L.171-7 et L.171-8)",
+              "href": "/fr/guides/mise-en-demeure-icpe-l171-8/"
+            },
+            {
+              "label": "Consulter l'étude exploratoire APMD ICPE 2025-2026",
+              "href": "/fr/etudes/barometre-apmd-icpe-2026/"
+            },
+            {
+              "label": "Explorer le hub Rubrique 2910 (installations de combustion)",
+              "href": "/fr/icpe/rubrique/2910/"
+            }
+          ]
+        }
+      ],
+      "faqs": [
+        {
+          "question": "Une inspection ICPE de la DREAL peut-elle avoir lieu sans préavis ?",
+          "answer": "Oui. En vertu de l'article L.171-1 du Code de l'environnement, les inspecteurs peuvent réaliser des visites inopinées sans avertissement préalable, en complément des visites programmées et annoncées."
+        },
+        {
+          "question": "Les rapports d'inspection DREAL sont-ils publics ?",
+          "answer": "Oui. Les rapports d'inspection des installations soumises à Autorisation et Enregistrement (hors éléments couverts par le secret industriel ou la sûreté) sont diffusés publiquement au format PDF sur la fiche Géorisques de l'établissement."
+        },
+        {
+          "question": "Toute non-conformité relevée en inspection entraîne-t-elle une mise en demeure ?",
+          "answer": "Non. Sur 25 920 visites nationales en 2025 (et 3 821 APMD en 2024), une majorité de contrôles se conclut sans mise en demeure lorsque seuls des écarts mineurs ou documentaires sont constatés. L'APMD est réservé aux non-conformités majeures ou récurrentes."
+        },
+        {
+          "question": "Quel délai a l'exploitant pour répondre au rapport d'inspection avant un APMD ?",
+          "answer": "Les articles L.171-6 et L.514-5 garantissent une phase contradictoire préalable : l'exploitant reçoit le rapport simultanément au préfet et dispose d'un délai précisé dans le courrier d'accompagnement (couramment 15 jours) pour présenter ses observations écrites et justificatifs."
+        }
+      ],
+      "related_links": [
+        {
+          "label": "Guide Mise en demeure ICPE (L.171-8)",
+          "href": "/fr/guides/mise-en-demeure-icpe-l171-8/",
+          "description": "Délais d'exécution, consignation, suspension, amendes jusqu'à 45 000 EUR et levées."
+        },
+        {
+          "label": "Guide Porter à connaissance ICPE",
+          "href": "/fr/guides/porter-a-connaissance-icpe/",
+          "description": "Anticiper les modifications notables R.181-46 et R.512-46-23 avant le contrôle."
+        },
+        {
+          "label": "Solution Assureurs et courtiers",
+          "href": "/fr/solutions/assureurs-courtiers/",
+          "description": "Surveillance continue des rapports DREAL et APMD incendie sur un portefeuille."
+        }
+      ],
+      "cta": {
+        "eyebrow": "HISTORIQUE DES INSPECTIONS DREAL",
+        "heading": "Suivre les rapports d'inspection et APMD par SIRET",
+        "copy": "Centralisez la chronologie DREAL, les motifs extraits des arrêtés scannés et les échéances sur votre portefeuille d'établissements.",
+        "primary_label": "Demander un test sur vos SIRET",
+        "primary_href": "/?from=guide-l171-8#audit-request-box",
+        "secondary_label": "Voir le Baromètre 2025-2026",
+        "secondary_href": "/fr/etudes/barometre-apmd-icpe-2026/"
+      }
+    },
+    {
+      "slug": "fr/guides/garanties-financieres-icpe",
+      "schema_type": "Article",
+      "eyebrow": "GUIDE RÉFORME · OBSERVATOIRE VIGILSITE",
+      "title": "Garanties financières ICPE : Industrie Verte · VIGILSITE",
+      "meta_description": "Garanties financières ICPE (L.516-1 et R.516-1) après la loi Industrie Verte (2023-973) et le décret 2024-742 : suppressions et sites Seveso maintenus.",
+      "h1": "Garanties financières ICPE (L.516-1) : ce que change la loi Industrie Verte et le décret 2024-742",
+      "lead": "La loi n° 2023-973 du 23 octobre 2023 relative à l'industrie verte et le décret n° 2024-742 du 6 juillet 2024 ont supprimé les garanties financières de mise en sécurité de l'ancien 5° de l'article R.516-1. Pour autant, le dispositif reste pleinement obligatoire sur les installations à haut risque (Seveso seuil haut, carrières, stockage de déchets).",
+      "breadcrumb_parent": {
+        "label": "Observatoire ICPE",
+        "href": "/fr/icpe/"
+      },
+      "breadcrumb_label": "Garanties financières ICPE",
+      "published_date": "2026-12-18",
+      "kpis": [
+        {
+          "value": "2023-973",
+          "label": "Loi Industrie Verte supprimant les garanties du 5° de R.516-1"
+        },
+        {
+          "value": "2024-742",
+          "label": "Décret du 6 juillet 2024 abrogeant les dispositions réglementaires du 5°"
+        },
+        {
+          "value": "15",
+          "label": "Sites Seveso seuil haut dans le panel (garanties financières maintenues)"
+        },
+        {
+          "value": "30",
+          "label": "Sites Seveso au total dans l'échantillon de 250 établissements (12,0 %)"
+        }
+      ],
+      "sections": [
+        {
+          "heading": "1. Avant et après la loi Industrie Verte : la suppression du 5° de l'article R.516-1",
+          "paragraphs": [
+            "Prévues par l'article L.516-1 du Code de l'environnement, les garanties financières ICPE ont pour objet d'assurer, en cas de défaillance de l'exploitant, le financement de la surveillance du site, du maintien en sécurité, des interventions en cas d'accident et, selon les catégories, de la remise en état après exploitation.",
+            "Jusqu'en octobre 2023, le 5° de l'article R.516-1 étendait cette obligation à un large périmètre d'installations soumises à autorisation ou enregistrement susceptibles d'engendrer des pollutions importantes des sols ou des eaux (traitement de déchets, certaines industries chimiques ou métallurgiques). Jugé lourd à gérer pour un taux de mobilisation effectif faible, ce 5° a été supprimé par la loi n° 2023-973 du 23 octobre 2023, puis formellement abrogé au niveau réglementaire par le décret n° 2024-742 du 6 juillet 2024."
+          ],
+          "table": {
+            "headers": [
+              "Catégorie d'installation (R.516-1)",
+              "Statut post-Loi Industrie Verte",
+              "Objet couvert par la garantie",
+              "Impact pour exploitants et tiers"
+            ],
+            "rows": [
+              [
+                "Installations de stockage de déchets (1°)",
+                "Maintenue (obligatoire)",
+                "Surveillance du site, interventions accident et remise en état après fermeture",
+                "Actualisation périodique contrôlée par la DREAL et en cession"
+              ],
+              [
+                "Carrières (2°)",
+                "Maintenue (obligatoire)",
+                "Remise en état coordonnée du site après exploitation",
+                "Cautionnement bancaire ou assurance obligatoire avant extraction"
+              ],
+              [
+                "Sites Seveso seuil haut (3°)",
+                "Maintenue (obligatoire)",
+                "Surveillance, maintien en sécurité et interventions en cas d'accident majeur",
+                "Exigence critique pour les assureurs et financeurs (15 sites dans le panel)"
+              ],
+              [
+                "Stockage géologique de CO2 et régimes spéciaux (4° et L.516-1)",
+                "Maintenue (obligatoire)",
+                "Surveillance post-fermeture et mesures correctives spécifiques",
+                "Encadrement par arrêté préfectoral individuel"
+              ],
+              [
+                "Anciennes ICPE en autorisation simple ou enregistrement (ex-5°)",
+                "Supprimée (abrogation de plein droit)",
+                "Ancienne mise en sécurité à la cessation d'activité",
+                "Caducité des actes de cautionnement antérieurs et mainlevée possible"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "2. Conséquences concrètes sur les arrêtés existants et les cautionnements",
+          "paragraphs": [
+            "L'abrogation du 5° produit deux effets immédiats pour les industriels précédemment assujettis : les dispositions des arrêtés préfectoraux antérieurs au 25 octobre 2023 qui prescrivaient des garanties financières au seul titre de cet ancien 5° sont abrogées de plein droit, sans qu'il soit nécessaire d'attendre un arrêté préfectoral modificatif.",
+            "Corrélativement, les actes de cautionnement délivrés par un établissement de crédit, une entreprise d'assurance ou une société de caution mutuelle, ainsi que les consignations auprès de la Caisse des Dépôts et Consignations au titre du 5°, sont devenus caducs. Les exploitants concernés peuvent en demander la libération ou la déconsignation auprès de l'organisme garant et de la préfecture."
+          ]
+        },
+        {
+          "heading": "3. Pourquoi le sujet reste sensible en assurance, financement et cessions",
+          "paragraphs": [
+            "La disparition du 5° ne supprime évidemment pas l'obligation légale de mise en sécurité et de remise en état en fin d'exploitation (articles R.512-39-1 en Autorisation et R.512-46-25 en Enregistrement, avec attestations certifiées NF X31-620). Au contraire, pour un bailleur, une banque ou un acquéreur, la suppression du filet financier préalable sur de nombreux sites déchets ou industriels transfère davantage d'attention sur la solvabilité de l'exploitant et sur l'absence de dérive opérationnelle en cours de vie.",
+            "Sur les catégories toujours assujetties (notamment les 15 sites Seveso seuil haut de l'échantillon de 250 établissements, ainsi que les carrières et installations de stockage de déchets), le défaut de constitution ou d'actualisation des garanties financières constitue toujours un motif de mise en demeure L.171-8 et, en cas d'inexécution, de consignation ou de suspension d'exploitation."
+          ],
+          "bullets": [
+            "Vérifier dans la fiche Géorisques et les arrêtés complémentaires si le site relève d'un régime maintenu (Seveso seuil haut, stockage de déchets, carrière) ou uniquement de l'ancien 5° abrogé.",
+            "Pour les sites maintenus, contrôler la validité et l'actualisation de l'acte de cautionnement en data room ainsi que l'absence d'APMD sur le montant garanti.",
+            "Pour les sites sortis du 5°, compenser l'absence de cautionnement légal par une veille continue des arrêtés DREAL (déchets accumulés, défauts de confinement, retards de travaux)."
+          ]
+        },
+        {
+          "heading": "4. Références et articulation avec la cessation d'activité",
+          "paragraphs": [
+            "Le décret n° 2024-742 du 6 juillet 2024 a parallèlement ajusté plusieurs modalités d'instruction de l'autorisation environnementale et de gestion de la cessation d'activité. Dans tout audit environnemental ou négociation de bail industriel, la revue des garanties financières doit donc être menée conjointement avec l'examen des arrêtés préfectoraux les plus récents et du statut Seveso/IED du site."
+          ],
+          "callout": "Précaution juridique : ce guide résume l'état du droit issu de la loi n° 2023-973 et du décret n° 2024-742 à titre informatif. La mainlevée d'un cautionnement ou la vérification d'assujettissement au titre des 1° à 4° de R.516-1 relèvent de votre conseil juridique et de l'inspection DREAL.",
+          "links": [
+            {
+              "label": "Lire le guide Audit ICPE en due diligence et cession",
+              "href": "/fr/guides/audit-icpe-due-diligence-ssp-ma/"
+            },
+            {
+              "label": "Explorer le hub Rubrique 4734 (produits pétroliers et Seveso)",
+              "href": "/fr/icpe/rubrique/4734/"
+            },
+            {
+              "label": "Lire le guide Mise en demeure ICPE (L.171-8)",
+              "href": "/fr/guides/mise-en-demeure-icpe-l171-8/"
+            }
+          ]
+        }
+      ],
+      "faqs": [
+        {
+          "question": "La loi Industrie Verte a-t-elle supprimé toutes les garanties financières ICPE ?",
+          "answer": "Non. La loi n° 2023-973 du 23 octobre 2023 et le décret n° 2024-742 du 6 juillet 2024 ont supprimé les garanties financières de mise en sécurité de l'ancien 5° de l'article R.516-1. Les garanties restent obligatoires pour les installations de stockage de déchets (1°), les carrières (2°), les sites Seveso seuil haut (3°) et les sites de stockage géologique de CO2 (4°)."
+        },
+        {
+          "question": "Que deviennent les anciens arrêtés préfectoraux qui imposaient des garanties du 5° ?",
+          "answer": "Les clauses des arrêtés préfectoraux antérieurs au 25 octobre 2023 prescrivant des garanties financières au titre de l'ancien 5° de R.516-1 sont abrogées de plein droit, et les cautionnements ou consignations correspondants sont devenus caducs."
+        },
+        {
+          "question": "Un site Seveso seuil bas reste-t-il soumis aux garanties financières de l'article R.516-1 ?",
+          "answer": "Au titre du 3° de l'article R.516-1, l'obligation vise les établissements Seveso seuil haut. Un site Seveso seuil bas n'y est plus soumis au titre de l'ancien 5° abrogé, sauf s'il relève par ailleurs d'une autre catégorie maintenue (stockage de déchets ou carrière)."
+        },
+        {
+          "question": "La suppression du 5° réduit-elle les obligations en cessation d'activité ?",
+          "answer": "Non. L'exploitant reste pleinement tenu de financer la mise en sécurité du site, les études et la remise en état selon l'usage futur lors de la cessation d'activité (articles R.512-39-1 et R.512-46-25)."
+        }
+      ],
+      "related_links": [
+        {
+          "label": "Guide Audit ICPE en due diligence SSP",
+          "href": "/fr/guides/audit-icpe-due-diligence-ssp-ma/",
+          "description": "Intégrer les garanties financières et les arrêtés DREAL dans la garantie de passif."
+        },
+        {
+          "label": "Hub Rubrique 4734 (produits pétroliers)",
+          "href": "/fr/icpe/rubrique/4734/",
+          "description": "Seuils Seveso (2 500 t / 25 000 t) et profil d'écarts sur 18 établissements."
+        },
+        {
+          "label": "Solution Assureurs et courtiers",
+          "href": "/fr/solutions/assureurs-courtiers/",
+          "description": "Suivi des sites Seveso, risques incendie et arrêtés préfectoraux par SIRET."
+        }
+      ],
+      "cta": {
+        "eyebrow": "VEILLE SITES SEVESO ET HAUTS RISQUES",
+        "heading": "Surveiller les sites Seveso et ICPE de votre portefeuille",
+        "copy": "Identifiez par SIRET les établissements Seveso, IED ou sous mise en demeure DREAL avec extraction des motifs et échéances depuis les PDF officiels.",
+        "primary_label": "Tester sur vos SIRET cibles",
+        "primary_href": "/?from=guide-due-diligence#audit-request-box",
+        "secondary_label": "Explorer la Base ICPE",
+        "secondary_href": "/fr/icpe/"
       }
     }
   ]

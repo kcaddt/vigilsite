@@ -102,6 +102,7 @@ ETALAB_LICENSE_URL = "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"
 ALLOWED_CONTENT_SCHEMA_TYPES = frozenset({"WebPage", "Article", "TechArticle"})
 
 # Canonical ordered top 10 rubriques (explicitly breaks the 24-site tie between 2663 and 2662).
+# Kept frozen at 10 entries so published data.gouv.fr Baromètre CSV/JSON exports stay invariant.
 TOP_RUBRIQUE_CODES: tuple[str, ...] = (
     "1510",
     "4510",
@@ -113,6 +114,18 @@ TOP_RUBRIQUE_CODES: tuple[str, ...] = (
     "2714",
     "4331",
     "2663",
+)
+
+# Extended Observatory rubrique hubs (10 canonical Baromètre rubriques + 6 high-demand Wave 1.5
+# rubriques backed by real sample_250.json establishments).
+OBSERVATORY_RUBRIQUE_CODES: tuple[str, ...] = (
+    *TOP_RUBRIQUE_CODES,
+    "2910",
+    "1185",
+    "4734",
+    "2710",
+    "1530",
+    "2781",
 )
 
 _FRENCH_MONTHS: tuple[str, ...] = (
@@ -609,7 +622,7 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         code="1510",
         label_fr="Entrepôts couverts (stockage de matières combustibles)",
         short_label_fr="Entrepôts couverts",
-        title_fr="Rubrique ICPE 1510 : entrepôts et APMD · VIGILSITE",
+        title_fr="ICPE 1510 : sites en mise en demeure DREAL · VIGILSITE",
         ministerial_order="AM du 11 avril 2017 (prescriptions générales entrepôts couverts)",
         regulatory_overview_fr=(
             "La rubrique 1510 encadre les entrepôts couverts stockant plus de 500 tonnes de "
@@ -780,14 +793,15 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
     "2925": RubriqueSpec(
         code="2925",
         label_fr="Ateliers de charge d'accumulateurs électriques",
-        short_label_fr="Charge d'accumulateurs",
-        title_fr="Rubrique ICPE 2925 : charge d'accumulateurs · VIGILSITE",
+        short_label_fr="Charge d'accumulateurs et lithium",
+        title_fr="ICPE 2925 : batteries lithium, charge et APMD · VIGILSITE",
         ministerial_order="AM du 29 mai 2000 (ateliers de charge d'accumulateurs)",
         regulatory_overview_fr=(
             "La rubrique 2925 s'applique aux ateliers de charge d'accumulateurs électriques dont "
             "la puissance maximale de courant continu utilisable est supérieure à 50 kW "
             "(dégageant de l'hydrogène en 2925-1) ou supérieure à 600 kW sans dégagement "
-            "d'hydrogène (en 2925-2, hors IRVE ouvertes au public). Très présente en annexe des "
+            "d'hydrogène (en 2925-2, créée par le décret n° 2019-1096 du 28 octobre 2019 pour les "
+            "batteries lithium-ion, hors IRVE ouvertes au public). Très présente en annexe des "
             "plateformes logistiques 1510 et des usines agroalimentaires, elle relève "
             "exclusivement du régime de la Déclaration (D)."
         ),
@@ -1152,6 +1166,352 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
         related_guide_label="Guide entrepôts 1510 et stockages combustibles",
         related_solution_href="/fr/solutions/foncieres-logistique/",
         related_solution_label="Solution foncières et actifs logistiques",
+    ),
+    "2910": RubriqueSpec(
+        code="2910",
+        label_fr="Installations de combustion (chaudières, turbines et groupes électrogènes)",
+        short_label_fr="Combustion et chaufferies",
+        title_fr="ICPE 2910 : combustion, chaufferies et APMD · VIGILSITE",
+        ministerial_order=(
+            "AM du 3 août 2018 (prescriptions générales combustion, transposition directive MCP)"
+        ),
+        regulatory_overview_fr=(
+            "La rubrique 2910 encadre les installations de combustion (chaudières, turbines, "
+            "moteurs et groupes électrogènes) selon leur puissance thermique nominale totale. "
+            "Pour les combustibles standards (2910-A : gaz naturel, GPL, biométhane, fioul "
+            "domestique, biomasse), la sous-rubrique 2910-A-2 relève de la Déclaration avec "
+            "contrôle périodique (DC) de 1 MW à moins de 20 MW et la 2910-A-1 relève de "
+            "l'Enregistrement de 20 MW à moins de 50 MW. À partir de 50 MW, l'installation "
+            "bascule en rubrique 3110 sous régime d'Autorisation IED. En 2910-B (autres "
+            "combustibles ou biomasse issue de déchets), l'Enregistrement débute dès 0,1 MW."
+        ),
+        inspection_points_fr=(
+            "Les arrêtés ministériels du 3 août 2018 transposant la directive européenne MCP "
+            "(UE) 2015/2193 structurent les visites DREAL : respect des valeurs limites "
+            "d'émission atmosphérique (NOx, SO2, poussières et CO), périodicité des mesures par "
+            "organisme agréé, conformité de la hauteur des cheminées, coupure gaz d'urgence, "
+            "détection incendie en chaufferie et tenue du livret de chaufferie."
+        ),
+        buyer_exposure_fr=(
+            "Sur les sites industriels, hôpitaux, réseaux de chaleur et plateformes logistiques "
+            "chauffées, un dépassement de VLE air ou une non-conformité chaufferie génère des "
+            "mises en demeure assorties de délais courts de remise en état et de travaux de "
+            "brûleurs ou de filtration."
+        ),
+        faq_regulatory_q=(
+            "Quels sont les seuils de puissance en MW entre 2910-A-2, 2910-A-1 et rubrique 3110 ?"
+        ),
+        faq_regulatory_a=(
+            "Pour les combustibles standards (gaz naturel, fioul, GPL, biométhane, biomasse), "
+            "la sous-rubrique 2910-A-2 impose la Déclaration avec contrôle périodique (DC) de "
+            "1 MW à moins de 20 MW. La sous-rubrique 2910-A-1 impose l'Enregistrement de 20 MW "
+            "à moins de 50 MW. Dès 50 MW thermiques, l'installation relève de la rubrique 3110 "
+            "en Autorisation IED."
+        ),
+        faq_operational_q=(
+            "Quels manquements reviennent sur les sites portant la rubrique 2910 dans le panel ?"
+        ),
+        faq_operational_a=(
+            "Les 7 établissements portant la rubrique 2910 dans l'échantillon (5 en Autorisation "
+            "et 2 en Enregistrement sur des sites multi-rubriques) cumulent 11 non-conformités, "
+            "dominées par la sécurité incendie (5 constats), les émissions atmosphériques (2), "
+            "les obligations administratives (2) et d'autres prescriptions techniques (2), dont "
+            "1 arrêté mentionnant un risque de suspension L.171-8."
+        ),
+        filter_param="WATER_AIR",
+        related_motif_slug="eau-air-pfas",
+        related_guide_href="/fr/guides/inspection-icpe-dreal/",
+        related_guide_label="Guide déroulement et suites d'une inspection ICPE DREAL",
+        related_solution_href="/fr/solutions/assureurs-courtiers/",
+        related_solution_label="Solution assureurs et courtiers IARD",
+    ),
+    "1185": RubriqueSpec(
+        code="1185",
+        label_fr="Gaz à effet de serre fluorés et substances appauvrissant la couche d'ozone",
+        short_label_fr="Gaz fluorés (ex-4802)",
+        title_fr="ICPE 1185 : gaz fluorés, froid et APMD · VIGILSITE",
+        ministerial_order="AM du 4 août 2014 (prescriptions générales rubrique 1185, ex-4802)",
+        regulatory_overview_fr=(
+            "Issue du renumérotage de l'ancienne rubrique 4802 par le décret n° 2018-900 du "
+            "22 octobre 2018, la rubrique 1185 encadre la fabrication, le conditionnement, "
+            "l'emploi et le stockage de gaz à effet de serre fluorés (HFC, PFC, SF6) ou de "
+            "substances appauvrissant la couche d'ozone. L'alinéa le plus courant en industrie "
+            "et froid commercial est le 1185-2-a : emploi dans des équipements frigorifiques ou "
+            "climatiques clos de capacité unitaire supérieure à 2 kg dès lors que la quantité "
+            "cumulée de fluide atteint ou dépasse 300 kg (régime Déclaration avec contrôle "
+            "périodique, DC, régi par l'arrêté ministériel du 4 août 2014)."
+        ),
+        inspection_points_fr=(
+            "Les contrôles DREAL et organismes agréés portent sur les fiches d'intervention "
+            "CERFA de contrôle d'étanchéité (règlement F-Gas), la détection de fuites sur les "
+            "groupes froids, l'étiquetage des circuits, l'absence de dégazage à l'atmosphère, "
+            "les distances d'isolement des locaux machines et la cohérence des quantités de "
+            "fluides déclarées."
+        ),
+        buyer_exposure_fr=(
+            "Très répandue sur les sites agroalimentaires, entrepôts frigorifiques et usines "
+            "chimiques, la rubrique 1185 signale fréquemment des équipements anciens en cours "
+            "de reconversion vers des fluides à faible PRG ou à l'ammoniac, avec un risque de "
+            "modification notable non déclarée (R.181-46 ou R.512-46-23)."
+        ),
+        faq_regulatory_q=(
+            "Quel lien existe entre l'ancienne rubrique 4802 et la rubrique ICPE 1185 ?"
+        ),
+        faq_regulatory_a=(
+            "Le décret n° 2018-900 du 22 octobre 2018 a remplacé la rubrique 4802 par la "
+            "rubrique 1185 sans bouleverser le seuil clé des installations frigorifiques et "
+            "climatiques : sous 1185-2-a, les équipements clos de charge unitaire supérieure "
+            "à 2 kg entrent en Déclaration avec contrôle périodique (DC) dès 300 kg cumulés "
+            "de fluides fluorés (AM du 4 août 2014)."
+        ),
+        faq_operational_q=(
+            "Pourquoi 23 sites du panel portent-ils la rubrique 1185 alors qu'elle relève "
+            "surtout de la DC ?"
+        ),
+        faq_operational_a=(
+            "Les 23 établissements du panel portant la rubrique 1185 sont des sites industriels "
+            "multi-rubriques classés par ailleurs en Autorisation (21) ou en Enregistrement (2). "
+            "Ils totalisent 36 non-conformités (dont 9 en sécurité incendie, 9 en prescriptions "
+            "techniques diverses et 6 en régularisations administratives), avec 4 arrêtés "
+            "mentionnant un risque de suspension L.171-8."
+        ),
+        filter_param="ADMIN",
+        related_motif_slug="regularisation-suspension",
+        related_guide_href="/fr/guides/porter-a-connaissance-icpe/",
+        related_guide_label="Guide porter à connaissance et modifications ICPE",
+        related_solution_href="/fr/solutions/saas-ehs-esg/",
+        related_solution_label="Solution éditeurs SaaS EHS et veille réglementaire",
+    ),
+    "4734": RubriqueSpec(
+        code="4734",
+        label_fr="Produits pétroliers spécifiques et carburants de substitution",
+        short_label_fr="Produits pétroliers et carburants",
+        title_fr="ICPE 4734 : produits pétroliers et APMD · VIGILSITE",
+        ministerial_order=(
+            "AM du 3 octobre 2010 (A), AM du 1er juin 2015 (E) et AM du 22 décembre 2008 (DC)"
+        ),
+        regulatory_overview_fr=(
+            "La rubrique 4734 encadre le stockage et l'emploi de produits pétroliers "
+            "spécifiques et carburants de substitution (essences, naphtas, kérosènes, gazoles, "
+            "fioul lourd). Elle distingue les cavités souterraines et stockages enterrés "
+            "(4734-1 : DC dès 50 t d'essence ou 250 t au total, Enregistrement de 1 000 t à "
+            "moins de 2 500 t, Autorisation dès 2 500 t) et les autres stockages aériens "
+            "(4734-2 : DC dès 50 t au total, Enregistrement dès 100 t d'essence ou 500 t au "
+            "total, Autorisation dès 1 000 t). Les seuils Seveso s'établissent à 2 500 tonnes "
+            "(seuil bas) et 25 000 tonnes (seuil haut)."
+        ),
+        inspection_points_fr=(
+            "Les inspections DREAL examinent la tenue mécanique et l'étanchéité des cuvettes "
+            "de rétention, la gestion du vieillissement des réservoirs (AM du 4 octobre 2010), "
+            "les moyens d'extinction à mousse (taux d'application, réserves d'émulseurs), le "
+            "zonage ATEX, la récupération des vapeurs et la surveillance des eaux souterraines "
+            "autour des dépôts."
+        ),
+        buyer_exposure_fr=(
+            "Pour les assureurs risques industriels et les équipes due diligence SSP, la "
+            "présence de la rubrique 4734 cumule exposition incendie-explosion majeure, risque "
+            "d'hydrocarbures dans les sols et nappes, et maintien obligatoire de garanties "
+            "financières lorsque le site atteint le statut Seveso seuil haut."
+        ),
+        faq_regulatory_q=(
+            "À partir de quel tonnage un dépôt 4734 devient-il Seveso seuil bas ou seuil haut ?"
+        ),
+        faq_regulatory_a=(
+            "Au titre de la rubrique 4734 (hors règle de cumul R.511-11), le seuil Seveso bas "
+            "est fixé à 2 500 tonnes de produits pétroliers spécifiques et carburants de "
+            "substitution, et le seuil Seveso haut à 25 000 tonnes. En stockage aérien "
+            "(4734-2), l'Autorisation s'applique dès 1 000 tonnes et l'Enregistrement dès "
+            "100 tonnes d'essence ou 500 tonnes au total."
+        ),
+        faq_operational_q=(
+            "Quel profil d'écarts apparaît sur les 18 sites portant la rubrique 4734 "
+            "dans le panel ?"
+        ),
+        faq_operational_a=(
+            "Sur les 18 établissements classés 4734 de l'échantillon (15 en Autorisation et 3 "
+            "en Enregistrement), les 32 non-conformités relevées couvrent les prescriptions "
+            "techniques de sécurité (8 constats : vieillissement, ATEX, POI), la défense "
+            "incendie (5), la rétention et le confinement (4), les émissions air (4) et les "
+            "rejets eau (3), avec 3 arrêtés signalant un risque de suspension L.171-8."
+        ),
+        filter_param="FIRE",
+        related_motif_slug="incendie-apsad-retention",
+        related_guide_href="/fr/guides/garanties-financieres-icpe/",
+        related_guide_label="Guide garanties financières ICPE et réforme Industrie Verte",
+        related_solution_href="/fr/solutions/assureurs-courtiers/",
+        related_solution_label="Solution assureurs et courtiers IARD",
+    ),
+    "2710": RubriqueSpec(
+        code="2710",
+        label_fr="Installations de collecte de déchets apportés par le producteur initial",
+        short_label_fr="Collecte de déchets (déchèteries)",
+        title_fr="ICPE 2710 : collecte de déchets et APMD · VIGILSITE",
+        ministerial_order=(
+            "AM du 26 mars 2012 (Enregistrement 2710-2) et AM du 27 mars 2012 (DC 2710-1 et 2710-2)"
+        ),
+        regulatory_overview_fr=(
+            "La rubrique 2710 régit les installations de collecte de déchets apportés par le "
+            "producteur initial (déchèteries publiques ou professionnelles). Elle sépare la "
+            "collecte de déchets dangereux (2710-1 : Déclaration avec contrôle périodique de "
+            "1 t à moins de 7 t, Autorisation dès 7 t, sans régime d'Enregistrement) et la "
+            "collecte de déchets non dangereux (2710-2 : DC de 100 m³ à moins de 300 m³, "
+            "Enregistrement dès 300 m³, sans régime d'Autorisation)."
+        ),
+        inspection_points_fr=(
+            "Les arrêtés ministériels des 26 et 27 mars 2012 concentrent les constats DREAL "
+            "sur la prévention des incendies de bennes et casiers (débits d'eau, désenfumage, "
+            "murs coupe-feu), le confinement des eaux d'extinction polluées, la séparation et "
+            "l'étiquetage des déchets dangereux (batteries, solvants, huiles) ainsi que la "
+            "traçabilité Trackdéchets."
+        ),
+        buyer_exposure_fr=(
+            "Les plateformes de collecte et déchèteries professionnelles figurent parmi les "
+            "actifs à sinistralité incendie élevée (départs de feu sur batteries lithium et "
+            "déchets en mélange). Les courtiers IARD et bureaux d'études SSP vérifient "
+            "l'absence d'APMD sur la défense incendie et les eaux pluviales."
+        ),
+        faq_regulatory_q=(
+            "Quels sont les seuils de la rubrique 2710 entre déchets dangereux et non dangereux ?"
+        ),
+        faq_regulatory_a=(
+            "En 2710-1 (déchets dangereux), la Déclaration avec contrôle périodique (DC) couvre "
+            "les quantités de 1 tonne à moins de 7 tonnes, et l'Autorisation s'applique dès "
+            "7 tonnes (AM du 27 mars 2012 en DC). En 2710-2 (déchets non dangereux), la DC "
+            "couvre les volumes de 100 m³ à moins de 300 m³, et l'Enregistrement s'applique "
+            "dès 300 m³ (AM du 26 mars 2012)."
+        ),
+        faq_operational_q=(
+            "Pourquoi l'incendie domine-t-il sur les sites 2710 mis en demeure dans le panel ?"
+        ),
+        faq_operational_a=(
+            "Sur les 19 sites portant la rubrique 2710 dans l'échantillon (11 en Autorisation "
+            "et 8 en Enregistrement), 20 des 42 non-conformités (47,6 %) portent sur la "
+            "sécurité incendie et 8 sur la rétention ou le confinement des eaux d'extinction. "
+            "Quatre arrêtés sur 19 mentionnent explicitement un risque de suspension L.171-8."
+        ),
+        filter_param="WASTE",
+        related_motif_slug="dechets-stockage",
+        related_guide_href="/fr/guides/mise-en-demeure-icpe-l171-8/",
+        related_guide_label="Guide mise en demeure ICPE (L.171-7 et L.171-8)",
+        related_solution_href="/fr/solutions/assureurs-courtiers/",
+        related_solution_label="Solution assureurs et courtiers IARD",
+    ),
+    "1530": RubriqueSpec(
+        code="1530",
+        label_fr="Dépôts de papiers, cartons ou matériaux combustibles analogues",
+        short_label_fr="Papiers et cartons",
+        title_fr="ICPE 1530 : papier, carton, bois et APMD · VIGILSITE",
+        ministerial_order=(
+            "AM du 15 avril 2010 (Enregistrement) et AM du 30 septembre 2008 (Déclaration)"
+        ),
+        regulatory_overview_fr=(
+            "La rubrique 1530 encadre les dépôts de papiers, cartons ou matériaux combustibles "
+            "analogues (y compris produits finis conditionnés), à l'exception des entrepôts "
+            "déjà couverts par la rubrique 1510 et des établissements recevant du public. "
+            "Depuis le décret n° 2020-1169 du 24 septembre 2020, le régime d'Autorisation a "
+            "été supprimé au profit de la 1510 : la rubrique 1530 ne comporte plus que la "
+            "Déclaration (D, de plus de 1 000 m³ à 20 000 m³) et l'Enregistrement (E, au-delà "
+            "de 20 000 m³)."
+        ),
+        inspection_points_fr=(
+            "L'inspection vérifie le respect des distances d'éloignement des îlots par rapport "
+            "aux limites de propriété, la disponibilité des ressources en eau incendie, le "
+            "compartimentage et le désenfumage des bâtiments couverts, ainsi que le confinement "
+            "des eaux d'extinction susceptibles de ruisseler en cas de sinistre sur des stocks "
+            "à fort potentiel calorifique."
+        ),
+        buyer_exposure_fr=(
+            "Les imprimeries, cartonneries, plateformes de conditionnement et entrepôts "
+            "d'archives cumulent souvent les rubriques 1530, 1510 et 1532. Une mise en demeure "
+            "révèle fréquemment une extension de stockage sans porter à connaissance "
+            "(R.512-46-23) ou un sous-dimensionnement du bassin de confinement."
+        ),
+        faq_regulatory_q=(
+            "Comment s'articulent la rubrique 1530 et la rubrique 1510 depuis le décret 2020-1169 ?"
+        ),
+        faq_regulatory_a=(
+            "Depuis le décret n° 2020-1169 du 24 septembre 2020, les stockages de papiers et "
+            "cartons situés dans un entrepôt couvert relevant de la rubrique 1510 ne sont plus "
+            "doublement classés en 1530. Pour les stockages extérieurs ou hors 1510, la "
+            "rubrique 1530 impose la Déclaration au-delà de 1 000 m³ jusqu'à 20 000 m³ et "
+            "l'Enregistrement au-delà de 20 000 m³."
+        ),
+        faq_operational_q=(
+            "Quels griefs reviennent sur les 22 sites portant la rubrique 1530 dans l'échantillon ?"
+        ),
+        faq_operational_a=(
+            "Sur les 22 établissements classés 1530 du panel (12 en Autorisation et 10 en "
+            "Enregistrement sur des sites multi-rubriques), les 37 non-conformités se "
+            "concentrent sur la défense incendie (16 constats), les obligations "
+            "administratives et modifications (8), les émissions air (4) et la rétention (3), "
+            "avec 2 dossiers mentionnant un risque de suspension L.171-8."
+        ),
+        filter_param="FIRE",
+        related_motif_slug="incendie-apsad-retention",
+        related_guide_href="/fr/guides/rubrique-1510-entrepot-incendie/",
+        related_guide_label="Guide ICPE 1510 : entrepôt, incendie et arrêté 2017",
+        related_solution_href="/fr/solutions/foncieres-logistique/",
+        related_solution_label="Solution foncières et actifs logistiques",
+    ),
+    "2781": RubriqueSpec(
+        code="2781",
+        label_fr=(
+            "Installations de méthanisation de déchets non dangereux ou matière végétale brute"
+        ),
+        short_label_fr="Méthanisation de déchets",
+        title_fr="ICPE 2781 : méthanisation de déchets et APMD · VIGILSITE",
+        ministerial_order=(
+            "AM du 12 août 2010 (Enregistrement) et AM du 10 novembre 2009 (Déclaration et "
+            "Autorisation)"
+        ),
+        regulatory_overview_fr=(
+            "La rubrique 2781 encadre les unités de méthanisation selon la nature et le tonnage "
+            "journalier d'intrants traités. La sous-rubrique 2781-1 (matière végétale brute, "
+            "effluents d'élevage, lactosérum et déchets végétaux agroalimentaires) relève de "
+            "la Déclaration avec contrôle périodique (DC) en dessous de 30 t/j, de "
+            "l'Enregistrement de 30 t/j à moins de 100 t/j et de l'Autorisation dès 100 t/j. "
+            "La sous-rubrique 2781-2 (autres déchets non dangereux, dont biodéchets) relève de "
+            "l'Enregistrement sous 100 t/j et de l'Autorisation à partir de 100 t/j."
+        ),
+        inspection_points_fr=(
+            "L'inspection DREAL contrôle en priorité l'étanchéité et la rétention des "
+            "cuves de digestat et bassins de stockage (risque de pollution des cours d'eau), "
+            "la prévention des atmosphères explosives biogaz (zonage ATEX, torchère de "
+            "sécurité, soupapes), la maîtrise des nuisances olfactives, les distances aux "
+            "habitations et le respect strict du plan d'épandage et des intrants autorisés."
+        ),
+        buyer_exposure_fr=(
+            "Les financeurs d'actifs biogaz, assureurs dommages et avocats en environnement "
+            "surveillent étroitement la rubrique 2781 : un déversement de digestat ou une "
+            "dérive sur les intrants déclenche des arrêtés d'urgence, des contentieux de "
+            "voisinage et un risque rapide de suspension d'exploitation."
+        ),
+        faq_regulatory_q=(
+            "Quels sont les seuils journaliers entre 2781-1 et 2781-2 en méthanisation ICPE ?"
+        ),
+        faq_regulatory_a=(
+            "Pour la méthanisation agricole et agroalimentaire (2781-1), le régime passe de "
+            "la DC (moins de 30 t/j, AM du 10 novembre 2009) à l'Enregistrement (30 à moins de "
+            "100 t/j, AM du 12 août 2010), puis à l'Autorisation dès 100 t/j. Pour les autres "
+            "déchets non dangereux (2781-2), l'Enregistrement s'applique dès le premier "
+            "kilogramme jusqu'à moins de 100 t/j, et l'Autorisation dès 100 t/j."
+        ),
+        faq_operational_q=(
+            "Quels types de non-conformités ressortent sur les 10 unités 2781 de l'échantillon ?"
+        ),
+        faq_operational_a=(
+            "Les 10 établissements portant la rubrique 2781 dans le panel (8 en Enregistrement "
+            "et 2 en Autorisation) totalisent 23 non-conformités réparties entre prescriptions "
+            "techniques de sécurité et ATEX (5), rétention et confinement (4), conformité "
+            "administrative et intrants (4), gestion des déchets (3) et incendie (3), dont "
+            "3 arrêtés évoquant un risque de suspension L.171-8."
+        ),
+        filter_param="WASTE",
+        related_motif_slug="dechets-stockage",
+        related_guide_href="/fr/guides/inspection-icpe-dreal/",
+        related_guide_label="Guide déroulement et suites d'une inspection ICPE DREAL",
+        related_solution_href="/fr/solutions/avocats-environnement/",
+        related_solution_label="Solution avocats en droit de l'environnement",
     ),
 }
 
@@ -2251,6 +2611,7 @@ class ObservatoryMetrics:
     deadline_buckets: tuple[DeadlineBucket, ...]
     motifs: tuple[MotifMetrics, ...]
     top_rubriques: tuple[RubriqueMetrics, ...]
+    observatory_rubriques: tuple[RubriqueMetrics, ...]
     top_departments: tuple[DepartmentMetrics, ...]
     other_departments_summary: OtherDepartmentsSummary
     primary_pdf_scanned_mean_pages: float = 0.0
@@ -2789,9 +3150,9 @@ def compute_observatory_metrics(
             )
         )
 
-    # Build metrics for the 10 canonical top rubriques.
-    top_rubriques: list[RubriqueMetrics] = []
-    for code in TOP_RUBRIQUE_CODES:
+    # Build metrics for all Observatory rubriques (10 canonical Baromètre + 6 Wave 1.5 additions).
+    observatory_rubriques: list[RubriqueMetrics] = []
+    for code in OBSERVATORY_RUBRIQUE_CODES:
         rspec = RUBRIQUE_SPECS[code]
         sub = rub_records.get(code, [])
         r_cats: Counter[str] = Counter()
@@ -2809,7 +3170,7 @@ def compute_observatory_metrics(
         )
         r_susp = sum(1 for r in sub if (r.get("financial_exposure") or {}).get("suspension_risk"))
         r_cat_breakdown = _build_category_stats(r_cats, r_nc_total)
-        top_rubriques.append(
+        observatory_rubriques.append(
             RubriqueMetrics(
                 code=code,
                 label_fr=rspec.label_fr,
@@ -2859,6 +3220,8 @@ def compute_observatory_metrics(
                 top_departments=tuple(sorted(r_depts.items(), key=lambda kv: (-kv[1], kv[0]))[:8]),
             )
         )
+    # Keep top_rubriques strictly frozen to TOP_RUBRIQUE_CODES (10) for data.gouv.fr CSV parity.
+    top_rubriques = [r for r in observatory_rubriques if r.code in TOP_RUBRIQUE_CODES]
 
     # Build metrics for departments meeting the minimum distinct-site threshold (>= 6).
     qualifying_depts = [
@@ -3057,6 +3420,7 @@ def compute_observatory_metrics(
         deadline_buckets=deadline_buckets,
         motifs=tuple(motifs),
         top_rubriques=tuple(top_rubriques),
+        observatory_rubriques=tuple(observatory_rubriques),
         top_departments=tuple(top_departments),
         other_departments_summary=other_departments_summary,
         primary_pdf_scanned_mean_pages=scanned_primary_mean_pages,
@@ -4515,10 +4879,10 @@ def _render_observatory_master(
     """Render the master Observatory hub /fr/icpe/ linking all motifs, rubriques, depts, guides."""
     slug = "fr/icpe"
     canonical_url = f"{SITE_BASE_URL}/{slug}/"
-    title = "Observatoire des mises en demeure ICPE · VIGILSITE"
+    title = "Base ICPE : liste, carte et mises en demeure · VIGILSITE"
     meta_description = (
-        f"Observatoire agrégé de {_fmt_int(metrics.total_sites)} établissements ICPE sur "
-        f"{_fmt_int(metrics.departments_covered)} départements : analyse par motif, rubrique "
+        f"Base ICPE et observatoire agrégé de {_fmt_int(metrics.total_sites)} établissements "
+        f"sur {_fmt_int(metrics.departments_covered)} départements : liste par rubrique, motif "
         "et territoire. Sources Géorisques Etalab v2.0."
     )
     breadcrumbs = (
@@ -4557,7 +4921,7 @@ def _render_observatory_master(
         f"{fr_count(r.overdue_sites_count, 'échéance dépassée', 'échéances dépassées')}"
         "</span>\n"
         "          </a>"
-        for r in metrics.top_rubriques
+        for r in metrics.observatory_rubriques
     )
 
     dept_cards = "\n".join(
@@ -4592,15 +4956,43 @@ def _render_observatory_master(
             '          <a class="hub-card" href="/fr/guides/rubrique-1510-entrepot-incendie/">\n'
             '            <span class="hub-card-eyebrow">GUIDE SECTORIEL</span>\n'
             '            <span class="hub-card-title">'
-            "Rubrique 1510 : entrepôts et incendie</span>\n"
+            "Guide ICPE 1510 : entrepôts et incendie</span>\n"
             '            <span class="hub-card-meta">AM 11/04/2017, sprinklage, rétention et SDIS'
             "</span>\n"
             "          </a>",
             '          <a class="hub-card" href="/fr/guides/audit-icpe-due-diligence-ssp-ma/">\n'
             '            <span class="hub-card-eyebrow">GUIDE DUE DILIGENCE</span>\n'
-            '            <span class="hub-card-title">Audit passif ICPE Phase 1 SSP et cession'
+            '            <span class="hub-card-title">Audit ICPE : due diligence SSP et cession'
             "</span>\n"
-            '            <span class="hub-card-meta">Croisement SIRET, inspections DREAL et CAPEX'
+            '            <span class="hub-card-meta">Croisement SIRET, BASIAS, BASOL et DREAL'
+            "</span>\n"
+            "          </a>",
+            '          <a class="hub-card" href="/fr/guides/basias-basol-casias-icpe/">\n'
+            '            <span class="hub-card-eyebrow">GUIDE BASES PUBLIQUES</span>\n'
+            '            <span class="hub-card-title">BASIAS, BASOL, CASIAS, SIS et Base ICPE'
+            "</span>\n"
+            '            <span class="hub-card-meta">Croiser les 4 référentiels en audit sols'
+            "</span>\n"
+            "          </a>",
+            '          <a class="hub-card" href="/fr/guides/porter-a-connaissance-icpe/">\n'
+            '            <span class="hub-card-eyebrow">GUIDE PROCÉDURE</span>\n'
+            '            <span class="hub-card-title">Porter à connaissance ICPE (R.181-46)'
+            "</span>\n"
+            '            <span class="hub-card-meta">Modification notable, substantielle et DREAL'
+            "</span>\n"
+            "          </a>",
+            '          <a class="hub-card" href="/fr/guides/inspection-icpe-dreal/">\n'
+            '            <span class="hub-card-eyebrow">GUIDE CONTRÔLE</span>\n'
+            '            <span class="hub-card-title">Inspection ICPE DREAL et suites'
+            "</span>\n"
+            '            <span class="hub-card-meta">Visite, contradictoire L.171-6 et APMD'
+            "</span>\n"
+            "          </a>",
+            '          <a class="hub-card" href="/fr/guides/garanties-financieres-icpe/">\n'
+            '            <span class="hub-card-eyebrow">GUIDE RÉFORME</span>\n'
+            '            <span class="hub-card-title">Garanties financières ICPE (L.516-1)'
+            "</span>\n"
+            '            <span class="hub-card-meta">Loi Industrie Verte, décret 2024-742 et Seveso'
             "</span>\n"
             "          </a>",
         )
@@ -4608,7 +5000,7 @@ def _render_observatory_master(
 
     other_depts = metrics.other_departments_summary
     motif_sites_sum = sum(m.sites_count for m in metrics.motifs)
-    rub_sites_sum = sum(r.sites_count for r in metrics.top_rubriques)
+    rub_sites_sum = sum(r.sites_count for r in metrics.observatory_rubriques)
     top_dept_sites_sum = sum(d.sites_count for d in metrics.top_departments)
 
     faqs = (
@@ -4675,10 +5067,11 @@ def _render_observatory_master(
             _render_breadcrumbs(breadcrumbs),
             _render_top_band(
                 _render_hero(
-                    eyebrow="OBSERVATOIRE ICPE · DONNÉES AGRÉGÉES",
-                    h1="Observatoire des arrêtés de mise en demeure ICPE en France métropolitaine",
+                    eyebrow="BASE ICPE · OBSERVATOIRE AGRÉGÉ",
+                    h1="Base ICPE : liste par rubrique, cartographie et mises en demeure",
                     lead=(
-                        "Indicateurs agrégés et anonymisés issus d'un échantillon exploratoire "
+                        "Observatoire agrégé et anonymisé issu de la base publique des "
+                        "installations classées (Géorisques) sur un échantillon exploratoire "
                         f"non probabiliste de {_fmt_int(metrics.total_sites)} établissements ICPE "
                         f"visés par un APMD 2025-2026 ({_fmt_int(metrics.unique_sirets)} SIRET "
                         f"uniques, {_fmt_int(metrics.total_non_conformities)} non-conformités) : "
@@ -4689,6 +5082,28 @@ def _render_observatory_master(
                     meta_extra=f"Instantané du {snapshot_fr} · Zéro nom d'entreprise",
                 ),
                 _render_kpi_strip(kpis),
+            ),
+            (
+                '      <section class="seo-section" aria-labelledby="base-icpe-heading">\n'
+                '        <h2 id="base-icpe-heading" class="seo-section-heading">'
+                "Interroger la base de données ICPE au-delà des PDF scannés</h2>\n"
+                '        <div class="prose-article">\n'
+                "          <p>La base nationale des installations classées (Base ICPE) diffusée "
+                "sur Géorisques recense le régime administratif, les rubriques, le statut Seveso "
+                "ou IED ainsi que les rapports d'inspection et arrêtés préfectoraux. En pratique, "
+                "le contrôle d'un portefeuille d'actifs ou d'un territoire reste freiné par un "
+                "verrou documentaire : 90,4 % des arrêtés de mise en demeure analysés dans "
+                "l'échantillon sont publiés en PDF scannés image sans texte exploitable.</p>\n"
+                "          <p>Cette page rassemble les agrégats publics par motif, sur "
+                f"{len(metrics.observatory_rubriques)} rubriques clés et sur "
+                f"{len(metrics.top_departments)} départements. Pour consulter la cartographie "
+                "interactive par établissement ou tester la recherche par SIRET, accédez au "
+                '<a href="/#sandbox">portail interactif VigilSite</a>, ou comparez la Base ICPE '
+                "avec les référentiels sols dans le guide "
+                '<a href="/fr/guides/basias-basol-casias-icpe/">'
+                "BASIAS, BASOL, CASIAS et ICPE</a>.</p>\n"
+                "        </div>\n"
+                "      </section>"
             ),
             (
                 '      <section class="seo-section" aria-labelledby="motifs-heading">\n'
@@ -4716,7 +5131,7 @@ def _render_observatory_master(
                 '        <p class="muted-note">'
                 "Effectifs non additifs : un établissement multi-rubriques apparaît dans chaque "
                 f"rubrique détenue ({_fmt_int(rub_sites_sum)} occurrences cumulées sur les "
-                f"{len(metrics.top_rubriques)} principales rubriques)."
+                f"{len(metrics.observatory_rubriques)} rubriques suivies)."
                 "</p>\n"
                 "      </section>"
             ),
@@ -5870,7 +6285,7 @@ def render_observatory_pages(
     metrics: ObservatoryMetrics,
     published_date: str = DEFAULT_PUBLISHED_DATE,
 ) -> list[tuple[PageMeta, str]]:
-    """Render all 32 strictly aggregated Observatory hubs under /fr/icpe/."""
+    """Render all 38 strictly aggregated Observatory hubs under /fr/icpe/."""
     top_dept_slugs = {d.code: d.slug for d in metrics.top_departments}
 
     pages: list[tuple[PageMeta, str]] = [_render_observatory_master(metrics, published_date)]
@@ -5884,7 +6299,7 @@ def render_observatory_pages(
                 published_date,
             )
         )
-    for rubrique in metrics.top_rubriques:
+    for rubrique in metrics.observatory_rubriques:
         pages.append(
             _render_rubrique_hub(
                 rubrique,
@@ -7093,6 +7508,9 @@ def write_llms_txt(
     indexed_depts_count = sum(
         1 for dept in metrics.top_departments if dept.sites_count >= MIN_INDEXABLE_DEPARTMENT_SITES
     )
+    obs_hubs_total = (
+        1 + len(MOTIF_SPECS) + len(metrics.observatory_rubriques) + len(metrics.top_departments)
+    )
     solution_lines = [
         (
             "Bureaux d'études SSP",
@@ -7126,12 +7544,28 @@ def write_llms_txt(
             f"{SITE_BASE_URL}/fr/guides/mise-en-demeure-icpe-l171-8/",
         ),
         (
-            "Rubrique 1510 : entrepôts couverts et sécurité incendie",
+            "Guide ICPE 1510 : entrepôts couverts et sécurité incendie",
             f"{SITE_BASE_URL}/fr/guides/rubrique-1510-entrepot-incendie/",
         ),
         (
-            "Audit passif ICPE en due diligence SSP et cession",
+            "Audit ICPE : due diligence SSP, BASIAS, BASOL et cession",
             f"{SITE_BASE_URL}/fr/guides/audit-icpe-due-diligence-ssp-ma/",
+        ),
+        (
+            "BASIAS, BASOL, CASIAS, SIS et Base ICPE en due diligence sols",
+            f"{SITE_BASE_URL}/fr/guides/basias-basol-casias-icpe/",
+        ),
+        (
+            "Porter à connaissance ICPE (R.181-46 et R.512-46-23)",
+            f"{SITE_BASE_URL}/fr/guides/porter-a-connaissance-icpe/",
+        ),
+        (
+            "Inspection ICPE DREAL : déroulement, contradictoire et suites",
+            f"{SITE_BASE_URL}/fr/guides/inspection-icpe-dreal/",
+        ),
+        (
+            "Garanties financières ICPE (L.516-1 et Loi Industrie Verte)",
+            f"{SITE_BASE_URL}/fr/guides/garanties-financieres-icpe/",
         ),
     ]
 
@@ -7297,8 +7731,9 @@ def write_llms_txt(
             f"({SITE_BASE_URL}/data/barometre_icpe_2026_agregat.json)"
         ),
         (
-            "- [Observatoire ICPE France métropolitaine (32 aggregated hubs: 1 master hub, "
-            f"{len(MOTIF_SPECS)} motifs ({indexed_motifs_count} indexed), 10 rubriques, "
+            "- [Base ICPE et Observatoire France métropolitaine ("
+            f"{obs_hubs_total} aggregated hubs: 1 master hub, {len(MOTIF_SPECS)} motifs "
+            f"({indexed_motifs_count} indexed), {len(metrics.observatory_rubriques)} rubriques, "
             f"{len(metrics.top_departments)} departments ({indexed_depts_count} indexed with >= "
             f"{MIN_INDEXABLE_DEPARTMENT_SITES} sites))]"
             f"({SITE_BASE_URL}/fr/icpe/)"

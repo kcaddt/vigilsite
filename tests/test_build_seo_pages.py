@@ -33,6 +33,10 @@ _EXPECTED_GUIDE_SLUGS = (
     "fr/guides/mise-en-demeure-icpe-l171-8",
     "fr/guides/rubrique-1510-entrepot-incendie",
     "fr/guides/audit-icpe-due-diligence-ssp-ma",
+    "fr/guides/basias-basol-casias-icpe",
+    "fr/guides/porter-a-connaissance-icpe",
+    "fr/guides/inspection-icpe-dreal",
+    "fr/guides/garanties-financieres-icpe",
 )
 _EXPECTED_MOTIF_SLUGS = (
     "fr/icpe/motif/incendie-apsad-retention",
@@ -72,6 +76,15 @@ _EXPECTED_RUBRIQUE_CODES = (
     "2714",
     "4331",
     "2663",
+)
+_EXPECTED_OBSERVATORY_RUBRIQUE_CODES = (
+    *_EXPECTED_RUBRIQUE_CODES,
+    "2910",
+    "1185",
+    "4734",
+    "2710",
+    "1530",
+    "2781",
 )
 _EXPECTED_DEPT_SLUGS = (
     "77-seine-et-marne",
@@ -342,8 +355,44 @@ def mock_workspace(tmp_path: Path) -> dict[str, Path]:
         _make_mock_page(
             "fr/guides/audit-icpe-due-diligence-ssp-ma",
             "Article",
-            "Audit ICPE due diligence SSP par SIRET · VIGILSITE",
+            "Audit ICPE : due diligence, BASIAS, BASOL · VIGILSITE",
             "Audit ICPE due diligence SSP",
+            "Observatoire ICPE",
+            "/fr/icpe/",
+            "guide-due-diligence",
+        ),
+        _make_mock_page(
+            "fr/guides/basias-basol-casias-icpe",
+            "Article",
+            "BASIAS, BASOL, CASIAS et ICPE : due diligence · VIGILSITE",
+            "BASIAS, BASOL, CASIAS et ICPE",
+            "Observatoire ICPE",
+            "/fr/icpe/",
+            "guide-due-diligence",
+        ),
+        _make_mock_page(
+            "fr/guides/porter-a-connaissance-icpe",
+            "Article",
+            "Porter à connaissance ICPE : procédure DREAL · VIGILSITE",
+            "Porter à connaissance ICPE",
+            "Observatoire ICPE",
+            "/fr/icpe/",
+            "guide-l171-8",
+        ),
+        _make_mock_page(
+            "fr/guides/inspection-icpe-dreal",
+            "Article",
+            "Inspection ICPE DREAL : déroulement et suites · VIGILSITE",
+            "Inspection ICPE DREAL",
+            "Observatoire ICPE",
+            "/fr/icpe/",
+            "guide-l171-8",
+        ),
+        _make_mock_page(
+            "fr/guides/garanties-financieres-icpe",
+            "Article",
+            "Garanties financières ICPE : Industrie Verte · VIGILSITE",
+            "Garanties financières ICPE",
             "Observatoire ICPE",
             "/fr/icpe/",
             "guide-due-diligence",
@@ -463,6 +512,9 @@ def test_compute_observatory_metrics_matches_sample_250_ground_truth(
     )
 
     assert tuple(r.code for r in metrics.top_rubriques) == _EXPECTED_RUBRIQUE_CODES
+    assert (
+        tuple(r.code for r in metrics.observatory_rubriques) == _EXPECTED_OBSERVATORY_RUBRIQUE_CODES
+    )
     assert metrics.top_rubriques[0].sites_count == 47
     assert tuple(d.slug for d in metrics.top_departments) == _EXPECTED_DEPT_SLUGS
     assert len(metrics.top_departments) == 17
@@ -847,11 +899,11 @@ def _resolve_internal_href(sandbox_dir: Path, href: str) -> Path:
     return candidate
 
 
-def test_build_all_generates_43_pages_and_enforces_all_seo_and_security_invariants(
+def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invariants(
     mock_workspace: dict[str, Path],
     real_bundle: dict[str, Any],
 ) -> None:
-    """End-to-end build in tmp_path produces 43 valid HTML pages, exports, schema, sitemap, llms."""
+    """End-to-end build in tmp_path produces 53 valid HTML pages, exports, schema, sitemap, llms."""
     sandbox_dir = mock_workspace["sandbox_dir"]
     report = bsp.build_all(
         sandbox_dir=sandbox_dir,
@@ -861,7 +913,7 @@ def test_build_all_generates_43_pages_and_enforces_all_seo_and_security_invarian
         published_date="2026-12-15",
     )
 
-    assert len(report.generated_html_paths) == 43
+    assert len(report.generated_html_paths) == 53
 
     # Verify exact URL paths generated.
     expected_slugs: set[str] = set()
@@ -870,9 +922,11 @@ def test_build_all_generates_43_pages_and_enforces_all_seo_and_security_invarian
     expected_slugs.add("fr/etudes/barometre-apmd-icpe-2026")
     expected_slugs.add("fr/icpe")
     expected_slugs.update(_EXPECTED_MOTIF_SLUGS)
-    expected_slugs.update(f"fr/icpe/rubrique/{code}" for code in _EXPECTED_RUBRIQUE_CODES)
+    expected_slugs.update(
+        f"fr/icpe/rubrique/{code}" for code in _EXPECTED_OBSERVATORY_RUBRIQUE_CODES
+    )
     expected_slugs.update(f"fr/icpe/departement/{slug}" for slug in _EXPECTED_DEPT_SLUGS)
-    assert len(expected_slugs) == 43
+    assert len(expected_slugs) == 53
 
     actual_slugs = {
         path.parent.relative_to(sandbox_dir).as_posix() for path in report.generated_html_paths
@@ -1052,7 +1106,7 @@ def test_build_all_generates_43_pages_and_enforces_all_seo_and_security_invarian
     )
     for slug in _EXPECTED_MOTIF_SLUGS:
         assert f'href="/{slug}/"' in obs_master_html
-    for code in _EXPECTED_RUBRIQUE_CODES:
+    for code in _EXPECTED_OBSERVATORY_RUBRIQUE_CODES:
         assert f'href="/fr/icpe/rubrique/{code}/"' in obs_master_html
     for slug in _EXPECTED_DEPT_SLUGS:
         assert f'href="/fr/icpe/departement/{slug}/"' in obs_master_html
@@ -1075,7 +1129,7 @@ def test_build_all_generates_43_pages_and_enforces_all_seo_and_security_invarian
         ]
         + datagouv_csv_files
     )
-    assert len(zero_leak_files) == 40  # 32 hubs + 1 barometre + legacy csv/json + 5 tidy CSVs
+    assert len(zero_leak_files) == 46  # 38 hubs + 1 barometre + legacy csv/json + 5 tidy CSVs
 
     forbidden_sirets = [str(r["siret"]) for r in real_bundle["records"] if r.get("siret")]
     forbidden_names = [
@@ -1170,13 +1224,13 @@ def test_build_all_generates_43_pages_and_enforces_all_seo_and_security_invarian
     )
     assert report.schema_copy_path.read_bytes() == REAL_SCHEMA_PATH.read_bytes()
 
-    # Verify deterministic sitemap.xml with exact 36 indexable URLs (10 thin hubs noindexed).
+    # Verify deterministic sitemap.xml with exact 46 indexable URLs (10 thin hubs noindexed).
     sitemap_path = sandbox_dir / "sitemap.xml"
     root = ET.fromstring(sitemap_path.read_text(encoding="utf-8"))
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     locs = [elem.text for elem in root.findall("sm:url/sm:loc", ns)]
-    assert len(locs) == 36
-    assert len(set(locs)) == 36
+    assert len(locs) == 46
+    assert len(set(locs)) == 46
     assert "https://vigilsite.com/" in locs
     assert "https://vigilsite.com/confidentialite" in locs
     assert "https://vigilsite.com/sources" in locs
@@ -1206,6 +1260,7 @@ def test_build_all_generates_43_pages_and_enforces_all_seo_and_security_invarian
         "https://vigilsite.com/sources",
         "https://vigilsite.com/confidentialite",
         "4 motifs (3 indexed)",
+        "16 rubriques",
         "17 departments (8 indexed with >= 8 sites)",
     ):
         assert required in llms_text, f"Missing marker {required!r} in llms.txt"
@@ -1459,8 +1514,8 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
 
     all_html_files = sorted(sandbox_dir.rglob("*.html"))
     generated_fr_html = sorted((sandbox_dir / "fr").rglob("*.html"))
-    assert len(generated_fr_html) == 43
-    assert len(all_html_files) == 47  # index, confidentialite, sources, 404 + 43 /fr/ pages
+    assert len(generated_fr_html) == 53
+    assert len(all_html_files) == 57  # index, confidentialite, sources, 404 + 53 /fr/ pages
     assert not (sandbox_dir / "fr" / "guides" / "api-georisques-pdf-scannes-ocr").exists()
 
     redirects_text = (sandbox_dir / "_redirects").read_text(encoding="utf-8")
@@ -1473,12 +1528,12 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
         in redirects_text
     )
 
-    # 1. Exact 36-URL sitemap parity against indexable HTML pages (excl. 404 + 10 noindex hubs).
+    # 1. Exact 46-URL sitemap parity against indexable HTML pages (excl. 404 + 10 noindex hubs).
     sitemap_root = ET.fromstring((sandbox_dir / "sitemap.xml").read_text(encoding="utf-8"))
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     sitemap_locs = [elem.text for elem in sitemap_root.findall("sm:url/sm:loc", ns) if elem.text]
-    assert len(sitemap_locs) == 36
-    assert len(set(sitemap_locs)) == 36
+    assert len(sitemap_locs) == 46
+    assert len(set(sitemap_locs)) == 46
 
     sitemap_files = {_sitemap_loc_to_file(sandbox_dir, loc).resolve() for loc in sitemap_locs}
     for target_file in sitemap_files:
@@ -1598,7 +1653,7 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
     datagouv_dir = sandbox_dir / "data" / "datagouv"
     barometre_path = sandbox_dir / "fr" / "etudes" / "barometre-apmd-icpe-2026" / "index.html"
     obs_hubs = sorted((sandbox_dir / "fr" / "icpe").rglob("*.html"))
-    assert len(obs_hubs) == 32
+    assert len(obs_hubs) == 38
     assert csv_path.is_file()
     assert json_path.is_file()
     live_agg_json = json.loads(json_path.read_text(encoding="utf-8"))
@@ -1710,3 +1765,57 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
         "https://vigilsite.com/data/datagouv/barometre_icpe_2026_indicateurs_globaux.csv",
     ):
         assert marker in llms_text
+
+    # 5. Wave 1.5 empirical SEO retargeting, legal anchors, and zero-em-dash gates.
+    obs_html = (sandbox_dir / "fr" / "icpe" / "index.html").read_text(encoding="utf-8")
+    assert "<title>Base ICPE : liste, carte et mises en demeure · VIGILSITE</title>" in obs_html
+
+    audit_html = (
+        sandbox_dir / "fr" / "guides" / "audit-icpe-due-diligence-ssp-ma" / "index.html"
+    ).read_text(encoding="utf-8")
+    assert "<title>Audit ICPE : due diligence, BASIAS, BASOL · VIGILSITE</title>" in audit_html
+    assert "CASIAS" in audit_html
+
+    guide_1510_html = (
+        sandbox_dir / "fr" / "guides" / "rubrique-1510-entrepot-incendie" / "index.html"
+    ).read_text(encoding="utf-8")
+    assert (
+        "<title>Guide ICPE 1510 : entrepôt, incendie et APMD · VIGILSITE</title>" in guide_1510_html
+    )
+
+    hub_1510_html = (sandbox_dir / "fr" / "icpe" / "rubrique" / "1510" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert "<title>ICPE 1510 : sites en mise en demeure DREAL · VIGILSITE</title>" in hub_1510_html
+
+    hub_2925_html = (sandbox_dir / "fr" / "icpe" / "rubrique" / "2925" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert (
+        "<title>ICPE 2925 : batteries lithium, charge et APMD · VIGILSITE</title>" in hub_2925_html
+    )
+
+    wave15_anchor_checks: tuple[tuple[str, tuple[str, ...]], ...] = (
+        ("fr/guides/basias-basol-casias-icpe", ("CASIAS", "BASOL", "L.125-6", "InfoSols")),
+        ("fr/guides/porter-a-connaissance-icpe", ("R.181-46", "R.512-46-23", "substantielle")),
+        ("fr/guides/inspection-icpe-dreal", ("L.171-6", "L.514-5", "25 920", "1 202")),
+        (
+            "fr/guides/garanties-financieres-icpe",
+            ("L.516-1", "R.516-1", "2023-973", "2024-742"),
+        ),
+        ("fr/icpe/rubrique/2910", ("2910-A-1", "3110", "50 MW", "3 août 2018")),
+        ("fr/icpe/rubrique/1185", ("1185-2-a", "300 kg", "4 août 2014", "4802")),
+        ("fr/icpe/rubrique/4734", ("2 500", "25 000", "Seveso")),
+        ("fr/icpe/rubrique/2710", ("2710-1", "2710-2", "26 mars 2012", "27 mars 2012")),
+        ("fr/icpe/rubrique/1530", ("20 000", "1 000", "2020-1169")),
+        ("fr/icpe/rubrique/2781", ("2781-1", "2781-2", "100", "12 août 2010")),
+    )
+    for rel_slug, anchors in wave15_anchor_checks:
+        page_html = (sandbox_dir / rel_slug / "index.html").read_text(encoding="utf-8")
+        main_match = re.search(r"<main>(.*?)</main>", page_html, flags=re.DOTALL)
+        assert main_match is not None, f"Missing <main> in {rel_slug}"
+        assert "\u2014" not in main_match.group(1), (
+            f"Em-dash leaked in Wave 1.5 main content of {rel_slug}"
+        )
+        for anchor in anchors:
+            assert anchor in page_html, f"Missing verified anchor {anchor!r} in {rel_slug}"
