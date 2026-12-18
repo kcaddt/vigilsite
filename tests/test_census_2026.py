@@ -53,10 +53,10 @@ def _make_site(
         "codeInsee": insee_code,
         "siret": siret,
         "regime": regime,
-        "seveso": seveso,
+        "statutSeveso": seveso,
         "ied": ied,
         "prioriteNationale": prio_nat,
-        "dateMaj": "2027-01-04",
+        "date_maj": "2027-01-04",
         "rubriques": [{"numeroRubrique": r} for r in (rubriques or ["1510"])],
         "documentsHorsInspection": docs if docs is not None else [],
     }
@@ -168,6 +168,7 @@ class TestDepartmentAndDeduplication:
 
     def test_collect_site_enforcement_docs_filters_year_and_tracks_later_lifting(self) -> None:
         site = _make_site(
+            seveso="Seuil haut",
             docs=[
                 {
                     "identifiantFichier": "d1",
@@ -204,13 +205,16 @@ class TestDepartmentAndDeduplication:
                     "dateFichier": "2026-05-01",
                     "urlFichier": "https://evil.example.com/bad.pdf",
                 },
-            ]
+            ],
         )
         apmds, counts = collect_site_enforcement_docs(site, year=2026, regime_hint="A")
         assert len(apmds) == 1
         assert apmds[0].url == "https://georisques.gouv.fr/webappReport/2026.pdf"
         assert apmds[0].site_has_later_lifting is True
         assert apmds[0].site_has_later_sanction is False
+        assert apmds[0].georisques_date_maj == "2027-01-04"
+        assert apmds[0].is_seveso is True
+        assert apmds[0].seveso_status == "SEUIL_HAUT"
         assert counts == {"APMD": 1, "LEVEE": 1, "URGENCE": 1}
 
     def test_deduplicate_documents_by_site_and_url(self) -> None:

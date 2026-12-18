@@ -382,12 +382,12 @@ def collect_site_enforcement_docs(
     siret = _valid_siret(site.get("siret"))
     siren = siret[:9] if siret else None
     dept_code, is_metro = extract_department_code(site)
-    is_seveso, seveso_status = _normalize_seveso(site.get("seveso"))
+    is_seveso, seveso_status = _normalize_seveso(site.get("statutSeveso"))
     regime_norm = _normalize_regime(str(site.get("regime") or "")) or (
         "AUTORISATION" if regime_hint.upper() == "A" else "ENREGISTREMENT"
     )
     rubriques = _extract_rubrique_codes(site)
-    date_maj = parse_georisques_date(site.get("dateMaj"))
+    date_maj = parse_georisques_date(site.get("date_maj"))
 
     apmds: list[CensusDocument] = []
     for doc, kind, act_date, url in parsed_docs:
