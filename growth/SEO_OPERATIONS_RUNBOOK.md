@@ -1,7 +1,7 @@
 # VigilSite SEO, AI Visibility (GEO) & Wave 2 Operations Runbook
 
 > **Scope:** Post-deploy search engine registration, IndexNow automation, cookieless attribution verification, monthly AI visibility audit protocol, and post-`GO_GRADUATE` Wave 2 scale roadmap for `https://vigilsite.com/` (`01-vigilsite-icpe`).
-> **Lab Mode Guardrail:** Wave 1 runs `100%` on static Cloudflare Workers Static Assets (`0 EUR` infra cost, `48` HTML files: `37` indexed canonical URLs in `sitemap.xml` — `3` root + `34` `/fr/` — plus `10` navigable `noindex, follow` `/fr/` hubs and `404.html`; `44` generated `/fr/` pages total). **Do not** provision databases, daily cron pollers, live API Workers, or paid ads until Day-14 `GO_GRADUATE` (`>= 3` signed priced LOIs or paid pilots).
+> **Lab Mode Guardrail:** Wave 1 / Wave 1.5 runs `100%` on static Cloudflare Workers Static Assets (`0 EUR` infra cost, `57` HTML files: **`46` indexed canonical URLs** in `sitemap.xml` — `3` root + `43` `/fr/` — plus `10` navigable `noindex, follow` `/fr/` hubs and `404.html`; `53` generated `/fr/` pages total after Wave 1.5 commit `53d2dcb`). **Do not** provision databases, daily cron pollers, live API Workers, or paid ads until Day-14 `GO_GRADUATE` (`>= 3` signed priced LOIs or paid pilots).
 > **Explicit Exclusions:** No LinkedIn posting calendar and no recurring newsletter cadence are part of this runbook.
 
 ---
@@ -27,7 +27,7 @@ curl -sI https://vigilsite.com/fr/page-inexistante-verification-404/ | head -n 5
 # 5. Verify robots.txt explicitly allows major search & AI retrieval crawlers + sitemap pointer
 curl -sS https://vigilsite.com/robots.txt
 
-# 6. Verify sitemap.xml exposes exactly 37 indexed canonical URLs
+# 6. Verify sitemap.xml exposes exactly 46 indexed canonical URLs
 curl -sS https://vigilsite.com/sitemap.xml | grep -c '<loc>'
 ```
 
@@ -35,14 +35,14 @@ curl -sS https://vigilsite.com/sitemap.xml | grep -c '<loc>'
 - `HTTP/2 200` on `/`, `/fr/etudes/barometre-apmd-icpe-2026/`, `/fr/icpe/`, and `/assets/fonts/InterVariable.woff2`.
 - `HTTP/2 404` on nonexistent paths (serving custom `404.html`).
 - `Cache-Control: public, max-age=31536000, immutable` on `/assets/fonts/*`.
-- `sitemap.xml` count equals `37` (`10` navigable `noindex, follow` hubs and `404.html` are intentionally excluded).
+- `sitemap.xml` count equals `46` (`3` root + `1` Baromètre + `7` solutions/API/MCP + `7` pillar guides + `1` `/fr/icpe/` + `3` motifs + `16` rubriques + `8` departments; `10` navigable `noindex, follow` hubs and `404.html` are intentionally excluded).
 - `robots.txt` includes explicit `Allow: /` rules for `Bingbot`, `OAI-SearchBot`, `GPTBot`, `PerplexityBot`, `ClaudeBot`, `Claude-SearchBot`, `Google-Extended`, and `Applebot-Extended`.
 
 ---
 
 ## 2. Google Search Console (`vigilsite.com` Domain Property)
 
-> **Live Status (`2026-12-16`):** **Verified.** The `vigilsite.com` Domain Property is live in GSC (`TEST LIVE URL` green on `/fr/api/`). Keep the DNS `TXT` record permanently. Only an optional `sitemap.xml` resubmission remains after commit `8457783` narrowed canonical URLs from `47` to `37`.
+> **Live Status (`2026-12-18`):** **Verified.** The `vigilsite.com` Domain Property is live in GSC (`TEST LIVE URL` green on `/fr/api/`). Keep the DNS `TXT` record permanently. Resubmit `sitemap.xml` after Wave 1.5 (`53d2dcb`) expanded canonical URLs from `36` to **`46`** (`+4` pillar guides, `+6` rubriques, `4` retargetings).
 
 ### 2.1 Domain Property Verification via Cloudflare DNS `TXT` *(Reference — Completed)*
 
@@ -62,21 +62,21 @@ Use a **Domain Property** (`vigilsite.com`) rather than a URL-prefix property so
    ```
 5. Return to Google Search Console and click **Verify**. Keep the `TXT` record permanently in Cloudflare DNS.
 
-### 2.2 Sitemap Submission (`37` Canonical URLs — Optional Resubmit Post-`8457783`)
+### 2.2 Sitemap Submission (`46` Canonical URLs — Resubmit Post-`53d2dcb`)
 
 1. In Google Search Console -> **Indexing** -> **Sitemaps**.
-2. Submit (or optionally re-submit after `8457783`) `https://vigilsite.com/sitemap.xml`.
-3. Verify status turns **Success** and **Discovered pages** reads `37` (allow up to 24 hours for Google to reflect the `47 -> 37` reduction).
+2. Submit (or re-submit after Wave 1.5 `53d2dcb`) `https://vigilsite.com/sitemap.xml`.
+3. Verify status turns **Success** and **Discovered pages** reads `46` (allow up to 24 hours for Google to reflect the `36 -> 46` expansion).
 
 ### 2.3 Top-10 Priority URL Inspection Warm-Up
 
-On a fresh domain, do not spam all 37 canonical URLs at once; manually inspect and click **Request Indexing** on the 10 highest-leverage hub, study, vertical, and developer URLs first so Googlebot discovers the full internal link graph cleanly:
+On a fresh domain, do not spam all 46 canonical URLs at once; manually inspect and click **Request Indexing** on the highest-leverage hub, study, vertical, and developer URLs first so Googlebot discovers the full internal link graph cleanly:
 
 | Priority | Canonical URL | Role in Crawl & Conversion Graph |
 |---:|---|---|
 | 1 | `https://vigilsite.com/` | Root interactive 250-establishment sandbox (`246` unique SIRETs) + Band 2 + footer directory |
 | 2 | `https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/` | Flagship empirical study (`Article` + `Dataset` + SVG charts + open CSV/JSON) |
-| 3 | `https://vigilsite.com/fr/icpe/` | Master Observatory hub linking to `4` motifs, `10` rubriques, `17` departments (`22/32` Observatory pages indexed: master + `3/4` motifs, `10/10` rubriques, `8/17` departments with `N >= 8`; `10` `noindex, follow`) |
+| 3 | `https://vigilsite.com/fr/icpe/` | Master Observatory hub (`Base ICPE` retargeting in `53d2dcb`) linking to `4` motifs, `16` rubriques, `17` departments (`28/38` Observatory pages indexed: master + `3/4` motifs, `16/16` rubriques, `8/17` departments with `N >= 8`; `10` `noindex, follow`) |
 | 4 | `https://vigilsite.com/fr/solutions/bureaux-etudes-ssp/` | BOFU vertical #1 (Phase 1 SSP due diligence) |
 | 5 | `https://vigilsite.com/fr/solutions/assureurs-courtiers/` | BOFU vertical #2 (fire/APSAD/sprinkler mid-policy monitoring) |
 | 6 | `https://vigilsite.com/fr/solutions/foncieres-logistique/` | BOFU vertical #3 (rubrique `1510` warehouse portfolios) |
@@ -85,12 +85,12 @@ On a fresh domain, do not spam all 37 canonical URLs at once; manually inspect a
 | 9 | `https://vigilsite.com/fr/guides/mise-en-demeure-icpe-l171-8/` | Core legal pillar guide (`L.171-7` / `L.171-8` / `R.171-1`) |
 | 10 | `https://vigilsite.com/fr/api/` | Developer PLG page linking to `/fr/mcp/` and static `/schemas/*.json` |
 
-*(48 hours later, if crawl quota allows, inspect the remaining 4 editorial/technical hubs: `/fr/mcp/`, `/fr/guides/rubrique-1510-entrepot-incendie/`, `/fr/guides/audit-icpe-due-diligence-ssp-ma/`, and `/fr/icpe/rubrique/1510/`.)*
+*(Post-Wave 1.5 `53d2dcb` inspection batch: inspect retargeted `/fr/icpe/` plus the `4` net-new pillar guides `/fr/guides/basias-basol-casias-icpe/`, `/fr/guides/porter-a-connaissance-icpe/`, `/fr/guides/inspection-icpe-dreal/`, and `/fr/guides/garanties-financieres-icpe/`. 48 hours later, if unindexed, inspect `/fr/icpe/rubrique/2910/` and `/fr/icpe/rubrique/1185/`.)*
 
 ### 2.4 Weekly GSC Triage Checklist
 
-- **Pages (Indexing):** Track `Indexed / 36` and inspect any canonical URL stuck in `Discovered - currently not indexed` or `Crawled - currently not indexed`. The `10` navigable `noindex, follow` hubs (`9` departments with `6–7` sites + `/fr/icpe/motif/regularisation-suspension/`) and `404.html` are expected under `Excluded by 'noindex' tag` (not errors); retired `/fr/guides/api-georisques-pdf-scannes-ocr/` redirects `301` to `/fr/solutions/saas-ehs-esg/`.
-- **Canonical integrity:** Confirm Google selects the exact URL declared in `<link rel="canonical">` (trailing slash on `/` and all `33` indexed `/fr/*/` pages; intentionally extensionless without trailing slash on `/sources` and `/confidentialite`), with zero duplicate variants.
+- **Pages (Indexing):** Track `Indexed / 46` and inspect any canonical URL stuck in `Discovered - currently not indexed` or `Crawled - currently not indexed`. The `10` navigable `noindex, follow` hubs (`9` departments with `6–7` sites + `/fr/icpe/motif/regularisation-suspension/`) and `404.html` are expected under `Excluded by 'noindex' tag` (not errors); retired `/fr/guides/api-georisques-pdf-scannes-ocr/` redirects `301` to `/fr/solutions/saas-ehs-esg/`.
+- **Canonical integrity:** Confirm Google selects the exact URL declared in `<link rel="canonical">` (trailing slash on `/` and all `43` indexed `/fr/*/` pages; intentionally extensionless without trailing slash on `/sources` and `/confidentialite`), with zero duplicate variants.
 - **Enhancements / Structured Data:** Check zero errors on `BreadcrumbList`, `FAQPage`, and `Dataset` schemas.
 - **Core Web Vitals:** Confirm `100%` Good URLs on mobile and desktop (static HTML + self-hosted WOFF2 fonts + zero third-party JS on `/fr/*`).
 
@@ -98,7 +98,7 @@ On a fresh domain, do not spam all 37 canonical URLs at once; manually inspect a
 
 ## 3. Bing Webmaster Tools & IndexNow (Critical for ChatGPT Search & Copilot)
 
-> **Live Status (`2026-12-16`):** **Verified & Active.** Bing Webmaster Tools is verified via Cloudflare `DNS only` `CNAME` (`9ead5e7b474bea4a5278ed89dd006205 -> verify.bing.com`). The static IndexNow key `39a3e3a631f5877505449bb18de08086` is committed (commit `85e09c4`) and live (`HTTP 200`), and the post-`8457783` `47`-URL batch (`37` canonical + `10` `noindex, follow`) was accepted (`HTTP 200` on `api.indexnow.org`).
+> **Live Status (`2026-12-18`):** **Verified & Active.** Bing Webmaster Tools is verified via Cloudflare `DNS only` `CNAME` (`9ead5e7b474bea4a5278ed89dd006205 -> verify.bing.com`). The static IndexNow key `39a3e3a631f5877505449bb18de08086` is committed (commit `85e09c4`) and live (`HTTP 200`); the Wave 1.5 `53d2dcb` `15`-URL batch (`4` new guides, `6` new rubriques, `4` retargeted pages, plus `/fr/icpe/`/`llms.txt`) was accepted (`HTTP 200` on `api.indexnow.org`).
 
 Bing Webmaster Tools is mandatory for Wave 1 because **ChatGPT Search** and **Microsoft Copilot** rely heavily on Bing's crawl index and IndexNow freshness notifications.
 
@@ -150,7 +150,7 @@ curl -sS -i -X POST "https://api.indexnow.org/indexnow" \
   }"
 ```
 
-**Option B — Full `37`-URL Sitemap Batch Ping (Run After Any Wave 1 Content Rebuild):**
+**Option B — Full `46`-URL Sitemap Batch Ping (Run After Any Wave 1.5 Content Rebuild):**
 
 ```bash
 export INDEXNOW_KEY="39a3e3a631f5877505449bb18de08086"
@@ -214,9 +214,9 @@ Enable **Cloudflare Web Analytics** (Automatic Setup on `vigilsite.com` zone or 
 
 Log weekly metrics every Monday (keep detailed lead logs in gitignored `data/01-vigilsite-icpe/weekly_kpi_log.md` so no prospect PII enters Git):
 
-| Week (ISO) | GSC Indexed (`/37`) | GSC Impressions | GSC Clicks | Bing Indexed (`/37`) | CF Visits (Total) | Top `/fr/` Landing Pages | Top Referrer Hosts (`data.gouv.fr`, press, AI) | B2B Form Leads (by `source_page`) | Qualified Discovery Calls Booked |
+| Week (ISO) | GSC Indexed (`/46`) | GSC Impressions | GSC Clicks | Bing Indexed (`/46`) | CF Visits (Total) | Top `/fr/` Landing Pages | Top Referrer Hosts (`data.gouv.fr`, press, AI) | B2B Form Leads (by `source_page`) | Qualified Discovery Calls Booked |
 |---|---:|---:|---:|---:|---:|---|---|---:|---:|
-| `2026-W51` | `0 / 37` | `0` | `0` | `0 / 37` | `0` | — | `data.gouv.fr` published (`2026-12-17`) | `0` | `0` |
+| `2026-W51` | `0 / 46` | `0` | `0` | `0 / 46` | `0` | — | `data.gouv.fr` published (`2026-12-17`); Wave 1.5 (`53d2dcb`) deployed (`2026-12-18`) | `0` | `0` |
 | `2026-W52` | — | — | — | — | — | — | — | — | — |
 | `2027-W01` | — | — | — | — | — | — | — | — | — |
 
