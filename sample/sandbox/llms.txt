@@ -47,8 +47,8 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 
 ## Developer API, MCP and Machine-Readable Schemas
 
-- [API REST JSON et Webhooks v1 (Pilot Preview)](https://vigilsite.com/fr/api/): Contract overview for per-SIRET lookup, portfolio batching, and `icpe.apmd.detected` webhooks.
-- [Serveur MCP Conformité ICPE (Pilot Preview)](https://vigilsite.com/fr/mcp/): OCR-structured ICPE tools for AI assistants.
+- [API REST JSON et Webhooks v1](https://vigilsite.com/fr/api/): Contract overview for per-SIRET lookup, portfolio batching, and `icpe.apmd.detected` webhooks.
+- [Serveur MCP Conformité ICPE](https://vigilsite.com/fr/mcp/): OCR-structured ICPE tools for AI assistants.
 - [OpenAPI 3.1 Contract](https://vigilsite.com/schemas/openapi.json)
 - [MCP Tool Manifest](https://vigilsite.com/schemas/mcp-tools.json)
 - [Industrial Regulatory Act JSON Schema v1](https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json)
@@ -67,4 +67,4 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 
 - [Sources et licence Etalab v2.0](https://vigilsite.com/sources)
 - [Confidentialité RGPD](https://vigilsite.com/confidentialite)
-- Pilot contact form: https://vigilsite.com/#audit-request-box
+- Contact and access requests: https://vigilsite.com/#audit-request-box

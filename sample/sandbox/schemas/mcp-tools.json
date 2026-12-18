@@ -1,14 +1,12 @@
 {
-  "manifest_version": "1.0.0-pilot",
+  "manifest_version": "1.0.0",
   "protocol": "model-context-protocol",
   "protocol_version": "2025-03-26",
-  "x-status": "pilot-preview",
   "server": {
     "name": "vigilsite-mcp",
     "display_name": "VIGILSITE ICPE MCP Server",
     "description": "Serveur MCP en lecture seule exposant les dossiers ICPE structurés par SIRET (motifs d'arrêtés de mise en demeure extraits par OCR, échéances, articles réglementaires cités à la page, risque de suspension L.171-8 et frise longitudinale des inspections DREAL).",
-    "status": "pilot-preview",
-    "availability": "Accès pilote sur demande via https://vigilsite.com/#audit-request-box. Aucun portail libre-service de clés API n'est ouvert à ce stade ; un échantillon public de 250 établissements (246 SIRET uniques) est consultable sur https://vigilsite.com/data/sample_250.json.",
+    "availability": "L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande. Contactez-nous pour obtenir vos identifiants d'accès et cadrer votre intégration (https://vigilsite.com/#audit-request-box).",
     "transport_modes": ["stdio", "streamable-http"],
     "documentation_url": "https://vigilsite.com/fr/mcp/",
     "openapi_url": "https://vigilsite.com/schemas/openapi.json",
@@ -281,9 +279,9 @@
           },
           "meta": {
             "type": "object",
-            "required": ["status", "source_attribution", "disclaimer"],
+            "required": ["version", "source_attribution", "disclaimer"],
             "properties": {
-              "status": { "type": "string", "const": "pilot-preview" },
+              "version": { "type": "string", "const": "v1" },
               "source_attribution": { "type": "string" },
               "disclaimer": { "type": "string" }
             }
@@ -345,7 +343,7 @@
           "extracted_at": "2026-12-11T15:26:11Z"
         },
         "meta": {
-          "status": "pilot-preview",
+          "version": "v1",
           "source_attribution": "Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)",
           "disclaimer": "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi."
         }
@@ -482,9 +480,9 @@
           },
           "meta": {
             "type": "object",
-            "required": ["status", "source_attribution", "disclaimer"],
+            "required": ["version", "source_attribution", "disclaimer"],
             "properties": {
-              "status": { "type": "string", "const": "pilot-preview" },
+              "version": { "type": "string", "const": "v1" },
               "source_attribution": { "type": "string" },
               "disclaimer": { "type": "string" }
             }
@@ -536,7 +534,7 @@
           }
         ],
         "meta": {
-          "status": "pilot-preview",
+          "version": "v1",
           "source_attribution": "Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)",
           "disclaimer": "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi."
         }
@@ -674,9 +672,9 @@
           },
           "meta": {
             "type": "object",
-            "required": ["status", "source_attribution", "disclaimer"],
+            "required": ["version", "source_attribution", "disclaimer"],
             "properties": {
-              "status": { "type": "string", "const": "pilot-preview" },
+              "version": { "type": "string", "const": "v1" },
               "source_attribution": { "type": "string" },
               "disclaimer": { "type": "string" }
             }
@@ -739,7 +737,7 @@
           }
         ],
         "meta": {
-          "status": "pilot-preview",
+          "version": "v1",
           "source_attribution": "Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)",
           "disclaimer": "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi."
         }

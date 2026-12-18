@@ -3,11 +3,10 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "VigilSite ICPE Regulatory Intelligence API",
-    "version": "1.0.0-pilot",
-    "x-status": "pilot-preview",
-    "x-availability": "Accès pilote sur demande uniquement (https://vigilsite.com/#audit-request-box). Aucun portail libre-service de création de clés API n'est ouvert à ce stade.",
-    "summary": "Spécification OpenAPI 3.1 (phase pilote) pour les dossiers ICPE par SIRET, l'audit de portefeuilles multi-SIRET et les webhooks.",
-    "description": "Spécification API v1 de VigilSite (accès pilote sur demande) reposant sur le JSON Schema IndustrialRegulatoryAct v1. Les données proviennent des sources publiques MTE / DREAL (API Géorisques) et DINUM (API Recherche d'entreprises), réutilisées sous Licence Ouverte Etalab v2.0. Données centrées sur les personnes morales (SIRET, SIREN) et installations ICPE, sans extraction d'emails ni de téléphones ; voir https://vigilsite.com/confidentialite. Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel publié sur georisques.gouv.fr fait foi.",
+    "version": "1.0.0",
+    "x-availability": "L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande. Contactez-nous pour obtenir vos identifiants d'accès et cadrer votre intégration (https://vigilsite.com/#audit-request-box).",
+    "summary": "Spécification OpenAPI 3.1 pour les dossiers ICPE par SIRET, l'audit de portefeuilles multi-SIRET et les webhooks.",
+    "description": "Spécification API v1 de VigilSite reposant sur le JSON Schema IndustrialRegulatoryAct v1. Les données proviennent des sources publiques MTE / DREAL (API Géorisques) et DINUM (API Recherche d'entreprises), réutilisées sous Licence Ouverte Etalab v2.0. Données centrées sur les personnes morales (SIRET, SIREN) et installations ICPE, sans extraction d'emails ni de téléphones ; voir https://vigilsite.com/confidentialite. Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel publié sur georisques.gouv.fr fait foi.",
     "contact": {
       "name": "Équipe VigilSite",
       "url": "https://vigilsite.com/#audit-request-box"
@@ -24,8 +23,7 @@
   "servers": [
     {
       "url": "https://api.vigilsite.com",
-      "description": "Point d'entrée API pilote v1 (accès pilote sur demande, environnement provisionné lors du cadrage B2B)",
-      "x-status": "pilot-preview"
+      "description": "Point d'entrée API v1 (accès ouvert sur demande via https://vigilsite.com/#audit-request-box)"
     }
   ],
   "security": [
@@ -56,7 +54,6 @@
       "get": {
         "operationId": "getSiteBySiret",
         "tags": ["Sites"],
-        "x-status": "pilot-preview",
         "summary": "Récupérer le dossier ICPE structuré d'un établissement par SIRET",
         "description": "Retourne la fiche ICPE complète d'un établissement identifié par son numéro SIRET à 14 chiffres : statut administratif calculé, motifs de non-conformité extraits par OCR avec citation de page PDF, exposition financière ou risque de suspension L.171-8, rubriques quantifiées et frise chronologique des inspections DREAL et arrêtés publiés.",
         "parameters": [
@@ -201,7 +198,7 @@
                     ]
                   },
                   "meta": {
-                    "api_status": "pilot-preview",
+                    "api_version": "v1",
                     "schema_url": "https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json",
                     "source_attribution": "Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)",
                     "disclaimer": "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel publié sur georisques.gouv.fr fait foi."
@@ -229,7 +226,6 @@
       "post": {
         "operationId": "checkPortfolioBatch",
         "tags": ["Portfolios"],
-        "x-status": "pilot-preview",
         "summary": "Auditer un portefeuille de SIRET en un appel batch",
         "description": "Soumet jusqu'à 500 numéros SIRET dans un corps JSON unique afin d'identifier les sites soumis à une mise en demeure active, à échéance dépassée sans levée publiée, ou exposés à un risque de suspension L.171-8.",
         "requestBody": {
@@ -279,7 +275,6 @@
       "get": {
         "operationId": "listRegulatoryActs",
         "tags": ["Acts"],
-        "x-status": "pilot-preview",
         "summary": "Lister et filtrer les arrêtés ICPE structurés",
         "description": "Retourne une liste paginée par curseur d'arrêtés préfectoraux ICPE structurés, filtrables par département, rubrique nomenclature, catégorie de non-conformité, type d'acte, statut administratif, mention de suspension L.171-8 ou date de publication minimale.",
         "parameters": [
@@ -400,7 +395,6 @@
       "post": {
         "operationId": "onIcpeApmdDetected",
         "tags": ["Webhooks"],
-        "x-status": "pilot-preview",
         "summary": "Alerte Webhook lors de la détection d'une mise en demeure ICPE",
         "description": "Événement HTTP POST envoyé vers le point de réception du client dès qu'un nouvel arrêté de mise en demeure (APMD) ou de sanction correspondant à un SIRET surveillé est détecté sur Géorisques et structuré par OCR. Chaque envoi est signé par en-tête HMAC-SHA256 (X-VigilSite-Signature).",
         "security": [
@@ -534,14 +528,14 @@
       "BearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "bearerFormat": "VigilSite Pilot Token",
-        "description": "Jeton Bearer attribué manuellement lors de l'ouverture d'un accès pilote B2B (aucun portail libre-service actif)."
+        "bearerFormat": "VigilSite API Token",
+        "description": "Jeton Bearer fourni sur demande lors de l'activation de votre accès API."
       },
       "WebhookSignature": {
         "type": "apiKey",
         "in": "header",
         "name": "X-VigilSite-Signature",
-        "description": "Signature HMAC-SHA256 calculée sur le corps brut de la requête Webhook avec le secret partagé lors du cadrage pilote."
+        "description": "Signature HMAC-SHA256 calculée sur le corps brut de la requête Webhook avec votre secret partagé."
       }
     },
     "responses": {
@@ -556,7 +550,7 @@
         }
       },
       "Unauthorized": {
-        "description": "Jeton pilote absent, expiré ou invalide.",
+        "description": "Clé API absente, expirée ou invalide.",
         "content": {
           "application/json": {
             "schema": {
@@ -586,7 +580,7 @@
         }
       },
       "RateLimited": {
-        "description": "Quota de requêtes temporairement atteint pour le jeton pilote.",
+        "description": "Quota de requêtes temporairement atteint pour cette clé API.",
         "content": {
           "application/json": {
             "schema": {
@@ -866,11 +860,11 @@
       },
       "ResponseMeta": {
         "type": "object",
-        "required": ["api_status", "schema_url", "source_attribution", "disclaimer"],
+        "required": ["api_version", "schema_url", "source_attribution", "disclaimer"],
         "properties": {
-          "api_status": {
+          "api_version": {
             "type": "string",
-            "const": "pilot-preview"
+            "const": "v1"
           },
           "schema_url": {
             "type": "string",

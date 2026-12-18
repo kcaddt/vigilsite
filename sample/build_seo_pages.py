@@ -7752,12 +7752,12 @@ def write_llms_txt(
             "## Developer API, MCP and Machine-Readable Schemas",
             "",
             (
-                f"- [API REST JSON et Webhooks v1 (Pilot Preview)]({SITE_BASE_URL}/fr/api/): "
+                f"- [API REST JSON et Webhooks v1]({SITE_BASE_URL}/fr/api/): "
                 "Contract overview for per-SIRET lookup, portfolio batching, and "
                 "`icpe.apmd.detected` webhooks."
             ),
             (
-                f"- [Serveur MCP Conformité ICPE (Pilot Preview)]({SITE_BASE_URL}/fr/mcp/): "
+                f"- [Serveur MCP Conformité ICPE]({SITE_BASE_URL}/fr/mcp/): "
                 "OCR-structured ICPE tools for AI assistants."
             ),
             f"- [OpenAPI 3.1 Contract]({SITE_BASE_URL}/schemas/openapi.json)",
@@ -7782,7 +7782,7 @@ def write_llms_txt(
             "",
             f"- [Sources et licence Etalab v2.0]({SITE_BASE_URL}/sources)",
             f"- [Confidentialité RGPD]({SITE_BASE_URL}/confidentialite)",
-            f"- Pilot contact form: {SITE_BASE_URL}/#audit-request-box",
+            f"- Contact and access requests: {SITE_BASE_URL}/#audit-request-box",
         )
     )
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")

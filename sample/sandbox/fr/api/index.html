@@ -103,12 +103,12 @@
           "name": "Comment obtenir une clé API ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "L'API v1 est en phase pilote et n'a pas encore de portail libre-service. Vous pouvez télécharger la spécification OpenAPI 3.1, le JSON Schema et l'échantillon public de 250 établissements sans inscription, puis demander un jeton pilote via le formulaire de contact."
+            "text": "L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande. Contactez-nous pour obtenir vos identifiants d'accès et cadrer votre intégration."
           }
         },
         {
           "@type": "Question",
-          "name": "Comment tester nos parseurs JSON avant un pilote ?",
+          "name": "Comment tester nos parseurs JSON en local ?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Téléchargez /schemas/v1/industrial-regulatory-act.schema.json et /data/sample_250.json (250 établissements réels avec historique DREAL et synthèses d'inspections) pour valider votre désérialisation et vos types directement en local."
@@ -183,7 +183,7 @@
       <header class="seo-hero">
         <p class="eyebrow">DÉVELOPPEURS · API REST ET WEBHOOKS</p>
         <h1 class="seo-title">API REST et Webhooks ICPE par SIRET</h1>
-        <p class="seo-lead">Interrogez les dossiers ICPE, les mises en demeure structurées et l'historique DREAL par SIRET en JSON, ou recevez une alerte Webhook à chaque nouvel arrêté publié. Spécification OpenAPI 3.1 ouverte ; accès API sur demande en phase pilote.</p>
+        <p class="seo-lead">Interrogez les dossiers ICPE, les mises en demeure structurées et l'historique DREAL par SIRET en JSON, ou recevez une alerte Webhook à chaque nouvel arrêté publié. L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande.</p>
         <div class="seo-meta-row">
           <span>Observatoire VigilSite</span>
           <span aria-hidden="true">·</span>
@@ -195,8 +195,8 @@
 
       <article class="prose-article">
         <section class="seo-section">
-          <h2 class="seo-section-heading">Accès pilote et fichiers de spécification</h2>
-          <p>L'API v1 est en phase pilote : il n'existe pas encore de portail libre-service pour créer une clé, les jetons Bearer sont provisionnés sur demande. Vous pouvez néanmoins télécharger librement la spécification OpenAPI 3.1, le JSON Schema et un échantillon réel de 250 établissements (246 SIRET uniques) pour valider vos parseurs et vos modèles dès maintenant.</p>
+          <h2 class="seo-section-heading">Accès API et fichiers de spécification</h2>
+          <p>L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande. Contactez-nous pour obtenir vos identifiants d'accès et cadrer votre intégration.</p>
           <p>Les endpoints REST, les événements Webhook et les outils MCP partagent les mêmes identifiants (<code>siret</code>, <code>siren</code>, <code>site_id</code>) ainsi que les mêmes statuts et catégories de non-conformité.</p>
           <ul class="prose-list">
             <li><a href="/schemas/openapi.json">Télécharger la spécification OpenAPI 3.1 (/schemas/openapi.json)</a></li>
@@ -226,12 +226,12 @@
             <div class="code-card-head"><span>cURL · Consultation par SIRET et contrôle batch</span></div>
             <pre class="code-block"><code># 1. Consultation d'un dossier ICPE par SIRET (14 chiffres)
 curl -X GET "https://api.vigilsite.com/v1/sites/99999999900014" \
-  -H "Authorization: Bearer VOTRE_JETON_PILOTE" \
+  -H "Authorization: Bearer VOTRE_CLE_API" \
   -H "Accept: application/json"
 
 # 2. Contrôle batch d'un portefeuille multi-SIRET
 curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
-  -H "Authorization: Bearer VOTRE_JETON_PILOTE" \
+  -H "Authorization: Bearer VOTRE_CLE_API" \
   -H "Content-Type: application/json" \
   -d '{
     "sirets": ["99999999900014", "88888888800027"],
@@ -275,7 +275,7 @@ curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
     "extracted_at": "2026-12-11T15:26:11Z"
   },
   "meta": {
-    "api_status": "pilot-preview",
+    "api_version": "v1",
     "schema_url": "https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json",
     "source_attribution": "Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)",
     "disclaimer": "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel publié sur georisques.gouv.fr fait foi."
@@ -347,10 +347,10 @@ curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
         <div class="faq-list">
           <details class="faq-item">
             <summary class="faq-summary">Comment obtenir une clé API ?</summary>
-            <div class="faq-answer"><p>L'API v1 est en phase pilote et n'a pas encore de portail libre-service. Vous pouvez télécharger la spécification OpenAPI 3.1, le JSON Schema et l'échantillon public de 250 établissements sans inscription, puis demander un jeton pilote via le formulaire de contact.</p></div>
+            <div class="faq-answer"><p>L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande. Contactez-nous pour obtenir vos identifiants d'accès et cadrer votre intégration.</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-summary">Comment tester nos parseurs JSON avant un pilote ?</summary>
+            <summary class="faq-summary">Comment tester nos parseurs JSON en local ?</summary>
             <div class="faq-answer"><p>Téléchargez /schemas/v1/industrial-regulatory-act.schema.json et /data/sample_250.json (250 établissements réels avec historique DREAL et synthèses d'inspections) pour valider votre désérialisation et vos types directement en local.</p></div>
           </details>
           <details class="faq-item">
@@ -387,12 +387,12 @@ curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
         <div class="container">
           <div class="seo-cta-box">
             <div class="seo-cta-copy">
-              <p class="eyebrow">ACCÈS PILOTE · API ET WEBHOOKS</p>
-              <h2 id="cta-heading" class="seo-section-heading">Ouvrir un accès pilote API ou Webhook</h2>
-              <p>Précisez votre volumétrie de SIRET et le mode d'intégration souhaité (REST batch ou webhook) pour obtenir un jeton pilote.</p>
+              <p class="eyebrow">ACCÈS · API ET WEBHOOKS</p>
+              <h2 id="cta-heading" class="seo-section-heading">Demander un accès API ou Webhook</h2>
+              <p>Précisez votre volumétrie de SIRET et le mode d'intégration souhaité (REST batch ou webhook) pour obtenir vos identifiants d'accès.</p>
             </div>
             <div class="seo-cta-actions">
-              <a class="btn-primary" href="/?from=api#audit-request-box">Demander un accès pilote API</a>
+              <a class="btn-primary" href="/?from=api#audit-request-box">Demander un accès API</a>
               <a class="btn-secondary" href="/?tab=dev#sandbox">Voir un aperçu dans la démo</a>
             </div>
           </div>

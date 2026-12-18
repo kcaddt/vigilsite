@@ -99,7 +99,7 @@
           "name": "Comment démarrer un test technique ou obtenir un accès API ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Vous pouvez télécharger immédiatement la spécification OpenAPI 3.1, le JSON Schema et l'échantillon réel de 250 établissements sans inscription. Il n'y a pas encore de portail libre-service pour générer une clé : les jetons API et webhooks pilotes sont fournis sur demande."
+            "text": "L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande. Contactez-nous pour obtenir vos identifiants d'accès et cadrer votre intégration."
           }
         },
         {
@@ -221,7 +221,7 @@
         <section class="seo-section">
           <h2 class="seo-section-heading">API REST, webhooks et modèle pensé pour l'Europe</h2>
           <p>L'API REST, les webhooks et le serveur MCP partagent le même modèle JSON (<code>industrial-regulatory-act.schema.json</code>). La couverture actuelle porte sur les ICPE en France (<code>FR_ICPE</code>), mais les champs <code>country_code</code> et <code>regime_framework</code> (<code>DE_BIMSCHG</code>, <code>ES_AAI</code>, <code>IT_AIA</code>, <code>EU_IED</code>) sont déjà prévus pour ajouter d'autres registres européens sans casser vos modèles de données.</p>
-          <p>Les spécifications OpenAPI 3.1, JSON Schema et MCP sont publiques ; les accès API et webhooks sont ouverts sur demande pendant la phase pilote.</p>
+          <p>L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande. Contactez-nous pour obtenir vos identifiants d'accès et cadrer votre intégration.</p>
           <div class="code-card">
             <div class="code-card-head"><span>JSON · Extrait d'événement webhook icpe.apmd.detected</span></div>
             <pre class="code-block"><code>{
@@ -250,7 +250,7 @@
           <h2 class="seo-section-heading">Licence commerciale et traçabilité dans votre interface</h2>
           <p>Les données amont (MTE / DREAL via Géorisques et DINUM) sont publiées sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale dans un SaaS sous réserve de mentionner la source et la date de mise à jour. Chaque fiche retournée embarque le lien HTTPS direct vers l'arrêté PDF officiel sur georisques.gouv.fr ainsi que le numéro de page cité : vous pouvez l'afficher dans votre interface pour que vos utilisateurs vérifient toujours la pièce d'origine.</p>
           <p>Le périmètre porte sur les personnes morales et les sites industriels, sans collecte d'emails ni de téléphones (les fiches publiques Géorisques pouvant ponctuellement mentionner des entreprises individuelles ; voir /confidentialite).</p>
-          <aside class="callout-rail"><p>Le JSON Schema complet et le jeu public de 250 établissements réels (<code>/data/sample_250.json</code>) sont téléchargeables librement pour tester votre intégration avant d'ouvrir un pilote.</p></aside>
+          <aside class="callout-rail"><p>Le JSON Schema complet et le jeu public de 250 établissements réels (<code>/data/sample_250.json</code>) sont téléchargeables librement pour évaluer le modèle de données.</p></aside>
         </section>
       </article>
 
@@ -259,7 +259,7 @@
         <div class="faq-list">
           <details class="faq-item">
             <summary class="faq-summary">Comment démarrer un test technique ou obtenir un accès API ?</summary>
-            <div class="faq-answer"><p>Vous pouvez télécharger immédiatement la spécification OpenAPI 3.1, le JSON Schema et l'échantillon réel de 250 établissements sans inscription. Il n'y a pas encore de portail libre-service pour générer une clé : les jetons API et webhooks pilotes sont fournis sur demande.</p></div>
+            <div class="faq-answer"><p>L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande. Contactez-nous pour obtenir vos identifiants d'accès et cadrer votre intégration.</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Peut-on réutiliser ces données dans un SaaS commercial ?</summary>
@@ -299,12 +299,12 @@
         <div class="container">
           <div class="seo-cta-box">
             <div class="seo-cta-copy">
-              <p class="eyebrow">PILOTE TECHNIQUE · ÉDITEURS SAAS</p>
+              <p class="eyebrow">INTÉGRATION · ÉDITEURS SAAS</p>
               <h2 id="cta-heading" class="seo-section-heading">Tester le flux ICPE sur votre cas d'intégration</h2>
-              <p>Indiquez vos volumes de SIRET et votre mode d'intégration cible (REST batch, webhooks ou MCP) pour ouvrir un pilote.</p>
+              <p>Indiquez vos volumes de SIRET et votre mode d'intégration cible (REST batch, webhooks ou MCP) pour obtenir vos identifiants d'accès.</p>
             </div>
             <div class="seo-cta-actions">
-              <a class="btn-primary" href="/?from=solutions-saas#audit-request-box">Demander un accès pilote API</a>
+              <a class="btn-primary" href="/?from=solutions-saas#audit-request-box">Demander un accès API</a>
               <a class="btn-secondary" href="/?tab=dev#sandbox">Voir un aperçu dans la démo</a>
             </div>
           </div>

@@ -116,10 +116,10 @@
         },
         {
           "@type": "Question",
-          "name": "Le paquet client est-il déjà disponible sur PyPI ?",
+          "name": "Comment obtenir un accès au serveur MCP ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Pas encore. Le manifeste d'outils est publié en accès pilote afin de valider les signatures avec les premières équipes utilisatrices avant de publier le paquet client open-source."
+            "text": "L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande. Contactez-nous pour obtenir vos identifiants d'accès et cadrer votre intégration."
           }
         },
         {
@@ -183,7 +183,7 @@
       <header class="seo-hero">
         <p class="eyebrow">DÉVELOPPEURS · MODEL CONTEXT PROTOCOL (MCP)</p>
         <h1 class="seo-title">Serveur MCP pour la conformité ICPE par SIRET</h1>
-        <p class="seo-lead">Donnez à vos agents IA (Claude, Cursor, VS Code ou agents internes) un accès direct aux dossiers ICPE et mises en demeure déjà extraits, avec citation exacte de la page PDF officielle. Contrat MCP en accès pilote sur demande.</p>
+        <p class="seo-lead">Donnez à vos agents IA (Claude, Cursor, VS Code ou agents internes) un accès direct aux dossiers ICPE et mises en demeure déjà extraits, avec citation exacte de la page PDF officielle. L'accès au serveur MCP est ouvert sur demande.</p>
         <div class="seo-meta-row">
           <span>Observatoire VigilSite</span>
           <span aria-hidden="true">·</span>
@@ -270,7 +270,7 @@
     "extracted_at": "2026-12-11T15:26:11Z"
   },
   "meta": {
-    "status": "pilot-preview",
+    "version": "v1",
     "source_attribution": "Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)",
     "disclaimer": "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel fait foi."
   }
@@ -278,8 +278,8 @@
           </div>
         </section>
         <section class="seo-section">
-          <h2 class="seo-section-heading">Transports, accès pilote et cadre de données</h2>
-          <p>Le contrat suit la spécification MCP 2025-03-26, avec prise en charge prévue des transports <code>stdio</code> (exécution locale via <code>uvx</code>) et <code>Streamable HTTP</code> (connecteur distant pour agents internes). Le serveur est actuellement en phase pilote sur demande afin d'ajuster les signatures d'outils avec les premières équipes utilisatrices avant publication du paquet client open-source.</p>
+          <h2 class="seo-section-heading">Transports, accès et cadre de données</h2>
+          <p>Le contrat suit la spécification MCP 2025-03-26, avec prise en charge des transports <code>stdio</code> et <code>Streamable HTTP</code>. L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande. Contactez-nous pour obtenir vos identifiants d'accès et cadrer votre intégration.</p>
           <p>Les outils interrogent exclusivement des données publiques sous Licence Ouverte Etalab v2.0 (MTE / DREAL et DINUM), centrées sur les personnes morales et sites industriels, sans emails ni téléphones (voir /confidentialite). Les synthèses accélèrent la lecture mais seul l'arrêté PDF officiel fait foi.</p>
           <aside class="callout-rail"><p>Pour tester le format dans vos prompts ou évaluer un agent dès maintenant, téléchargez <code>/schemas/mcp-tools.json</code> et le jeu public de 250 établissements (<code>/data/sample_250.json</code>).</p></aside>
         </section>
@@ -297,8 +297,8 @@
             <div class="faq-answer"><p>Non. Les trois outils (lookup_icpe_by_siret, list_recent_apmd, check_portfolio_sirets) sont déclarés strictement en lecture seule (readOnlyHint: true, destructiveHint: false) et interrogent uniquement les dossiers publics structurés.</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-summary">Le paquet client est-il déjà disponible sur PyPI ?</summary>
-            <div class="faq-answer"><p>Pas encore. Le manifeste d'outils est publié en accès pilote afin de valider les signatures avec les premières équipes utilisatrices avant de publier le paquet client open-source.</p></div>
+            <summary class="faq-summary">Comment obtenir un accès au serveur MCP ?</summary>
+            <div class="faq-answer"><p>L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande. Contactez-nous pour obtenir vos identifiants d'accès et cadrer votre intégration.</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Comment éviter qu'un modèle invente une obligation réglementaire ?</summary>
@@ -330,12 +330,12 @@
         <div class="container">
           <div class="seo-cta-box">
             <div class="seo-cta-copy">
-              <p class="eyebrow">ACCÈS PILOTE · AGENTS IA ET MCP</p>
-              <h2 id="cta-heading" class="seo-section-heading">Tester le serveur MCP sur vos cas d'usage IA</h2>
-              <p>Indiquez votre client cible (Claude, Cursor, VS Code ou agent interne) et vos besoins ICPE pour rejoindre le pilote MCP.</p>
+              <p class="eyebrow">ACCÈS · AGENTS IA ET MCP</p>
+              <h2 id="cta-heading" class="seo-section-heading">Connecter le serveur MCP à vos agents IA</h2>
+              <p>Indiquez votre client cible (Claude, Cursor, VS Code ou agent interne) et vos besoins ICPE pour obtenir vos identifiants d'accès.</p>
             </div>
             <div class="seo-cta-actions">
-              <a class="btn-primary" href="/?from=mcp#audit-request-box">Demander un accès pilote MCP</a>
+              <a class="btn-primary" href="/?from=mcp#audit-request-box">Demander un accès MCP</a>
               <a class="btn-secondary" href="/?tab=dev#sandbox">Voir un aperçu dans la démo</a>
             </div>
           </div>
