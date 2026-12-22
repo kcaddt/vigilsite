@@ -35,7 +35,7 @@ PDFINFO_BIN = "/usr/bin/pdfinfo"
 PDFTOTEXT_BIN = "/usr/bin/pdftotext"
 MAX_PDF_BYTES = 25 * 1024 * 1024
 SCANNED_CHARS_PER_PAGE_THRESHOLD = 100.0
-USER_AGENT = "daas-labs-vigilsite-probe/0.1 (research; open-data-etalab-v2)"
+USER_AGENT = "vigilsite-probe/0.1 (research; open-data-etalab-v2)"
 
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _FRENCH_PHONE_RE = re.compile(r"(?<!\d)(?:\+33\s*[1-9]|0[1-9])(?:[\s.-]?\d{2}){4}(?!\d)")
@@ -981,7 +981,7 @@ def run_probe(
     """Execute the full Georisques v1 probe, enrichment, and PDF inspection.
 
     Args:
-        output_dir: Gitignored directory (e.g., data/01-vigilsite-icpe).
+        output_dir: Gitignored directory (e.g., data).
         debut_inspection: Minimum inspection date filter (YYYY-MM-DD).
         pages_per_rubrique: Pages fetched per rubrique to build the pool.
         page_size: Records requested per API page.
@@ -1324,7 +1324,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("data/01-vigilsite-icpe"),
+        default=Path("data"),
         help="Gitignored output directory for PDFs, manifest, and metrics.",
     )
     parser.add_argument(

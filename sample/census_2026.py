@@ -128,11 +128,11 @@ DEADLINE_BUCKETS: tuple[tuple[str, str], ...] = (
     ("UNSPECIFIED", "Date calendaire fixe ou non précisé (hors délais exprimés en mois)"),
 )
 
-DEFAULT_DATA_DIR = Path("data/01-vigilsite-icpe/census_2026")
-DEFAULT_OUT_DIR = Path("niches/01-vigilsite-icpe/sample/sandbox/data/datagouv_2026")
+DEFAULT_DATA_DIR = Path("data/census_2026")
+DEFAULT_OUT_DIR = Path("sample/sandbox/data/datagouv_2026")
 DEFAULT_SAMPLE_CACHE_PATHS: tuple[Path, ...] = (
-    Path("data/01-vigilsite-icpe/sample.json"),
-    Path("niches/01-vigilsite-icpe/sample/sandbox/data/sample_250.json"),
+    Path("data/sample.json"),
+    Path("sample/sandbox/data/sample_250.json"),
 )
 
 

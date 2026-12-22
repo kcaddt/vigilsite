@@ -13,7 +13,7 @@ from typing import Any
 import build_seo_pages as bsp
 import pytest
 
-REPO_SAMPLE_DIR = Path("niches/01-vigilsite-icpe/sample")
+REPO_SAMPLE_DIR = Path("sample")
 REAL_SANDBOX_DIR = REPO_SAMPLE_DIR / "sandbox"
 REAL_DATASET_PATH = REAL_SANDBOX_DIR / "data" / "sample_250.json"
 REAL_SCHEMA_PATH = REPO_SAMPLE_DIR / "schema.json"

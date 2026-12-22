@@ -1829,19 +1829,19 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--input-bundle",
         type=Path,
-        default=Path("niches/01-vigilsite-icpe/sample/sandbox/data/sample_250.json"),
+        default=Path("sample/sandbox/data/sample_250.json"),
         help="Input VigilSite JSON bundle path.",
     )
     parser.add_argument(
         "--output-bundle",
         type=Path,
-        default=Path("niches/01-vigilsite-icpe/sample/sandbox/data/sample_250.json"),
+        default=Path("sample/sandbox/data/sample_250.json"),
         help="Destination enriched JSON bundle path.",
     )
     parser.add_argument(
         "--data-dir",
         type=Path,
-        default=Path("data/01-vigilsite-icpe"),
+        default=Path("data"),
         help="Gitignored cache/PDF/usage directory.",
     )
     parser.add_argument(

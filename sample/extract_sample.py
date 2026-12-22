@@ -929,13 +929,13 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--manifest",
         type=Path,
-        default=Path("data/01-vigilsite-icpe/manifest_30.json"),
+        default=Path("data/manifest_30.json"),
         help="Input manifest JSON produced by probe_and_fetch.py.",
     )
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("data/01-vigilsite-icpe"),
+        default=Path("data"),
         help="Gitignored output directory for sample.json, sample.csv, and checklist.",
     )
     parser.add_argument(
@@ -970,7 +970,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--probe-metrics",
         type=Path,
-        default=Path("data/01-vigilsite-icpe/probe_metrics.json"),
+        default=Path("data/probe_metrics.json"),
         help="Optional probe_metrics.json to embed in sandbox bundle.",
     )
     parser.add_argument(

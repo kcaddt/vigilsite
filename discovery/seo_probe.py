@@ -5,7 +5,7 @@ five target buyer archetypes (SSP consultancies, industrial insurers/brokers,
 logistics REITs, EHS/ESG SaaS vendors, environmental/M&A law firms) to ground
 SEO metadata, llms.txt, and post-validation programmatic SEO architecture.
 
-Outputs are written strictly under gitignored ``data/01-vigilsite-icpe/``.
+Outputs are written strictly under gitignored ``data/``.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 SUGGEST_BASE_URL = "https://suggestqueries.google.com/complete/search"
 ALLOWED_SUGGEST_HOSTS = frozenset({"suggestqueries.google.com"})
-USER_AGENT = "daas-labs-vigilsite-seo-probe/0.1 (research)"
+USER_AGENT = "vigilsite-seo-probe/0.1 (research)"
 DEFAULT_TIMEOUT_SECONDS = 10.0
 DEFAULT_DELAY_SECONDS = 0.35
 MAX_RESPONSE_BYTES = 1_048_576
@@ -724,8 +724,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("data/01-vigilsite-icpe"),
-        help="Output directory for gitignored JSON/CSV results (default: data/01-vigilsite-icpe).",
+        default=Path("data"),
+        help="Output directory for gitignored JSON/CSV results (default: data).",
     )
     parser.add_argument(
         "--delay",

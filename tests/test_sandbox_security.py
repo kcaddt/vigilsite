@@ -10,7 +10,7 @@ from pathlib import Path
 import enrich_history as eh
 import extract_sample as es
 
-SANDBOX_DIR = Path("niches/01-vigilsite-icpe/sample/sandbox")
+SANDBOX_DIR = Path("sample/sandbox")
 INDEX_HTML = SANDBOX_DIR / "index.html"
 STYLES_CSS = SANDBOX_DIR / "styles.css"
 APP_JS = SANDBOX_DIR / "app.js"

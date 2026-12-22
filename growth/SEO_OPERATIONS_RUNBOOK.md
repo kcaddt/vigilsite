@@ -114,7 +114,7 @@ Bing Webmaster Tools is mandatory for Wave 1 because **ChatGPT Search** and **Mi
 
 IndexNow requires hosting a static UTF-8 text file containing a single hexadecimal key (`8–128` characters) at the domain root (IndexNow keys are intentionally public verification files — never reuse a secret or API token).
 
-- **Committed key file (`85e09c4`):** `niches/01-vigilsite-icpe/sample/sandbox/39a3e3a631f5877505449bb18de08086.txt`
+- **Committed key file (`85e09c4`):** `sample/sandbox/39a3e3a631f5877505449bb18de08086.txt`
 - **Live check (`HTTP 200` confirmed `2026-12-16`):**
   ```bash
   export INDEXNOW_KEY="39a3e3a631f5877505449bb18de08086"
@@ -160,7 +160,7 @@ import json, os, xml.etree.ElementTree as ET
 from pathlib import Path
 
 key = os.environ["INDEXNOW_KEY"]
-tree = ET.parse(Path("niches/01-vigilsite-icpe/sample/sandbox/sitemap.xml"))
+tree = ET.parse(Path("sample/sandbox/sitemap.xml"))
 ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 urls = [el.text.strip() for el in tree.findall("sm:url/sm:loc", ns) if el.text]
 payload = {

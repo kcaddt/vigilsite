@@ -1,0 +1,1892 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIGILSITE · Portail de veille ICPE</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html, body {
+      background-color: #F7F8FA;
+      color: #111111;
+      font-feature-settings: "cv05" 1;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .vs-sidebar {
+      background-color: #143D2B;
+      color: #E6F0EB;
+    }
+    .vs-nav-item {
+      color: #C4DAD0;
+      border-left: 2px solid transparent;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+    .vs-nav-item:hover {
+      background-color: #1A4B35;
+      color: #FFFFFF;
+    }
+    .vs-nav-active {
+      background-color: #1E543C;
+      color: #FFFFFF;
+      border-left: 2px solid #FFFFFF;
+      font-weight: 600;
+    }
+    .vs-btn-primary {
+      background-color: #143D2B;
+      color: #FFFFFF;
+      border: 1px solid #143D2B;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+    .vs-btn-primary:hover {
+      background-color: #0D2B1E;
+      border-color: #0D2B1E;
+    }
+    .vs-btn-secondary {
+      background-color: #FFFFFF;
+      color: #111111;
+      border: 1px solid #D1D5DB;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+    .vs-btn-secondary:hover {
+      background-color: #F3F4F6;
+      border-color: #111111;
+    }
+    .vs-btn-sidebar-cta {
+      background-color: #FFFFFF;
+      color: #143D2B;
+      border: 1px solid #FFFFFF;
+      transition: background-color 120ms ease;
+    }
+    .vs-btn-sidebar-cta:hover {
+      background-color: #EEF5F1;
+    }
+    .vs-row-idle:hover {
+      background-color: #F9F9FB;
+    }
+    .vs-focus:focus-visible {
+      outline: 2px solid #143D2B;
+      outline-offset: 2px;
+    }
+    .vs-focus-light:focus-visible {
+      outline: 2px solid #FFFFFF;
+      outline-offset: 2px;
+    }
+    .vs-badge-crit {
+      color: #991B1B;
+      background-color: #FEF2F2;
+      border: 1px solid #FECACA;
+    }
+    .vs-badge-warn {
+      color: #92400E;
+      background-color: #FFFBEB;
+      border: 1px solid #FDE68A;
+    }
+    .vs-badge-ok {
+      color: #111111;
+      background-color: #FFFFFF;
+      border: 1px solid #E5E7EB;
+    }
+    .vs-badge-neutral {
+      color: #4B5563;
+      background-color: #F9F9FB;
+      border: 1px solid #E5E7EB;
+    }
+    .vs-dot-ok { background-color: #15803D; }
+    .vs-dot-warn { background-color: #B45309; }
+    .vs-dot-crit { background-color: #991B1B; }
+    .vs-dot-ok-sb { background-color: #34D399; }
+    .vs-dot-warn-sb { background-color: #FBBF24; }
+    .vs-dot-crit-sb { background-color: #F87171; }
+    .vs-code-block {
+      background-color: #0D1117;
+      color: #E6EDF3;
+    }
+  </style>
+</head>
+<body class="bg-[#F7F8FA] text-[#111111] antialiased m-0 p-0">
+  <div class="min-h-screen flex bg-[#F7F8FA]">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-[#111111]/40 lg:hidden"></div>
+
+    <!-- FOREST GREEN VERTICAL SIDEBAR (236px) -->
+    <aside
+      id="sidebar"
+      class="vs-sidebar fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen w-[236px] shrink-0 flex flex-col border-r border-[#0E2C1F] -translate-x-full lg:translate-x-0 transition-transform duration-150"
+      aria-label="Navigation principale"
+    >
+      <!-- Brand + Workspace Identity -->
+      <div class="h-14 px-4 border-b border-[#214D39] flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <svg width="22" height="22" viewBox="0 0 32 32" fill="none" class="shrink-0" aria-hidden="true">
+            <rect width="32" height="32" rx="5" fill="#FFFFFF" />
+            <path d="M9.5 10L16 23L22.5 10" stroke="#143D2B" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" />
+          </svg>
+          <div class="min-w-0">
+            <div class="text-xs font-semibold tracking-[0.08em] uppercase text-[#FFFFFF] leading-tight">VIGILSITE</div>
+            <div class="text-xs font-mono text-[#9BBFB0] truncate leading-tight">cabinet-ssp-demo.fr</div>
+          </div>
+        </div>
+        <button id="close-mobile-nav" type="button" class="vs-focus-light lg:hidden px-1.5 py-1 text-xs text-[#C4DAD0] hover:text-[#FFFFFF] cursor-pointer" aria-label="Fermer le menu">✕</button>
+      </div>
+
+      <!-- Vertical Navigation + Live Quick-Access Sites -->
+      <nav class="flex-1 py-4 px-2.5 space-y-1 overflow-y-auto" aria-label="Sections du portail">
+        <div class="px-2.5 pb-1.5 text-xs font-mono uppercase tracking-[0.08em] text-[#84AE9B]">Veille</div>
+
+        <button type="button" data-nav="portfolio" aria-current="page" class="vs-nav-item vs-nav-active vs-focus-light w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[3px] text-[13px] cursor-pointer text-left">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+              <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
+              <line x1="2" y1="6" x2="14" y2="6" />
+              <line x1="6" y1="6" x2="6" y2="13.5" />
+            </svg>
+            <span class="truncate">Portefeuille</span>
+          </span>
+          <span id="nav-badge-portfolio" class="font-mono text-xs tabular-nums px-1.5 py-0.5 rounded-[3px] bg-[#0F3122] text-[#D7EAE1]">4</span>
+        </button>
+
+        <button type="button" data-nav="deadlines" class="vs-nav-item vs-focus-light w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[3px] text-[13px] cursor-pointer text-left">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+              <rect x="2" y="3" width="12" height="11" rx="1.5" />
+              <line x1="2" y1="6.5" x2="14" y2="6.5" />
+              <line x1="5.5" y1="1.5" x2="5.5" y2="4" />
+              <line x1="10.5" y1="1.5" x2="10.5" y2="4" />
+            </svg>
+            <span class="truncate">Échéances</span>
+          </span>
+          <span id="nav-badge-urgent" class="font-mono text-xs tabular-nums px-1.5 py-0.5 rounded-[3px] bg-[#7F1D1D] text-[#FEE2E2]">2</span>
+        </button>
+
+        <div class="px-2.5 pt-4 pb-1.5 text-xs font-mono uppercase tracking-[0.08em] text-[#84AE9B]">Diffusion</div>
+
+        <button type="button" data-nav="digest" class="vs-nav-item vs-focus-light w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[3px] text-[13px] cursor-pointer text-left">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+              <rect x="2" y="3.5" width="12" height="9" rx="1.5" />
+              <path d="M2.5 4.5 8 8.5l5.5-4" />
+            </svg>
+            <span class="truncate">Digest email</span>
+          </span>
+        </button>
+
+        <button type="button" data-nav="api" class="vs-nav-item vs-focus-light w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[3px] text-[13px] cursor-pointer text-left">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+              <path d="M5.5 4.5 2 8l3.5 3.5" />
+              <path d="M10.5 4.5 14 8l-3.5 3.5" />
+              <line x1="9" y1="3" x2="7" y2="13" />
+            </svg>
+            <span class="truncate">API et webhooks</span>
+          </span>
+        </button>
+
+        <!-- Live Quick-Access Watched Sites (eliminates empty sidebar void with real utility) -->
+        <div class="pt-5">
+          <div class="px-2.5 pb-1.5 flex items-center justify-between">
+            <span class="text-xs font-mono uppercase tracking-[0.08em] text-[#84AE9B]">Accès rapide</span>
+            <button id="sidebar-quick-add" type="button" class="vs-focus-light text-xs font-mono text-[#C4DAD0] hover:text-[#FFFFFF] cursor-pointer" title="Ajouter un SIRET">+ SIRET</button>
+          </div>
+          <div id="sidebar-sites-list" class="space-y-0.5"></div>
+        </div>
+      </nav>
+
+      <!-- Bottom Status + Free-Tier Quota + Account -->
+      <div class="p-3 border-t border-[#214D39] space-y-3 shrink-0">
+        <div class="px-1 flex items-center justify-between text-xs text-[#9BBFB0]">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full vs-dot-ok-sb"></span>
+            <span>Géorisques</span>
+          </span>
+          <span class="font-mono tabular-nums text-[#C4DAD0]">06h15 UTC</span>
+        </div>
+
+        <div class="p-3 rounded-[4px] bg-[#0F3122] border border-[#214D39] space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-mono uppercase tracking-[0.06em] text-[#9BBFB0]">Espace gratuit</span>
+            <span id="sidebar-quota-label" class="font-mono tabular-nums font-semibold text-[#FFFFFF]">4 / 5 SIRET</span>
+          </div>
+          <div class="w-full h-1.5 rounded-[2px] bg-[#1D4735] overflow-hidden">
+            <div id="sidebar-quota-bar" class="h-full transition-all duration-150" style="width: 80%; background-color: #FBBF24;"></div>
+          </div>
+          <button id="sidebar-upgrade-btn" type="button" class="vs-btn-sidebar-cta vs-focus-light w-full py-1.5 px-2.5 rounded-[4px] text-xs font-semibold cursor-pointer">
+            Étendre le quota
+          </button>
+        </div>
+
+        <div class="px-1 flex items-center justify-between gap-2 text-xs text-[#9BBFB0]">
+          <span class="font-mono truncate">a***@cabinet-ssp-demo.fr</span>
+          <button id="logout-demo-btn" type="button" class="vs-focus-light text-[#C4DAD0] hover:text-[#FFFFFF] underline shrink-0 cursor-pointer">Quitter</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN APPLICATION SHELL (100% FLUID WIDTH) -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Context Topbar (56px, switches smoothly between Standard Header and Dossier Back-Navigation Header) -->
+      <header class="sticky top-0 z-20 min-h-14 bg-[#FFFFFF] border-b border-[#E5E7EB] px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3">
+        <!-- Standard Mode Left -->
+        <div id="topbar-standard-left" class="flex items-center gap-3 min-w-0">
+          <button id="open-mobile-nav" type="button" class="vs-btn-secondary vs-focus lg:hidden px-2.5 py-1.5 rounded-[4px] text-xs font-medium cursor-pointer" aria-label="Ouvrir le menu">
+            Menu
+          </button>
+          <div class="min-w-0">
+            <h1 id="page-title" class="text-[15px] font-semibold text-[#111111] m-0 leading-tight">Portefeuille</h1>
+            <div id="page-subtitle" class="text-xs text-[#6B7280] leading-tight mt-0.5 truncate">
+              Veille continue sur vos établissements ICPE (base Géorisques pré-indexée)
+            </div>
+          </div>
+        </div>
+
+        <!-- Dossier Dedicated View Left (Intuitive Back Button + Breadcrumb) -->
+        <div id="topbar-dossier-left" class="hidden flex items-center gap-3 min-w-0">
+          <button id="open-mobile-nav-dossier" type="button" class="vs-btn-secondary vs-focus lg:hidden px-2.5 py-1.5 rounded-[4px] text-xs font-medium cursor-pointer" aria-label="Ouvrir le menu">
+            Menu
+          </button>
+          <button id="dossier-back-btn" type="button" class="vs-btn-secondary vs-focus px-3 py-1.5 rounded-[4px] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+            <span aria-hidden="true">←</span>
+            <span id="dossier-back-label">Retour au portefeuille</span>
+          </button>
+          <nav aria-label="Fil d'Ariane" class="hidden sm:flex items-center gap-2 text-xs text-[#6B7280] min-w-0">
+            <span id="dossier-crumb-parent" class="shrink-0">Portefeuille</span>
+            <span aria-hidden="true">/</span>
+            <span id="dossier-crumb-name" class="font-semibold text-[#111111] truncate">ARKEMA Lacq</span>
+          </nav>
+        </div>
+
+        <!-- Standard Mode Right -->
+        <div id="topbar-standard-right" class="flex items-center gap-2 shrink-0">
+          <button id="header-add-site-btn" type="button" class="vs-btn-primary vs-focus px-3.5 py-1.5 rounded-[4px] text-xs font-medium cursor-pointer">
+            + Ajouter un SIRET
+          </button>
+        </div>
+
+        <!-- Dossier Dedicated View Right (Prev / Next cycling) -->
+        <div id="topbar-dossier-right" class="hidden flex items-center gap-2 shrink-0 text-xs">
+          <span id="dossier-pos-label" class="font-mono tabular-nums text-[#6B7280] mr-1 hidden sm:inline">1 / 4</span>
+          <button id="dossier-prev-btn" type="button" class="vs-btn-secondary vs-focus px-2.5 py-1.5 rounded-[4px] cursor-pointer" title="Établissement précédent (flèche gauche)">← Précédent</button>
+          <button id="dossier-next-btn" type="button" class="vs-btn-secondary vs-focus px-2.5 py-1.5 rounded-[4px] cursor-pointer" title="Établissement suivant (flèche droite)">Suivant →</button>
+        </div>
+      </header>
+
+      <!-- Subtle Quota Approaching Strip (only at >= 80%) -->
+      <div id="quota-banner" class="hidden bg-[#FFFBEB] border-b border-[#FDE68A] px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 min-w-0 text-[#92400E]">
+          <span id="quota-banner-dot" class="w-1.5 h-1.5 rounded-full vs-dot-warn shrink-0"></span>
+          <span id="quota-banner-text"></span>
+        </div>
+        <button id="quota-banner-cta" type="button" class="vs-focus font-semibold underline text-[#92400E] hover:text-[#111111] cursor-pointer shrink-0">
+          Demander l'extension →
+        </button>
+      </div>
+
+      <!-- WORKSPACE BODY -->
+      <main class="flex-1 p-4 sm:p-6 space-y-5 min-w-0">
+
+        <!-- VIEW 1: PORTFOLIO (FULL-WIDTH TABLE) -->
+        <section id="view-portfolio" data-view="portfolio" class="space-y-4">
+          <!-- Compact 4-Tile KPI Bar -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] divide-y lg:divide-y-0 divide-x divide-[#E5E7EB]">
+            <div class="px-4 py-3">
+              <div class="text-xs font-mono uppercase tracking-[0.06em] text-[#6B7280]">Sites suivis</div>
+              <div class="mt-1 flex items-baseline gap-2">
+                <span id="kpi-watched" class="text-xl font-mono font-semibold tabular-nums text-[#111111]">4 / 5</span>
+                <span class="text-xs text-[#6B7280]">espace gratuit</span>
+              </div>
+            </div>
+            <div class="px-4 py-3">
+              <div class="text-xs font-mono uppercase tracking-[0.06em] text-[#6B7280]">APMD actives</div>
+              <div class="mt-1 flex items-baseline gap-2">
+                <span id="kpi-open" class="text-xl font-mono font-semibold tabular-nums text-[#991B1B]">3</span>
+                <span id="kpi-overdue-sub" class="text-xs text-[#6B7280]">dont 1 dépassée</span>
+              </div>
+            </div>
+            <div class="px-4 py-3">
+              <div class="text-xs font-mono uppercase tracking-[0.06em] text-[#6B7280]">Échéances &lt; 30 j</div>
+              <div class="mt-1 flex items-baseline gap-2">
+                <span id="kpi-soon" class="text-xl font-mono font-semibold tabular-nums text-[#92400E]">2</span>
+                <span class="text-xs text-[#6B7280]">à vérifier</span>
+              </div>
+            </div>
+            <div class="px-4 py-3">
+              <div class="text-xs font-mono uppercase tracking-[0.06em] text-[#6B7280]">Risque L.171-8</div>
+              <div class="mt-1 flex items-baseline gap-2">
+                <span id="kpi-suspension" class="text-xl font-mono font-semibold tabular-nums text-[#111111]">1</span>
+                <span class="text-xs text-[#6B7280]">mentionné au PDF</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Clean Secondary Filter & Export Bar -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex-1 flex flex-col sm:flex-row gap-2 min-w-0 max-w-2xl">
+              <input
+                id="search-input"
+                type="text"
+                placeholder="Filtrer par nom, SIRET, commune, motif…"
+                class="vs-focus flex-1 min-w-0 px-3 py-1.5 text-xs sm:text-[13px] rounded-[4px] border border-[#D1D5DB] bg-[#FFFFFF] text-[#111111] placeholder:text-[#9CA3AF]"
+              />
+              <select
+                id="status-filter"
+                aria-label="Filtrer par statut"
+                class="vs-focus px-3 py-1.5 text-xs rounded-[4px] border border-[#D1D5DB] bg-[#FFFFFF] text-[#111111]"
+              >
+                <option value="ALL">Tous les statuts</option>
+                <option value="OVERDUE">Échéance dépassée</option>
+                <option value="OPEN">APMD en cours</option>
+                <option value="LIFTED">Levée publiée</option>
+                <option value="SUSPENSION">Risque suspension L.171-8</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <span id="results-count" class="text-xs font-mono tabular-nums text-[#6B7280] mr-1">4 sites</span>
+              <button id="import-csv-btn" type="button" class="vs-btn-secondary vs-focus px-3 py-1.5 rounded-[4px] text-xs font-medium cursor-pointer">
+                Importer CSV (lot)
+              </button>
+              <button id="export-csv-btn" type="button" class="vs-btn-secondary vs-focus px-3 py-1.5 rounded-[4px] text-xs font-medium cursor-pointer">
+                Exporter Excel / CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- Full-Width Scannable Portfolio Table -->
+          <div class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-[#F9F9FB] border-b border-[#E5E7EB] text-[#6B7280] font-mono uppercase">
+                    <th class="py-2.5 pl-4 pr-3 font-medium">Établissement</th>
+                    <th class="py-2.5 px-3 font-medium">SIRET</th>
+                    <th class="py-2.5 px-3 font-medium">Statut</th>
+                    <th class="py-2.5 px-3 font-medium">Motif extrait</th>
+                    <th class="py-2.5 px-3 font-medium">Échéance</th>
+                    <th class="py-2.5 px-3 font-medium">L.171-8</th>
+                    <th class="py-2.5 pl-3 pr-4 font-medium text-right">Dossier</th>
+                  </tr>
+                </thead>
+                <tbody id="portfolio-tbody" class="divide-y divide-[#E5E7EB]"></tbody>
+              </table>
+            </div>
+            <div class="px-4 py-2.5 bg-[#F9F9FB] border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
+              <span>Cliquez sur une ligne pour ouvrir la fiche DREAL complète en pleine page.</span>
+              <span class="font-mono">Base Géorisques · Etalab v2.0</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: DEDICATED FULL-PAGE DREAL DOSSIER -->
+        <section id="view-dossier" data-view="dossier" class="hidden space-y-5">
+          <div id="dossier-page-container"></div>
+        </section>
+
+        <!-- VIEW 3: DEADLINES CALENDAR -->
+        <section id="view-deadlines" data-view="deadlines" class="hidden space-y-4">
+          <div class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden">
+            <div class="px-4 sm:px-5 py-3.5 bg-[#F9F9FB] border-b border-[#E5E7EB] flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-semibold text-[#111111] m-0">Échéances de mise en conformité</h2>
+                <p class="text-xs text-[#4B5563] mt-0.5 mb-0">Triées par urgence sur vos établissements suivis (référence : <span class="font-mono text-[#111111]">2026-12-21</span>). Cliquez sur une ligne pour ouvrir la fiche.</p>
+              </div>
+              <button id="deadlines-export-btn" type="button" class="vs-btn-secondary vs-focus px-3 py-1.5 rounded-[4px] text-xs font-medium cursor-pointer">
+                Exporter (.csv)
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-[#E5E7EB] bg-[#F9F9FB] text-[#6B7280] font-mono uppercase">
+                    <th class="py-2.5 pl-4 pr-3 font-medium">Échéance</th>
+                    <th class="py-2.5 px-3 font-medium">Écart</th>
+                    <th class="py-2.5 px-3 font-medium">Établissement / SIRET</th>
+                    <th class="py-2.5 px-3 font-medium">Motif extrait</th>
+                    <th class="py-2.5 pl-3 pr-4 font-medium text-right">Preuve</th>
+                  </tr>
+                </thead>
+                <tbody id="deadlines-tbody" class="divide-y divide-[#E5E7EB]"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: WEEKLY EMAIL DIGEST -->
+        <section id="view-digest" data-view="digest" class="hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-5 bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-5 space-y-4">
+              <div class="pb-3 border-b border-[#E5E7EB]">
+                <h2 class="text-sm font-semibold text-[#111111] m-0">Configuration du digest</h2>
+                <p class="text-xs text-[#4B5563] mt-1 mb-0">Pour les équipes risque, SSP, foncières et avocats qui suivent leurs dossiers depuis leur messagerie.</p>
+              </div>
+              <div class="space-y-3 text-xs">
+                <label class="flex items-start gap-2.5 p-3 rounded-[4px] border border-[#C5DDD0] bg-[#EEF5F1] cursor-pointer">
+                  <input type="radio" name="digest-freq" value="weekly" checked class="mt-0.5 accent-[#143D2B]" />
+                  <div>
+                    <div class="font-semibold text-[#111111]">Digest hebdomadaire (Lundi · 08h00)</div>
+                    <div class="text-[#4B5563] mt-0.5 leading-relaxed">Inclus gratuitement (jusqu'à 5 SIRET). Envoyé uniquement s'il y a un nouvel acte ou une échéance &lt; 30 jours.</div>
+                  </div>
+                </label>
+                <label class="flex items-start gap-2.5 p-3 rounded-[4px] border border-[#E5E7EB] bg-[#FFFFFF] hover:bg-[#F9F9FB] cursor-pointer">
+                  <input type="radio" name="digest-freq" value="instant" class="mt-0.5 accent-[#143D2B]" />
+                  <div class="flex-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-semibold text-[#111111]">Alerte immédiate (J+1 Géorisques)</span>
+                      <span class="font-mono text-xs px-1.5 py-0.5 rounded-[3px] vs-badge-neutral">Extension</span>
+                    </div>
+                    <div class="text-[#4B5563] mt-0.5 leading-relaxed">Notification dès détection d'une APMD, sanction ou levée sur votre portefeuille complet.</div>
+                  </div>
+                </label>
+              </div>
+              <div class="pt-3 border-t border-[#E5E7EB] space-y-2 text-xs">
+                <div class="font-medium text-[#111111]">Destinataire</div>
+                <div class="flex items-center justify-between px-3 py-2 rounded-[4px] border border-[#E5E7EB] bg-[#F9F9FB] font-mono text-[#4B5563]">
+                  <span>a***@cabinet-ssp-demo.fr</span>
+                  <span class="inline-flex items-center gap-1.5 text-[#111111]"><span class="w-1.5 h-1.5 rounded-full vs-dot-ok"></span>Vérifié</span>
+                </div>
+              </div>
+              <button id="send-test-digest-btn" type="button" class="vs-btn-primary vs-focus px-3.5 py-2 rounded-[4px] text-xs font-medium cursor-pointer">
+                Simuler l'envoi du digest
+              </button>
+              <p id="digest-status-msg" class="text-xs text-[#4B5563] hidden m-0"></p>
+            </div>
+
+            <div class="lg:col-span-7 bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden">
+              <div class="px-4 py-3 border-b border-[#E5E7EB] bg-[#F9F9FB] space-y-1 text-xs">
+                <div class="flex items-center justify-between gap-2 font-mono text-[#6B7280]">
+                  <span>De : veille@vigilsite.com</span>
+                  <span>Lundi 21 déc. 2026 · 08:00</span>
+                </div>
+                <div id="digest-subject" class="font-semibold text-[#111111]"></div>
+              </div>
+              <div id="digest-preview-body" class="p-5 space-y-4 text-xs"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: API & WEBHOOKS -->
+        <section id="view-api" data-view="api" class="hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-5 bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-5 space-y-4">
+              <div class="pb-3 border-b border-[#E5E7EB]">
+                <h2 class="text-sm font-semibold text-[#111111] m-0">Clé API et quota</h2>
+                <p class="text-xs text-[#4B5563] mt-1 mb-0">Même moteur de données pour vos intégrations EHS, CRM, Teams ou serveur MCP.</p>
+              </div>
+              <div class="space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-medium text-[#4B5563]">Clé de lecture gratuite</span>
+                  <span class="font-mono text-[#6B7280]">Sites suivis</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <code class="flex-1 px-3 py-2 rounded-[4px] border border-[#E5E7EB] bg-[#F9F9FB] font-mono text-xs text-[#111111] truncate">vs_free_••••••••••••9c4e</code>
+                  <button id="copy-key-btn" type="button" class="vs-btn-secondary vs-focus px-2.5 py-2 rounded-[4px] text-xs cursor-pointer">Copier</button>
+                </div>
+              </div>
+              <div class="pt-3 border-t border-[#E5E7EB] space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-[#4B5563]">Appels API ce mois-ci</span>
+                  <span id="api-quota-text" class="font-mono tabular-nums font-medium text-[#111111]">38 / 50 requêtes (76 %)</span>
+                </div>
+                <div class="w-full h-2 rounded-[2px] bg-[#F3F4F6] border border-[#E5E7EB] overflow-hidden">
+                  <div id="api-quota-bar" class="h-full" style="width: 76%; background-color: #143D2B;"></div>
+                </div>
+                <div class="flex items-center justify-between pt-1">
+                  <button id="sim-api-call-btn" type="button" class="vs-btn-secondary vs-focus px-2.5 py-1.5 rounded-[4px] text-xs cursor-pointer">Simuler +5 appels</button>
+                  <span class="text-[#6B7280]">Alerte Canary : 80 %</span>
+                </div>
+              </div>
+              <div class="pt-3 border-t border-[#E5E7EB] space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-[#111111]">Webhook (<code class="font-mono">icpe.apmd.detected</code>)</span>
+                  <span class="font-mono px-1.5 py-0.5 rounded-[3px] vs-badge-neutral">Extension</span>
+                </div>
+                <p class="text-[#4B5563] m-0 leading-relaxed">POST signé HMAC dès publication d'une nouvelle APMD ou levée sur votre portefeuille.</p>
+                <button id="unlock-webhook-btn" type="button" class="vs-btn-secondary vs-focus px-3 py-1.5 rounded-[4px] text-xs font-medium cursor-pointer">
+                  Demander l'activation Webhook / MCP →
+                </button>
+              </div>
+            </div>
+            <div class="lg:col-span-7 border border-[#D1D5DB] rounded-[4px] overflow-hidden bg-[#0D1117]">
+              <div class="px-4 py-2.5 border-b border-[#30363D] flex items-center justify-between gap-2 text-xs font-mono">
+                <span class="text-[#E6EDF3]">GET /v1/watchlist/acts?status=OPEN,OVERDUE</span>
+                <span class="text-[#8B949E]">JSON · schema v1</span>
+              </div>
+              <pre id="api-json-preview" class="vs-code-block p-4 m-0 text-xs font-mono overflow-x-auto leading-relaxed"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- COLLAPSIBLE FOUNDER CANARY SIMULATOR -->
+        <details class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] text-xs">
+          <summary class="px-4 py-2.5 cursor-pointer flex flex-wrap items-center justify-between gap-2 select-none hover:bg-[#F9F9FB]">
+            <span class="flex items-center gap-2">
+              <span class="font-mono px-1.5 py-0.5 rounded-[3px] border border-[#C5DDD0] bg-[#EEF5F1] text-[#143D2B] font-semibold">CANARY · VUE FONDATEUR</span>
+              <span class="text-[#4B5563]">Afficher les alertes déclenchées par vos actions dans la maquette</span>
+            </span>
+            <span id="canary-count" class="font-mono tabular-nums text-[#6B7280]">1 événement</span>
+          </summary>
+          <div id="canary-log" class="px-4 pb-3 divide-y divide-[#E5E7EB] border-t border-[#E5E7EB] font-mono"></div>
+        </details>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD SITE FROM PRE-INDEXED CATALOG -->
+  <div id="add-site-modal" class="hidden fixed inset-0 z-50 bg-[#111111]/40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="add-site-title">
+    <div class="bg-[#FFFFFF] border border-[#D1D5DB] rounded-[6px] max-w-xl w-full overflow-hidden">
+      <div class="px-4 py-3 bg-[#F9F9FB] border-b border-[#E5E7EB] flex items-center justify-between">
+        <h3 id="add-site-title" class="text-sm font-semibold text-[#111111] m-0">Ajouter un établissement pré-indexé (Géorisques)</h3>
+        <button id="close-add-modal" type="button" class="vs-focus px-2 py-1 text-xs text-[#6B7280] hover:text-[#111111] cursor-pointer">Fermer</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <p class="text-xs text-[#4B5563] m-0 leading-relaxed">
+          Sélectionnez un site déjà indexé pour tester le quota gratuit (<span id="modal-quota-label" class="font-mono font-medium text-[#111111]">4 / 5 SIRET</span>). Aucun OCR n'est déclenché côté utilisateur.
+        </p>
+        <div id="catalog-list" class="divide-y divide-[#E5E7EB] border border-[#E5E7EB] rounded-[4px]"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EXTENSION REQUEST (NO BILLING) -->
+  <div id="upgrade-modal" class="hidden fixed inset-0 z-50 bg-[#111111]/40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="upgrade-title">
+    <div class="bg-[#FFFFFF] border border-[#D1D5DB] rounded-[6px] max-w-md w-full overflow-hidden">
+      <div class="px-4 py-3 bg-[#F9F9FB] border-b border-[#E5E7EB] flex items-center justify-between">
+        <h3 id="upgrade-title" class="text-sm font-semibold text-[#111111] m-0">Étendre votre veille (sans carte bancaire)</h3>
+        <button id="close-upgrade-modal" type="button" class="vs-focus px-2 py-1 text-xs text-[#6B7280] hover:text-[#111111] cursor-pointer">Fermer</button>
+      </div>
+      <form id="upgrade-form" class="p-4 space-y-3 text-xs">
+        <p id="upgrade-reason-text" class="text-[#4B5563] m-0 leading-relaxed">
+          Votre espace gratuit couvre jusqu'à 5 SIRET et 50 appels API par mois. Indiquez le volume souhaité : nous vous recontactons sous 24h ouvrées.
+        </p>
+        <div class="space-y-1">
+          <label for="upgrade-volume" class="block font-medium text-[#111111]">Volume estimé de sites à surveiller</label>
+          <select id="upgrade-volume" class="vs-focus w-full px-3 py-2 rounded-[4px] border border-[#D1D5DB] bg-[#FFFFFF] text-[#111111]">
+            <option value="25_100">25 à 100 SIRET (cabinet SSP / PME multi-sites)</option>
+            <option value="100_500">100 à 500 SIRET (courtier / foncière / assureur)</option>
+            <option value="500_plus">500+ SIRET ou intégration API / Webhook</option>
+          </select>
+        </div>
+        <div class="space-y-1">
+          <label for="upgrade-need" class="block font-medium text-[#111111]">Besoin prioritaire</label>
+          <select id="upgrade-need" class="vs-focus w-full px-3 py-2 rounded-[4px] border border-[#D1D5DB] bg-[#FFFFFF] text-[#111111]">
+            <option value="csv_digest">Import CSV en lot et digest hebdomadaire</option>
+            <option value="instant_alerts">Alertes immédiates dès publication DREAL</option>
+            <option value="api_webhook">Flux API REST / Webhook / MCP</option>
+          </select>
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button id="cancel-upgrade-btn" type="button" class="vs-btn-secondary vs-focus px-3 py-2 rounded-[4px] cursor-pointer">Annuler</button>
+          <button type="submit" class="vs-btn-primary vs-focus px-3 py-2 rounded-[4px] font-medium cursor-pointer">Envoyer la demande</button>
+        </div>
+      </form>
+      <div id="upgrade-confirmation" class="hidden p-4 space-y-3 text-xs">
+        <div class="flex items-center gap-2 font-semibold text-[#111111]">
+          <span class="w-2 h-2 rounded-full vs-dot-ok"></span>
+          <span>Demande enregistrée (zéro billing en ligne)</span>
+        </div>
+        <p class="text-[#4B5563] m-0 leading-relaxed">
+          Dans l'architecture Canary, cette demande déclenche immédiatement une alerte vers le fondateur avec le domaine professionnel, le volume actuel et le besoin.
+        </p>
+        <div class="flex justify-end">
+          <button id="done-upgrade-btn" type="button" class="vs-btn-secondary vs-focus px-3 py-1.5 rounded-[4px] cursor-pointer">Fermer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-4 right-4 z-50 max-w-sm bg-[#111111] text-[#FFFFFF] rounded-[4px] px-4 py-3 text-xs"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const TODAY_ISO = "2026-12-21";
+      const FREE_SIRET_LIMIT = 5;
+      const FREE_API_LIMIT = 50;
+
+      const VIEW_META = {
+        portfolio: {
+          title: "Portefeuille",
+          subtitle: "Veille continue sur vos établissements ICPE (base Géorisques pré-indexée)",
+          backLabel: "Retour au portefeuille",
+          crumb: "Portefeuille"
+        },
+        deadlines: {
+          title: "Échéances à venir",
+          subtitle: "Dates de mise en conformité extraites des arrêtés préfectoraux",
+          backLabel: "Retour aux échéances",
+          crumb: "Échéances"
+        },
+        digest: {
+          title: "Digest email",
+          subtitle: "Synthèse hebdomadaire envoyée automatiquement à votre messagerie",
+          backLabel: "Retour au digest",
+          crumb: "Digest email"
+        },
+        api: {
+          title: "API et webhooks",
+          subtitle: "Accès programmatique et alertes sur les établissements de votre portefeuille",
+          backLabel: "Retour à l'API",
+          crumb: "API et webhooks"
+        }
+      };
+
+      // Authentic public ICPE records extracted from VigilSite sample_250.json (zero personal PII)
+      const ALL_SITES = [
+        {
+          site_id: "0003900069",
+          siret: "43218234300017",
+          name: "DUHAMEL LOGISTIQUE",
+          city: "Léry",
+          dept: "27",
+          regime: "Enregistrement",
+          seveso: "Non Seveso",
+          is_ied: false,
+          dreal: "DREAL Normandie",
+          act_date: "2026-08-17",
+          status_code: "OVERDUE",
+          status_label: "Échéance dépassée",
+          deadline_date: "2026-11-17",
+          suspension_risk: false,
+          primary_category: "Eau et rejets",
+          pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/4xv21rgbZnvXujt53wIfDy215QBZW5Yg",
+          pdf_pages: 3,
+          is_scanned: true,
+          stats: { inspections: 3, acts: 3, apmd: 2, lifted: 0 },
+          rubriques: [
+            { code: "1510", capacity: "80 277 m³", label: "Entrepôt couvert" },
+            { code: "4331", capacity: "700 t", label: "Liquides inflammables cat. 2 ou 3" },
+            { code: "1436", capacity: "700 t", label: "Liquides combustibles" }
+          ],
+          ncs: [
+            {
+              category: "Eau et rejets",
+              severity: "Majeur",
+              deadline: "2026-11-17 (3 mois)",
+              article: "Art. 1.6.4 de l'arrêté ministériel du 11 avril 2017",
+              page: 2,
+              summary: "Aucune analyse des eaux pluviales rejetées susceptibles d'être polluées n'a été réalisée depuis la mise en service de l'entrepôt n°9."
+            }
+          ],
+          timeline: [
+            { date: "2026-08-17", type: "APMD", label: "Arrêté de mise en demeure (3 p., scanné)", detail: "Analyse eaux pluviales exigée sous 3 mois.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/4xv21rgbZnvXujt53wIfDy215QBZW5Yg" },
+            { date: "2026-05-12", type: "Inspection", label: "Rapport d'inspection DREAL", detail: "Absence d'analyses des eaux pluviales rejetées et non-conformités administratives. Proposition d'APMD.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/4xv21rgbZnvXujt53wIfDy215QBZW5Yg" },
+            { date: "2024-01-31", type: "Inspection", label: "Rapport d'inspection DREAL", detail: "Visite périodique plateforme logistique.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/4xv21rgbZnvXujt53wIfDy215QBZW5Yg" }
+          ]
+        },
+        {
+          site_id: "0005205103",
+          siret: "31963279000733",
+          name: "ARKEMA Lacq",
+          city: "Lacq",
+          dept: "64",
+          regime: "Autorisation",
+          seveso: "Seveso Seuil Haut",
+          is_ied: true,
+          dreal: "DREAL Nouvelle-Aquitaine",
+          act_date: "2026-11-17",
+          status_code: "OPEN",
+          status_label: "En cours",
+          deadline_date: "2026-12-31",
+          suspension_risk: false,
+          primary_category: "Incendie / APSAD",
+          pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/qreLjNeIDaIWJ5hXH0TEBGcux0G78GAr",
+          pdf_pages: 4,
+          is_scanned: true,
+          stats: { inspections: 27, acts: 33, apmd: 2, lifted: 0 },
+          rubriques: [
+            { code: "1414", capacity: "Seuil A", label: "Dépôt de gaz inflammables liquéfiés" },
+            { code: "2770", capacity: "Seuil A", label: "Traitement thermique de déchets dangereux" },
+            { code: "3410", capacity: "IED", label: "Hydrocarbures sulfurés" }
+          ],
+          ncs: [
+            {
+              category: "Incendie / APSAD",
+              severity: "Majeur",
+              deadline: "2026-12-31",
+              article: "Annexe V-IV de l'arrêté ministériel du 24 septembre 2020",
+              page: 3,
+              summary: "Absence de transmission de l'attestation APSAD N12 pour le système d'extinction automatique à mousse dans le hall de conditionnement."
+            },
+            {
+              category: "Incendie / APSAD",
+              severity: "Majeur",
+              deadline: "2026-12-31",
+              article: "Article 55 de l'arrêté ministériel du 4 octobre 2010",
+              page: 3,
+              summary: "Absence de transmission des justificatifs de conception et de dimensionnement du réseau de détecteurs en zone liquides inflammables."
+            }
+          ],
+          timeline: [
+            { date: "2026-11-17", type: "APMD", label: "Arrêté de mise en demeure (4 p., scanné)", detail: "Justificatifs détecteurs et attestation APSAD N12 attendus avant le 31/12/2026.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/qreLjNeIDaIWJ5hXH0TEBGcux0G78GAr" },
+            { date: "2026-10-01", type: "APC", label: "Arrêté préfectoral complémentaire", detail: "Prescriptions complémentaires publiées sur Géorisques.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/al7XPXbtkXVUayp7dJ66GIl3WCL8Fiaa" },
+            { date: "2026-09-17", type: "Inspection", label: "Rapport d'inspection DREAL", detail: "Contrôle du système d'extinction automatique incendie du hall de conditionnement (manquements N7 et N12).", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/inspection/bUzQZ0aqJaCEON2SUZ7WogujwNB15PvS" }
+          ]
+        },
+        {
+          site_id: "0003802000",
+          siret: "89058387500020",
+          name: "CL DUNKERQUE",
+          city: "Bourbourg",
+          dept: "59",
+          regime: "Autorisation",
+          seveso: "Non Seveso",
+          is_ied: true,
+          dreal: "DREAL Hauts-de-France",
+          act_date: "2026-11-23",
+          status_code: "OPEN",
+          status_label: "En cours",
+          deadline_date: "2027-05-23",
+          suspension_risk: true,
+          primary_category: "Incendie / Sprinklage",
+          pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/rZ9HvkScz0atJ5N3GKzzNudYBW3rBZb9",
+          pdf_pages: 4,
+          is_scanned: true,
+          stats: { inspections: 15, acts: 16, apmd: 10, lifted: 1 },
+          rubriques: [
+            { code: "3110", capacity: "91,6 MW", label: "Combustion" },
+            { code: "3642", capacity: "1 400 t/j", label: "Aliments matières premières végétales" },
+            { code: "4735", capacity: "Seuil A", label: "Ammoniac" }
+          ],
+          ncs: [
+            {
+              category: "Incendie / Sprinklage",
+              severity: "Majeur",
+              deadline: "2027-05-23 (6 mois)",
+              article: "Article 68 de l'arrêté ministériel du 4 octobre 2010",
+              page: 3,
+              summary: "Mauvais état et non-opérationnalité de la majorité des moyens de détection et de lutte contre l'incendie (désenfumage, sprinklage, RIA, portes coupe-feu, poteaux incendie). Mention du risque de suspension L.171-8."
+            }
+          ],
+          timeline: [
+            { date: "2026-11-23", type: "APMD", label: "Arrêté de mise en demeure (4 p., scanné)", detail: "Moyens de lutte incendie non opérationnels · mention L.171-8.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/rZ9HvkScz0atJ5N3GKzzNudYBW3rBZb9" },
+            { date: "2026-09-28", type: "APMD", label: "Arrêté de mise en demeure antérieur", detail: "Autre procédure administrative publiée sur le site.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/rZ9HvkScz0atJ5N3GKzzNudYBW3rBZb9" },
+            { date: "2026-08-05", type: "Inspection", label: "Rapport d'inspection DREAL", detail: "Contrôle sécurité incendie et installations Ammoniac.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/rZ9HvkScz0atJ5N3GKzzNudYBW3rBZb9" }
+          ]
+        },
+        {
+          site_id: "0003013111",
+          siret: "48084777100023",
+          name: "UNION INVESTMENT REAL ESTATE FRANCE",
+          city: "Ensisheim",
+          dept: "68",
+          regime: "Autorisation",
+          seveso: "Non Seveso",
+          is_ied: false,
+          dreal: "DREAL Grand Est",
+          act_date: "2025-11-27",
+          status_code: "LIFTED",
+          status_label: "Levée le 2026-06-23",
+          deadline_date: null,
+          suspension_risk: false,
+          primary_category: "Incendie / Plan défense",
+          pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/Slm3rvd2kHG6yYSraWAinXw6bCgUIvDx",
+          pdf_pages: 4,
+          is_scanned: false,
+          stats: { inspections: 6, acts: 10, apmd: 4, lifted: 3 },
+          rubriques: [
+            { code: "1510", capacity: "1 240 100 m³", label: "Entrepôt logistique autorisé" },
+            { code: "1530", capacity: "530 000 m³", label: "Dépôt papiers et cartons" },
+            { code: "2662", capacity: "530 000 m³", label: "Stockage de polymères" }
+          ],
+          ncs: [
+            {
+              category: "Incendie / Plan défense",
+              severity: "Majeur",
+              deadline: "Levée le 2026-06-23",
+              article: "Points 13 et 23 annexe II de l'arrêté du 11 avril 2017",
+              page: 1,
+              summary: "Absence d'exercices de défense incendie et incomplétude du plan de défense incendie (mise en demeure levée suite à l'inspection du 15 avril 2026)."
+            }
+          ],
+          timeline: [
+            { date: "2026-06-23", type: "Levée", label: "Arrêté de levée de mise en demeure", detail: "Prescriptions respectées suite à la visite d'inspection du 15 avril 2026.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/Slm3rvd2kHG6yYSraWAinXw6bCgUIvDx" },
+            { date: "2026-04-15", type: "Inspection", label: "Rapport d'inspection DREAL", detail: "Conformité constatée sur le plan de défense incendie et les prélèvements.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/Slm3rvd2kHG6yYSraWAinXw6bCgUIvDx" },
+            { date: "2025-11-27", type: "APMD", label: "Arrêté de mise en demeure initial", detail: "Exercices incendie et plan de défense sous 3 mois.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/KwjOAD0ihU7vYYYKxfYJdaUH88yBU81t" }
+          ]
+        },
+        {
+          site_id: "0005800575",
+          siret: "54207095800039",
+          name: "LUBRIZOL FRANCE",
+          city: "Oudalle",
+          dept: "76",
+          regime: "Autorisation",
+          seveso: "Seveso Seuil Haut",
+          is_ied: true,
+          dreal: "DREAL Normandie",
+          act_date: "2026-08-14",
+          status_code: "OPEN",
+          status_label: "En cours",
+          deadline_date: "2028-03-31",
+          suspension_risk: false,
+          primary_category: "PFAS / Substances",
+          pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/YPkXgvMPQMKzw5p46woqMFHAWW3RKui1",
+          pdf_pages: 4,
+          is_scanned: true,
+          stats: { inspections: 26, acts: 13, apmd: 1, lifted: 0 },
+          rubriques: [
+            { code: "1434", capacity: "Seuil A", label: "Liquides inflammables" },
+            { code: "1630", capacity: "1 044 t", label: "Soude ou potasse caustique" },
+            { code: "2770", capacity: "Seuil A", label: "Traitement thermique déchets dangereux" }
+          ],
+          ncs: [
+            {
+              category: "PFAS / Substances",
+              severity: "Critique",
+              deadline: "2028-03-31",
+              article: "Article 1er (Règlements POP et REACH)",
+              page: 3,
+              summary: "Présence de substances PFAS (PFOS et PFCA C9-C14) dans les émulseurs fluorés du site au-dessus des seuils autorisés."
+            }
+          ],
+          timeline: [
+            { date: "2026-10-07", type: "APC", label: "Arrêté préfectoral complémentaire", detail: "Acte complémentaire publié sur Géorisques.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/YPkXgvMPQMKzw5p46woqMFHAWW3RKui1" },
+            { date: "2026-09-10", type: "Inspection", label: "Rapport d'inspection DREAL", detail: "Contrôle unité d'enfûtage et plan d'actions IED/MTD.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/YPkXgvMPQMKzw5p46woqMFHAWW3RKui1" },
+            { date: "2026-08-14", type: "APMD", label: "Arrêté de mise en demeure (4 p., scanné)", detail: "Mise en conformité émulseurs PFAS exigée avant le 31/03/2028.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/YPkXgvMPQMKzw5p46woqMFHAWW3RKui1" }
+          ]
+        },
+        {
+          site_id: "0003801387",
+          siret: "54207327500050",
+          name: "VICTOR MARTINET",
+          city: "Le Mesnil-en-Thelle",
+          dept: "60",
+          regime: "Autorisation",
+          seveso: "Seveso Seuil Bas",
+          is_ied: false,
+          dreal: "DREAL Hauts-de-France",
+          act_date: "2026-10-22",
+          status_code: "OPEN",
+          status_label: "En cours",
+          deadline_date: "2027-01-22",
+          suspension_risk: false,
+          primary_category: "Eau et rétention",
+          pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/7SoaBa5h1EnaFJq6teOIQQ1LMr3at2QK",
+          pdf_pages: 4,
+          is_scanned: true,
+          stats: { inspections: 4, acts: 3, apmd: 1, lifted: 0 },
+          rubriques: [
+            { code: "1450", capacity: "40 t", label: "Solides inflammables" },
+            { code: "4110", capacity: "5 000 kg", label: "Toxicité aiguë catégorie 1" }
+          ],
+          ncs: [
+            {
+              category: "Rétention / Piézomètre",
+              severity: "Majeur",
+              deadline: "2027-01-22 (3 mois)",
+              article: "Article 2 de l'APMD du 22 octobre 2026",
+              page: 2,
+              summary: "Tête de forage du piézomètre PZ4 à ras le sol, fermée par une plaque non étanche, sans protection contre une pollution de surface."
+            }
+          ],
+          timeline: [
+            { date: "2026-10-22", type: "APMD", label: "Arrêté de mise en demeure (4 p., scanné)", detail: "Mise en conformité piézomètre PZ4 sous 3 mois et analyses eaux souterraines.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/7SoaBa5h1EnaFJq6teOIQQ1LMr3at2QK" },
+            { date: "2026-09-01", type: "Inspection", label: "Rapport d'inspection DREAL", detail: "Contrôle bruit nocturne et suivi des eaux souterraines.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/7SoaBa5h1EnaFJq6teOIQQ1LMr3at2QK" }
+          ]
+        },
+        {
+          site_id: "0005102581",
+          siret: "35720005400074",
+          name: "ROQUETTE FRÈRES",
+          city: "Vecquemont",
+          dept: "80",
+          regime: "Autorisation",
+          seveso: "Seveso Seuil Haut",
+          is_ied: true,
+          dreal: "DREAL Hauts-de-France",
+          act_date: "2026-10-30",
+          status_code: "OPEN",
+          status_label: "En cours",
+          deadline_date: "2027-04-30",
+          suspension_risk: false,
+          primary_category: "Eau / Piézomètres",
+          pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/xgvuHQIgwE65RAkojZtB0LqMqs2vMRmI",
+          pdf_pages: 4,
+          is_scanned: true,
+          stats: { inspections: 16, acts: 32, apmd: 10, lifted: 3 },
+          rubriques: [
+            { code: "2160", capacity: "100 945 m³", label: "Silos autres que plats" },
+            { code: "3110", capacity: "70,7 MW", label: "Combustion" },
+            { code: "3642", capacity: "6 000 t/j", label: "Aliments matières premières végétales" }
+          ],
+          ncs: [
+            {
+              category: "Eau / Piézomètres",
+              severity: "Majeur",
+              deadline: "2027-04-30 (6 mois)",
+              article: "Article 4 de l'APC du 26 mars 2012",
+              page: 2,
+              summary: "Absence d'un réseau piézométrique conforme (3 piézomètres au lieu de 5) et défaut de surveillance des eaux souterraines en aval des épandages."
+            }
+          ],
+          timeline: [
+            { date: "2026-11-30", type: "APC", label: "Arrêté préfectoral complémentaire", detail: "Prescriptions complémentaires publiées.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/ZEo6H2JQYiMPXV8IGaaeG0xquUYMQeeB" },
+            { date: "2026-10-30", type: "APMD", label: "Arrêté de mise en demeure (4 p., scanné)", detail: "Mise en conformité du réseau piézométrique sous 6 mois.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/document/xgvuHQIgwE65RAkojZtB0LqMqs2vMRmI" },
+            { date: "2026-10-20", type: "Inspection", label: "Rapport d'inspection DREAL", detail: "Mise en conformité incendie et ventilation chaufferie constatée.", pdf_url: "https://www.georisques.gouv.fr/webappReport/ws/installations/inspection/uaabZ3E83as4Q7GiKYUAamv4LkhxD5e5" }
+          ]
+        }
+      ];
+
+      // In-memory state only
+      const state = {
+        activeView: "portfolio", // "portfolio" | "deadlines" | "digest" | "api" | "dossier"
+        returnView: "portfolio", // remembers exact previous view for intuitive Back navigation
+        watchedIds: ["0003900069", "0005205103", "0003802000", "0003013111"],
+        selectedId: "0005205103",
+        dossierContextIds: [],
+        searchQuery: "",
+        statusFilter: "ALL",
+        apiCallsUsed: 38,
+        canaryEvents: [
+          {
+            time: "09:14",
+            code: "SIGNUP_PRO",
+            detail: "Domaine cabinet-ssp-demo.fr inscrit · 4 SIRET ajoutés (80 % du quota gratuit)"
+          }
+        ]
+      };
+
+      function el(tag, className, children) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (children !== undefined && children !== null) {
+          const list = Array.isArray(children) ? children : [children];
+          for (const child of list) {
+            if (child === null || child === undefined || child === false) continue;
+            if (typeof child === "string" || typeof child === "number") {
+              node.appendChild(document.createTextNode(String(child)));
+            } else {
+              node.appendChild(child);
+            }
+          }
+        }
+        return node;
+      }
+
+      function safePdfUrl(url) {
+        if (typeof url === "string" && url.startsWith("https://www.georisques.gouv.fr/")) return url;
+        return "https://www.georisques.gouv.fr/";
+      }
+
+      function daysUntil(isoDate) {
+        if (!isoDate) return null;
+        const a = new Date(TODAY_ISO + "T00:00:00Z").getTime();
+        const b = new Date(isoDate + "T00:00:00Z").getTime();
+        return Math.round((b - a) / 86400000);
+      }
+
+      function formatDelta(days) {
+        if (days === null) return "—";
+        if (days < 0) return "Dépassée (" + Math.abs(days) + " j)";
+        if (days === 0) return "Aujourd'hui";
+        return "J-" + days;
+      }
+
+      function formatShortDelta(days) {
+        if (days === null) return "Levée";
+        if (days < 0) return "-" + Math.abs(days) + "j";
+        return "J-" + days;
+      }
+
+      function getWatchedSites() {
+        return state.watchedIds
+          .map(function (id) { return ALL_SITES.find(function (s) { return s.site_id === id; }); })
+          .filter(Boolean);
+      }
+
+      function getFilteredWatchedSites() {
+        const q = state.searchQuery.trim().toLowerCase();
+        return getWatchedSites().filter(function (s) {
+          if (state.statusFilter === "OVERDUE" && s.status_code !== "OVERDUE") return false;
+          if (state.statusFilter === "OPEN" && s.status_code !== "OPEN") return false;
+          if (state.statusFilter === "LIFTED" && s.status_code !== "LIFTED") return false;
+          if (state.statusFilter === "SUSPENSION" && !s.suspension_risk) return false;
+          if (!q) return true;
+          const hay = [s.name, s.siret, s.city, s.dept, s.primary_category, s.dreal].join(" ").toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.textContent = msg;
+        toast.classList.remove("hidden");
+        window.clearTimeout(showToast._timer);
+        showToast._timer = window.setTimeout(function () {
+          toast.classList.add("hidden");
+        }, 3400);
+      }
+
+      function pushCanaryEvent(code, detail) {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        state.canaryEvents.unshift({ time: hh + ":" + mm, code: code, detail: detail });
+        if (state.canaryEvents.length > 6) state.canaryEvents.pop();
+        renderCanaryLog();
+      }
+
+      function makeStatusBadge(site) {
+        if (site.status_code === "OVERDUE") {
+          return el("span", "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] text-xs font-medium whitespace-nowrap vs-badge-crit", [
+            el("span", "w-1.5 h-1.5 rounded-full shrink-0 vs-dot-crit"),
+            site.status_label
+          ]);
+        }
+        if (site.status_code === "OPEN") {
+          return el("span", "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] text-xs font-medium whitespace-nowrap vs-badge-warn", [
+            el("span", "w-1.5 h-1.5 rounded-full shrink-0 vs-dot-warn"),
+            site.status_label
+          ]);
+        }
+        return el("span", "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] text-xs font-medium whitespace-nowrap vs-badge-ok", [
+          el("span", "w-1.5 h-1.5 rounded-full shrink-0 vs-dot-ok"),
+          site.status_label
+        ]);
+      }
+
+      function addSiteToWatchlist(site) {
+        if (state.watchedIds.includes(site.site_id)) return;
+        if (state.watchedIds.length >= FREE_SIRET_LIMIT) {
+          closeAddModal();
+          pushCanaryEvent("QUOTA_LIMIT_HIT", "Tentative d'ajout d'un 6e SIRET (" + site.name + ")");
+          openUpgradeModal("Vous avez atteint la limite de 5 SIRET de l'espace gratuit en essayant d'ajouter " + site.name + ".");
+          return;
+        }
+        state.watchedIds.push(site.site_id);
+        state.selectedId = site.site_id;
+        renderAll();
+        renderCatalogModal();
+        if (state.watchedIds.length === FREE_SIRET_LIMIT) {
+          pushCanaryEvent("QUOTA_100PCT", "Compte cabinet-ssp-demo.fr à 5 / 5 SIRET après ajout de " + site.name);
+          showToast(site.name + " ajouté (5 / 5 SIRET : limite gratuite atteinte).");
+        } else {
+          showToast(site.name + " ajouté au portefeuille.");
+        }
+      }
+
+      // Open Dedicated Full-Page Dossier View (remembers exact origin view)
+      function openDossierPage(siteId, originView, contextIds) {
+        closeMobileSidebar();
+        if (originView && originView !== "dossier") {
+          state.returnView = originView;
+        } else if (state.activeView !== "dossier") {
+          state.returnView = state.activeView;
+        }
+        state.selectedId = siteId;
+        state.dossierContextIds = (contextIds && contextIds.length > 0)
+          ? contextIds.slice()
+          : state.watchedIds.slice();
+        if (!state.dossierContextIds.includes(siteId)) {
+          state.dossierContextIds.unshift(siteId);
+        }
+        state.activeView = "dossier";
+        syncViewChrome();
+        renderDossierPage();
+        renderSidebarQuickSites();
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+
+      function returnFromDossier() {
+        switchNav(state.returnView || "portfolio");
+      }
+
+      function stepDossier(delta) {
+        if (state.activeView !== "dossier" || state.dossierContextIds.length <= 1) return;
+        const idx = state.dossierContextIds.indexOf(state.selectedId);
+        const nextIdx = (idx + delta + state.dossierContextIds.length) % state.dossierContextIds.length;
+        state.selectedId = state.dossierContextIds[nextIdx];
+        renderDossierPage();
+        renderSidebarQuickSites();
+        syncViewChrome();
+      }
+
+      function syncViewChrome() {
+        const isDossier = state.activeView === "dossier";
+        document.getElementById("topbar-standard-left").classList.toggle("hidden", isDossier);
+        document.getElementById("topbar-standard-right").classList.toggle("hidden", isDossier);
+        document.getElementById("topbar-dossier-left").classList.toggle("hidden", !isDossier);
+        document.getElementById("topbar-dossier-right").classList.toggle("hidden", !isDossier);
+
+        if (isDossier) {
+          const parentMeta = VIEW_META[state.returnView] || VIEW_META.portfolio;
+          const site = ALL_SITES.find(function (s) { return s.site_id === state.selectedId; });
+          document.getElementById("dossier-back-label").textContent = parentMeta.backLabel;
+          document.getElementById("dossier-crumb-parent").textContent = parentMeta.crumb;
+          document.getElementById("dossier-crumb-name").textContent = site ? site.name : "";
+          const idx = state.dossierContextIds.indexOf(state.selectedId);
+          document.getElementById("dossier-pos-label").textContent =
+            (idx >= 0 ? idx + 1 : 1) + " / " + Math.max(1, state.dossierContextIds.length);
+        } else {
+          const meta = VIEW_META[state.activeView] || VIEW_META.portfolio;
+          document.getElementById("page-title").textContent = meta.title;
+          document.getElementById("page-subtitle").textContent = meta.subtitle;
+        }
+
+        // Highlight active main nav (none highlighted if viewing a dossier via quick-access, or parent kept subtle)
+        document.querySelectorAll("[data-nav]").forEach(function (btn) {
+          const navKey = btn.getAttribute("data-nav");
+          const active = !isDossier && navKey === state.activeView;
+          btn.classList.toggle("vs-nav-active", active);
+          if (active) {
+            btn.setAttribute("aria-current", "page");
+          } else {
+            btn.removeAttribute("aria-current");
+          }
+        });
+
+        document.querySelectorAll("[data-view]").forEach(function (sec) {
+          sec.classList.toggle("hidden", sec.getAttribute("data-view") !== state.activeView);
+        });
+      }
+
+      function renderSidebarQuickSites() {
+        const container = document.getElementById("sidebar-sites-list");
+        container.replaceChildren();
+        const sites = getWatchedSites();
+        const ids = sites.map(function (s) { return s.site_id; });
+
+        for (const s of sites) {
+          const isActive = state.activeView === "dossier" && state.selectedId === s.site_id;
+          const d = daysUntil(s.deadline_date);
+          const dotCls =
+            s.status_code === "OVERDUE" ? "vs-dot-crit-sb" :
+            s.status_code === "OPEN" ? "vs-dot-warn-sb" : "vs-dot-ok-sb";
+
+          const btn = el(
+            "button",
+            "vs-nav-item vs-focus-light w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[3px] text-xs cursor-pointer text-left " +
+              (isActive ? "vs-nav-active" : "")
+          );
+          btn.type = "button";
+          btn.addEventListener("click", function () {
+            openDossierPage(s.site_id, state.activeView === "dossier" ? state.returnView : state.activeView, ids);
+          });
+
+          const left = el("span", "flex items-center gap-2 min-w-0");
+          left.appendChild(el("span", "w-1.5 h-1.5 rounded-full shrink-0 " + dotCls));
+          left.appendChild(el("span", "truncate", s.name));
+          btn.appendChild(left);
+
+          const tagCls = s.status_code === "OVERDUE" ? "text-[#FCA5A5]" : d !== null && d <= 30 ? "text-[#FDE68A]" : "text-[#9BBFB0]";
+          btn.appendChild(el("span", "font-mono tabular-nums shrink-0 " + tagCls, formatShortDelta(d)));
+
+          container.appendChild(btn);
+        }
+      }
+
+      // Dedicated Full-Page DREAL Dossier (Spacious 2-Column Institutional Layout)
+      function renderDossierPage() {
+        const host = document.getElementById("dossier-page-container");
+        host.replaceChildren();
+        const site = ALL_SITES.find(function (s) { return s.site_id === state.selectedId; });
+        if (!site) {
+          host.appendChild(el("p", "text-xs text-[#6B7280]", "Établissement introuvable."));
+          return;
+        }
+        const isWatched = state.watchedIds.includes(site.site_id);
+        const d = daysUntil(site.deadline_date);
+
+        const stack = el("div", "space-y-5");
+
+        // Top Summary Card (Full width: Identity + Badges + Actions + 4 Longitudinal KPIs)
+        const topCard = el("div", "bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden");
+        const topPad = el("div", "p-5 sm:p-6 space-y-3");
+
+        const headerRow = el("div", "flex flex-wrap items-start justify-between gap-4");
+        const idCol = el("div", "min-w-0");
+        idCol.appendChild(el("div", "text-xs font-mono uppercase tracking-[0.06em] text-[#6B7280]",
+          (isWatched ? "Établissement suivi · " : "Catalogue Géorisques · ") + site.dreal
+        ));
+        idCol.appendChild(el("h2", "text-xl font-semibold text-[#111111] mt-1 mb-0 tracking-[-0.02em]", site.name));
+        idCol.appendChild(el("div", "text-xs font-mono text-[#6B7280] mt-1 tabular-nums",
+          "SIRET " + site.siret + " · Code AIOT " + site.site_id + " · " + site.city + " (" + site.dept + ")"
+        ));
+        headerRow.appendChild(idCol);
+
+        const actionsCol = el("div", "flex flex-wrap items-center gap-2 shrink-0");
+        const pdfCta = el("a", "vs-btn-primary vs-focus px-3.5 py-2 rounded-[4px] text-xs font-medium inline-flex items-center gap-1.5",
+          "Ouvrir l'arrêté PDF officiel (" + site.pdf_pages + " p.) ↗"
+        );
+        pdfCta.href = safePdfUrl(site.pdf_url);
+        pdfCta.target = "_blank";
+        pdfCta.rel = "noopener noreferrer";
+        actionsCol.appendChild(pdfCta);
+
+        if (isWatched) {
+          const rmBtn = el("button", "vs-btn-secondary vs-focus px-3 py-2 rounded-[4px] text-xs text-[#4B5563] cursor-pointer", "Retirer du suivi");
+          rmBtn.type = "button";
+          rmBtn.addEventListener("click", function () {
+            if (state.watchedIds.length <= 1) {
+              showToast("Conservez au moins un site suivi dans la maquette.");
+              return;
+            }
+            state.watchedIds = state.watchedIds.filter(function (id) { return id !== site.site_id; });
+            state.selectedId = state.watchedIds[0];
+            showToast(site.name + " retiré du portefeuille (" + state.watchedIds.length + " / " + FREE_SIRET_LIMIT + " SIRET).");
+            returnFromDossier();
+            renderAll();
+          });
+          actionsCol.appendChild(rmBtn);
+        } else {
+          const addBtn = el("button", "vs-btn-secondary vs-focus px-3 py-2 rounded-[4px] text-xs font-medium cursor-pointer", "+ Ajouter au portefeuille");
+          addBtn.type = "button";
+          addBtn.addEventListener("click", function () { addSiteToWatchlist(site); });
+          actionsCol.appendChild(addBtn);
+        }
+        headerRow.appendChild(actionsCol);
+        topPad.appendChild(headerRow);
+
+        const tagsRow = el("div", "flex flex-wrap items-center gap-2 pt-1");
+        tagsRow.appendChild(makeStatusBadge(site));
+        tagsRow.appendChild(el("span", "px-2 py-0.5 rounded-[3px] text-xs vs-badge-neutral", site.regime));
+        tagsRow.appendChild(el("span", "px-2 py-0.5 rounded-[3px] text-xs vs-badge-neutral", site.seveso));
+        if (site.is_ied) tagsRow.appendChild(el("span", "px-2 py-0.5 rounded-[3px] text-xs vs-badge-neutral", "Directive IED"));
+        if (site.suspension_risk) tagsRow.appendChild(el("span", "px-2 py-0.5 rounded-[3px] text-xs font-medium vs-badge-crit", "Risque suspension L.171-8"));
+        if (site.deadline_date) {
+          const dlBadgeCls = d < 0 ? "vs-badge-crit" : d <= 30 ? "vs-badge-warn" : "vs-badge-neutral";
+          tagsRow.appendChild(el("span", "px-2 py-0.5 rounded-[3px] text-xs font-mono tabular-nums " + dlBadgeCls, "Échéance " + site.deadline_date + " · " + formatDelta(d)));
+        }
+        topPad.appendChild(tagsRow);
+        topCard.appendChild(topPad);
+
+        // Flush 4-column longitudinal KPI strip attached to bottom of top card
+        const kpiRow = el("div", "grid grid-cols-2 sm:grid-cols-4 border-t border-[#E5E7EB] bg-[#F9F9FB] divide-y sm:divide-y-0 divide-x divide-[#E5E7EB]");
+        const counters = [
+          ["Inspections DREAL", site.stats.inspections],
+          ["Actes publiés", site.stats.acts],
+          ["Mises en demeure", site.stats.apmd],
+          ["Levées publiées", site.stats.lifted]
+        ];
+        for (const c of counters) {
+          const cell = el("div", "px-5 py-3");
+          cell.appendChild(el("div", "text-xs text-[#6B7280]", c[0]));
+          cell.appendChild(el("div", "text-lg font-mono font-semibold tabular-nums text-[#111111] mt-0.5", String(c[1])));
+          kpiRow.appendChild(cell);
+        }
+        topCard.appendChild(kpiRow);
+        stack.appendChild(topCard);
+
+        // 2-Column Content Grid (8/12 Prescriptions + Timeline | 4/12 Rubriques + Traceability)
+        const grid = el("div", "grid grid-cols-1 lg:grid-cols-12 gap-5 items-start");
+
+        // Left 8/12
+        const leftCol = el("div", "lg:col-span-8 space-y-5");
+
+        // Card: Prescriptions extraites
+        const ncCard = el("div", "bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden");
+        ncCard.appendChild(
+          el("div", "px-5 py-3 bg-[#F9F9FB] border-b border-[#E5E7EB] flex items-center justify-between gap-2", [
+            el("h3", "text-xs font-mono uppercase tracking-[0.06em] text-[#6B7280] m-0", "Prescriptions et motifs extraits (" + site.ncs.length + ")"),
+            el("span", "text-xs font-mono text-[#6B7280]", "Acte du " + site.act_date)
+          ])
+        );
+        const ncBody = el("div", "p-5 space-y-3");
+        for (const nc of site.ncs) {
+          const box = el("div", "p-4 rounded-[4px] border border-[#E5E7EB] bg-[#F9F9FB] space-y-2 text-xs");
+          const top = el("div", "flex flex-wrap items-center justify-between gap-2");
+          top.appendChild(el("span", "text-[13px] font-semibold text-[#111111]", nc.category + " · " + nc.severity));
+          const rightMeta = el("div", "flex items-center gap-3 font-mono tabular-nums");
+          rightMeta.appendChild(el("span", "text-[#4B5563]", "Échéance : " + nc.deadline));
+          const pLink = el("a", "underline text-[#143D2B] font-medium", "PDF p. " + nc.page + " ↗");
+          pLink.href = safePdfUrl(site.pdf_url);
+          pLink.target = "_blank";
+          pLink.rel = "noopener noreferrer";
+          rightMeta.appendChild(pLink);
+          top.appendChild(rightMeta);
+          box.appendChild(top);
+          box.appendChild(el("p", "text-[13px] text-[#111111] leading-relaxed m-0", nc.summary));
+          box.appendChild(el("div", "font-mono text-[#6B7280] pt-1 border-t border-[#E5E7EB]", "Base réglementaire : " + nc.article));
+          ncBody.appendChild(box);
+        }
+        ncCard.appendChild(ncBody);
+        leftCol.appendChild(ncCard);
+
+        // Card: Chronologie DREAL
+        const tlCard = el("div", "bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden");
+        tlCard.appendChild(
+          el("div", "px-5 py-3 bg-[#F9F9FB] border-b border-[#E5E7EB] flex items-center justify-between gap-2", [
+            el("h3", "text-xs font-mono uppercase tracking-[0.06em] text-[#6B7280] m-0", "Historique des contrôles et arrêtés"),
+            el("span", "text-xs text-[#6B7280]", "Ordre antéchronologique")
+          ])
+        );
+        const tlBody = el("div", "p-5");
+        const rail = el("div", "space-y-4 pl-4 border-l border-[#D1D5DB]");
+        for (const item of site.timeline) {
+          const entry = el("div", "space-y-1 text-xs");
+          const meta = el("div", "flex flex-wrap items-center justify-between gap-2");
+          const leftMeta = el("div", "flex items-center gap-2");
+          leftMeta.appendChild(el("span", "font-mono tabular-nums font-medium text-[#111111]", item.date));
+          leftMeta.appendChild(el("span", "px-1.5 py-0.5 rounded-[3px] vs-badge-neutral font-mono", item.type));
+          meta.appendChild(leftMeta);
+
+          const tlLink = el("a", "font-mono underline text-[#143D2B] font-medium", "Consulter PDF ↗");
+          tlLink.href = safePdfUrl(item.pdf_url);
+          tlLink.target = "_blank";
+          tlLink.rel = "noopener noreferrer";
+          meta.appendChild(tlLink);
+          entry.appendChild(meta);
+          entry.appendChild(el("div", "text-[13px] font-medium text-[#111111]", item.label));
+          entry.appendChild(el("div", "text-[#4B5563] leading-relaxed", item.detail));
+          rail.appendChild(entry);
+        }
+        tlBody.appendChild(rail);
+        tlCard.appendChild(tlBody);
+        leftCol.appendChild(tlCard);
+
+        // Right 4/12
+        const rightCol = el("div", "lg:col-span-4 space-y-5");
+
+        // Card: Rubriques ICPE
+        const rubCard = el("div", "bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden");
+        rubCard.appendChild(
+          el("div", "px-4 py-3 bg-[#F9F9FB] border-b border-[#E5E7EB]", [
+            el("h3", "text-xs font-mono uppercase tracking-[0.06em] text-[#6B7280] m-0", "Rubriques et capacités autorisées")
+          ])
+        );
+        const rubList = el("div", "divide-y divide-[#E5E7EB] text-xs");
+        for (const r of site.rubriques) {
+          const rRow = el("div", "px-4 py-3 flex items-start justify-between gap-3");
+          const rLeft = el("div", "min-w-0");
+          rLeft.appendChild(el("div", "font-mono font-semibold text-[#111111]", "Rubrique " + r.code));
+          rLeft.appendChild(el("div", "text-[#4B5563] mt-0.5", r.label));
+          rRow.appendChild(rLeft);
+          rRow.appendChild(el("span", "font-mono tabular-nums font-medium text-[#111111] shrink-0", r.capacity));
+          rubList.appendChild(rRow);
+        }
+        rubCard.appendChild(rubList);
+        rightCol.appendChild(rubCard);
+
+        // Card: Traçabilité et diffusion
+        const metaCard = el("div", "bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden text-xs");
+        metaCard.appendChild(
+          el("div", "px-4 py-3 bg-[#F9F9FB] border-b border-[#E5E7EB]", [
+            el("h3", "text-xs font-mono uppercase tracking-[0.06em] text-[#6B7280] m-0", "Traçabilité et veille active")
+          ])
+        );
+        const metaBody = el("div", "p-4 space-y-3");
+        const kvRows = [
+          ["Service instructeur", site.dreal],
+          ["Format source", site.is_scanned ? "PDF scanné (" + site.pdf_pages + " p.)" : "PDF texte natif (" + site.pdf_pages + " p.)"],
+          ["Dernière synchro", TODAY_ISO + " · 06h15 UTC"],
+          ["Digest hebdo", isWatched ? "Inclus (lundi 08h00)" : "Non suivi"]
+        ];
+        for (const kv of kvRows) {
+          const line = el("div", "flex items-center justify-between gap-2 pb-2 border-b border-[#E5E7EB] last:border-b-0 last:pb-0");
+          line.appendChild(el("span", "text-[#6B7280]", kv[0]));
+          line.appendChild(el("span", "font-mono text-[#111111] text-right", kv[1]));
+          metaBody.appendChild(line);
+        }
+        metaBody.appendChild(
+          el("p", "text-xs text-[#6B7280] pt-2 border-t border-[#E5E7EB] m-0 leading-relaxed",
+            "Source publique Géorisques (Licence Ouverte Etalab v2.0). Outil d'aide à la veille : seul l'arrêté préfectoral PDF officiel fait foi."
+          )
+        );
+        metaCard.appendChild(metaBody);
+        rightCol.appendChild(metaCard);
+
+        grid.appendChild(leftCol);
+        grid.appendChild(rightCol);
+        stack.appendChild(grid);
+        host.appendChild(stack);
+      }
+
+      function renderQuotaAndSidebarBadges() {
+        const sites = getWatchedSites();
+        const count = sites.length;
+        const pct = Math.min(100, Math.round((count / FREE_SIRET_LIMIT) * 100));
+        const urgentCount = sites.filter(function (s) {
+          const d = daysUntil(s.deadline_date);
+          return d !== null && d <= 30;
+        }).length;
+
+        document.getElementById("nav-badge-portfolio").textContent = String(count);
+        document.getElementById("nav-badge-urgent").textContent = String(urgentCount);
+        document.getElementById("sidebar-quota-label").textContent = count + " / " + FREE_SIRET_LIMIT + " SIRET";
+        document.getElementById("modal-quota-label").textContent = count + " / " + FREE_SIRET_LIMIT + " SIRET";
+
+        const sBar = document.getElementById("sidebar-quota-bar");
+        sBar.style.width = pct + "%";
+        sBar.style.backgroundColor = pct >= 100 ? "#F87171" : pct >= 80 ? "#FBBF24" : "#34D399";
+
+        const banner = document.getElementById("quota-banner");
+        const bDot = document.getElementById("quota-banner-dot");
+        const bText = document.getElementById("quota-banner-text");
+        if (pct >= 80) {
+          banner.classList.remove("hidden");
+          if (pct >= 100) {
+            bDot.className = "w-1.5 h-1.5 rounded-full vs-dot-crit shrink-0";
+            bText.textContent = "Quota gratuit atteint (" + count + " / " + FREE_SIRET_LIMIT + " SIRET). Vos digests restent actifs ; demandez une extension pour ajouter davantage de sites.";
+          } else {
+            bDot.className = "w-1.5 h-1.5 rounded-full vs-dot-warn shrink-0";
+            bText.textContent = "Espace gratuit à " + pct + " % (" + count + " / " + FREE_SIRET_LIMIT + " SIRET suivis). Besoin d'importer une liste CSV complète ?";
+          }
+        } else {
+          banner.classList.add("hidden");
+        }
+      }
+
+      function renderKPIs() {
+        const sites = getWatchedSites();
+        const openSites = sites.filter(function (s) { return s.status_code === "OPEN" || s.status_code === "OVERDUE"; });
+        const overdueSites = sites.filter(function (s) { return s.status_code === "OVERDUE"; });
+        const soonSites = sites.filter(function (s) {
+          const d = daysUntil(s.deadline_date);
+          return d !== null && d <= 30;
+        });
+        const suspSites = sites.filter(function (s) { return s.suspension_risk; });
+
+        document.getElementById("kpi-watched").textContent = sites.length + " / " + FREE_SIRET_LIMIT;
+        document.getElementById("kpi-open").textContent = String(openSites.length);
+        document.getElementById("kpi-overdue-sub").textContent =
+          overdueSites.length > 0 ? "dont " + overdueSites.length + " dépassée" + (overdueSites.length > 1 ? "s" : "") : "aucune dépassée";
+        document.getElementById("kpi-soon").textContent = String(soonSites.length);
+        document.getElementById("kpi-suspension").textContent = String(suspSites.length);
+      }
+
+      function renderPortfolioTable() {
+        const tbody = document.getElementById("portfolio-tbody");
+        tbody.replaceChildren();
+        const list = getFilteredWatchedSites();
+        document.getElementById("results-count").textContent = list.length + " site" + (list.length > 1 ? "s" : "");
+
+        if (list.length === 0) {
+          const tr = el("tr");
+          const td = el("td", "py-8 text-center text-[#6B7280]", "Aucun établissement suivi ne correspond à ce filtre.");
+          td.colSpan = 7;
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        const ids = list.map(function (s) { return s.site_id; });
+        for (const s of list) {
+          const d = daysUntil(s.deadline_date);
+          const tr = el("tr", "cursor-pointer transition-colors vs-row-idle");
+          tr.addEventListener("click", function () {
+            openDossierPage(s.site_id, "portfolio", ids);
+          });
+
+          const tdName = el("td", "py-3 pl-4 pr-3");
+          tdName.appendChild(el("div", "font-semibold text-[#111111]", s.name));
+          tdName.appendChild(el("div", "text-[#6B7280] mt-0.5", s.city + " (" + s.dept + ") · " + s.regime));
+          tr.appendChild(tdName);
+
+          tr.appendChild(el("td", "py-3 px-3 font-mono tabular-nums text-[#4B5563] whitespace-nowrap", s.siret));
+
+          const tdStatus = el("td", "py-3 px-3 whitespace-nowrap");
+          tdStatus.appendChild(makeStatusBadge(s));
+          tr.appendChild(tdStatus);
+
+          const tdMotif = el("td", "py-3 px-3 max-w-xs");
+          tdMotif.appendChild(el("div", "font-medium text-[#111111]", s.primary_category));
+          tdMotif.appendChild(el("div", "text-[#6B7280] truncate mt-0.5", s.ncs[0] ? s.ncs[0].summary : ""));
+          tr.appendChild(tdMotif);
+
+          const tdDl = el("td", "py-3 px-3 font-mono tabular-nums whitespace-nowrap");
+          if (s.deadline_date) {
+            tdDl.appendChild(el("div", "text-[#111111]", s.deadline_date));
+            const dCls = d < 0 ? "text-[#991B1B] font-semibold" : d <= 30 ? "text-[#92400E] font-semibold" : "text-[#6B7280]";
+            tdDl.appendChild(el("div", dCls, formatDelta(d)));
+          } else {
+            tdDl.appendChild(el("span", "text-[#9CA3AF]", "—"));
+          }
+          tr.appendChild(tdDl);
+
+          const tdSusp = el("td", "py-3 px-3 whitespace-nowrap");
+          if (s.suspension_risk) {
+            tdSusp.appendChild(el("span", "px-2 py-0.5 rounded-[3px] text-xs font-medium vs-badge-crit", "Oui"));
+          } else {
+            tdSusp.appendChild(el("span", "text-[#9CA3AF]", "—"));
+          }
+          tr.appendChild(tdSusp);
+
+          const tdAct = el("td", "py-3 pl-3 pr-4 text-right whitespace-nowrap");
+          const openBtn = el("button", "vs-focus font-medium text-[#143D2B] hover:underline mr-3 cursor-pointer", "Ouvrir →");
+          openBtn.type = "button";
+          openBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            openDossierPage(s.site_id, "portfolio", ids);
+          });
+          const pdfA = el("a", "font-mono text-[#6B7280] hover:text-[#111111] underline", "PDF ↗");
+          pdfA.href = safePdfUrl(s.pdf_url);
+          pdfA.target = "_blank";
+          pdfA.rel = "noopener noreferrer";
+          pdfA.addEventListener("click", function (e) { e.stopPropagation(); });
+          tdAct.appendChild(openBtn);
+          tdAct.appendChild(pdfA);
+          tr.appendChild(tdAct);
+
+          tbody.appendChild(tr);
+        }
+      }
+
+      function renderDeadlines() {
+        const tbody = document.getElementById("deadlines-tbody");
+        tbody.replaceChildren();
+        const rows = getWatchedSites()
+          .filter(function (s) { return Boolean(s.deadline_date); })
+          .sort(function (a, b) { return a.deadline_date.localeCompare(b.deadline_date); });
+        const ids = rows.map(function (s) { return s.site_id; });
+
+        if (rows.length === 0) {
+          const tr = el("tr");
+          const td = el("td", "py-6 text-center text-[#6B7280]", "Aucune échéance ouverte sur vos sites suivis.");
+          td.colSpan = 5;
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        for (const s of rows) {
+          const d = daysUntil(s.deadline_date);
+          const tr = el("tr", "hover:bg-[#F9F9FB] cursor-pointer");
+          tr.addEventListener("click", function () { openDossierPage(s.site_id, "deadlines", ids); });
+          tr.appendChild(el("td", "py-3 pl-4 pr-3 font-mono tabular-nums font-medium text-[#111111] whitespace-nowrap", s.deadline_date));
+          const deltaCls = d < 0 ? "text-[#991B1B] font-semibold" : d <= 30 ? "text-[#92400E] font-semibold" : "text-[#6B7280]";
+          tr.appendChild(el("td", "py-3 px-3 font-mono tabular-nums whitespace-nowrap " + deltaCls, formatDelta(d)));
+
+          const tdSite = el("td", "py-3 px-3");
+          tdSite.appendChild(el("div", "font-medium text-[#111111]", s.name));
+          tdSite.appendChild(el("div", "font-mono text-[#6B7280] tabular-nums", s.siret + " · (" + s.dept + ")"));
+          tr.appendChild(tdSite);
+
+          const nc = s.ncs[0];
+          const tdMotif = el("td", "py-3 px-3 max-w-md");
+          tdMotif.appendChild(el("div", "font-medium text-[#111111]", nc ? nc.category : s.primary_category));
+          tdMotif.appendChild(el("div", "text-[#4B5563] mt-0.5 leading-relaxed", nc ? nc.summary : ""));
+          tr.appendChild(tdMotif);
+
+          const tdPdf = el("td", "py-3 pl-3 pr-4 text-right whitespace-nowrap");
+          const link = el("a", "font-mono underline text-[#143D2B] font-medium", "PDF p." + (nc ? nc.page : 1) + " ↗");
+          link.href = safePdfUrl(s.pdf_url);
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.addEventListener("click", function (e) { e.stopPropagation(); });
+          tdPdf.appendChild(link);
+          tr.appendChild(tdPdf);
+
+          tbody.appendChild(tr);
+        }
+      }
+
+      function renderDigest() {
+        const sites = getWatchedSites();
+        const urgent = sites.filter(function (s) {
+          const d = daysUntil(s.deadline_date);
+          return d !== null && d <= 30;
+        });
+        document.getElementById("digest-subject").textContent =
+          "[VigilSite] Synthèse hebdomadaire ICPE : " + urgent.length + " échéance" + (urgent.length > 1 ? "s" : "") + " critique" + (urgent.length > 1 ? "s" : "") + " sur " + sites.length + " sites suivis";
+
+        const body = document.getElementById("digest-preview-body");
+        body.replaceChildren();
+        body.appendChild(el("p", "text-[#111111] m-0 leading-relaxed",
+          "Bonjour, voici le point hebdomadaire des arrêtés ICPE publiés sur Géorisques pour votre portefeuille (" + sites.length + " SIRET suivis)."
+        ));
+
+        const ul = el("div", "divide-y divide-[#E5E7EB] border border-[#E5E7EB] rounded-[4px]");
+        for (const s of sites) {
+          const d = daysUntil(s.deadline_date);
+          const item = el("div", "p-3 space-y-1 bg-[#FFFFFF]");
+          const top = el("div", "flex flex-wrap items-center justify-between gap-2");
+          top.appendChild(el("span", "font-semibold text-[#111111]", s.name + " (" + s.dept + ")"));
+          top.appendChild(makeStatusBadge(s));
+          item.appendChild(top);
+          item.appendChild(el("div", "font-mono text-[#6B7280] tabular-nums",
+            "SIRET " + s.siret + " · " + s.primary_category + (s.deadline_date ? " · Échéance " + s.deadline_date + " (" + formatDelta(d) + ")" : "")
+          ));
+          if (s.ncs[0]) item.appendChild(el("div", "text-[#4B5563] leading-relaxed", s.ncs[0].summary));
+          const foot = el("div", "pt-1");
+          const a = el("a", "font-mono underline text-[#143D2B] font-medium", "Consulter l'arrêté officiel (p. " + (s.ncs[0] ? s.ncs[0].page : 1) + ") ↗");
+          a.href = safePdfUrl(s.pdf_url);
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          foot.appendChild(a);
+          item.appendChild(foot);
+          ul.appendChild(item);
+        }
+        body.appendChild(ul);
+        body.appendChild(el("p", "text-[#6B7280] m-0", "Export Excel complet joint · Données publiques MTE/DREAL (Etalab v2.0) · Seul l'arrêté PDF officiel fait foi."));
+      }
+
+      function renderApiPanel() {
+        const pct = Math.min(100, Math.round((state.apiCallsUsed / FREE_API_LIMIT) * 100));
+        document.getElementById("api-quota-text").textContent =
+          state.apiCallsUsed + " / " + FREE_API_LIMIT + " requêtes (" + pct + " %)";
+        const bar = document.getElementById("api-quota-bar");
+        bar.style.width = pct + "%";
+        bar.style.backgroundColor = pct >= 100 ? "#991B1B" : pct >= 80 ? "#B45309" : "#143D2B";
+
+        const openSites = getWatchedSites().filter(function (s) { return s.status_code !== "LIFTED"; });
+        const payload = {
+          meta: {
+            workspace_tier: "free_canary",
+            sirets_watched: state.watchedIds.length,
+            sirets_limit: FREE_SIRET_LIMIT,
+            api_calls_month: state.apiCallsUsed,
+            api_calls_limit: FREE_API_LIMIT,
+            synced_at: TODAY_ISO + "T06:15:00Z"
+          },
+          acts: openSites.slice(0, 2).map(function (s) {
+            return {
+              site_id: s.site_id,
+              siret: s.siret,
+              establishment_name: s.name,
+              department: s.dept,
+              enforcement_status: s.status_code,
+              earliest_deadline_date: s.deadline_date,
+              suspension_risk: s.suspension_risk,
+              primary_motif: s.primary_category,
+              source_pdf_page: s.ncs[0] ? s.ncs[0].page : 1,
+              source_pdf_url: s.pdf_url
+            };
+          })
+        };
+        document.getElementById("api-json-preview").textContent = JSON.stringify(payload, null, 2);
+      }
+
+      function renderCanaryLog() {
+        const log = document.getElementById("canary-log");
+        log.replaceChildren();
+        document.getElementById("canary-count").textContent =
+          state.canaryEvents.length + " événement" + (state.canaryEvents.length > 1 ? "s" : "");
+        for (const ev of state.canaryEvents) {
+          const row = el("div", "py-2 flex flex-wrap items-center gap-2");
+          row.appendChild(el("span", "text-[#6B7280] tabular-nums", "[" + ev.time + "]"));
+          const badgeCls =
+            ev.code.includes("LIMIT") || ev.code.includes("UPGRADE") ? "text-[#991B1B]" :
+            ev.code.includes("80PCT") || ev.code.includes("INTENT") ? "text-[#92400E]" : "text-[#143D2B]";
+          row.appendChild(el("span", "font-semibold " + badgeCls, ev.code));
+          row.appendChild(el("span", "text-[#4B5563]", ev.detail));
+          log.appendChild(row);
+        }
+      }
+
+      function renderCatalogModal() {
+        const list = document.getElementById("catalog-list");
+        list.replaceChildren();
+        for (const s of ALL_SITES) {
+          const watched = state.watchedIds.includes(s.site_id);
+          const row = el("div", "p-3 flex items-center justify-between gap-3 text-xs bg-[#FFFFFF]");
+          const left = el("div", "min-w-0");
+          left.appendChild(el("div", "font-semibold text-[#111111] truncate", s.name + " (" + s.dept + ")"));
+          left.appendChild(el("div", "font-mono text-[#6B7280] tabular-nums", s.siret + " · " + s.primary_category + " · " + s.status_label));
+          row.appendChild(left);
+
+          const btn = el(
+            "button",
+            "vs-focus px-2.5 py-1.5 rounded-[4px] text-xs font-medium shrink-0 cursor-pointer " +
+              (watched ? "border border-[#E5E7EB] bg-[#F9F9FB] text-[#6B7280]" : "vs-btn-primary"),
+            watched ? "Déjà suivi" : "+ Suivre"
+          );
+          btn.type = "button";
+          btn.disabled = watched;
+          btn.addEventListener("click", function () { addSiteToWatchlist(s); });
+          row.appendChild(btn);
+          list.appendChild(row);
+        }
+      }
+
+      function sanitizeCsvCell(val) {
+        let s = String(val === null || val === undefined ? "" : val).replace(/\r?\n/g, " ");
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+
+      function exportCsv() {
+        const headers = ["Etablissement", "SIRET", "Departement", "Regime", "Statut", "Motif", "Echeance", "Risque_L171_8", "PDF_Officiel"];
+        const lines = [headers.map(sanitizeCsvCell).join(";")];
+        for (const s of getWatchedSites()) {
+          lines.push([
+            s.name, s.siret, s.dept, s.regime, s.status_label, s.primary_category,
+            s.deadline_date || "", s.suspension_risk ? "OUI" : "NON", safePdfUrl(s.pdf_url)
+          ].map(sanitizeCsvCell).join(";"));
+        }
+        const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "vigilsite_portefeuille_" + TODAY_ISO + ".csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("Export CSV téléchargé (" + getWatchedSites().length + " SIRET).");
+      }
+
+      function switchNav(navKey) {
+        state.activeView = navKey;
+        closeMobileSidebar();
+        syncViewChrome();
+        renderSidebarQuickSites();
+      }
+
+      function openMobileSidebar() {
+        document.getElementById("sidebar").classList.remove("-translate-x-full");
+        document.getElementById("mobile-sidebar-backdrop").classList.remove("hidden");
+      }
+      function closeMobileSidebar() {
+        document.getElementById("sidebar").classList.add("-translate-x-full");
+        document.getElementById("mobile-sidebar-backdrop").classList.add("hidden");
+      }
+
+      function openAddModal() {
+        renderCatalogModal();
+        document.getElementById("add-site-modal").classList.remove("hidden");
+      }
+      function closeAddModal() {
+        document.getElementById("add-site-modal").classList.add("hidden");
+      }
+
+      function openUpgradeModal(customReason) {
+        document.getElementById("upgrade-form").classList.remove("hidden");
+        document.getElementById("upgrade-confirmation").classList.add("hidden");
+        if (customReason) {
+          document.getElementById("upgrade-reason-text").textContent = customReason + " Indiquez le volume souhaité pour activer l'extension (aucune carte bancaire requise).";
+        }
+        document.getElementById("upgrade-modal").classList.remove("hidden");
+      }
+      function closeUpgradeModal() {
+        document.getElementById("upgrade-modal").classList.add("hidden");
+      }
+
+      function renderAll() {
+        renderQuotaAndSidebarBadges();
+        renderSidebarQuickSites();
+        renderKPIs();
+        renderPortfolioTable();
+        renderDeadlines();
+        renderDigest();
+        renderApiPanel();
+        renderCanaryLog();
+        if (state.activeView === "dossier") renderDossierPage();
+        syncViewChrome();
+      }
+
+      // Wire events
+      document.querySelectorAll("[data-nav]").forEach(function (btn) {
+        btn.addEventListener("click", function () { switchNav(btn.getAttribute("data-nav")); });
+      });
+
+      document.getElementById("open-mobile-nav").addEventListener("click", openMobileSidebar);
+      document.getElementById("open-mobile-nav-dossier").addEventListener("click", openMobileSidebar);
+      document.getElementById("close-mobile-nav").addEventListener("click", closeMobileSidebar);
+      document.getElementById("mobile-sidebar-backdrop").addEventListener("click", closeMobileSidebar);
+
+      document.getElementById("dossier-back-btn").addEventListener("click", returnFromDossier);
+      document.getElementById("dossier-prev-btn").addEventListener("click", function () { stepDossier(-1); });
+      document.getElementById("dossier-next-btn").addEventListener("click", function () { stepDossier(1); });
+
+      document.getElementById("search-input").addEventListener("input", function (e) {
+        state.searchQuery = e.target.value;
+        renderPortfolioTable();
+      });
+      document.getElementById("status-filter").addEventListener("change", function (e) {
+        state.statusFilter = e.target.value;
+        renderPortfolioTable();
+      });
+
+      document.getElementById("header-add-site-btn").addEventListener("click", openAddModal);
+      document.getElementById("sidebar-quick-add").addEventListener("click", openAddModal);
+      document.getElementById("close-add-modal").addEventListener("click", closeAddModal);
+
+      document.getElementById("sidebar-upgrade-btn").addEventListener("click", function () {
+        pushCanaryEvent("UPGRADE_CLICK", "Clic sur Étendre le quota dans la sidebar (" + state.watchedIds.length + " / " + FREE_SIRET_LIMIT + " SIRET)");
+        openUpgradeModal("Votre espace gratuit inclut 5 SIRET et 50 appels API par mois.");
+      });
+      document.getElementById("quota-banner-cta").addEventListener("click", function () {
+        pushCanaryEvent("UPGRADE_CLICK", "Clic sur la bannière quota (" + state.watchedIds.length + " / " + FREE_SIRET_LIMIT + " SIRET)");
+        openUpgradeModal("Vous approchez de la limite de votre espace gratuit.");
+      });
+      document.getElementById("import-csv-btn").addEventListener("click", function () {
+        pushCanaryEvent("BATCH_CSV_INTENT", "Clic sur Importer CSV (lot) — signal multi-SIRET");
+        openUpgradeModal("L'import CSV en lot (25 à 1 500 SIRET) est activé sur demande d'extension.");
+      });
+      document.getElementById("unlock-webhook-btn").addEventListener("click", function () {
+        pushCanaryEvent("WEBHOOK_MCP_INTENT", "Demande d'activation Webhook / MCP");
+        openUpgradeModal("Les webhooks temps réel et l'accès MCP sont activés sur demande d'extension.");
+      });
+
+      document.getElementById("close-upgrade-modal").addEventListener("click", closeUpgradeModal);
+      document.getElementById("cancel-upgrade-btn").addEventListener("click", closeUpgradeModal);
+      document.getElementById("done-upgrade-btn").addEventListener("click", closeUpgradeModal);
+
+      document.getElementById("upgrade-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const vol = document.getElementById("upgrade-volume").value;
+        const need = document.getElementById("upgrade-need").value;
+        document.getElementById("upgrade-form").classList.add("hidden");
+        document.getElementById("upgrade-confirmation").classList.remove("hidden");
+        pushCanaryEvent("UPGRADE_REQUEST", "Demande envoyée · volume=" + vol + " · besoin=" + need + " · SIRET=" + state.watchedIds.length);
+      });
+
+      document.getElementById("export-csv-btn").addEventListener("click", exportCsv);
+      document.getElementById("deadlines-export-btn").addEventListener("click", exportCsv);
+      document.getElementById("logout-demo-btn").addEventListener("click", function () {
+        showToast("Déconnexion simulée (en production : invalidation du cookie de session HttpOnly).");
+      });
+
+      document.querySelectorAll('input[name="digest-freq"]').forEach(function (radio) {
+        radio.addEventListener("change", function (e) {
+          if (e.target.value === "instant") {
+            pushCanaryEvent("INSTANT_ALERT_INTENT", "Sélection de l'option Alerte immédiate J+1");
+            openUpgradeModal("Les alertes immédiates J+1 dès publication DREAL font partie de l'extension.");
+            document.querySelector('input[name="digest-freq"][value="weekly"]').checked = true;
+          }
+        });
+      });
+
+      document.getElementById("send-test-digest-btn").addEventListener("click", function () {
+        const msg = document.getElementById("digest-status-msg");
+        msg.textContent = "Aperçu validé : un digest contenant " + state.watchedIds.length + " SIRET serait envoyé à a***@cabinet-ssp-demo.fr.";
+        msg.classList.remove("hidden");
+        showToast("Simulation de digest générée (" + state.watchedIds.length + " sites).");
+      });
+
+      document.getElementById("copy-key-btn").addEventListener("click", function () {
+        showToast("Clé de démonstration factice (en production : copie unique à la création).");
+      });
+
+      document.getElementById("sim-api-call-btn").addEventListener("click", function () {
+        const prevPct = Math.round((state.apiCallsUsed / FREE_API_LIMIT) * 100);
+        state.apiCallsUsed = Math.min(FREE_API_LIMIT, state.apiCallsUsed + 5);
+        const newPct = Math.round((state.apiCallsUsed / FREE_API_LIMIT) * 100);
+        renderApiPanel();
+        if (prevPct < 80 && newPct >= 80) {
+          pushCanaryEvent("API_QUOTA_80PCT", "Seuil 80 % atteint (" + state.apiCallsUsed + " / " + FREE_API_LIMIT + " req/mois)");
+          showToast("Seuil 80 % atteint : alerte Canary envoyée au fondateur.");
+        } else if (newPct >= 100) {
+          pushCanaryEvent("API_QUOTA_LIMIT_HIT", "Quota API gratuit saturé (" + FREE_API_LIMIT + " / " + FREE_API_LIMIT + " req/mois)");
+          openUpgradeModal("Votre quota gratuit de 50 appels API par mois est atteint.");
+        } else {
+          showToast("Quota simulé : " + state.apiCallsUsed + " / " + FREE_API_LIMIT + " requêtes.");
+        }
+      });
+
+      document.addEventListener("keydown", function (e) {
+        const modalOpen =
+          !document.getElementById("add-site-modal").classList.contains("hidden") ||
+          !document.getElementById("upgrade-modal").classList.contains("hidden");
+        if (e.key === "Escape") {
+          if (modalOpen) {
+            closeAddModal();
+            closeUpgradeModal();
+          } else if (state.activeView === "dossier") {
+            returnFromDossier();
+          } else {
+            closeMobileSidebar();
+          }
+        } else if (!modalOpen && state.activeView === "dossier" && e.key === "ArrowLeft") {
+          stepDossier(-1);
+        } else if (!modalOpen && state.activeView === "dossier" && e.key === "ArrowRight") {
+          stepDossier(1);
+        }
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

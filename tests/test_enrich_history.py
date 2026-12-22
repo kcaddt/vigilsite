@@ -14,7 +14,7 @@ import extract_sample as es
 import probe_and_fetch as pf
 import pytest
 
-SCHEMA_PATH = Path("niches/01-vigilsite-icpe/sample/schema.json")
+SCHEMA_PATH = Path("sample/schema.json")
 
 
 def _make_base_record(
