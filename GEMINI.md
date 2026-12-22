@@ -9,6 +9,7 @@
   - Static SEO/GEO storefront (`vigilsite.com` on Cloudflare Workers Static Assets) + lightweight authenticated monitoring portal (`app.vigilsite.com` — magic-link auth, serverless free-tier DB, read-only SIRET watchlist capped at `5 SIRET` / `50 API req/mo`, weekly email digest, CSV export, founder Canary alerts on `SIGNUP_PRO` / `QUOTA_80PCT` / `UPGRADE_REQUEST`).
   - Operating infra budget strictly capped at **`< 10 EUR/mo`** (excluding founder time).
   - **Product Scope Lock:** Enrich per-SIRET views strictly from **API Géorisques ICPE** metadata and official PDF OCR (zero external third-party data sources added without approval).
+- **Reference Context:** See [`docs/CONTEXT_AND_ARCHITECTURE.md`](docs/CONTEXT_AND_ARCHITECTURE.md) for verified API limits, OCR cost benchmarks, approved portal UX ([`design/portal_mockup.html`](design/portal_mockup.html)), and lightweight backend architecture options.
 - **Strictly Prohibited Pre-`GO_GRADUATE`:**
   - Billing / Stripe checkout, multi-team RBAC, compliance remediation workflows, custom branded report builders, and **user-triggered live OCR or scraping** (serve strictly pre-indexed data).
 - **Mandatory Checkpoints:**

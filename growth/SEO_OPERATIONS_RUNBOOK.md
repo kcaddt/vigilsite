@@ -1,7 +1,7 @@
 # VigilSite SEO, AI Visibility (GEO) & Wave 2 Operations Runbook
 
 > **Scope:** Post-deploy search engine registration, IndexNow automation, cookieless attribution verification, monthly AI visibility audit protocol, and post-`GO_GRADUATE` Wave 2 scale roadmap for `https://vigilsite.com/` (`01-vigilsite-icpe`).
-> **Lab Mode Guardrail:** Wave 1 / Wave 1.5 runs `100%` on static Cloudflare Workers Static Assets (`0 EUR` infra cost, `57` HTML files: **`46` indexed canonical URLs** in `sitemap.xml` — `3` root + `43` `/fr/` — plus `10` navigable `noindex, follow` `/fr/` hubs and `404.html`; `53` generated `/fr/` pages total after Wave 1.5 commit `53d2dcb`). **Do not** provision databases, daily cron pollers, live API Workers, or paid ads until Day-14 `GO_GRADUATE` (`>= 3` signed priced LOIs or paid pilots).
+> **Canary PLG Guardrail (`90–120d`):** Wave 1 / Wave 1.5 storefront runs `100%` on static Cloudflare Workers Static Assets (`0 EUR` infra cost, `57` HTML files: **`46` indexed canonical URLs** in `sitemap.xml` — `3` root + `43` `/fr/` — plus `10` navigable `noindex, follow` `/fr/` hubs and `404.html`; `53` generated `/fr/` pages total after Wave 1.5 commit `53d2dcb`). A lightweight zero-billing Canary portal (`app.vigilsite.com`, `< 10 EUR/mo`, pre-indexed data only) is authorized per [`GEMINI.md`](../GEMINI.md); keep Stripe billing, heavy workflows, and paid ads disabled until Day-90/120 `GO_GRADUATE` (`>= 3` paid pilots or priced LOIs at `>= 300 EUR/mo`).
 > **Explicit Exclusions:** No LinkedIn posting calendar and no recurring newsletter cadence are part of this runbook.
 
 ---

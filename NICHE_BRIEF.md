@@ -1,7 +1,7 @@
 # Niche Brief — `D1` (`01-vigilsite-icpe` / `VigilSite`)
 
 - **Priority:** `#1` (Weighted Score: **4.39 / 5**)
-- **Status:** `READY_14D_VALIDATION`
+- **Status:** `CANARY_PLG_90D` *(standalone repo `kcaddt/vigilsite`, spun out from `daas-labs` `2026-12-22`; 90–120 day Canary PLG validation window)*
 - **Target Brand:** `vigilsite.com` *(RDAP-free `.com` + `.fr` verified `2026-12-10`; alt: `kartorisk.com` for map-led SEO)*
 - **Launch Scope:** **France first** (`/fr/icpe/...`), Europe-ready schema (`country_code`, `regime`, `permit_doc`) for Phase 2 expansion (`IED 2.0`, Germany `BImSchG`, Spain `AAI`, Italy `AIA`).
 
@@ -37,13 +37,13 @@
 
 ---
 
-## 4. Pre-Committed Day-14 Go/No-Go Gates
+## 4. Pre-Committed Validation Gates (90–120 Day Canary PLG)
 
 | Gate | `GO_GRADUATE` | `PIVOT` | `NO_GO_KILL` |
 |---|---|---|---|
-| Qualified interviews (`50+` contacts) | `>= 15` | `10–14` | `< 10` |
-| Recurring pain proof (`< 12m` incident/cost) | `>= 60%` in `>= 1` archetype | Punctual audit pain only | Manual Géorisques deemed sufficient |
-| Willingness to Pay (priced LOIs / paid pilots) | **`>= 3`** at **`>= 300 EUR/mo`** (or `>= 1,500 EUR/yr`) | `1–2` or UI-only demand | `0` paid commitments / LOIs |
-| Delivery fit (`< 6w` solo MVP) | API / Webhook / CSV / MCP | Specific SaaS connector | Human legal advisory or unlimited liability demanded |
+| **Day-45 Distribution Check** | GSC indexed, impressions rising, `>= 1–2` off-site pushes (`data.gouv.fr`, outbound, press) | Indexed but flat traffic -> add targeted outreach before Day 90 | Zero distribution executed (must fix visibility before judging demand) |
+| **Canary Usage & Pain Signal** | Recurring corporate signups (`SIGNUP_PRO`), quota approaches (`>= 80%`), or concrete `< 12m` incident proof | Punctual audit usage only | Manual Géorisques deemed sufficient |
+| **Willingness to Pay (Day 90–120)** | **`>= 3`** paid pilots or priced LOIs at **`>= 300 EUR/mo`** (or `>= 1,500 EUR/yr`) | `1–2` commitments or adjacent wedge | `0` paid commitments / LOIs by Day 120 |
+| **Delivery Fit (`< 6w` solo MVP)** | Lightweight monitoring portal + email digest + CSV + API/Webhook/MCP | Specific SaaS connector | Heavy compliance workflow / RBAC or legal liability demanded |
 
-**Stop-Rule:** If `GO_GRADUATE`, spin out into a dedicated `vigilsite` repo and **do not start `D2`/`D3`**. If `NO_GO_KILL`, log post-mortem in `VERDICT.md` + `docs/memory/` and start Day 1 on `02-gridcarta-grid`.
+**Post-Verdict Rule:** If `GO_GRADUATE`, enable billing/Stripe and scale full MVP inside `kcaddt/vigilsite`. If `NO_GO_KILL` at Day 90–120, halt crons, archive the repository, and record post-mortem learnings in `daas-labs/docs/memory/graveyard_and_traps.md`.
