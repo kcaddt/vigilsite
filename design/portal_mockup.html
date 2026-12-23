@@ -135,6 +135,264 @@
     class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-3 focus:py-2 focus:rounded-[4px] focus:bg-[#143D2B] focus:text-[#FFFFFF] focus:text-xs focus:font-semibold vs-focus-light"
   >Aller au contenu principal</a>
 
+  <!-- Mockup Scenario & Degraded-State Simulator Bar (top-level so it works on both Auth & Portal shells) -->
+  <div id="mockup-scale-bar" class="bg-[#F3F4F6] border-b border-[#E5E7EB] px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="flex flex-wrap items-center gap-2 min-w-0">
+      <span class="px-1.5 py-0.5 rounded-[3px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] font-semibold uppercase tracking-[0.05em] text-xs shrink-0">APERÇU MAQUETTE</span>
+      <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Scénarios du portail VigilSite">
+        <button id="scenario-auth" type="button" data-scenario="auth" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB] text-xs font-medium cursor-pointer">
+          Connexion (Magic link)
+        </button>
+        <button id="scenario-empty" type="button" data-scenario="empty" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB] text-xs font-medium cursor-pointer">
+          Premier accès (0 SIRET)
+        </button>
+        <button id="scale-mode-free" type="button" data-scenario="free" aria-pressed="true" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#143D2B] bg-[#143D2B] text-[#FFFFFF] text-xs font-medium cursor-pointer">
+          4 SIRET (Gratuit)
+        </button>
+        <button id="scale-mode-pro" type="button" data-scenario="pro" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB] text-xs font-medium cursor-pointer">
+          120 SIRET (Étendu)
+        </button>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <label class="inline-flex items-center gap-1.5 text-xs text-[#374151] cursor-pointer select-none">
+        <input id="toggle-sync-delayed" type="checkbox" class="vs-focus accent-[#B45309]" />
+        <span>Synchro retardée</span>
+      </label>
+      <button id="trigger-session-expired" type="button" class="vs-focus text-xs text-[#4B5563] hover:text-[#111111] underline cursor-pointer">
+        Session expirée
+      </button>
+      <div id="scale-bar-summary" class="hidden xl:block text-xs text-[#374151] tabular-nums border-l border-[#D1D5DB] pl-3">
+        Espace gratuit : 4 / 5 SIRET · 3 APMD actives (1 dépassée)
+      </div>
+    </div>
+  </div>
+
+  <!-- STANDALONE AUTHENTICATION SHELL (MAGIC LINK — 4 STATES + EMAIL PREVIEW + SESSION EXPIRED) -->
+  <section id="auth-shell" class="hidden min-h-screen bg-[#F7F8FA] px-4 sm:px-6 py-8 sm:py-12" aria-label="Connexion à VigilSite">
+    <div class="max-w-4xl mx-auto space-y-6">
+      <!-- Brand Row + Quick Demo State Selector for Magic Link Steps -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none" class="shrink-0" aria-hidden="true">
+            <rect width="32" height="32" rx="5" fill="#143D2B" />
+            <path d="M9.5 10L16 23L22.5 10" stroke="#FFFFFF" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" />
+          </svg>
+          <div>
+            <div class="text-xs font-semibold tracking-[0.08em] uppercase text-[#111111] leading-tight">VIGILSITE</div>
+            <div class="text-xs text-[#4B5563] leading-tight">Veille réglementaire ICPE</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="États du parcours Magic Link">
+          <button type="button" data-auth-step="login" aria-pressed="true" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#143D2B] bg-[#143D2B] text-[#FFFFFF] text-xs font-medium cursor-pointer">1. Email</button>
+          <button type="button" data-auth-step="sent" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB] text-xs font-medium cursor-pointer">2. Lien envoyé</button>
+          <button type="button" data-auth-step="verify" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB] text-xs font-medium cursor-pointer">3. Validation</button>
+          <button type="button" data-auth-step="expired" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB] text-xs font-medium cursor-pointer">4. Lien expiré</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Left 7/12: Active Auth Step Card -->
+        <div id="auth-left-card" class="lg:col-span-7 bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden flex flex-col">
+          <!-- Optional Context Banner (Session Expired or Logged Out) -->
+          <div id="auth-context-banner" role="alert" class="hidden px-5 py-3 border-b text-xs leading-relaxed"></div>
+
+          <!-- AUTH STEP 1: UNIFIED LOGIN / SIGNUP -->
+          <div id="auth-step-login" class="flex-1">
+            <div class="h-full p-6 flex flex-col justify-between gap-6">
+              <div class="space-y-5">
+                <div class="space-y-1.5">
+                  <h1 id="auth-main-heading" tabindex="-1" class="vs-focus text-lg font-semibold text-[#111111] m-0 tracking-[-0.01em]">Accéder à votre espace VigilSite</h1>
+                  <p class="text-xs text-[#4B5563] m-0 leading-relaxed">
+                    Saisissez votre adresse email pour recevoir un lien de connexion sécurisé (sans mot de passe). Lors d'une première visite, votre espace gratuit est créé automatiquement.
+                  </p>
+                </div>
+
+                <form id="auth-login-form" class="space-y-4 text-xs">
+                  <div class="space-y-1.5">
+                    <label for="auth-email-input" class="block font-medium text-[#111111]">Adresse email</label>
+                    <input
+                      id="auth-email-input"
+                      type="email"
+                      required
+                      autocomplete="email"
+                      value="analyse@cabinet-ssp-demo.fr"
+                      placeholder="prenom.nom@entreprise.fr"
+                      class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[38px] px-3 py-2 text-xs sm:text-[13px] rounded-[4px] placeholder:text-[#6B7280]"
+                    />
+                    <p class="text-xs text-[#6B7280] m-0">Adresse email professionnelle recommandée (aucune restriction bloquante).</p>
+                  </div>
+                  <button type="submit" class="vs-btn-primary vs-focus w-full min-h-[44px] lg:min-h-[38px] px-4 py-2 rounded-[4px] text-xs font-semibold cursor-pointer">
+                    Recevoir mon lien de connexion
+                  </button>
+                </form>
+              </div>
+
+              <div class="pt-4 border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
+                <span>Lien à usage unique valable 15 minutes.</span>
+                <a href="https://vigilsite.com/" target="_blank" rel="noopener noreferrer" class="vs-focus text-[#143D2B] font-medium hover:underline">Retour à vigilsite.com ↗</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- AUTH STEP 2: LINK SENT + TRANSACTIONAL EMAIL PREVIEW -->
+          <div id="auth-step-sent" class="hidden flex-1">
+            <div class="h-full p-6 flex flex-col justify-between gap-5 text-xs">
+              <div class="space-y-5">
+                <div class="space-y-1.5">
+                  <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] vs-badge-clear font-medium">
+                    <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0 text-[#15803D]" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" /></svg>
+                    <span>Lien envoyé</span>
+                  </div>
+                  <h2 class="text-lg font-semibold text-[#111111] m-0 tracking-[-0.01em]">Vérifiez votre boîte de réception</h2>
+                  <p class="text-[#4B5563] m-0 leading-relaxed">
+                    Si un accès peut être ouvert pour <span id="auth-sent-email" class="font-semibold text-[#111111]">a***@cabinet-ssp-demo.fr</span>, un lien de connexion à usage unique vient d'être envoyé (valable <strong>15 minutes</strong>).
+                  </p>
+                </div>
+
+                <div class="p-3.5 rounded-[4px] border border-[#E5E7EB] bg-[#F9F9FB] text-[#4B5563] leading-relaxed">
+                  <strong class="text-[#111111]">Messagerie d'entreprise (Safe Links / Mimecast) :</strong> le lien ouvre une page de confirmation en un clic afin d'éviter qu'un filtre anti-phishing n'invalide votre accès avant ouverture.
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="auth-open-verify-btn" type="button" class="vs-btn-primary vs-focus min-h-[44px] lg:min-h-[36px] px-3.5 py-2 rounded-[4px] font-medium cursor-pointer">
+                    Simuler le clic sur le lien reçu →
+                  </button>
+                  <button id="auth-resend-btn" type="button" class="vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px] font-medium cursor-pointer disabled:text-[#6B7280] disabled:bg-[#F9F9FB] disabled:border-[#E5E7EB] disabled:cursor-not-allowed">
+                    Renvoyer un lien
+                  </button>
+                  <button id="auth-change-email-btn" type="button" class="vs-focus min-h-[44px] lg:min-h-[36px] px-2 text-[#4B5563] hover:text-[#111111] underline cursor-pointer">
+                    Changer d'adresse
+                  </button>
+                </div>
+              </div>
+
+              <!-- Transactional Magic Link Email Preview (no external trackers/images) -->
+              <div class="border border-[#E5E7EB] rounded-[4px] overflow-hidden">
+                <div class="px-3.5 py-2.5 bg-[#F9F9FB] border-b border-[#E5E7EB] space-y-0.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-[#6B7280]">
+                    <span>Aperçu de l'email · De : connexion@vigilsite.com</span>
+                    <span>Texte sobre sans image externe</span>
+                  </div>
+                  <div class="font-semibold text-[#111111]">Objet : Votre lien de connexion VigilSite (valable 15 min)</div>
+                </div>
+                <div class="p-4 bg-[#FFFFFF] space-y-3 leading-relaxed text-[#374151]">
+                  <p class="m-0">Bonjour,</p>
+                  <p class="m-0">Cliquez sur le bouton ci-dessous pour accéder à votre espace de veille ICPE VigilSite. Ce lien est personnel, à usage unique et expire dans 15 minutes.</p>
+                  <div>
+                    <button id="auth-email-preview-cta" type="button" class="vs-btn-primary vs-focus min-h-[40px] lg:min-h-[34px] px-4 py-2 rounded-[4px] text-xs font-semibold cursor-pointer">
+                      Confirmer ma connexion →
+                    </button>
+                  </div>
+                  <p class="m-0 text-[#6B7280] break-all">Lien de secours : https://app.vigilsite.com/auth/verify?t=9f3a…c81e</p>
+                  <p class="m-0 text-[#6B7280] pt-2 border-t border-[#E5E7EB]">Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet email.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- AUTH STEP 3: ANTI-SAFE-LINKS POST CONFIRMATION -->
+          <div id="auth-step-verify" class="hidden flex-1">
+            <div class="h-full p-6 flex flex-col justify-between gap-6 text-xs">
+              <div class="space-y-5">
+                <div class="space-y-1.5">
+                  <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] vs-badge-neutral font-medium">
+                    <span>Vérification de sécurité</span>
+                  </div>
+                  <h2 class="text-lg font-semibold text-[#111111] m-0 tracking-[-0.01em]">Confirmer l'ouverture de votre session</h2>
+                  <p class="text-[#4B5563] m-0 leading-relaxed">
+                    Cette étape protège votre lien à usage unique contre les pré-clics automatiques des filtres de messagerie d'entreprise.
+                  </p>
+                </div>
+
+                <div class="p-3.5 rounded-[4px] border border-[#E5E7EB] bg-[#F9F9FB] flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-[#6B7280]">Compte vérifié</span>
+                  <span id="auth-verify-email" class="font-semibold text-[#111111]">a***@cabinet-ssp-demo.fr</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="auth-confirm-enter-empty" type="button" class="vs-btn-primary vs-focus min-h-[44px] lg:min-h-[38px] px-4 py-2 rounded-[4px] font-semibold cursor-pointer">
+                    Accéder à mon portefeuille (1er accès) →
+                  </button>
+                  <button id="auth-confirm-enter-free" type="button" class="vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[38px] px-3.5 py-2 rounded-[4px] font-medium cursor-pointer">
+                    Accéder au portefeuille (4 SIRET) →
+                  </button>
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
+                <span>Protection anti-pré-clic (Safe Links / Mimecast).</span>
+                <span>Lien consommé uniquement au clic</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- AUTH STEP 4: EXPIRED OR ALREADY-USED TOKEN -->
+          <div id="auth-step-expired" class="hidden flex-1">
+            <div class="h-full p-6 flex flex-col justify-between gap-6 text-xs">
+              <div class="space-y-5">
+                <div class="space-y-2">
+                  <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] vs-badge-crit font-medium">
+                    <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0 text-[#991B1B]" aria-hidden="true"><polygon points="5,1 9.5,9 0.5,9" fill="currentColor" /></svg>
+                    <span>Lien invalide</span>
+                  </div>
+                  <h2 class="text-lg font-semibold text-[#111111] m-0 tracking-[-0.01em]">Ce lien de connexion a expiré ou a déjà été utilisé</h2>
+                  <p class="text-[#4B5563] m-0 leading-relaxed">
+                    Par sécurité, chaque lien de connexion VigilSite expire après 15 minutes et ne peut être validé qu'une seule fois. Demandez un nouveau lien en un clic.
+                  </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="auth-expired-resend-btn" type="button" class="vs-btn-primary vs-focus min-h-[44px] lg:min-h-[38px] px-4 py-2 rounded-[4px] font-semibold cursor-pointer">
+                    Recevoir un nouveau lien
+                  </button>
+                  <button id="auth-expired-back-btn" type="button" class="vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[38px] px-3.5 py-2 rounded-[4px] font-medium cursor-pointer">
+                    Modifier mon adresse email
+                  </button>
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
+                <span>Expiration automatique au bout de 15 minutes.</span>
+                <a href="https://vigilsite.com/" target="_blank" rel="noopener noreferrer" class="vs-focus text-[#143D2B] font-medium hover:underline">Retour à vigilsite.com ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5/12: Reassurance & Free Space Summary (matched height via items-stretch + flex justify-between) -->
+        <aside id="auth-right-card" class="lg:col-span-5 bg-[#143D2B] text-[#E6F0EB] border border-[#0E2C1F] rounded-[4px] p-6 flex flex-col justify-between gap-6 text-xs">
+          <div class="space-y-5">
+            <div class="space-y-1">
+              <div class="text-xs font-semibold uppercase tracking-[0.06em] text-[#9BBFB0]">Inclus dans votre espace gratuit</div>
+              <h2 class="text-base font-semibold text-[#FFFFFF] m-0">Suivi continu des arrêtés ICPE par SIRET</h2>
+            </div>
+
+            <ul class="space-y-3 p-0 m-0 list-none">
+              <li class="flex items-start gap-2.5">
+                <svg width="14" height="14" viewBox="0 0 12 12" class="shrink-0 mt-0.5 text-[#34D399]" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" /></svg>
+                <span><strong class="text-[#FFFFFF]">Jusqu'à 5 SIRET suivis</strong> sur la base publique Géorisques pré-indexée (Autorisation et Enregistrement).</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg width="14" height="14" viewBox="0 0 12 12" class="shrink-0 mt-0.5 text-[#34D399]" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" /></svg>
+                <span><strong class="text-[#FFFFFF]">Fiches DREAL sourcées :</strong> synthèse IA de l'historique, motifs extraits, échéances, mention de suspension L.171-8 II et lien PDF officiel.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg width="14" height="14" viewBox="0 0 12 12" class="shrink-0 mt-0.5 text-[#34D399]" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" /></svg>
+                <span><strong class="text-[#FFFFFF]">Alertes email hebdomadaires</strong> chaque lundi en cas de nouvel arrêté ou d'échéance ≤ 30 jours, plus exports CSV inclus.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="pt-4 border-t border-[#214D39] space-y-1.5 text-[#C4DAD0] leading-relaxed">
+            <div class="font-semibold text-[#FFFFFF]">Confidentialité de vos portefeuilles</div>
+            <p class="m-0">Vos listes de SIRET surveillés (actifs industriels, dossiers d'audit ou clients assurés) restent strictement privées et isolées par compte.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
   <div id="app-shell" class="min-h-screen flex bg-[#F7F8FA]">
 
     <!-- Mobile Sidebar Backdrop -->
@@ -239,25 +497,26 @@
         <button type="button" data-nav="api" class="vs-nav-item vs-focus-light w-full min-h-[44px] lg:min-h-0 flex items-center justify-between gap-2 px-2.5 py-2 rounded-[3px] text-[13px] cursor-pointer text-left">
           <span class="flex items-center gap-2.5 min-w-0">
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
-              <path d="M5.5 4.5 2 8l3.5 3.5" />
-              <path d="M10.5 4.5 14 8l-3.5 3.5" />
-              <line x1="9" y1="3" x2="7" y2="13" />
+              <path d="M6.5 9.5 9.5 6.5" />
+              <path d="M9 4.5 10.5 3a2.5 2.5 0 0 1 3.5 3.5L12.5 8" />
+              <path d="M7 11.5 5.5 13A2.5 2.5 0 0 1 2 9.5L3.5 8" />
             </svg>
-            <span class="truncate">API / Webhooks</span>
+            <span class="truncate">Connecteurs</span>
           </span>
           <span id="sidebar-api-badge" class="text-xs px-1.5 py-0.5 rounded-[3px] bg-[#0F3122] text-[#9BBFB0] border border-[#214D39] shrink-0">Extension</span>
         </button>
       </nav>
 
-      <!-- Bottom Status + Quota + Account -->
+      <!-- Bottom Status (Normal / Delayed Sync) + Quota + Account -->
       <div class="p-3 border-t border-[#214D39] space-y-3 shrink-0">
-        <div class="px-1 space-y-0.5 text-xs">
-          <div class="flex items-center gap-1.5 text-[#E6F0EB] font-medium">
-            <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0 text-[#34D399]" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" /></svg>
-            <span>Données Géorisques</span>
+        <div id="sidebar-sync-block" class="px-1 space-y-0.5 text-xs">
+          <div id="sidebar-sync-title-row" class="flex items-center gap-1.5 text-[#E6F0EB] font-medium">
+            <svg id="sidebar-sync-icon-ok" width="10" height="10" viewBox="0 0 10 10" class="shrink-0 text-[#34D399]" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" /></svg>
+            <svg id="sidebar-sync-icon-warn" width="10" height="10" viewBox="0 0 10 10" class="hidden shrink-0 text-[#FBBF24]" aria-hidden="true"><polygon points="5,1 9.5,9 0.5,9" fill="currentColor" /></svg>
+            <span id="sidebar-sync-title">Données Géorisques</span>
           </div>
           <div class="pl-4 text-xs text-[#9BBFB0] leading-snug">
-            Synchro : <span class="tabular-nums text-[#C4DAD0]">21/12/2026 · 07h15 CET</span>
+            <span id="sidebar-sync-prefix">Synchro :</span> <span id="sidebar-sync-stamp" class="tabular-nums text-[#C4DAD0]">21/12/2026 · 07h15 CET</span>
           </div>
         </div>
 
@@ -271,6 +530,9 @@
           </div>
           <button id="sidebar-upgrade-btn" type="button" class="vs-btn-sidebar-cta vs-focus-light w-full min-h-[40px] lg:min-h-[32px] py-1.5 px-2.5 rounded-[4px] text-xs font-semibold cursor-pointer">
             Demander une extension
+          </button>
+          <button id="sidebar-manage-volume-btn" type="button" class="hidden vs-focus-light w-full min-h-[36px] lg:min-h-[28px] py-1 px-2 rounded-[4px] border border-[#2A6249] bg-[#143D2B] text-[#D7EAE1] hover:bg-[#1A4B35] hover:text-[#FFFFFF] text-xs font-medium cursor-pointer">
+            Gérer le volume et l'offre
           </button>
         </div>
 
@@ -326,6 +588,11 @@
 
         <!-- Standard Mode Right -->
         <div id="topbar-standard-right" class="flex items-center gap-2 shrink-0">
+          <button id="header-extension-back-btn" type="button" class="hidden vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[34px] px-3 py-1.5 rounded-[4px] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+            <span aria-hidden="true">←</span>
+            <span class="sm:hidden">Retour</span>
+            <span id="header-extension-back-label" class="hidden sm:inline">Retour au portefeuille</span>
+          </button>
           <button id="header-add-site-btn" type="button" class="vs-btn-primary vs-focus min-h-[44px] lg:min-h-[34px] px-3 sm:px-3.5 py-1.5 rounded-[4px] text-xs font-medium cursor-pointer whitespace-nowrap">
             <span>+ </span><span class="hidden sm:inline">Ajouter un </span><span>SIRET</span>
           </button>
@@ -339,21 +606,11 @@
         </div>
       </header>
 
-      <!-- Mockup Scale Simulator Bar (clearly labeled demo control) -->
-      <div id="mockup-scale-bar" class="bg-[#F3F4F6] border-b border-[#E5E7EB] px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex flex-wrap items-center gap-2 min-w-0">
-          <span class="px-1.5 py-0.5 rounded-[3px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] font-semibold uppercase tracking-[0.05em] text-xs shrink-0">APERÇU MAQUETTE</span>
-          <div class="inline-flex items-center gap-1.5" role="group" aria-label="Simulateur d'échelle du portefeuille">
-            <button id="scale-mode-free" type="button" data-scale-mode="free" aria-pressed="true" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#143D2B] bg-[#143D2B] text-[#FFFFFF] text-xs font-medium cursor-pointer">
-              4 SIRET (Gratuit)
-            </button>
-            <button id="scale-mode-pro" type="button" data-scale-mode="pro" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB] text-xs font-medium cursor-pointer">
-              120 SIRET (Étendu)
-            </button>
-          </div>
-        </div>
-        <div id="scale-bar-summary" class="text-xs text-[#374151] tabular-nums">
-          Espace gratuit : 4 / 5 SIRET · 3 APMD actives (1 dépassée)
+      <!-- Degraded Géorisques Sync Notice (shown when syncDelayed toggle is active) -->
+      <div id="sync-delayed-banner" role="status" aria-live="polite" class="hidden bg-[#FFFBEB] border-b border-[#FDE68A] px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#92400E]">
+        <div class="flex items-center gap-2 min-w-0">
+          <svg width="12" height="12" viewBox="0 0 10 10" class="shrink-0 text-[#B45309]" aria-hidden="true"><polygon points="5,1 9.5,9 0.5,9" fill="currentColor" /></svg>
+          <span>La synchronisation quotidienne Géorisques accuse un retard temporaire. Vos fiches existantes restent consultables (dernière mise à jour : 19/12/2026 à 07h15 CET).</span>
         </div>
       </div>
 
@@ -405,6 +662,44 @@
             </button>
           </div>
 
+          <!-- First-Access Empty Portfolio Onboarding (0 / 5 SIRET) -->
+          <div id="portfolio-empty-onboarding" class="hidden bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden">
+            <div class="p-5 sm:p-6 space-y-5">
+              <div class="max-w-2xl space-y-1.5">
+                <div class="text-xs font-semibold uppercase tracking-[0.06em] text-[#143D2B]">Premier accès · 0 / 5 SIRET</div>
+                <h2 class="text-base sm:text-lg font-semibold text-[#111111] m-0">Ajoutez votre premier établissement ICPE à surveiller</h2>
+                <p class="text-xs text-[#4B5563] m-0 leading-relaxed">
+                  Recherchez un site dans la base Géorisques pré-indexée (régimes Autorisation et Enregistrement) par SIRET, SIREN, code AIOT, raison sociale ou commune.
+                </p>
+              </div>
+
+              <div class="max-w-2xl space-y-2">
+                <label for="empty-onboarding-search" class="sr-only">Rechercher un établissement ICPE à ajouter</label>
+                <input
+                  id="empty-onboarding-search"
+                  type="search"
+                  placeholder="Ex. 319 632 790 00733, ARKEMA, Lacq, 43218234300017…"
+                  class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[38px] px-3 py-2 text-xs sm:text-[13px] rounded-[4px] placeholder:text-[#6B7280]"
+                />
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
+                  <span id="empty-onboarding-count" role="status" aria-live="polite">Suggestions d'établissements pré-indexés</span>
+                  <button id="empty-test-hq-btn" type="button" class="vs-focus text-[#143D2B] hover:underline cursor-pointer">
+                    Tester un SIRET siège social non ICPE
+                  </button>
+                </div>
+                <div id="empty-onboarding-results" class="divide-y divide-[#E5E7EB] border border-[#E5E7EB] rounded-[4px]"></div>
+              </div>
+            </div>
+            <div class="px-5 sm:px-6 py-3 bg-[#F9F9FB] border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="text-[#4B5563]">Vous suivez déjà plus de 5 établissements industriels ou logistiques ?</span>
+              <button id="empty-extension-cta" type="button" class="vs-focus font-semibold text-[#143D2B] hover:underline cursor-pointer">
+                Voir les offres d'extension et l'import en lot →
+              </button>
+            </div>
+          </div>
+
+          <!-- Populated Portfolio Controls & Table Wrapper (hidden when 0 SIRET watched) -->
+          <div id="portfolio-populated-wrap" class="space-y-4">
           <!-- Portfolio Filter, Sort & Export Toolbar (clean single-row filters at 1024px) -->
           <div class="space-y-2.5">
             <div class="flex flex-col lg:flex-row lg:items-center gap-2">
@@ -508,6 +803,7 @@
             <div class="px-4 py-2.5 bg-[#F9F9FB] border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
               <span>Source publique Géorisques (Etalab v2.0) · Synthèse extraite par OCR : seul l'arrêté préfectoral PDF officiel fait foi.</span>
             </div>
+          </div>
           </div>
         </section>
 
@@ -645,53 +941,163 @@
           </div>
         </section>
 
-        <!-- VIEW 5: API & WEBHOOKS (GATED EXTENSION: INLINE ACCESS REQUEST FORM + READ-ONLY JSON SCHEMA PREVIEW) -->
-        <section id="view-api" data-view="api" class="hidden">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div class="lg:col-span-5 min-w-0 bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-5 space-y-4">
-              <div class="pb-3 border-b border-[#E5E7EB] space-y-1.5">
+        <!-- VIEW 5: CONNECT YOUR SYSTEMS (BUSINESS-FIRST USE CASES ALIGNED 1-FOR-1 WITH SCENARIO R + COLLAPSIBLE IT JSON) -->
+        <section id="view-api" data-view="api" class="hidden space-y-5">
+          <!-- Intro Banner -->
+          <div class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="max-w-2xl space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-sm font-semibold text-[#111111] m-0">Alimentez automatiquement vos outils internes avec la veille ICPE</h2>
+                <span id="api-tier-badge" class="text-xs px-1.5 py-0.5 rounded-[3px] vs-badge-neutral shrink-0 whitespace-nowrap">Dès Portefeuille / Entreprise</span>
+              </div>
+              <p class="text-xs text-[#4B5563] m-0 leading-relaxed">
+                Recevez les mises en demeure, échéances et liens PDF officiels directement dans Teams ou Slack (dès Portefeuille), ou dans votre CRM, logiciel EHS, Power BI et assistant IA interne (Entreprise).
+              </p>
+            </div>
+            <button id="api-see-pricing-btn" type="button" class="vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[36px] px-3.5 py-2 rounded-[4px] text-xs font-medium cursor-pointer shrink-0 whitespace-nowrap">
+              Voir les offres et tarifs →
+            </button>
+          </div>
+
+          <!-- 3 Concrete Business Integration Use-Case Cards (Strictly Internal Usage, Explicit Tier Badges) -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+            <!-- Use Case 1: Microsoft Teams / Slack (Portefeuille) -->
+            <article class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] flex flex-col overflow-hidden text-xs">
+              <div class="p-4 border-b border-[#E5E7EB] space-y-1.5 min-h-[126px]">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h2 class="text-sm font-semibold text-[#111111] m-0">Accès API, Webhooks et MCP</h2>
-                  <span id="api-tier-badge" class="text-xs px-1.5 py-0.5 rounded-[3px] vs-badge-neutral shrink-0">Extension · Sur demande</span>
+                  <span class="text-xs font-semibold uppercase tracking-[0.05em] text-[#143D2B]">Équipes Risques, HSE et Juridique</span>
+                  <span class="px-1.5 py-0.5 rounded-[3px] bg-[#EEF5F1] text-[#143D2B] border border-[#C5DDD0] font-semibold whitespace-nowrap shrink-0">Dès Portefeuille</span>
                 </div>
-                <p class="text-xs text-[#4B5563] m-0 leading-relaxed">
-                  L'accès programmatique (API REST JSON, webhooks HMAC <code class="font-mono">icpe.apmd.detected</code> et serveur MCP) est activé sur demande pour l'espace étendu. Inspectez le schéma ci-contre puis décrivez votre besoin.
-                </p>
+                <h3 class="text-sm font-semibold text-[#111111] m-0">Alertes dans Microsoft Teams ou Slack</h3>
+                <p class="text-[#4B5563] m-0 leading-relaxed">Dès la synchronisation quotidienne Géorisques, un message synthétique part dans le canal de l'équipe concernée.</p>
+              </div>
+              <div class="p-4 bg-[#F9F9FB] flex-1">
+                <div class="bg-[#FFFFFF] border border-[#E5E7EB] border-l-[3px] border-l-[#B45309] rounded-[4px] p-3 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2 text-[#6B7280]">
+                    <span class="font-semibold text-[#111111]">VigilSite · Alerte J+1</span>
+                    <span class="tabular-nums">07h15</span>
+                  </div>
+                  <div class="font-semibold text-[#111111]">ARKEMA Lacq (64) — Nouvelle APMD</div>
+                  <div class="text-[#4B5563] leading-relaxed">Incendie / APSAD · Échéance 31/12/2026 (J-10). Absence d'attestation APSAD N12 (hall de conditionnement).</div>
+                  <div class="text-[#143D2B] font-medium pt-0.5">Ouvrir la fiche · Arrêté PDF p. 3 ↗</div>
+                </div>
+              </div>
+              <div class="p-4 border-t border-[#E5E7EB]">
+                <button type="button" data-connector-cta="teams_slack" class="vs-btn-secondary vs-focus w-full min-h-[44px] lg:min-h-[34px] px-3 py-1.5 rounded-[4px] font-medium text-[#111111] cursor-pointer">
+                  Demander ce connecteur →
+                </button>
+              </div>
+            </article>
+
+            <!-- Use Case 2: CRM / EHS / Power BI (Entreprise Internal) -->
+            <article class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] flex flex-col overflow-hidden text-xs">
+              <div class="p-4 border-b border-[#E5E7EB] space-y-1.5 min-h-[126px]">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-semibold uppercase tracking-[0.05em] text-[#143D2B]">Assureurs, Foncières et Groupes</span>
+                  <span class="px-1.5 py-0.5 rounded-[3px] vs-badge-neutral font-semibold whitespace-nowrap shrink-0">Entreprise</span>
+                </div>
+                <h3 class="text-sm font-semibold text-[#111111] m-0">Mise à jour CRM, outil EHS ou Power BI</h3>
+                <p class="text-[#4B5563] m-0 leading-relaxed">Enrichissez automatiquement vos fiches internes clients ou actifs (Salesforce, HubSpot, ERP, BI) par numéro SIRET.</p>
+              </div>
+              <div class="p-4 bg-[#F9F9FB] flex-1">
+                <div class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] divide-y divide-[#E5E7EB]">
+                  <div class="px-3 py-2 flex items-center justify-between gap-2">
+                    <span class="text-[#6B7280]">SIRET synchronisé</span>
+                    <span class="tabular-nums font-medium text-[#111111]">31963279000733</span>
+                  </div>
+                  <div class="px-3 py-2 flex items-center justify-between gap-2">
+                    <span class="text-[#6B7280]">Statut ICPE</span>
+                    <span class="px-1.5 py-0.5 rounded-[3px] vs-badge-warn font-medium">APMD en cours</span>
+                  </div>
+                  <div class="px-3 py-2 flex items-center justify-between gap-2">
+                    <span class="text-[#6B7280]">Prochaine échéance</span>
+                    <span class="tabular-nums font-medium text-[#92400E]">31/12/2026</span>
+                  </div>
+                  <div class="px-3 py-2 flex items-center justify-between gap-2">
+                    <span class="text-[#6B7280]">Suspension L.171-8 II</span>
+                    <span class="text-[#111111]">Non citée au PDF</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-4 border-t border-[#E5E7EB]">
+                <button type="button" data-connector-cta="crm_ehs" class="vs-btn-secondary vs-focus w-full min-h-[44px] lg:min-h-[34px] px-3 py-1.5 rounded-[4px] font-medium text-[#111111] cursor-pointer">
+                  Demander ce connecteur →
+                </button>
+              </div>
+            </article>
+
+            <!-- Use Case 3: Internal AI Assistant (MCP — Entreprise Internal) -->
+            <article class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] flex flex-col overflow-hidden text-xs">
+              <div class="p-4 border-b border-[#E5E7EB] space-y-1.5 min-h-[126px]">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-semibold uppercase tracking-[0.05em] text-[#143D2B]">Équipes Risques, Juridiques et Analystes</span>
+                  <span class="px-1.5 py-0.5 rounded-[3px] vs-badge-neutral font-semibold whitespace-nowrap shrink-0">Entreprise</span>
+                </div>
+                <h3 class="text-sm font-semibold text-[#111111] m-0">Assistant IA interne (Copilot / Claude)</h3>
+                <p class="text-[#4B5563] m-0 leading-relaxed">Interrogez votre portefeuille ICPE en langage naturel avec réponses sourcées par SIRET et numéro de page PDF.</p>
+              </div>
+              <div class="p-4 bg-[#F9F9FB] flex-1 space-y-2">
+                <div class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-2.5 text-[#374151]">
+                  <div class="text-[#6B7280] font-medium mb-0.5">Question analyste</div>
+                  « Quels sites ont une APMD incendie à échéance ≤ 30 jours ? »
+                </div>
+                <div class="bg-[#EEF5F1] border border-[#C5DDD0] rounded-[4px] p-2.5 text-[#111111] leading-relaxed">
+                  <div class="text-[#143D2B] font-semibold mb-0.5">Réponse sourcée VigilSite</div>
+                  2 sites : <strong>ARKEMA Lacq</strong> (64, J-10, APSAD N12, PDF p. 3) et <strong>ENTREPÔTS DU GÂTINAIS</strong> (77, J-22, L.171-8 II, PDF p. 2).
+                </div>
+              </div>
+              <div class="p-4 border-t border-[#E5E7EB]">
+                <button type="button" data-connector-cta="mcp" class="vs-btn-secondary vs-focus w-full min-h-[44px] lg:min-h-[34px] px-3 py-1.5 rounded-[4px] font-medium text-[#111111] cursor-pointer">
+                  Demander ce connecteur →
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <!-- Bottom Row: Business-Friendly Intake Form (Synced w/ Scenario R) + OEM Callout & Collapsible IT JSON -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-6 min-w-0 bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-5 space-y-4">
+              <div class="pb-3 border-b border-[#E5E7EB]">
+                <h3 class="text-sm font-semibold text-[#111111] m-0">Décrire votre besoin de connexion</h3>
+                <p class="text-xs text-[#4B5563] mt-1 mb-0">Indiquez les outils que vous utilisez : nous préparons la mise en place avec vos équipes métier ou IT.</p>
               </div>
 
               <form id="api-request-form" class="space-y-3 text-xs">
                 <div class="space-y-1">
-                  <label for="api-req-mode" class="block font-medium text-[#111111]">Mode d'intégration souhaité</label>
+                  <label for="api-req-mode" class="block font-medium text-[#111111]">Outil ou canal à connecter</label>
                   <select id="api-req-mode" class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px]">
-                    <option value="rest_api">API REST JSON (consultation par SIRET / portefeuille)</option>
-                    <option value="webhook">Webhook événementiel (POST signé HMAC à chaque synchronisation Géorisques)</option>
-                    <option value="mcp">Serveur MCP (intégration agent IA / Copilot / interne)</option>
-                    <option value="all">API REST + Webhooks + export lot</option>
+                    <option value="teams_slack">Alertes Microsoft Teams ou Slack — dès Portefeuille (150 €/mois ann.)</option>
+                    <option value="crm_ehs">Synchronisation CRM, EHS ou Power BI — Entreprise (325 €/mois ann.)</option>
+                    <option value="mcp">Assistant IA interne (Copilot, Claude, MCP) — Entreprise (325 €/mois ann.)</option>
+                    <option value="rest_api">API REST JSON ou Webhook interne — Entreprise (325 €/mois ann.)</option>
+                    <option value="oem_redistribution">Licence OEM — Redistribution SaaS tiers (dès 9 000 € HT/an)</option>
                   </select>
                 </div>
 
                 <div class="space-y-1">
-                  <label for="api-req-volume" class="block font-medium text-[#111111]">Volume de SIRET à interroger</label>
+                  <label for="api-req-volume" class="block font-medium text-[#111111]">Volume de SIRET concernés</label>
                   <select id="api-req-volume" class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px]">
-                    <option value="6_50">6 à 50 SIRET</option>
-                    <option value="50_250">50 à 250 SIRET</option>
-                    <option value="250_plus">250+ SIRET ou catalogue France entière</option>
+                    <option value="6_25">6 à 25 SIRET</option>
+                    <option value="25_100" selected>25 à 100 SIRET (Portefeuille)</option>
+                    <option value="100_250">100 à 250 SIRET (Portefeuille + packs)</option>
+                    <option value="250_500">250 à 500 SIRET (Entreprise interne)</option>
+                    <option value="oem_france">500+ SIRET clients ou catalogue France (OEM)</option>
                   </select>
                 </div>
 
                 <div class="space-y-1">
-                  <label for="api-req-tool" class="block font-medium text-[#111111]">Outil cible ou cas d'usage (optionnel)</label>
+                  <label for="api-req-tool" class="block font-medium text-[#111111]">Précisions ou nom de votre outil (optionnel)</label>
                   <input
                     id="api-req-tool"
                     type="text"
-                    placeholder="Ex. logiciel EHS, CRM Salesforce, Teams, scoring risque…"
+                    placeholder="Ex. Teams équipe HSE, Salesforce, Power BI, Enablon…"
                     class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px] placeholder:text-[#6B7280]"
                   />
                 </div>
 
                 <div class="pt-1">
                   <button type="submit" class="vs-btn-primary vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3.5 py-2 rounded-[4px] text-xs font-medium cursor-pointer">
-                    Demander une extension API / Webhook
+                    Demander cette intégration
                   </button>
                 </div>
               </form>
@@ -699,7 +1105,7 @@
               <div id="api-request-confirmation" role="status" aria-live="polite" aria-atomic="true" class="hidden p-4 rounded-[4px] border border-[#C5DDD0] bg-[#EEF5F1] space-y-2 text-xs">
                 <div class="flex items-center gap-2 font-semibold text-[#143D2B]">
                   <svg width="12" height="12" viewBox="0 0 10 10" class="shrink-0 text-[#15803D]" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" /></svg>
-                  <span>Demande d'accès API enregistrée</span>
+                  <span>Demande d'intégration enregistrée</span>
                 </div>
                 <p id="api-request-summary" class="text-[#111111] m-0 leading-relaxed"></p>
                 <button id="api-request-reset-btn" type="button" class="vs-btn-secondary vs-focus min-h-[40px] lg:min-h-[32px] px-2.5 py-1.5 rounded-[4px] text-xs cursor-pointer">
@@ -708,16 +1114,444 @@
               </div>
             </div>
 
-            <div class="lg:col-span-7 min-w-0 border border-[#858C98] rounded-[4px] overflow-hidden bg-[#0D1117]">
-              <div class="px-4 py-2.5 border-b border-[#30363D] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-                <span class="text-[#E6EDF3]">GET /v1/watchlist/acts?status=OPEN,OVERDUE</span>
-                <span class="text-[#9CA3AF]">Aperçu schéma JSON v1 · Lecture seule</span>
+            <!-- Right 6/12: Track 2 OEM SaaS Callout + Collapsible Technical Proof for IT / CTOs -->
+            <div class="lg:col-span-6 min-w-0 space-y-3">
+              <div class="bg-[#FFFFFF] border border-[#E5E7EB] border-l-[3px] border-l-[#143D2B] rounded-[4px] p-4 space-y-2 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-semibold uppercase tracking-[0.05em] text-[#143D2B]">Éditeurs SaaS (EHS, ESG, KYB)</span>
+                  <span class="px-1.5 py-0.5 rounded-[3px] vs-badge-neutral font-medium whitespace-nowrap shrink-0">Licence OEM · Sur devis</span>
+                </div>
+                <p class="text-[#4B5563] m-0 leading-relaxed">
+                  Vous souhaitez redistribuer les fiches et alertes ICPE à vos clients finaux dans votre propre logiciel ? Nos licences OEM démarrent à <strong class="text-[#111111] tabular-nums">9 000 € HT / an</strong> (API batch 500 SIRET, Webhooks HMAC, catalogue France).
+                </p>
+                <button id="api-oem-pricing-btn" type="button" class="vs-focus text-[#143D2B] font-semibold hover:underline cursor-pointer">
+                  Cadrer une licence OEM sur la page tarifs →
+                </button>
               </div>
-              <pre id="api-json-preview" tabindex="0" role="region" aria-label="Aperçu JSON API v1" class="vs-code-block vs-focus-light p-4 m-0 text-xs font-mono overflow-x-auto leading-relaxed"></pre>
-              <div class="px-4 py-2.5 border-t border-[#30363D] bg-[#161B22] text-xs text-[#9CA3AF] leading-relaxed">
-                Aperçu du schéma v1 basé sur votre portefeuille pré-indexé · Source Géorisques (Etalab v2.0) · Seul l'arrêté préfectoral PDF officiel fait foi.
+
+              <details id="api-tech-details" class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden text-xs">
+                <summary class="vs-focus px-4 py-3.5 min-h-[44px] cursor-pointer flex items-center justify-between gap-2 select-none hover:bg-[#F9F9FB]">
+                  <span class="font-semibold text-[#111111]">Pour vos équipes IT : voir un exemple de flux JSON (API v1)</span>
+                  <span class="text-[#6B7280] shrink-0">Afficher ▾</span>
+                </summary>
+                <div class="border-t border-[#E5E7EB] bg-[#0D1117]">
+                  <div class="px-4 py-2.5 border-b border-[#30363D] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                    <span class="text-[#E6EDF3]">GET /v1/watchlist/acts?status=OPEN,OVERDUE</span>
+                    <span class="text-[#9CA3AF]">Schéma JSON v1 · Lecture seule</span>
+                  </div>
+                  <pre id="api-json-preview" tabindex="0" role="region" aria-label="Aperçu JSON API v1" class="vs-code-block vs-focus-light p-4 m-0 text-xs font-mono overflow-x-auto leading-relaxed"></pre>
+                  <div class="px-4 py-2.5 border-t border-[#30363D] bg-[#161B22] text-xs text-[#9CA3AF] leading-relaxed">
+                    Aperçu généré depuis votre portefeuille pré-indexé · Événement Webhook <code class="font-mono text-[#E6EDF3]">icpe.apmd.detected</code> (POST signé HMAC) · Source Géorisques (Etalab v2.0).
+                  </div>
+                </div>
+              </details>
+
+              <div class="px-4 py-3 bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] text-xs text-[#4B5563] leading-relaxed">
+                Source publique Géorisques (Etalab v2.0) · Synthèse extraite par OCR : seul l'arrêté préfectoral PDF officiel fait foi.
               </div>
             </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: DEDICATED EXTENSION & PRICING PAGE (SCENARIO R + R-PX-01..R-PX-15, ZERO ONLINE BILLING) -->
+        <section id="view-extension" data-view="extension" class="hidden space-y-4 sm:space-y-5">
+          <!-- Context Banner (shown when triggered from 6th SIRET, Batch CSV, Daily Alert, or Connecteurs; return button lives persistently in sticky topbar) -->
+          <div id="extension-context-banner" role="status" aria-live="polite" class="hidden bg-[#FFFBEB] border border-[#FDE68A] rounded-[4px] px-4 py-2.5 text-xs text-[#92400E] leading-relaxed">
+            <span id="extension-context-text"></span>
+          </div>
+
+          <!-- Hero + Billing Period Toggle (Annual default: 2 mois offerts = -16.7%) -->
+          <div class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+            <div class="space-y-1 max-w-2xl">
+              <h2 id="extension-main-heading" tabindex="-1" class="vs-focus text-base font-semibold text-[#111111] m-0">Choisissez le palier adapté à votre portefeuille ICPE</h2>
+              <p class="text-xs text-[#4B5563] m-0 leading-relaxed">
+                Tarifs indicatifs HT. Activation sur devis, bon de commande ou pilote dédié, sans paiement en ligne.
+              </p>
+            </div>
+            <div class="inline-flex items-center gap-1 p-1 rounded-[4px] border border-[#858C98] bg-[#F9F9FB]" role="group" aria-label="Périodicité d'affichage des tarifs indicatifs">
+              <button id="billing-annual-btn" type="button" aria-pressed="true" class="vs-focus min-h-[44px] lg:min-h-[32px] px-3 py-1 rounded-[3px] bg-[#143D2B] text-[#FFFFFF] text-xs font-medium cursor-pointer whitespace-nowrap">
+                Annuel (2 mois offerts)
+              </button>
+              <button id="billing-monthly-btn" type="button" aria-pressed="false" class="vs-focus min-h-[44px] lg:min-h-[32px] px-3 py-1 rounded-[3px] text-[#374151] hover:bg-[#FFFFFF] text-xs font-medium cursor-pointer whitespace-nowrap">
+                Mensuel
+              </button>
+            </div>
+          </div>
+
+          <!-- Compact 1-Row Current-Plan Strip (replaces wasted Free card, keeps first paid tier above mobile fold) -->
+          <div id="extension-current-plan-strip" class="bg-[#F9F9FB] border border-[#E5E7EB] rounded-[4px] px-3.5 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <span id="ext-current-plan-badge" class="px-2 py-0.5 rounded-[3px] vs-badge-clear font-medium whitespace-nowrap shrink-0">Actuel</span>
+              <span id="ext-current-plan-text" class="text-[#111111] leading-relaxed">
+                Votre espace actuel : <strong>Espace gratuit</strong> (4 / 5 SIRET suivis) · Fiches DREAL, Synthèse IA, alertes lundi et exports CSV inclus.
+              </span>
+            </div>
+            <span id="ext-current-plan-rule" class="text-[#4B5563] tabular-nums shrink-0">Rotation gratuite : max 2 remplacements / 30 j</span>
+          </div>
+
+          <!-- TRAJECTOIRE 1: PORTAIL ET VEILLE INTERNE (3 Paid Cards — Equal Header & Divider Rails) -->
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold uppercase tracking-[0.06em] text-[#4B5563]">Usage interne — Portail multi-sites et connecteurs internes</span>
+              <span class="text-[#6B7280]">Strictement isolé sur votre organisation</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch text-xs">
+              <!-- Paid Tier 1: Essentiel (25 SIRET) -->
+              <article id="ext-card-essentiel" data-tier-card="essentiel_25" class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-5 flex flex-col justify-between gap-5">
+                <div class="space-y-4">
+                  <div class="min-h-[28px] flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-semibold text-[#111111] m-0">Essentiel</h3>
+                    <span id="ext-badge-essentiel" class="px-2 py-0.5 rounded-[3px] vs-badge-neutral font-medium whitespace-nowrap shrink-0">25 SIRET</span>
+                  </div>
+                  <div class="min-h-[108px] lg:min-h-[124px] xl:min-h-[104px] pb-4 border-b border-[#E5E7EB] flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-baseline gap-1.5">
+                        <span id="price-essentiel-amount" class="text-2xl font-semibold tabular-nums text-[#111111]">75 € HT</span>
+                        <span id="price-essentiel-unit" class="text-[#6B7280]">/ mois</span>
+                      </div>
+                      <p id="price-essentiel-billing" class="text-[#4B5563] tabular-nums mt-1 mb-0">Facturé 900 € HT / an · 2 mois offerts (180 € économisés)</p>
+                    </div>
+                    <p id="price-essentiel-meta" class="text-[#6B7280] tabular-nums mt-2 mb-0">Soit 3,00 € / SIRET / mois · Cabinets SSP, avocats et PME.</p>
+                  </div>
+                  <ul class="space-y-2.5 p-0 m-0 list-none text-[#374151]">
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Jusqu'à 25 SIRET</strong> surveillés en continu</span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span>Jusqu'à <strong>10 remplacements</strong> de SIRET / 30 j</span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Import CSV en lot</strong> de votre parc existant</span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Alertes email quotidiennes (J+1 Géorisques)</strong></span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span>Fiches DREAL, Synthèse IA et exports CSV complets</span></li>
+                  </ul>
+                </div>
+                <button id="select-tier-essentiel" type="button" data-select-tier="essentiel_25" class="vs-btn-secondary vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px] font-semibold cursor-pointer whitespace-nowrap">
+                  Choisir Essentiel
+                </button>
+              </article>
+
+              <!-- Paid Tier 2: Portefeuille (100 SIRET + Teams/Slack + Pack +50 SIRET) -->
+              <article id="ext-card-portfolio" data-tier-card="portfolio_100" class="bg-[#FFFFFF] border border-[#143D2B] border-t-[3px] border-t-[#143D2B] rounded-[4px] p-5 flex flex-col justify-between gap-5">
+                <div class="space-y-4">
+                  <div class="min-h-[28px] flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-semibold text-[#111111] m-0">Portefeuille</h3>
+                    <span id="ext-badge-portfolio" class="px-2 py-0.5 rounded-[3px] bg-[#EEF5F1] text-[#143D2B] border border-[#C5DDD0] font-semibold whitespace-nowrap shrink-0">Recommandé</span>
+                  </div>
+                  <div class="min-h-[108px] lg:min-h-[124px] xl:min-h-[104px] pb-4 border-b border-[#E5E7EB] flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-baseline gap-1.5">
+                        <span id="price-portfolio-amount" class="text-2xl font-semibold tabular-nums text-[#111111]">150 € HT</span>
+                        <span id="price-portfolio-unit" class="text-[#6B7280]">/ mois</span>
+                      </div>
+                      <p id="price-portfolio-billing" class="text-[#4B5563] tabular-nums mt-1 mb-0">Facturé 1 800 € HT / an · 2 mois offerts (360 € économisés)</p>
+                    </div>
+                    <p id="price-portfolio-meta" class="text-[#6B7280] tabular-nums mt-2 mb-0">Soit 1,50 € / SIRET / mois · Foncières, courtiers et bureaux SSP.</p>
+                  </div>
+                  <ul class="space-y-2.5 p-0 m-0 list-none text-[#374151]">
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Jusqu'à 100 SIRET</strong> (+ packs <strong>+50 SIRET</strong> à <span id="price-portfolio-pack" class="tabular-nums">+50 €</span>/mois jusqu'à 250)</span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span>Jusqu'à <strong>50 remplacements</strong> de SIRET / 30 j</span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Alertes Microsoft Teams ou Slack (J+1)</strong> incluses</span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span>Tout le palier Essentiel (CSV lot, J+1 email, Synthèse IA)</span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span>Accompagnement initial à l'import de votre portefeuille</span></li>
+                  </ul>
+                </div>
+                <button id="select-tier-portfolio" type="button" data-select-tier="portfolio_100" class="vs-btn-primary vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px] font-semibold cursor-pointer whitespace-nowrap">
+                  Choisir Portefeuille
+                </button>
+              </article>
+
+              <!-- Paid Tier 3: Entreprise (500 SIRET + Internal API / CRM / BI / MCP) -->
+              <article id="ext-card-enterprise" data-tier-card="enterprise_500" class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-5 flex flex-col justify-between gap-5">
+                <div class="space-y-4">
+                  <div class="min-h-[28px] flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-semibold text-[#111111] m-0">Entreprise</h3>
+                    <span id="ext-badge-enterprise" class="px-2 py-0.5 rounded-[3px] vs-badge-neutral font-medium whitespace-nowrap shrink-0">Connecteurs</span>
+                  </div>
+                  <div class="min-h-[108px] lg:min-h-[124px] xl:min-h-[104px] pb-4 border-b border-[#E5E7EB] flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-baseline gap-1.5">
+                        <span id="price-enterprise-amount" class="text-2xl font-semibold tabular-nums text-[#111111]">325 € HT</span>
+                        <span id="price-enterprise-unit" class="text-[#6B7280]">/ mois</span>
+                      </div>
+                      <p id="price-enterprise-billing" class="text-[#4B5563] tabular-nums mt-1 mb-0">Facturé 3 900 € HT / an · 2 mois offerts (780 € économisés)</p>
+                    </div>
+                    <p id="price-enterprise-meta" class="text-[#6B7280] tabular-nums mt-2 mb-0">Soit 0,65 € / SIRET / mois · Assureurs et grands groupes (interne).</p>
+                  </div>
+                  <ul class="space-y-2.5 p-0 m-0 list-none text-[#374151]">
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Jusqu'à 500 SIRET</strong> (rotation interne illimitée)</span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span>Tout le palier Portefeuille inclus</span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Synchronisation CRM, outil EHS ou Power BI</strong></span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>API REST JSON, Webhooks HMAC et MCP</strong> (usage interne)</span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span>Audit initial de votre portefeuille SIRET</span></li>
+                  </ul>
+                </div>
+                <button id="select-tier-enterprise" type="button" data-select-tier="enterprise_500" class="vs-btn-secondary vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px] font-semibold cursor-pointer whitespace-nowrap">
+                  Choisir Entreprise
+                </button>
+              </article>
+            </div>
+          </div>
+
+          <!-- TRAJECTOIRE 2: ÉDITEURS SAAS, API ET LICENCE OEM (Dedicated Full-Width Band) -->
+          <div id="ext-oem-band" data-tier-card="oem_api" class="bg-[#FFFFFF] border border-[#E5E7EB] border-l-[3px] border-l-[#143D2B] rounded-[4px] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
+            <div class="space-y-1.5 max-w-3xl">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-semibold uppercase tracking-[0.06em] text-[#143D2B]">Éditeurs SaaS (EHS, ESG, KYB) et couverture France entière</span>
+                <span class="px-2 py-0.5 rounded-[3px] vs-badge-neutral font-medium whitespace-nowrap shrink-0">Licence OEM · Sur devis</span>
+              </div>
+              <h3 class="text-sm font-semibold text-[#111111] m-0">Redistribuez la donnée ICPE structurée dans votre propre produit</h3>
+              <p class="text-[#4B5563] m-0 leading-relaxed">
+                Licences de redistribution commerciale à partir de <strong class="text-[#111111] tabular-nums">9 000 € HT / an</strong> selon le volume redistribué (amorçage jusqu'à 500 SIRET clients, palier croissance 2 500 SIRET ou catalogue France entière A+E) · API REST batch (500 SIRET/requête), Webhooks signés HMAC-SHA256 et serveur MCP (Licence Ouverte Etalab v2.0).
+              </p>
+            </div>
+            <div class="flex flex-wrap lg:flex-col items-stretch lg:items-end gap-2 shrink-0">
+              <button id="select-tier-oem" type="button" data-select-tier="oem_api" class="vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[36px] px-4 py-2 rounded-[4px] font-semibold text-[#111111] cursor-pointer whitespace-nowrap">
+                Cadrer une licence OEM / API →
+              </button>
+              <a href="https://vigilsite.com/fr/api/" target="_blank" rel="noopener noreferrer" class="vs-focus min-h-[36px] lg:min-h-[28px] px-1 inline-flex items-center text-[#143D2B] font-medium hover:underline">
+                Documentation API et MCP ↗
+              </a>
+            </div>
+          </div>
+
+          <!-- CONCISE FEATURE COMPARISON MATRIX -->
+          <div id="ext-comparison-card" class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden">
+            <div class="px-5 py-3.5 bg-[#F9F9FB] border-b border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-semibold text-[#111111] m-0">Comparatif détaillé des paliers</h2>
+              <span class="text-xs text-[#6B7280]">Toutes les fiches reposent sur les données publiques Géorisques pré-indexées</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[640px] text-left border-collapse text-xs">
+                <caption class="sr-only">Comparatif des fonctionnalités par palier VigilSite</caption>
+                <thead>
+                  <tr class="border-b border-[#E5E7EB] bg-[#F9F9FB] text-[#4B5563]">
+                    <th scope="col" class="py-2.5 pl-5 pr-3 font-semibold w-[32%]">Fonctionnalité</th>
+                    <th scope="col" class="py-2.5 px-3 font-semibold text-center">Gratuit</th>
+                    <th scope="col" class="py-2.5 px-3 font-semibold text-center">Essentiel</th>
+                    <th scope="col" class="py-2.5 px-3 font-semibold text-center text-[#143D2B] bg-[#EEF5F1]">Portefeuille</th>
+                    <th scope="col" class="py-2.5 px-3 font-semibold text-center">Entreprise</th>
+                    <th scope="col" class="py-2.5 pl-3 pr-5 font-semibold text-center">Licence OEM</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#E5E7EB] text-[#374151]">
+                  <tr>
+                    <th scope="row" class="py-2.5 pl-5 pr-3 font-medium text-[#111111]">SIRET actifs surveillés</th>
+                    <td class="py-2.5 px-3 text-center tabular-nums">5</td>
+                    <td class="py-2.5 px-3 text-center tabular-nums">25</td>
+                    <td class="py-2.5 px-3 text-center tabular-nums font-semibold text-[#143D2B] bg-[#F2F7F4]">100 <span class="font-normal text-[#4B5563]">(+50)</span></td>
+                    <td class="py-2.5 px-3 text-center tabular-nums">500</td>
+                    <td class="py-2.5 pl-3 pr-5 text-center tabular-nums">500 à France</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-2.5 pl-5 pr-3 font-medium text-[#111111]">Remplacements de SIRET / 30 j</th>
+                    <td class="py-2.5 px-3 text-center tabular-nums">Max 2</td>
+                    <td class="py-2.5 px-3 text-center tabular-nums">Max 10</td>
+                    <td class="py-2.5 px-3 text-center tabular-nums bg-[#F2F7F4]">Max 50</td>
+                    <td class="py-2.5 px-3 text-center">Illimité (interne)</td>
+                    <td class="py-2.5 pl-3 pr-5 text-center">Contractuel</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-2.5 pl-5 pr-3 font-medium text-[#111111]">Fiches DREAL, Synthèse IA et liens PDF p. N</th>
+                    <td class="py-2.5 px-3 text-center text-[#15803D] font-semibold">Inclus</td>
+                    <td class="py-2.5 px-3 text-center text-[#15803D] font-semibold">Inclus</td>
+                    <td class="py-2.5 px-3 text-center text-[#15803D] font-semibold bg-[#F2F7F4]">Inclus</td>
+                    <td class="py-2.5 px-3 text-center text-[#15803D] font-semibold">Inclus</td>
+                    <td class="py-2.5 pl-3 pr-5 text-center text-[#15803D] font-semibold">Inclus (JSON)</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-2.5 pl-5 pr-3 font-medium text-[#111111]">Exports CSV (portefeuille et échéances)</th>
+                    <td class="py-2.5 px-3 text-center text-[#15803D] font-semibold">Inclus</td>
+                    <td class="py-2.5 px-3 text-center text-[#15803D] font-semibold">Inclus</td>
+                    <td class="py-2.5 px-3 text-center text-[#15803D] font-semibold bg-[#F2F7F4]">Inclus</td>
+                    <td class="py-2.5 px-3 text-center text-[#15803D] font-semibold">Inclus</td>
+                    <td class="py-2.5 pl-3 pr-5 text-center">Parquet / CSV</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-2.5 pl-5 pr-3 font-medium text-[#111111]">Import CSV en lot de votre parc</th>
+                    <td class="py-2.5 px-3 text-center text-[#6B7280]">—</td>
+                    <td class="py-2.5 px-3 text-center text-[#15803D] font-semibold">Inclus</td>
+                    <td class="py-2.5 px-3 text-center text-[#15803D] font-semibold bg-[#F2F7F4]">Inclus</td>
+                    <td class="py-2.5 px-3 text-center text-[#15803D] font-semibold">Inclus</td>
+                    <td class="py-2.5 pl-3 pr-5 text-center">Batch API 500</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-2.5 pl-5 pr-3 font-medium text-[#111111]">Alertes email</th>
+                    <td class="py-2.5 px-3 text-center">Lundi</td>
+                    <td class="py-2.5 px-3 text-center font-medium text-[#111111]">Quotidien J+1</td>
+                    <td class="py-2.5 px-3 text-center font-medium text-[#111111] bg-[#F2F7F4]">Quotidien J+1</td>
+                    <td class="py-2.5 px-3 text-center font-medium text-[#111111]">Quotidien J+1</td>
+                    <td class="py-2.5 pl-3 pr-5 text-center">Webhooks J+1</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-2.5 pl-5 pr-3 font-medium text-[#111111]">Alertes Microsoft Teams ou Slack (J+1)</th>
+                    <td class="py-2.5 px-3 text-center text-[#6B7280]">—</td>
+                    <td class="py-2.5 px-3 text-center text-[#6B7280]">—</td>
+                    <td class="py-2.5 px-3 text-center text-[#15803D] font-semibold bg-[#F2F7F4]">Inclus</td>
+                    <td class="py-2.5 px-3 text-center text-[#15803D] font-semibold">Inclus</td>
+                    <td class="py-2.5 pl-3 pr-5 text-center">Via Webhook</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-2.5 pl-5 pr-3 font-medium text-[#111111]">API REST, Webhooks HMAC, CRM / BI et MCP</th>
+                    <td class="py-2.5 px-3 text-center text-[#6B7280]">Aperçu</td>
+                    <td class="py-2.5 px-3 text-center text-[#6B7280]">—</td>
+                    <td class="py-2.5 px-3 text-center text-[#6B7280] bg-[#F2F7F4]">—</td>
+                    <td class="py-2.5 px-3 text-center font-medium text-[#111111]">Usage interne</td>
+                    <td class="py-2.5 pl-3 pr-5 text-center text-[#15803D] font-semibold">SLA commercial</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-2.5 pl-5 pr-3 font-medium text-[#111111]">Redistribution commerciale (clients SaaS)</th>
+                    <td class="py-2.5 px-3 text-center text-[#6B7280]">Non</td>
+                    <td class="py-2.5 px-3 text-center text-[#6B7280]">Non</td>
+                    <td class="py-2.5 px-3 text-center text-[#6B7280] bg-[#F2F7F4]">Non</td>
+                    <td class="py-2.5 px-3 text-center text-[#6B7280]">Non</td>
+                    <td class="py-2.5 pl-3 pr-5 text-center text-[#143D2B] font-semibold">Licence OEM</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- DEDICATED ACTIVATION / QUOTE REQUEST FORM (Synced Live With Billing Toggle) -->
+          <div id="extension-form-card" class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-5 sm:p-6 space-y-4">
+            <div class="pb-3 border-b border-[#E5E7EB] flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-semibold text-[#111111] m-0">Demander un devis ou un pilote dédié</h2>
+                <p class="text-xs text-[#4B5563] mt-1 mb-0">Proposition adressée sur votre compte vérifié <span class="font-medium text-[#111111]">a***@cabinet-ssp-demo.fr</span>.</p>
+              </div>
+              <div id="extension-selection-pill" class="px-2.5 py-1 rounded-[3px] bg-[#EEF5F1] border border-[#C5DDD0] text-xs font-medium text-[#143D2B] tabular-nums">
+                Sélection : Portefeuille · Annuel · 1 800 € HT / an
+              </div>
+            </div>
+
+            <form id="extension-form" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="space-y-1">
+                <label for="ext-tier-select" class="block font-medium text-[#111111]">Palier souhaité</label>
+                <select id="ext-tier-select" class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px]">
+                  <option value="essentiel_25">Essentiel (25 SIRET) — 900 € HT/an</option>
+                  <option value="portfolio_100" selected>Portefeuille (100 SIRET) — 1 800 € HT/an</option>
+                  <option value="enterprise_500">Entreprise (500 SIRET) — 3 900 € HT/an</option>
+                  <option value="oem_api">Licence OEM / API — Sur devis (dès 9 000 €/an)</option>
+                </select>
+              </div>
+              <div class="space-y-1">
+                <label for="ext-volume-select" class="block font-medium text-[#111111]">Volume estimé de sites</label>
+                <select id="ext-volume-select" class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px]">
+                  <option value="6_25">6 à 25 SIRET</option>
+                  <option value="25_100" selected>25 à 100 SIRET</option>
+                  <option value="100_250">100 à 250 SIRET (Portefeuille + packs)</option>
+                  <option value="250_500">250 à 500 SIRET (usage interne)</option>
+                  <option value="oem_france">500+ SIRET clients ou catalogue France</option>
+                </select>
+              </div>
+              <div class="space-y-1">
+                <label for="ext-need-select" class="block font-medium text-[#111111]">Besoin prioritaire</label>
+                <select id="ext-need-select" class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px]">
+                  <option value="quota_extension">Augmenter le quota de SIRET suivis</option>
+                  <option value="csv_batch">Import CSV en lot de mon portefeuille</option>
+                  <option value="daily_alerts">Alertes quotidiennes (J+1 Géorisques)</option>
+                  <option value="teams_slack">Connecteur Microsoft Teams ou Slack</option>
+                  <option value="crm_ehs">Synchronisation CRM, outil EHS ou Power BI</option>
+                  <option value="mcp">Assistant IA interne (MCP) ou API REST</option>
+                  <option value="oem_redistribution">Licence OEM et redistribution dans un SaaS tiers</option>
+                </select>
+              </div>
+              <div class="space-y-1">
+                <label for="ext-context-input" class="block font-medium text-[#111111]">Contexte ou outils à connecter (optionnel)</label>
+                <input
+                  id="ext-context-input"
+                  type="text"
+                  placeholder="Ex. parc 1510, Teams HSE, Salesforce, pilote 60 jours…"
+                  class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px] placeholder:text-[#6B7280]"
+                />
+              </div>
+              <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E5E7EB]">
+                <span class="text-[#6B7280]">Devis HT, bon de commande entreprise ou pilote 60 jours (500 € HT déductibles) par virement.</span>
+                <button type="submit" class="vs-btn-primary vs-focus w-full sm:w-auto min-h-[44px] lg:min-h-[38px] px-5 py-2 rounded-[4px] font-semibold cursor-pointer">
+                  Demander un devis ou pilote
+                </button>
+              </div>
+            </form>
+
+            <div id="extension-confirmation" role="status" aria-live="polite" aria-atomic="true" class="hidden p-4 rounded-[4px] border border-[#C5DDD0] bg-[#EEF5F1] space-y-2.5 text-xs">
+              <div class="flex items-center gap-2 font-semibold text-[#143D2B]">
+                <svg width="12" height="12" viewBox="0 0 10 10" class="shrink-0 text-[#15803D]" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" /></svg>
+                <span>Demande de devis enregistrée</span>
+              </div>
+              <p id="extension-confirmation-text" class="text-[#111111] m-0 leading-relaxed"></p>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button id="extension-confirmation-back" type="button" class="vs-btn-secondary vs-focus min-h-[40px] lg:min-h-[34px] px-3 py-1.5 rounded-[4px] font-medium cursor-pointer">
+                  Retour au portefeuille
+                </button>
+                <button id="extension-confirmation-edit" type="button" class="vs-focus min-h-[40px] lg:min-h-[34px] px-2 text-[#4B5563] hover:text-[#111111] underline cursor-pointer">
+                  Modifier ma demande
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- B2B PROCUREMENT & DOMAIN FAQ (6 Native <details> Hairlines) -->
+          <div id="ext-faq-card" class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden text-xs">
+            <div class="px-5 py-3.5 bg-[#F9F9FB] border-b border-[#E5E7EB]">
+              <h2 class="text-sm font-semibold text-[#111111] m-0">Questions fréquentes — Achats, confidentialité et périmètre</h2>
+            </div>
+            <div class="divide-y divide-[#E5E7EB]">
+              <details class="group">
+                <summary class="vs-focus px-5 py-3.5 min-h-[44px] cursor-pointer flex items-center justify-between gap-3 font-medium text-[#111111] hover:bg-[#F9F9FB] select-none">
+                  <span>Comment se déroulent la facturation et l'activation (devis, bon de commande, pilote) ?</span>
+                  <span class="text-[#6B7280] shrink-0" aria-hidden="true">+</span>
+                </summary>
+                <p class="px-5 pb-4 m-0 text-[#4B5563] leading-relaxed">
+                  Après réception de votre demande, nous établissons un devis HT ou un cadrage de pilote dédié (60 jours à 500 € HT déductibles de la première année sur Portefeuille ou Entreprise). Le règlement s'effectue sur facture par virement bancaire ou bon de commande entreprise (facturation annuelle avec 2 mois offerts, ou mensuelle).
+                </p>
+              </details>
+              <details class="group">
+                <summary class="vs-focus px-5 py-3.5 min-h-[44px] cursor-pointer flex items-center justify-between gap-3 font-medium text-[#111111] hover:bg-[#F9F9FB] select-none">
+                  <span>Mes listes de SIRET surveillés restent-elles confidentielles ?</span>
+                  <span class="text-[#6B7280] shrink-0" aria-hidden="true">+</span>
+                </summary>
+                <p class="px-5 pb-4 m-0 text-[#4B5563] leading-relaxed">
+                  Oui. Vos portefeuilles de SIRET (actifs industriels, sites assurés, dossiers d'audit SSP ou cibles M&amp;A sous NDA) sont strictement isolés sur votre compte. Ils ne sont jamais partagés ni mutualisés avec d'autres organisations, et la consultation s'effectue uniquement sur notre base pré-indexée sans solliciter le site ciblé.
+                </p>
+              </details>
+              <details class="group">
+                <summary class="vs-focus px-5 py-3.5 min-h-[44px] cursor-pointer flex items-center justify-between gap-3 font-medium text-[#111111] hover:bg-[#F9F9FB] select-none">
+                  <span>Quelle est la différence avec la consultation gratuite sur Géorisques ?</span>
+                  <span class="text-[#6B7280] shrink-0" aria-hidden="true">+</span>
+                </summary>
+                <p class="px-5 pb-4 m-0 text-[#4B5563] leading-relaxed">
+                  Géorisques publie les fiches brutes, mais plus de 90 % des mises en demeure ICPE analysées dans notre observatoire sont des PDF scannés image sans recherche texte, et certains PDF natifs comportent un encodage corrompu. VigilSite pré-indexe ces documents, extrait les motifs, échéances et mentions de suspension (art. L.171-8 II), vous alerte proactivement et reste disponible en continu même lors des maintenances préventives de Géorisques.
+                </p>
+              </details>
+              <details class="group">
+                <summary class="vs-focus px-5 py-3.5 min-h-[44px] cursor-pointer flex items-center justify-between gap-3 font-medium text-[#111111] hover:bg-[#F9F9FB] select-none">
+                  <span>Puis-je remplacer des SIRET ou suivre les locataires exploitants de mes entrepôts (1510) ?</span>
+                  <span class="text-[#6B7280] shrink-0" aria-hidden="true">+</span>
+                </summary>
+                <p class="px-5 pb-4 m-0 text-[#4B5563] leading-relaxed">
+                  Oui. Les arrêtés ICPE étant rattachés au SIRET de l'exploitant (locataire industriel ou logistique 1510 plutôt que SCI bailleur), chaque palier prévoit une capacité de remplacement glissante sur 30 jours (2 en gratuit, 10 en Essentiel, 50 en Portefeuille, illimitée en Entreprise) pour accompagner les rotations de locataires, cessions ou missions d'audit. Entre 101 et 250 SIRET, des packs +50 SIRET (+50 € HT/mois en annuel) évitent tout saut de palier brutal.
+                </p>
+              </details>
+              <details class="group">
+                <summary class="vs-focus px-5 py-3.5 min-h-[44px] cursor-pointer flex items-center justify-between gap-3 font-medium text-[#111111] hover:bg-[#F9F9FB] select-none">
+                  <span>Quelle est la différence entre le palier Entreprise (interne) et la licence API OEM ?</span>
+                  <span class="text-[#6B7280] shrink-0" aria-hidden="true">+</span>
+                </summary>
+                <p class="px-5 pb-4 m-0 text-[#4B5563] leading-relaxed">
+                  Le palier Entreprise couvre strictement l'alimentation de vos propres outils internes (Teams ou Slack, CRM, outil EHS, Power BI ou assistant IA interne via MCP). Si vous êtes éditeur de logiciel (EHS, ESG, CSRD, KYB) et souhaitez afficher ou revendre ces données structurées à vos clients finaux, une licence OEM dédiée (à partir de 9 000 € HT / an) encadre les droits de redistribution et la mention réglementaire Etalab v2.0.
+                </p>
+              </details>
+              <details class="group">
+                <summary class="vs-focus px-5 py-3.5 min-h-[44px] cursor-pointer flex items-center justify-between gap-3 font-medium text-[#111111] hover:bg-[#F9F9FB] select-none">
+                  <span>Quelle est la valeur juridique des synthèses et alertes VigilSite ?</span>
+                  <span class="text-[#6B7280] shrink-0" aria-hidden="true">+</span>
+                </summary>
+                <p class="px-5 pb-4 m-0 text-[#4B5563] leading-relaxed">
+                  Les statuts, synthèses IA et prescriptions extraites sont des outils d'aide au tri issus de données publiques (Licence Ouverte Etalab v2.0). Chaque prescription renvoie directement vers la page exacte de l'arrêté préfectoral officiel publié sur Géorisques, qui seul fait foi en matière juridique ou contentieuse.
+                </p>
+              </details>
+            </div>
+          </div>
+
+          <!-- Standardized Legal Safe-Harbor Footer (R-PX-12 parity across all portal views) -->
+          <div class="px-4 py-2.5 bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] text-xs text-[#6B7280]">
+            Source publique Géorisques (Etalab v2.0) · Synthèse extraite par OCR : seul l'arrêté préfectoral PDF officiel fait foi.
           </div>
         </section>
 
@@ -755,7 +1589,10 @@
             placeholder="Rechercher par SIRET, SIREN, AIOT, nom ou commune…"
             class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 text-xs rounded-[4px] placeholder:text-[#6B7280]"
           />
-          <div id="catalog-results-count" role="status" aria-live="polite" aria-atomic="true" class="text-xs text-[#6B7280] tabular-nums"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
+            <div id="catalog-results-count" role="status" aria-live="polite" aria-atomic="true" class="tabular-nums"></div>
+            <button id="modal-test-hq-btn" type="button" class="vs-focus text-[#143D2B] hover:underline cursor-pointer shrink-0">Tester un SIRET siège social</button>
+          </div>
         </div>
         <div id="catalog-list" class="divide-y divide-[#E5E7EB] border border-[#E5E7EB] rounded-[4px] max-h-80 overflow-y-auto"></div>
       </div>
@@ -765,63 +1602,6 @@
           <span>Importer CSV (lot)</span>
           <span id="modal-batch-csv-badge" class="text-xs px-1.5 py-0 rounded-[3px] vs-badge-neutral">Extension</span>
         </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: EXTENSION REQUEST (NO BILLING) -->
-  <div id="upgrade-modal" class="hidden fixed inset-0 z-50 bg-[#111111]/40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="upgrade-title">
-    <div class="bg-[#FFFFFF] border border-[#858C98] rounded-[6px] max-w-md w-full overflow-hidden">
-      <div class="px-4 py-3 bg-[#F9F9FB] border-b border-[#E5E7EB] flex items-center justify-between gap-2">
-        <h3 id="upgrade-title" class="text-sm font-semibold text-[#111111] m-0">Demander une extension</h3>
-        <button id="close-upgrade-modal" type="button" class="vs-focus min-h-[44px] md:min-h-[32px] min-w-[44px] px-2.5 py-1 rounded-[4px] text-xs font-medium text-[#4B5563] hover:text-[#111111] hover:bg-[#E5E7EB]/60 cursor-pointer">Fermer</button>
-      </div>
-      <form id="upgrade-form" class="p-4 space-y-3 text-xs">
-        <p id="upgrade-reason-text" class="text-[#4B5563] m-0 leading-relaxed">
-          L'espace étendu débloque le suivi au-delà de 5 SIRET, l'import CSV en lot, les alertes quotidiennes (J+1 Géorisques) et l'accès API / Webhook. Précisez votre besoin ci-dessous.
-        </p>
-        <div class="space-y-1">
-          <label for="upgrade-volume" class="block font-medium text-[#111111]">Volume estimé de sites à surveiller</label>
-          <select id="upgrade-volume" class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px]">
-            <option value="6_50">6 à 50 SIRET (cabinet SSP / PME multi-sites)</option>
-            <option value="50_250">50 à 250 SIRET (courtier / foncière / groupe industriel)</option>
-            <option value="250_plus">250+ SIRET ou catalogue France entière</option>
-          </select>
-        </div>
-        <div class="space-y-1">
-          <label for="upgrade-need" class="block font-medium text-[#111111]">Besoin prioritaire</label>
-          <select id="upgrade-need" class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px]">
-            <option value="quota_extension">Augmenter le quota de SIRET suivis (&gt; 5 SIRET)</option>
-            <option value="csv_batch">Import CSV en lot et digest hebdomadaire</option>
-            <option value="daily_alerts">Alertes quotidiennes (J+1 Géorisques)</option>
-            <option value="api_webhook">Flux API REST / Webhook / MCP</option>
-          </select>
-        </div>
-        <div class="space-y-1">
-          <label for="upgrade-context" class="block font-medium text-[#111111]">Contexte ou cas d'usage (optionnel)</label>
-          <input
-            id="upgrade-context"
-            type="text"
-            placeholder="Ex. audit M&A, suivi parc logistique, souscription RC…"
-            class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px] placeholder:text-[#6B7280]"
-          />
-        </div>
-        <div class="pt-2 flex items-center justify-end gap-2">
-          <button id="cancel-upgrade-btn" type="button" class="vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px] cursor-pointer">Annuler</button>
-          <button type="submit" class="vs-btn-primary vs-focus min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px] font-medium cursor-pointer">Envoyer la demande</button>
-        </div>
-      </form>
-      <div id="upgrade-confirmation" role="status" aria-live="polite" aria-atomic="true" class="hidden p-4 space-y-3 text-xs">
-        <div class="flex items-center gap-2 font-semibold text-[#111111]">
-          <svg width="12" height="12" viewBox="0 0 10 10" class="shrink-0 text-[#15803D]" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" /></svg>
-          <span>Demande enregistrée</span>
-        </div>
-        <p id="upgrade-confirmation-text" class="text-[#4B5563] m-0 leading-relaxed">
-          Votre demande d'extension a bien été transmise. Notre équipe vous recontacte prochainement à l'adresse a***@cabinet-ssp-demo.fr.
-        </p>
-        <div class="flex justify-end">
-          <button id="done-upgrade-btn" type="button" class="vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[34px] px-3 py-1.5 rounded-[4px] cursor-pointer">Fermer</button>
-        </div>
       </div>
     </div>
   </div>
@@ -862,10 +1642,16 @@
           crumb: "Alertes email"
         },
         api: {
-          title: "API et webhooks",
-          subtitle: "Intégration programmatique sur demande (API REST, Webhooks HMAC, MCP)",
-          backLabel: "Retour à l'API",
-          crumb: "API et webhooks"
+          title: "Connecter vos outils",
+          subtitle: "Diffusez automatiquement la veille ICPE dans Teams, votre CRM, outil EHS ou assistant IA",
+          backLabel: "Retour aux connecteurs",
+          crumb: "Connecteurs"
+        },
+        extension: {
+          title: "Extension et tarifs",
+          subtitle: "Étendez votre capacité de veille ICPE et connectez vos outils internes",
+          backLabel: "Retour aux offres",
+          crumb: "Extension et tarifs"
         }
       };
 
@@ -1512,10 +2298,10 @@
             act_date: "2026-12-04",
             deadline_date: "2027-06-18",
             suspension_risk: false,
-            primary_category: "Déchets / Tri & transit",
+            primary_category: "Déchets / Tri et transit",
             rubriques: RUBRIQUE_SETS[2],
             nc: {
-              category: "Déchets / Tri & transit",
+              category: "Déchets / Tri et transit",
               severity: "Majeur",
               deadline_date: "2027-06-18",
               deadline: "2027-06-18 (6 mois)",
@@ -1566,7 +2352,7 @@
           { name: "STOCKAGE INDUSTRIEL SOMME-PICARDIE", locIdx: 25, cat: "Déchets / Traçabilité", rubIdx: 2 },
           { name: "TRANSIT LOGISTIQUE ARTOIS — Dourges", locIdx: 13, cat: "Incendie / Plan défense", rubIdx: 0 },
           { name: "COMPAGNIE DES ENTREPÔTS DU LOIRET", locIdx: 10, cat: "Eau et rejets", rubIdx: 1 },
-          { name: "ÉNERGIE & VAPEUR CHAMPAGNE", locIdx: 11, cat: "Air / Combustion", rubIdx: 4 },
+          { name: "ÉNERGIE ET VAPEUR CHAMPAGNE", locIdx: 11, cat: "Air / Combustion", rubIdx: 4 },
           { name: "CHIMIE APPLIQUÉE SEINE-MARITIME", locIdx: 21, cat: "Rétention / Cuves", rubIdx: 6 },
           { name: "VALORISATION PLASTIQUES PROVENCE", locIdx: 2, cat: "Stockage polymères", rubIdx: 5 },
           { name: "PLATEFORME LOGISTIQUE BEAUCE", locIdx: 10, cat: "Incendie / Plan défense", rubIdx: 0 },
@@ -1644,7 +2430,7 @@
           "PARC INDUSTRIEL",
           "STOCKAGE",
           "VALORISATION",
-          "FROID & CHAÎNE",
+          "FROID ET CHAÎNE",
           "TRANSIT",
           "ATELIERS",
           "INDUSTRIES",
@@ -1819,10 +2605,22 @@
 
       // In-memory state only
       const state = {
-        scaleMode: "free", // "free" (4 SIRET) | "pro" (120 SIRET)
-        activeView: "portfolio", // "portfolio" | "deadlines" | "digest" | "api" | "dossier"
+        appSurface: "portal", // "auth" | "portal"
+        authStep: "login", // "login" | "sent" | "verify" | "expired"
+        authContextType: null, // null | "expired_session" | "logged_out"
+        authEmail: "analyse@cabinet-ssp-demo.fr",
+        authResendCooldown: 0,
+        authResendTimer: null,
+        scaleMode: "free", // "empty" (0 SIRET) | "free" (4 SIRET) | "pro" (120 SIRET)
+        activeView: "portfolio", // "portfolio" | "deadlines" | "digest" | "api" | "extension" | "dossier"
         returnView: "portfolio",
+        extensionReturnView: "portfolio",
+        extensionContextReason: "",
+        extensionBilling: "annual", // "annual" (default: 2 mois offerts) | "monthly"
+        extensionRecommendedTier: "portfolio_100", // "essentiel_25" | "portfolio_100" | "enterprise_500" | "oem_api"
+        syncDelayed: false,
         watchedIdsByMode: {
+          empty: [],
           free: ["0003900069", "0005205103", "0003802000", "0003013111"],
           pro: PRO_DEFAULT_SITES.map(function (s) { return s.site_id; })
         },
@@ -1830,6 +2628,7 @@
         dossierContextIds: [],
         dossierReturnSiteId: null,
         searchQuery: "",
+        emptyQuery: "",
         statusFilter: "ALL",
         deptFilter: "ALL",
         sortBy: "URGENCY",
@@ -1850,6 +2649,19 @@
           }
         ]
       };
+
+      function maskEmail(rawEmail) {
+        const s = String(rawEmail || "").trim();
+        const atIdx = s.indexOf("@");
+        if (atIdx <= 0) return USER_MASKED_EMAIL;
+        const local = s.slice(0, atIdx);
+        const domain = s.slice(atIdx + 1);
+        return local.charAt(0) + "***@" + domain;
+      }
+
+      function getCurrentSyncStamp() {
+        return state.syncDelayed ? "19/12/2026 · 07h15 CET" : TODAY_FR + " · 07h15 CET";
+      }
 
       function getActiveWatchedIds() {
         return state.watchedIdsByMode[state.scaleMode];
@@ -2173,8 +2985,7 @@
           state.activeModalId = null;
         }
         const anyOpen =
-          !document.getElementById("add-site-modal").classList.contains("hidden") ||
-          !document.getElementById("upgrade-modal").classList.contains("hidden");
+          !document.getElementById("add-site-modal").classList.contains("hidden");
         if (!anyOpen) {
           const appShell = document.getElementById("app-shell");
           appShell.inert = false;
@@ -2264,11 +3075,12 @@
         const watchedIds = getActiveWatchedIds();
         if (watchedIds.includes(site.site_id)) return;
         const limit = getCurrentLimit();
-        if (state.scaleMode === "free" && watchedIds.length >= FREE_SIRET_LIMIT) {
+        if (state.scaleMode !== "pro" && watchedIds.length >= FREE_SIRET_LIMIT) {
           closeAddModal(true);
           pushCanaryEvent("QUOTA_LIMIT_HIT", "Tentative d'ajout d'un 6e SIRET (" + site.name + ")");
-          openUpgradeModal(
-            "Vous avez atteint la limite de 5 SIRET de l'espace gratuit en ajoutant " + site.name + ". L'espace étendu débloque le suivi multi-sites, l'import CSV en lot, les alertes quotidiennes J+1 et l'accès API / Webhook.",
+          openExtensionPage(
+            "Vous avez atteint la limite de 5 SIRET de l'espace gratuit en ajoutant " + site.name + ". Le palier Essentiel (25 SIRET) est pré-sélectionné ci-dessous.",
+            "essentiel_25",
             "quota_extension"
           );
           return;
@@ -2281,13 +3093,13 @@
         state.selectedId = site.site_id;
         renderAll();
         renderCatalogModal();
-        if (state.scaleMode === "free" && watchedIds.length === FREE_SIRET_LIMIT) {
+        if (state.scaleMode !== "pro" && watchedIds.length === FREE_SIRET_LIMIT) {
           pushCanaryEvent("QUOTA_100PCT", "Compte " + USER_MASKED_EMAIL + " à 5 / 5 SIRET après ajout de " + site.name);
           showToast(site.name + " ajouté (5 / 5 SIRET : limite gratuite atteinte).");
         } else if (state.scaleMode === "pro") {
           showToast(site.name + " ajouté à l'espace étendu (" + watchedIds.length + " / " + PRO_SIRET_LIMIT + " SIRET).");
         } else {
-          showToast(site.name + " ajouté au portefeuille.");
+          showToast(site.name + " ajouté au portefeuille (" + watchedIds.length + " / " + FREE_SIRET_LIMIT + " SIRET).");
         }
       }
 
@@ -2401,10 +3213,137 @@
         syncViewChrome();
       }
 
-      function setScaleMode(mode) {
-        if (mode !== "free" && mode !== "pro") return;
-        if (state.scaleMode === mode) return;
-        state.scaleMode = mode;
+      function clearResendTimer() {
+        if (state.authResendTimer) {
+          window.clearInterval(state.authResendTimer);
+          state.authResendTimer = null;
+        }
+      }
+
+      function updateResendButtonUI() {
+        const btn = document.getElementById("auth-resend-btn");
+        if (!btn) return;
+        if (state.authResendCooldown > 0) {
+          btn.disabled = true;
+          btn.textContent = "Renvoyer (" + state.authResendCooldown + " s)";
+        } else {
+          btn.disabled = false;
+          btn.textContent = "Renvoyer un lien";
+        }
+      }
+
+      function startResendCooldown() {
+        clearResendTimer();
+        state.authResendCooldown = 60;
+        updateResendButtonUI();
+        state.authResendTimer = window.setInterval(function () {
+          state.authResendCooldown -= 1;
+          if (state.authResendCooldown <= 0) {
+            state.authResendCooldown = 0;
+            clearResendTimer();
+          }
+          updateResendButtonUI();
+        }, 1000);
+      }
+
+      function setAuthStep(step) {
+        if (step !== "login" && step !== "sent" && step !== "verify" && step !== "expired") return;
+        state.authStep = step;
+        if (step === "sent") {
+          startResendCooldown();
+        } else {
+          clearResendTimer();
+          state.authResendCooldown = 0;
+        }
+        renderAuthShell();
+      }
+
+      function enterAuthSurface(step, contextType) {
+        closeAddModal(true);
+        closeMobileSidebar(false);
+        state.appSurface = "auth";
+        state.authContextType = contextType || null;
+        setAuthStep(step || "login");
+        renderScaleBar();
+        window.scrollTo({ top: 0, behavior: "instant" });
+        const heading = document.getElementById("auth-main-heading");
+        if (heading && state.authStep === "login") heading.focus({ preventScroll: true });
+      }
+
+      function renderAuthShell() {
+        const isAuth = state.appSurface === "auth";
+        document.getElementById("auth-shell").classList.toggle("hidden", !isAuth);
+        document.getElementById("app-shell").classList.toggle("hidden", isAuth);
+
+        const skipLink = document.getElementById("skip-to-content");
+        if (skipLink) {
+          skipLink.setAttribute("href", isAuth ? "#auth-main-heading" : "#main-content");
+        }
+
+        if (!isAuth) return;
+
+        const masked = maskEmail(state.authEmail);
+        document.getElementById("auth-sent-email").textContent = masked;
+        document.getElementById("auth-verify-email").textContent = masked;
+
+        const steps = ["login", "sent", "verify", "expired"];
+        for (const s of steps) {
+          document.getElementById("auth-step-" + s).classList.toggle("hidden", state.authStep !== s);
+        }
+
+        document.querySelectorAll("[data-auth-step]").forEach(function (btn) {
+          const active = btn.getAttribute("data-auth-step") === state.authStep;
+          btn.setAttribute("aria-pressed", String(active));
+          btn.className = "vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border text-xs font-medium cursor-pointer " +
+            (active
+              ? "border-[#143D2B] bg-[#143D2B] text-[#FFFFFF]"
+              : "border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB]");
+        });
+
+        const banner = document.getElementById("auth-context-banner");
+        if (state.authStep === "login" && state.authContextType === "expired_session") {
+          banner.className = "px-5 py-3 border-b border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] text-xs leading-relaxed";
+          banner.textContent = "Votre session a expiré par mesure de sécurité. Saisissez votre adresse email pour recevoir un nouveau lien de connexion.";
+        } else if (state.authStep === "login" && state.authContextType === "logged_out") {
+          banner.className = "px-5 py-3 border-b border-[#C5DDD0] bg-[#EEF5F1] text-[#143D2B] text-xs leading-relaxed";
+          banner.textContent = "Vous avez été déconnecté de votre espace VigilSite. Demandez un nouveau lien pour vous reconnecter.";
+        } else {
+          banner.className = "hidden px-5 py-3 border-b text-xs leading-relaxed";
+          banner.textContent = "";
+        }
+        updateResendButtonUI();
+      }
+
+      function renderSyncStatus() {
+        const delayed = state.syncDelayed;
+        document.getElementById("toggle-sync-delayed").checked = delayed;
+        document.getElementById("sync-delayed-banner").classList.toggle("hidden", !delayed);
+        document.getElementById("sidebar-sync-icon-ok").classList.toggle("hidden", delayed);
+        document.getElementById("sidebar-sync-icon-warn").classList.toggle("hidden", !delayed);
+
+        const titleRow = document.getElementById("sidebar-sync-title-row");
+        titleRow.className = "flex items-center gap-1.5 font-medium " + (delayed ? "text-[#FDE68A]" : "text-[#E6F0EB]");
+        document.getElementById("sidebar-sync-title").textContent = delayed ? "Synchro retardée" : "Données Géorisques";
+        document.getElementById("sidebar-sync-prefix").textContent = delayed ? "Dernière :" : "Synchro :";
+        document.getElementById("sidebar-sync-stamp").textContent = getCurrentSyncStamp();
+      }
+
+      function setScenario(scenario) {
+        if (scenario === "auth") {
+          enterAuthSurface("login", null);
+          return;
+        }
+        if (scenario !== "empty" && scenario !== "free" && scenario !== "pro") return;
+
+        clearResendTimer();
+        state.appSurface = "portal";
+        state.authContextType = null;
+        state.scaleMode = scenario;
+        if (scenario === "empty") {
+          state.watchedIdsByMode.empty = [];
+          state.emptyQuery = "";
+          document.getElementById("empty-onboarding-search").value = "";
+        }
         state.currentPage = 1;
         state.statusFilter = "ALL";
         state.deptFilter = "ALL";
@@ -2427,31 +3366,49 @@
         digestMsg.textContent = "";
         digestMsg.classList.add("hidden");
 
-        if (mode === "free") {
+        if (scenario !== "pro") {
           state.digestFreq = "weekly";
         }
 
         const activeWatched = getActiveWatchedIds();
-        if (state.activeView === "dossier") {
+        if (scenario === "empty") {
+          state.activeView = "portfolio";
+          state.selectedId = null;
+        } else if (state.activeView === "dossier") {
           const isReal = REAL_SITES.some(function (s) { return s.site_id === state.selectedId; });
-          if (mode === "free" && !isReal) {
+          if (scenario === "free" && !isReal) {
             state.activeView = "portfolio";
             state.selectedId = activeWatched[0] || "0005205103";
           } else {
             state.dossierContextIds = sortSitesByUrgency(getWatchedSites()).map(function (s) { return s.site_id; });
-            if (!state.dossierContextIds.includes(state.selectedId)) {
+            if (state.selectedId && !state.dossierContextIds.includes(state.selectedId)) {
               state.dossierContextIds.unshift(state.selectedId);
             }
           }
         }
         renderAll();
+        syncSidebarInert();
+        window.scrollTo({ top: 0, behavior: "instant" });
       }
 
       function syncViewChrome() {
         const isDossier = state.activeView === "dossier";
+        const isExtension = state.activeView === "extension";
         document.getElementById("topbar-standard-left").classList.toggle("hidden", isDossier);
         document.getElementById("topbar-standard-right").classList.toggle("hidden", isDossier);
         document.getElementById("topbar-dossier-left").classList.toggle("hidden", !isDossier);
+
+        // Replace "+ Ajouter un SIRET" with dynamic "← Retour" while on Extension page (R-PX-05, R-PX-06, R-PX-09)
+        const addBtnTop = document.getElementById("header-add-site-btn");
+        const extBackTop = document.getElementById("header-extension-back-btn");
+        if (addBtnTop && extBackTop) {
+          addBtnTop.classList.toggle("hidden", isExtension);
+          extBackTop.classList.toggle("hidden", !isExtension);
+          if (isExtension) {
+            const retMeta = VIEW_META[state.extensionReturnView] || VIEW_META.portfolio;
+            document.getElementById("header-extension-back-label").textContent = retMeta.backLabel;
+          }
+        }
 
         const dossierRight = document.getElementById("topbar-dossier-right");
         dossierRight.classList.toggle("hidden", true);
@@ -2530,42 +3487,124 @@
         document.querySelectorAll("[data-view]").forEach(function (sec) {
           sec.classList.toggle("hidden", sec.getAttribute("data-view") !== state.activeView);
         });
+
+        // Sync sidebar upgrade / manage-volume active state when viewing Extension page (R-PX-04, R-PX-09)
+        const sbUpgrade = document.getElementById("sidebar-upgrade-btn");
+        const sbManage = document.getElementById("sidebar-manage-volume-btn");
+        if (sbUpgrade) {
+          if (state.activeView === "extension") {
+            sbUpgrade.textContent = "Offres et tarifs affichés";
+            sbUpgrade.setAttribute("aria-current", "page");
+            sbUpgrade.className = "vs-focus-light w-full min-h-[40px] lg:min-h-[32px] py-1.5 px-2.5 rounded-[4px] border border-[#9BBFB0] bg-[#1E543C] text-[#FFFFFF] text-xs font-semibold cursor-pointer" + (state.scaleMode === "pro" ? " hidden" : "");
+          } else {
+            sbUpgrade.textContent = "Demander une extension";
+            sbUpgrade.removeAttribute("aria-current");
+            sbUpgrade.className = "vs-btn-sidebar-cta vs-focus-light w-full min-h-[40px] lg:min-h-[32px] py-1.5 px-2.5 rounded-[4px] text-xs font-semibold cursor-pointer" + (state.scaleMode === "pro" ? " hidden" : "");
+          }
+        }
+        if (sbManage) {
+          sbManage.classList.toggle("hidden", state.scaleMode !== "pro");
+          if (state.activeView === "extension") {
+            sbManage.setAttribute("aria-current", "page");
+          } else {
+            sbManage.removeAttribute("aria-current");
+          }
+        }
+
+        // Keep 100% quota banner hidden while user is already on the Extension page (R-PX-05)
+        const quotaBanner = document.getElementById("quota-banner");
+        if (quotaBanner) {
+          const isPro = state.scaleMode === "pro";
+          const pct = Math.min(100, Math.round((getActiveWatchedIds().length / getCurrentLimit()) * 100));
+          quotaBanner.classList.toggle("hidden", isPro || pct < 100 || state.activeView === "extension");
+        }
       }
 
       function renderScaleBar() {
-        const isPro = state.scaleMode === "pro";
-        const freeBtn = document.getElementById("scale-mode-free");
-        const proBtn = document.getElementById("scale-mode-pro");
+        const activeScenario = state.appSurface === "auth" ? "auth" : state.scaleMode;
+        document.querySelectorAll("[data-scenario]").forEach(function (btn) {
+          const active = btn.getAttribute("data-scenario") === activeScenario;
+          btn.setAttribute("aria-pressed", String(active));
+          btn.className = "vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border text-xs font-medium cursor-pointer " +
+            (active
+              ? "border-[#143D2B] bg-[#143D2B] text-[#FFFFFF]"
+              : "border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB]");
+        });
 
-        freeBtn.setAttribute("aria-pressed", String(!isPro));
-        proBtn.setAttribute("aria-pressed", String(isPro));
+        const summaryEl = document.getElementById("scale-bar-summary");
+        const syncSuffix = state.syncDelayed ? " · Synchro retardée" : "";
 
-        freeBtn.className = "vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border text-xs font-medium cursor-pointer " +
-          (!isPro ? "border-[#143D2B] bg-[#143D2B] text-[#FFFFFF]" : "border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB]");
-        proBtn.className = "vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border text-xs font-medium cursor-pointer " +
-          (isPro ? "border-[#143D2B] bg-[#143D2B] text-[#FFFFFF]" : "border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB]");
+        if (state.appSurface === "auth") {
+          const stepLabels = {
+            login: "1. Email",
+            sent: "2. Lien envoyé",
+            verify: "3. Validation",
+            expired: "4. Lien expiré"
+          };
+          const ctxLabel = state.authContextType === "expired_session" ? " · Session expirée" : "";
+          summaryEl.textContent = "Parcours connexion Magic Link (" + (stepLabels[state.authStep] || "1. Email") + ")" + ctxLabel;
+          return;
+        }
 
         const sites = getWatchedSites();
+        const isPro = state.scaleMode === "pro";
         const overdueCount = sites.filter(function (s) { return s.status_code === "OVERDUE"; }).length;
         const openCount = sites.filter(function (s) { return s.status_code === "OPEN"; }).length;
         const liftedCount = sites.filter(function (s) { return s.status_code === "LIFTED"; }).length;
         const clearCount = sites.filter(function (s) { return s.status_code === "CLEAR"; }).length;
         const activeCount = overdueCount + openCount;
 
-        const summaryEl = document.getElementById("scale-bar-summary");
-        if (isPro) {
+        if (sites.length === 0) {
+          summaryEl.textContent = "Premier accès : 0 / " + FREE_SIRET_LIMIT + " SIRET (onboarding)" + syncSuffix;
+        } else if (isPro) {
           summaryEl.textContent =
             "Espace étendu : " + sites.length + " SIRET · " +
             overdueCount + " dépassée" + (overdueCount > 1 ? "s" : "") + " · " +
             openCount + " en cours · " +
             liftedCount + " levée" + (liftedCount > 1 ? "s" : "") + " · " +
-            clearCount + " sans APMD";
+            clearCount + " sans APMD" + syncSuffix;
         } else {
           summaryEl.textContent =
             "Espace gratuit : " + sites.length + " / " + FREE_SIRET_LIMIT + " SIRET · " +
             activeCount + " APMD active" + (activeCount > 1 ? "s" : "") +
-            " (" + overdueCount + " dépassée" + (overdueCount > 1 ? "s" : "") + ")";
+            " (" + overdueCount + " dépassée" + (overdueCount > 1 ? "s" : "") + ")" + syncSuffix;
         }
+      }
+
+      // Pre-computed AI history syntheses for the 7 real Géorisques ICPE records (batch-generated, never live on click)
+      const REAL_SITE_AI_SUMMARIES = {
+        "0003900069": "Historique DREAL modéré (3 inspections et 3 actes publiés) marqué par 2 mises en demeure sans arrêté de levée recensé. La dernière APMD du 17/08/2026 porte sur l'absence d'analyses des eaux pluviales rejetées sur l'entrepôt n°9, avec une échéance fixée au 17/11/2026 désormais dépassée de 34 jours.",
+        "0005205103": "Site Seveso Seuil Haut et IED faisant l'objet d'un suivi DREAL soutenu (27 inspections et 33 actes publiés) avec 2 mises en demeure recensées. La procédure active du 17/11/2026 fait suite à l'inspection de septembre 2026 et vise deux justificatifs incendie (attestation APSAD N12 et dimensionnement des détecteurs) exigés au plus tard le 31/12/2026.",
+        "0003802000": "Passif administratif dense et récurrent (15 inspections, 16 actes et 10 mises en demeure publiées pour 1 seule levée recensée), exposant ce site IED à un risque opérationnel élevé. La dernière APMD du 23/11/2026 constate la non-opérationnalité de la majorité des moyens de lutte incendie, avec mention expresse de suspension (art. L.171-8 II) et échéance au 23/05/2027.",
+        "0003013111": "Entrepôt logistique autorisé ayant connu 4 mises en demeure sur 6 inspections publiées, dont 3 ont fait l'objet d'un arrêté de levée. La dernière procédure (plan et exercices de défense incendie, APMD du 27/11/2025) a été formellement levée le 23/06/2026 après visite de récolement favorable de la DREAL.",
+        "0005800575": "Site Seveso Seuil Haut et IED fortement inspecté (26 inspections et 13 actes publiés) avec une seule mise en demeure recensée dans l'historique indexé. L'APMD active du 14/08/2026 concerne la présence de substances PFAS dans les émulseurs fluorés, assortie d'une échéance longue de mise en conformité fixée au 31/03/2028.",
+        "0003801387": "Site Seveso Seuil Bas présentant un historique court sur Géorisques (4 inspections et 3 actes publiés) et une première mise en demeure publiée le 22/10/2026. L'arrêté porte sur la sécurisation du piézomètre PZ4 et le suivi des eaux souterraines, avec une échéance au 22/01/2027 (J-32).",
+        "0005102581": "Installation Seveso Seuil Haut et IED présentant un passif administratif fourni (16 inspections, 32 actes et 10 mises en demeure pour 3 levées publiées). Alors que la mise en conformité incendie a été constatée en octobre 2026, l'APMD du 30/10/2026 reste ouverte sur la complétude du réseau piézométrique (3 ouvrages sur 5) jusqu'au 30/04/2027."
+      };
+
+      function getSiteAiHistorySummary(site) {
+        const d = daysUntil(site.deadline_date);
+        const st = site.stats || { inspections: 0, acts: 0, apmd: 0, lifted: 0 };
+
+        if (REAL_SITE_AI_SUMMARIES[site.site_id]) {
+          return REAL_SITE_AI_SUMMARIES[site.site_id];
+        }
+
+        const profileBits = [site.regime];
+        if (site.seveso && site.seveso !== "Non Seveso") profileBits.push(site.seveso);
+        if (site.is_ied) profileBits.push("IED");
+        const profileStr = profileBits.join(", ");
+
+        if (site.status_code === "OVERDUE") {
+          return "Établissement (" + profileStr + ") cumulant " + st.inspections + " inspections et " + st.apmd + " mise" + (st.apmd > 1 ? "s" : "") + " en demeure publiée" + (st.apmd > 1 ? "s" : "") + " sans levée recensée. L'APMD du " + site.act_date + " (" + site.primary_category + ") présente une échéance au " + site.deadline_date + " dépassée de " + Math.abs(d || 0) + " jours" + (site.suspension_risk ? ", avec mention expresse de suspension visée (art. L.171-8 II)." : ".");
+        }
+        if (site.status_code === "OPEN") {
+          return "Établissement (" + profileStr + ") totalisant " + st.inspections + " inspections et " + st.acts + " actes publiés (" + st.apmd + " APMD, " + st.lifted + " levée" + (st.lifted > 1 ? "s" : "") + "). Une procédure est active depuis le " + site.act_date + " sur le thème " + site.primary_category + ", avec échéance fixée au " + site.deadline_date + " (" + formatDelta(d) + ")" + (site.suspension_risk ? " et mention de suspension L.171-8 II au PDF." : ".");
+        }
+        if (site.status_code === "LIFTED") {
+          return "Établissement (" + profileStr + ") comptant " + st.inspections + " inspections et " + st.apmd + " mise" + (st.apmd > 1 ? "s" : "") + " en demeure antérieure" + (st.apmd > 1 ? "s" : "") + " (" + st.lifted + " levée" + (st.lifted > 1 ? "s" : "") + " publiée" + (st.lifted > 1 ? "s" : "") + "). La dernière procédure (" + site.primary_category + ") a été clôturée par arrêté de levée le " + site.act_date + " suite au contrôle de récolement DREAL.";
+        }
+        return "Établissement (" + profileStr + ") suivi sur " + st.inspections + " inspections et " + st.acts + " actes publiés, sans aucune mise en demeure recensée sur Géorisques. Le dernier rapport d'inspection publié le " + site.act_date + " ne comporte pas de proposition d'APMD (l'absence d'arrêté publié ne vaut pas attestation de conformité).";
       }
 
       // Dedicated Full-Page DREAL Dossier (Spacious 2-Column Institutional Layout)
@@ -2652,11 +3691,6 @@
             confirmBtn.id = "dossier-remove-confirm-btn";
             confirmBtn.addEventListener("click", function () {
               const cur = getActiveWatchedIds();
-              if (cur.length <= 1) {
-                showToast("Vous devez conserver au moins un établissement suivi.");
-                renderInitialRemoveBtn();
-                return;
-              }
               const removedMode = state.scaleMode;
               const removedIndex = cur.indexOf(site.site_id);
               const prevContext = state.dossierContextIds.slice();
@@ -2691,7 +3725,7 @@
                 const heading = document.getElementById("dossier-site-heading");
                 if (heading) heading.focus({ preventScroll: true });
               } else {
-                state.selectedId = nextWatched[0];
+                state.selectedId = nextWatched[0] || null;
                 returnFromDossier();
                 renderAll();
               }
@@ -2755,6 +3789,32 @@
 
         // Left 8/12
         const leftCol = el("div", "lg:col-span-8 min-w-0 space-y-5");
+
+        // Card 0: Minimal pre-computed AI History Overview (neutral slate surface, zero internal dividers, zero alert-color ambiguity)
+        const aiCard = el("div", "bg-[#F1F5F9] border border-[#CBD5E1] border-l-[3px] border-l-[#334155] rounded-[4px] p-4 sm:p-5 space-y-2");
+        aiCard.id = "dossier-ai-overview";
+
+        const aiHead = el("div", "flex items-center gap-1.5");
+        const aiIcon = svgEl("svg", {
+          width: "13",
+          height: "13",
+          viewBox: "0 0 16 16",
+          fill: "none",
+          stroke: "#334155",
+          "stroke-width": "1.7",
+          "aria-hidden": "true"
+        });
+        aiIcon.setAttribute("class", "shrink-0");
+        aiIcon.appendChild(svgEl("path", { d: "M8 1.8 9.6 6.4 14.2 8 9.6 9.6 8 14.2 6.4 9.6 1.8 8 6.4 6.4 8 1.8Z" }));
+        aiHead.appendChild(aiIcon);
+        aiHead.appendChild(el("h2", "text-xs font-semibold uppercase tracking-[0.06em] text-[#334155] m-0", "Synthèse IA"));
+        aiCard.appendChild(aiHead);
+
+        const aiSummaryP = el("p", "text-[13px] text-[#111111] leading-relaxed m-0", getSiteAiHistorySummary(site));
+        aiSummaryP.id = "dossier-ai-summary";
+        aiCard.appendChild(aiSummaryP);
+
+        leftCol.appendChild(aiCard);
 
         // Card: Prescriptions extraites (or legally accurate empty state for CLEAR sites, UX-01)
         const ncCard = el("div", "bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden");
@@ -2929,7 +3989,7 @@
         const kvRows = [
           ["Service instructeur", site.dreal],
           ["Format source", site.is_scanned ? "PDF scanné (" + site.pdf_pages + " p. · extraction OCR)" : "PDF texte natif (" + site.pdf_pages + " p.)"],
-          ["Dernière synchro", TODAY_FR + " · 07h15 CET"],
+          ["Dernière synchro", getCurrentSyncStamp()],
           ["Digest hebdo", digestLabel]
         ];
         for (const kv of kvRows) {
@@ -2977,7 +4037,10 @@
 
         document.getElementById("nav-badge-open").textContent = String(openCount);
         document.getElementById("nav-badge-suspension").textContent = String(suspCount);
-        document.getElementById("nav-badge-urgent").textContent = String(urgentCount);
+        const urgentBadge = document.getElementById("nav-badge-urgent");
+        urgentBadge.textContent = String(urgentCount);
+        urgentBadge.className = "text-xs tabular-nums px-1.5 py-0.5 rounded-[3px] shrink-0 " +
+          (urgentCount > 0 ? "bg-[#7F1D1D] text-[#FEE2E2]" : "bg-[#0F3122] text-[#C4DAD0]");
 
         document.getElementById("sidebar-quota-title").textContent = isPro ? "Espace étendu" : "Espace gratuit";
         document.getElementById("sidebar-quota-label").textContent = count + " / " + limit + " SIRET";
@@ -2994,13 +4057,14 @@
           ? "#34D399"
           : (pct >= 100 ? "#F87171" : pct >= 80 ? "#FBBF24" : "#34D399");
 
-        // Unified tier terminology & zero stale Extension/Free badges in extended mode (UX-15)
+        // Unified tier terminology & zero stale Extension/Free badges in extended mode (UX-15 + R-PX-04)
         document.getElementById("sidebar-upgrade-btn").classList.toggle("hidden", isPro);
+        document.getElementById("sidebar-manage-volume-btn").classList.toggle("hidden", !isPro);
         document.getElementById("sidebar-api-badge").classList.toggle("hidden", isPro);
         document.getElementById("import-csv-pro-badge").classList.toggle("hidden", isPro);
         document.getElementById("modal-batch-csv-badge").classList.toggle("hidden", isPro);
         document.getElementById("digest-instant-badge").classList.toggle("hidden", isPro);
-        document.getElementById("api-tier-badge").textContent = isPro ? "Espace étendu · Sur demande" : "Extension · Sur demande";
+        document.getElementById("api-tier-badge").textContent = isPro ? "Espace étendu · Sur demande" : "Dès Portefeuille / Entreprise";
 
         document.getElementById("import-csv-btn").title = isPro
           ? "Importer une liste de SIRET en lot sur votre espace étendu (jusqu'à " + PRO_SIRET_LIMIT + " SIRET)"
@@ -3012,12 +4076,12 @@
           ? "Exporter les prescriptions affichées au format CSV (1 ligne par prescription)"
           : "Exporter les prescriptions affichées au format CSV (1 ligne par prescription, inclus dans l'espace gratuit)";
 
-        // Show top warning banner ONLY in Free mode when quota hits 100%
+        // Always populate quota banner text when >= 100% so navigating off #view-extension never shows an empty red bar (R-PX-05)
         const banner = document.getElementById("quota-banner");
         const bText = document.getElementById("quota-banner-text");
         if (!isPro && pct >= 100) {
-          banner.classList.remove("hidden");
           bText.textContent = "Quota gratuit atteint (" + count + " / " + FREE_SIRET_LIMIT + " SIRET). Vos alertes restent actives ; demandez une extension pour ajouter davantage de sites.";
+          banner.classList.toggle("hidden", state.activeView === "extension");
         } else {
           banner.classList.add("hidden");
         }
@@ -3040,10 +4104,14 @@
         document.getElementById("kpi-watched-sub").textContent = isPro
           ? (clearSites.length + " sans APMD")
           : "espace gratuit";
-        document.getElementById("kpi-open").textContent = String(openSites.length);
+        const kpiOpenEl = document.getElementById("kpi-open");
+        kpiOpenEl.textContent = String(openSites.length);
+        kpiOpenEl.className = "text-xl font-semibold tabular-nums " + (openSites.length > 0 ? "text-[#991B1B]" : "text-[#111111]");
         document.getElementById("kpi-overdue-sub").textContent =
           overdueSites.length > 0 ? "dont " + overdueSites.length + " dépassée" + (overdueSites.length > 1 ? "s" : "") : "aucune dépassée";
-        document.getElementById("kpi-soon").textContent = String(soonSites.length);
+        const kpiSoonEl = document.getElementById("kpi-soon");
+        kpiSoonEl.textContent = String(soonSites.length);
+        kpiSoonEl.className = "text-xl font-semibold tabular-nums " + (soonSites.length > 0 ? "text-[#92400E]" : "text-[#111111]");
         document.getElementById("kpi-suspension").textContent = String(suspSites.length);
       }
 
@@ -3154,7 +4222,124 @@
         return tags;
       }
 
+      function buildCatalogEmptyState(rawQ, onReset) {
+        const digits = rawQ.replace(/[\s.-]/g, "");
+        const isPureDigits = /^\d+$/.test(digits);
+        const box = el("div", "p-5 bg-[#FFFFFF] text-xs space-y-3");
+
+        if (isPureDigits && digits.length >= 6 && digits.length !== 9 && digits.length !== 14) {
+          box.appendChild(el("div", "font-semibold text-[#92400E]", "Format SIRET / SIREN incomplet (" + digits.length + " chiffres)"));
+          box.appendChild(el("p", "text-[#4B5563] m-0 leading-relaxed",
+            "Un SIRET français comporte exactement 14 chiffres (et un SIREN 9 chiffres). Corrigez le numéro ou recherchez directement par raison sociale ou commune."
+          ));
+        } else if (isPureDigits && digits.length === 14) {
+          const siren = digits.slice(0, 9);
+          const sameSirenSites = ALL_SITES.filter(function (s) { return s.siret.startsWith(siren); });
+          box.appendChild(el("div", "font-semibold text-[#111111]", "Établissement non recensé comme site ICPE (SIRET " + digits + ")"));
+          box.appendChild(el("p", "text-[#4B5563] m-0 leading-relaxed",
+            "Ce SIRET ne correspond pas à un établissement classé ICPE (Autorisation ou Enregistrement) sur Géorisques. Il s'agit généralement d'un siège social, d'une agence commerciale ou d'une activité en régime Déclaration (D) non publiée."
+          ));
+          if (sameSirenSites.length > 0) {
+            const watchedIds = getActiveWatchedIds();
+            const suggestBox = el("div", "p-3 rounded-[4px] border border-[#C5DDD0] bg-[#EEF5F1] space-y-2");
+            suggestBox.appendChild(el("div", "font-semibold text-[#143D2B]",
+              sameSirenSites.length + " établissement" + (sameSirenSites.length > 1 ? "s" : "") + " industriel" + (sameSirenSites.length > 1 ? "s" : "") + " ICPE trouvé" + (sameSirenSites.length > 1 ? "s" : "") + " sous le même SIREN (" + siren + ") :"
+            ));
+            for (const s of sameSirenSites.slice(0, 3)) {
+              const watched = watchedIds.includes(s.site_id);
+              const row = el("div", "flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#C5DDD0] first:border-t-0 first:pt-0");
+              const info = el("div", "min-w-0");
+              info.appendChild(el("div", "font-semibold text-[#111111]", s.name + " · " + s.city + " (" + s.dept + ")"));
+              info.appendChild(el("div", "text-[#4B5563] tabular-nums", "SIRET " + s.siret + " · " + s.status_label));
+              row.appendChild(info);
+              const addBtn = el(
+                "button",
+                "vs-focus min-h-[36px] lg:min-h-[30px] px-2.5 py-1 rounded-[4px] text-xs font-medium shrink-0 cursor-pointer " +
+                  (watched ? "border border-[#C5DDD0] bg-[#FFFFFF] text-[#4B5563] cursor-not-allowed" : "vs-btn-primary"),
+                watched ? "Déjà suivi" : "+ Suivre ce site"
+              );
+              addBtn.type = "button";
+              addBtn.disabled = watched;
+              addBtn.addEventListener("click", function () { addSiteToWatchlist(s); });
+              row.appendChild(addBtn);
+              suggestBox.appendChild(row);
+            }
+            box.appendChild(suggestBox);
+          }
+        } else {
+          box.appendChild(el("div", "font-semibold text-[#111111]", "Aucun établissement ICPE indexé"));
+          box.appendChild(el("p", "text-[#4B5563] m-0 leading-relaxed",
+            "Aucun établissement ne correspond à « " + rawQ + " » dans la base Géorisques pré-indexée. Essayez avec le SIRET de l'établissement industriel (14 chiffres), le SIREN (9 chiffres), le code AIOT ou le nom de la commune."
+          ));
+        }
+
+        if (typeof onReset === "function") {
+          const rBtn = el("button", "vs-btn-secondary vs-focus min-h-[36px] lg:min-h-[30px] px-3 py-1 rounded-[4px] text-xs font-medium cursor-pointer", "Effacer la recherche");
+          rBtn.type = "button";
+          rBtn.addEventListener("click", onReset);
+          box.appendChild(rBtn);
+        }
+        return box;
+      }
+
+      function renderEmptyOnboarding() {
+        const host = document.getElementById("empty-onboarding-results");
+        const countEl = document.getElementById("empty-onboarding-count");
+        host.replaceChildren();
+
+        const rawQ = state.emptyQuery.trim();
+        let matches;
+        if (rawQ) {
+          matches = ALL_SITES.filter(function (s) { return matchesSiteQuery(s, rawQ); }).slice(0, 8);
+          countEl.textContent = matches.length === 0
+            ? "0 établissement trouvé dans la base Géorisques pré-indexée"
+            : matches.length + " établissement" + (matches.length > 1 ? "s" : "") + " trouvé" + (matches.length > 1 ? "s" : "");
+        } else {
+          const quickIds = ["0005205103", "0003900069", "0003802000"];
+          matches = quickIds.map(function (id) { return SITE_BY_ID.get(id); }).filter(Boolean);
+          countEl.textContent = "Suggestions rapides issues de la base Géorisques pré-indexée (" + ALL_SITES.length + " sites)";
+        }
+
+        if (matches.length === 0) {
+          host.appendChild(buildCatalogEmptyState(rawQ, function () {
+            state.emptyQuery = "";
+            const inp = document.getElementById("empty-onboarding-search");
+            inp.value = "";
+            renderEmptyOnboarding();
+            inp.focus();
+          }));
+          return;
+        }
+
+        for (const s of matches) {
+          const row = el("div", "p-3 flex flex-wrap items-center justify-between gap-3 text-xs bg-[#FFFFFF]");
+          const left = el("div", "min-w-0 flex-1");
+          left.appendChild(el("div", "font-semibold text-[#111111] truncate", s.name + " · " + s.city + " (" + s.dept + ")"));
+          left.appendChild(el("div", "text-[#6B7280] tabular-nums truncate mt-0.5", "SIRET " + s.siret + " · " + s.regime + " · " + s.status_label));
+          row.appendChild(left);
+
+          const btn = el("button", "vs-btn-primary vs-focus min-h-[40px] lg:min-h-[32px] px-3 py-1.5 rounded-[4px] text-xs font-medium shrink-0 cursor-pointer", "+ Suivre ce site");
+          btn.type = "button";
+          btn.setAttribute("aria-label", "Suivre " + s.name);
+          btn.addEventListener("click", function () { addSiteToWatchlist(s); });
+          row.appendChild(btn);
+          host.appendChild(row);
+        }
+      }
+
       function renderPortfolioTable() {
+        const emptyWrap = document.getElementById("portfolio-empty-onboarding");
+        const popWrap = document.getElementById("portfolio-populated-wrap");
+        const watchedCount = getWatchedSites().length;
+        if (watchedCount === 0) {
+          emptyWrap.classList.remove("hidden");
+          popWrap.classList.add("hidden");
+          renderEmptyOnboarding();
+          return;
+        }
+        emptyWrap.classList.add("hidden");
+        popWrap.classList.remove("hidden");
+
         const tbody = document.getElementById("portfolio-tbody");
         const mobileList = document.getElementById("portfolio-mobile-list");
         tbody.replaceChildren();
@@ -3982,12 +5167,13 @@
         }
 
         if (displayMatches.length === 0) {
-          const empty = el("div", "p-5 text-center space-y-1.5 bg-[#FFFFFF] text-xs");
-          empty.appendChild(el("div", "font-semibold text-[#111111]", "Aucun établissement ICPE indexé"));
-          empty.appendChild(el("p", "text-[#4B5563] m-0 leading-relaxed",
-            "Aucun établissement ne correspond à « " + rawQ + " » dans la base Géorisques pré-indexée. Vérifiez le SIRET (14 chiffres), le SIREN (9 chiffres), le code AIOT ou le nom de la commune."
-          ));
-          list.appendChild(empty);
+          list.appendChild(buildCatalogEmptyState(rawQ, function () {
+            state.catalogQuery = "";
+            const inp = document.getElementById("catalog-search-input");
+            inp.value = "";
+            renderCatalogModal();
+            inp.focus();
+          }));
           return;
         }
 
@@ -4090,20 +5276,250 @@
         closeDialogModal("add-site-modal", skipRestoreFocus);
       }
 
-      function openUpgradeModal(customReason, defaultNeed) {
-        document.getElementById("upgrade-form").classList.remove("hidden");
-        document.getElementById("upgrade-confirmation").classList.add("hidden");
-        document.getElementById("upgrade-context").value = "";
-        document.getElementById("upgrade-reason-text").textContent = customReason ||
-          "L'espace étendu débloque le suivi au-delà de 5 SIRET, l'import CSV en lot, les alertes quotidiennes (J+1 Géorisques) et l'accès API / Webhook. Précisez votre besoin ci-dessous.";
-        if (defaultNeed) {
-          document.getElementById("upgrade-need").value = defaultNeed;
+      const SCENARIO_R_TIERS = {
+        essentiel_25: {
+          name: "Essentiel",
+          maxSiret: 25,
+          monthlyPrice: "90 € HT",
+          annualMonthlyEquiv: "75 € HT",
+          annualTotal: "900 € HT",
+          annualSavings: "180 €",
+          unitMonthly: "3,60 € / SIRET / mois",
+          unitAnnual: "3,00 € / SIRET / mois",
+          defaultBadge: "25 SIRET",
+          audience: "Cabinets SSP, avocats, PME.",
+          optAnnual: "Essentiel (25 SIRET) — 900 € HT/an",
+          optMonthly: "Essentiel (25 SIRET) — 90 € HT/mois",
+          defaultVolume: "6_25"
+        },
+        portfolio_100: {
+          name: "Portefeuille",
+          maxSiret: 100,
+          monthlyPrice: "180 € HT",
+          annualMonthlyEquiv: "150 € HT",
+          annualTotal: "1 800 € HT",
+          annualSavings: "360 €",
+          unitMonthly: "1,80 € / SIRET / mois",
+          unitAnnual: "1,50 € / SIRET / mois",
+          defaultBadge: "100 SIRET",
+          audience: "Foncières, courtiers, SSP.",
+          optAnnual: "Portefeuille (100 SIRET) — 1 800 € HT/an",
+          optMonthly: "Portefeuille (100 SIRET) — 180 € HT/mois",
+          defaultVolume: "25_100"
+        },
+        enterprise_500: {
+          name: "Entreprise",
+          maxSiret: 500,
+          monthlyPrice: "390 € HT",
+          annualMonthlyEquiv: "325 € HT",
+          annualTotal: "3 900 € HT",
+          annualSavings: "780 €",
+          unitMonthly: "0,78 € / SIRET / mois",
+          unitAnnual: "0,65 € / SIRET / mois",
+          defaultBadge: "Connecteurs",
+          audience: "Assureurs et grands groupes.",
+          optAnnual: "Entreprise (500 SIRET) — 3 900 € HT/an",
+          optMonthly: "Entreprise (500 SIRET) — 390 € HT/mois",
+          defaultVolume: "250_500"
+        },
+        oem_api: {
+          name: "Licence OEM / API",
+          maxSiret: 40900,
+          optAnnual: "Licence OEM / API — Sur devis (dès 9 000 €/an)",
+          optMonthly: "Licence OEM / API — Sur devis (dès 900 €/mois)",
+          defaultVolume: "oem_france"
         }
-        openDialogModal("upgrade-modal", "upgrade-volume");
+      };
+
+      function updateExtensionSelectionPill() {
+        const tierSelect = document.getElementById("ext-tier-select");
+        const pill = document.getElementById("extension-selection-pill");
+        if (!tierSelect || !pill) return;
+        const key = tierSelect.value;
+        const spec = SCENARIO_R_TIERS[key] || SCENARIO_R_TIERS.portfolio_100;
+        const isAnnual = state.extensionBilling === "annual";
+        if (key === "oem_api") {
+          pill.textContent = isAnnual
+            ? "Sélection : Licence OEM / API · Annuel · Dès 9 000 € HT / an"
+            : "Sélection : Licence OEM / API · Mensuel · Dès 900 € HT / mois";
+          return;
+        }
+        pill.textContent = isAnnual
+          ? "Sélection : " + spec.name + " · Annuel · " + spec.annualTotal + " / an (2 mois offerts)"
+          : "Sélection : " + spec.name + " · Mensuel · " + spec.monthlyPrice + " / mois";
       }
 
-      function closeUpgradeModal() {
-        closeDialogModal("upgrade-modal", false);
+      function renderExtensionView() {
+        const isAnnual = state.extensionBilling === "annual";
+        const isPro = state.scaleMode === "pro";
+        const watchedCount = getActiveWatchedIds().length;
+        const retMeta = VIEW_META[state.extensionReturnView] || VIEW_META.portfolio;
+
+        // 1) Sync Annual (default) / Monthly toggle buttons (min-h-44px mobile touch target, R-PX-06 & R-PX-08)
+        const aBtn = document.getElementById("billing-annual-btn");
+        const mBtn = document.getElementById("billing-monthly-btn");
+        aBtn.setAttribute("aria-pressed", String(isAnnual));
+        mBtn.setAttribute("aria-pressed", String(!isAnnual));
+        aBtn.className = "vs-focus min-h-[44px] lg:min-h-[32px] px-3 py-1 rounded-[3px] text-xs font-medium cursor-pointer whitespace-nowrap " +
+          (isAnnual ? "bg-[#143D2B] text-[#FFFFFF]" : "text-[#374151] hover:bg-[#FFFFFF]");
+        mBtn.className = "vs-focus min-h-[44px] lg:min-h-[32px] px-3 py-1 rounded-[3px] text-xs font-medium cursor-pointer whitespace-nowrap " +
+          (!isAnnual ? "bg-[#143D2B] text-[#FFFFFF]" : "text-[#374151] hover:bg-[#FFFFFF]");
+
+        // 2) Update 1-row Current-Plan Strip (replaces dead Free card, R-PX-01 & R-PX-04)
+        const planText = document.getElementById("ext-current-plan-text");
+        const planRule = document.getElementById("ext-current-plan-rule");
+        planText.replaceChildren();
+        if (isPro) {
+          planText.appendChild(document.createTextNode("Votre espace actuel : "));
+          planText.appendChild(el("strong", "", "Espace étendu"));
+          planText.appendChild(document.createTextNode(" (" + watchedCount + " / " + PRO_SIRET_LIMIT + " SIRET suivis) · Import CSV en lot, alertes quotidiennes J+1 et exports CSV actifs."));
+          planRule.textContent = "Volume actif : " + watchedCount + " SIRET";
+        } else {
+          planText.appendChild(document.createTextNode("Votre espace actuel : "));
+          planText.appendChild(el("strong", "", "Espace gratuit"));
+          planText.appendChild(document.createTextNode(" (" + watchedCount + " / " + FREE_SIRET_LIMIT + " SIRET suivis) · Fiches DREAL, Synthèse IA, alertes lundi et exports CSV inclus."));
+          planRule.textContent = "Rotation gratuite : max 2 remplacements / 30 j";
+        }
+
+        // 3) Sync Track 1 Paid Cards (exact integers on Annual default, dynamic trigger highlight, Pro downgrade guard)
+        const effectiveRecommended = (isPro && (state.extensionRecommendedTier === "essentiel_25" || state.extensionRecommendedTier === "portfolio_100"))
+          ? "enterprise_500"
+          : state.extensionRecommendedTier;
+
+        const cardBindings = [
+          { key: "essentiel_25", cardId: "ext-card-essentiel", badgeId: "ext-badge-essentiel", amtId: "price-essentiel-amount", unitId: "price-essentiel-unit", billId: "price-essentiel-billing", metaId: "price-essentiel-meta", btnId: "select-tier-essentiel" },
+          { key: "portfolio_100", cardId: "ext-card-portfolio", badgeId: "ext-badge-portfolio", amtId: "price-portfolio-amount", unitId: "price-portfolio-unit", billId: "price-portfolio-billing", metaId: "price-portfolio-meta", btnId: "select-tier-portfolio" },
+          { key: "enterprise_500", cardId: "ext-card-enterprise", badgeId: "ext-badge-enterprise", amtId: "price-enterprise-amount", unitId: "price-enterprise-unit", billId: "price-enterprise-billing", metaId: "price-enterprise-meta", btnId: "select-tier-enterprise" }
+        ];
+
+        for (const cb of cardBindings) {
+          const spec = SCENARIO_R_TIERS[cb.key];
+          const cardEl = document.getElementById(cb.cardId);
+          const badgeEl = document.getElementById(cb.badgeId);
+          const btnEl = document.getElementById(cb.btnId);
+          const isBelowCurrentVolume = isPro && spec.maxSiret < watchedCount;
+          const isHighlighted = !isBelowCurrentVolume && effectiveRecommended === cb.key;
+
+          document.getElementById(cb.amtId).textContent = isAnnual ? spec.annualMonthlyEquiv : spec.monthlyPrice;
+          document.getElementById(cb.unitId).textContent = "/ mois";
+          document.getElementById(cb.billId).textContent = isAnnual
+            ? "Facturé " + spec.annualTotal + " / an · 2 mois offerts (" + spec.annualSavings + " économisés)"
+            : "Facturation mensuelle · sans engagement";
+          document.getElementById(cb.metaId).textContent =
+            "Soit " + (isAnnual ? spec.unitAnnual : spec.unitMonthly) + " · " + spec.audience;
+
+          if (isBelowCurrentVolume) {
+            cardEl.className = "bg-[#F9F9FB] border border-[#E5E7EB] rounded-[4px] p-5 flex flex-col justify-between gap-5";
+            badgeEl.textContent = "Inférieur au volume";
+            badgeEl.className = "px-2 py-0.5 rounded-[3px] vs-badge-neutral font-medium whitespace-nowrap shrink-0";
+            btnEl.disabled = true;
+            btnEl.textContent = "Volume actuel : " + watchedCount + " SIRET";
+            btnEl.className = "w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px] border border-[#E5E7EB] bg-[#FFFFFF] text-[#6B7280] font-medium cursor-not-allowed whitespace-nowrap";
+          } else if (isHighlighted) {
+            cardEl.className = "bg-[#FFFFFF] border border-[#143D2B] border-t-[3px] border-t-[#143D2B] rounded-[4px] p-5 flex flex-col justify-between gap-5";
+            badgeEl.textContent = "Recommandé";
+            badgeEl.className = "px-2 py-0.5 rounded-[3px] bg-[#EEF5F1] text-[#143D2B] border border-[#C5DDD0] font-semibold whitespace-nowrap shrink-0";
+            btnEl.disabled = false;
+            btnEl.textContent = "Choisir " + spec.name;
+            btnEl.className = "vs-btn-primary vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px] font-semibold cursor-pointer whitespace-nowrap";
+          } else {
+            cardEl.className = "bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-5 flex flex-col justify-between gap-5";
+            badgeEl.textContent = spec.defaultBadge;
+            badgeEl.className = "px-2 py-0.5 rounded-[3px] vs-badge-neutral font-medium whitespace-nowrap shrink-0";
+            btnEl.disabled = false;
+            btnEl.textContent = "Choisir " + spec.name;
+            btnEl.className = "vs-btn-secondary vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px] font-semibold cursor-pointer whitespace-nowrap";
+          }
+        }
+
+        const packEl = document.getElementById("price-portfolio-pack");
+        if (packEl) {
+          packEl.textContent = isAnnual ? "+50 €" : "+60 €";
+        }
+
+        // 4) Sync #ext-tier-select option labels cleanly with Annual vs Monthly (R-PX-03)
+        const tierSelect = document.getElementById("ext-tier-select");
+        if (isPro && (tierSelect.value === "essentiel_25" || tierSelect.value === "portfolio_100")) {
+          tierSelect.value = "enterprise_500";
+          document.getElementById("ext-volume-select").value = "250_500";
+        }
+        for (const opt of tierSelect.options) {
+          const spec = SCENARIO_R_TIERS[opt.value];
+          if (spec) {
+            opt.textContent = isAnnual ? spec.optAnnual : spec.optMonthly;
+          }
+        }
+        updateExtensionSelectionPill();
+
+        // 5) Sync context banner & dynamic back button label (R-PX-09)
+        const ctxBanner = document.getElementById("extension-context-banner");
+        const ctxText = document.getElementById("extension-context-text");
+        document.getElementById("extension-confirmation-back").textContent = retMeta.backLabel;
+        if (state.extensionContextReason) {
+          ctxBanner.classList.remove("hidden");
+          ctxText.textContent = state.extensionContextReason;
+        } else {
+          ctxBanner.classList.add("hidden");
+        }
+      }
+
+      function applyTierSelectionToForm(tierKey, explicitNeed) {
+        const spec = SCENARIO_R_TIERS[tierKey] || SCENARIO_R_TIERS.portfolio_100;
+        const tierSelect = document.getElementById("ext-tier-select");
+        const volSelect = document.getElementById("ext-volume-select");
+        const needSelect = document.getElementById("ext-need-select");
+
+        tierSelect.value = tierKey;
+        volSelect.value = spec.defaultVolume;
+
+        if (explicitNeed) {
+          needSelect.value = explicitNeed;
+        } else if (tierKey === "oem_api") {
+          needSelect.value = "oem_redistribution";
+        } else if (tierKey === "enterprise_500") {
+          if (needSelect.value === "oem_redistribution") needSelect.value = "crm_ehs";
+        } else if (tierKey === "portfolio_100") {
+          if (needSelect.value === "crm_ehs" || needSelect.value === "mcp" || needSelect.value === "oem_redistribution") {
+            needSelect.value = "quota_extension";
+          }
+        } else if (tierKey === "essentiel_25") {
+          if (needSelect.value === "teams_slack" || needSelect.value === "crm_ehs" || needSelect.value === "mcp" || needSelect.value === "oem_redistribution") {
+            needSelect.value = "quota_extension";
+          }
+        }
+
+        state.extensionRecommendedTier = tierKey;
+        renderExtensionView();
+      }
+
+      function openExtensionPage(customReason, defaultTier, defaultNeed) {
+        if (state.activeView !== "extension" && state.activeView !== "dossier") {
+          state.extensionReturnView = state.activeView;
+        } else if (state.activeView === "dossier") {
+          state.extensionReturnView = state.returnView || "portfolio";
+        }
+        // Dismiss stale toast so it never overlaps form controls (R-PX-14)
+        window.clearTimeout(showToast._timer);
+        document.getElementById("toast").classList.add("hidden");
+
+        state.extensionContextReason = customReason || "";
+        const targetTier = (state.scaleMode === "pro" && (!defaultTier || defaultTier === "essentiel_25" || defaultTier === "portfolio_100"))
+          ? "enterprise_500"
+          : (defaultTier || "portfolio_100");
+        state.extensionRecommendedTier = targetTier;
+
+        document.getElementById("extension-form").classList.remove("hidden");
+        document.getElementById("extension-confirmation").classList.add("hidden");
+        document.getElementById("ext-context-input").value = "";
+
+        state.activeView = "extension";
+        closeMobileSidebar(false);
+        applyTierSelectionToForm(targetTier, defaultNeed || "quota_extension");
+        syncViewChrome();
+        window.scrollTo({ top: 0, behavior: "instant" });
+        // WCAG 2.4.3 focus management (R-PX-06)
+        const heading = document.getElementById("extension-main-heading");
+        if (heading) heading.focus({ preventScroll: true });
       }
 
       function handleBatchCsvAction() {
@@ -4112,13 +5528,16 @@
           return;
         }
         pushCanaryEvent("BATCH_CSV_INTENT", "Clic sur Importer CSV (lot) — signal multi-SIRET");
-        openUpgradeModal(
-          "L'import CSV en lot (jusqu'à 500+ SIRET), les alertes quotidiennes J+1 et l'accès API / Webhook sont activés sur l'espace étendu.",
+        openExtensionPage(
+          "L'import CSV en lot et les alertes quotidiennes J+1 sont inclus dès le palier Essentiel (25 SIRET) et Portefeuille (100 SIRET).",
+          "essentiel_25",
           "csv_batch"
         );
       }
 
       function renderAll() {
+        renderAuthShell();
+        renderSyncStatus();
         renderScaleBar();
         renderQuotaAndSidebarBadges();
         renderKPIs();
@@ -4127,6 +5546,7 @@
         renderDeadlines();
         renderDigest();
         renderApiPanel();
+        renderExtensionView();
         renderCanaryLog();
         if (state.activeView === "dossier") renderDossierPage();
         syncViewChrome();
@@ -4144,8 +5564,103 @@
         btn.addEventListener("click", function () { switchNav(btn.getAttribute("data-nav")); });
       });
 
-      document.getElementById("scale-mode-free").addEventListener("click", function () { setScaleMode("free"); });
-      document.getElementById("scale-mode-pro").addEventListener("click", function () { setScaleMode("pro"); });
+      document.querySelectorAll("[data-scenario]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setScenario(btn.getAttribute("data-scenario"));
+        });
+      });
+
+      document.getElementById("toggle-sync-delayed").addEventListener("change", function (e) {
+        state.syncDelayed = e.target.checked;
+        renderSyncStatus();
+        renderScaleBar();
+        if (state.activeView === "dossier") renderDossierPage();
+      });
+
+      document.getElementById("trigger-session-expired").addEventListener("click", function () {
+        pushCanaryEvent("SESSION_EXPIRED_SIM", "Simulation de session expirée -> redirection Magic Link");
+        enterAuthSurface("login", "expired_session");
+      });
+
+      // Magic Link Auth Shell interactions
+      document.querySelectorAll("[data-auth-step]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setAuthStep(btn.getAttribute("data-auth-step"));
+          renderScaleBar();
+        });
+      });
+
+      document.getElementById("auth-login-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const raw = document.getElementById("auth-email-input").value.trim();
+        if (!raw) return;
+        state.authEmail = raw;
+        state.authContextType = null;
+        pushCanaryEvent("MAGIC_LINK_SENT", "Lien de connexion généré pour " + maskEmail(raw) + " (TTL 15 min)");
+        setAuthStep("sent");
+        renderScaleBar();
+      });
+
+      document.getElementById("auth-open-verify-btn").addEventListener("click", function () {
+        setAuthStep("verify");
+        renderScaleBar();
+      });
+      document.getElementById("auth-email-preview-cta").addEventListener("click", function () {
+        setAuthStep("verify");
+        renderScaleBar();
+      });
+      document.getElementById("auth-resend-btn").addEventListener("click", function () {
+        if (state.authResendCooldown > 0) return;
+        startResendCooldown();
+        pushCanaryEvent("MAGIC_LINK_RESENT", "Nouveau lien envoyé à " + maskEmail(state.authEmail));
+        showToast("Nouveau lien de connexion envoyé à " + maskEmail(state.authEmail) + ".");
+      });
+      document.getElementById("auth-change-email-btn").addEventListener("click", function () {
+        setAuthStep("login");
+        renderScaleBar();
+        document.getElementById("auth-email-input").focus();
+      });
+      document.getElementById("auth-confirm-enter-empty").addEventListener("click", function () {
+        pushCanaryEvent("SESSION_OPENED", "Session vérifiée (POST anti-Safe-Links) -> Premier accès 0 SIRET");
+        setScenario("empty");
+        showToast("Connexion confirmée. Ajoutez votre premier établissement ICPE.");
+      });
+      document.getElementById("auth-confirm-enter-free").addEventListener("click", function () {
+        pushCanaryEvent("SESSION_OPENED", "Session vérifiée (POST anti-Safe-Links) -> Portefeuille 4 SIRET");
+        setScenario("free");
+        showToast("Connexion confirmée.");
+      });
+      document.getElementById("auth-expired-resend-btn").addEventListener("click", function () {
+        pushCanaryEvent("MAGIC_LINK_RESENT", "Demande de nouveau lien après expiration pour " + maskEmail(state.authEmail));
+        setAuthStep("sent");
+        renderScaleBar();
+      });
+      document.getElementById("auth-expired-back-btn").addEventListener("click", function () {
+        setAuthStep("login");
+        renderScaleBar();
+        document.getElementById("auth-email-input").focus();
+      });
+
+      // First-Access 0-SIRET onboarding search & HQ diagnostic trigger
+      document.getElementById("empty-onboarding-search").addEventListener("input", function (e) {
+        state.emptyQuery = e.target.value;
+        renderEmptyOnboarding();
+      });
+      document.getElementById("empty-test-hq-btn").addEventListener("click", function () {
+        const inp = document.getElementById("empty-onboarding-search");
+        inp.value = "319 632 790 00014";
+        state.emptyQuery = inp.value;
+        renderEmptyOnboarding();
+        inp.focus();
+      });
+      document.getElementById("empty-extension-cta").addEventListener("click", function () {
+        pushCanaryEvent("UPGRADE_CLICK", "Clic depuis l'onboarding 0 SIRET -> offres et import en lot");
+        openExtensionPage(
+          "Importez votre parc complet en lot dès l'ouverture avec Essentiel (25 SIRET) ou Portefeuille (100 SIRET).",
+          "essentiel_25",
+          "csv_batch"
+        );
+      });
 
       document.getElementById("open-mobile-nav").addEventListener("click", function (e) { openMobileSidebar(e.currentTarget); });
       document.getElementById("open-mobile-nav-dossier").addEventListener("click", function (e) { openMobileSidebar(e.currentTarget); });
@@ -4234,6 +5749,13 @@
         state.catalogQuery = e.target.value;
         renderCatalogModal();
       });
+      document.getElementById("modal-test-hq-btn").addEventListener("click", function () {
+        const inp = document.getElementById("catalog-search-input");
+        inp.value = "319 632 790 00014";
+        state.catalogQuery = inp.value;
+        renderCatalogModal();
+        inp.focus();
+      });
       document.getElementById("modal-batch-csv-btn").addEventListener("click", function () {
         closeAddModal(true);
         handleBatchCsvAction();
@@ -4242,45 +5764,133 @@
         if (e.target === e.currentTarget) closeAddModal(false);
       });
 
-      // Extension modal triggers
+      // Dedicated Extension & Pricing Page triggers
       document.getElementById("sidebar-upgrade-btn").addEventListener("click", function () {
+        if (state.activeView === "extension") return;
         pushCanaryEvent("UPGRADE_CLICK", "Clic sur Demander une extension dans la sidebar (" + getActiveWatchedIds().length + " / " + FREE_SIRET_LIMIT + " SIRET)");
-        openUpgradeModal(
-          "L'espace étendu débloque le suivi au-delà de 5 SIRET, l'import CSV en lot, les alertes quotidiennes (J+1 Géorisques) et l'accès API / Webhook.",
+        openExtensionPage("", "portfolio_100", "quota_extension");
+      });
+      document.getElementById("sidebar-manage-volume-btn").addEventListener("click", function () {
+        if (state.activeView === "extension") return;
+        pushCanaryEvent("MANAGE_VOLUME_CLICK", "Clic sur Gérer le volume en espace étendu (" + getActiveWatchedIds().length + " / " + PRO_SIRET_LIMIT + " SIRET)");
+        openExtensionPage(
+          "Votre espace étendu suit actuellement " + getActiveWatchedIds().length + " SIRET. Choisissez Entreprise (500 SIRET + API interne) ou une Licence OEM sur mesure.",
+          "enterprise_500",
           "quota_extension"
         );
       });
+      document.getElementById("header-extension-back-btn").addEventListener("click", function () {
+        switchNav(state.extensionReturnView || "portfolio");
+      });
       document.getElementById("quota-banner-cta").addEventListener("click", function () {
         pushCanaryEvent("UPGRADE_CLICK", "Clic sur la bannière quota 100 % (" + getActiveWatchedIds().length + " / " + FREE_SIRET_LIMIT + " SIRET)");
-        openUpgradeModal(
-          "Vous avez atteint la limite de 5 SIRET de l'espace gratuit. L'espace étendu débloque le suivi multi-sites, l'import CSV en lot et les alertes quotidiennes J+1.",
+        openExtensionPage(
+          "Vous avez atteint la limite de 5 SIRET de l'espace gratuit. Le palier Essentiel (25 SIRET) ou Portefeuille (100 SIRET) débloque votre suivi.",
+          "essentiel_25",
           "quota_extension"
         );
       });
       document.getElementById("import-csv-btn").addEventListener("click", handleBatchCsvAction);
 
-      document.getElementById("close-upgrade-modal").addEventListener("click", closeUpgradeModal);
-      document.getElementById("cancel-upgrade-btn").addEventListener("click", closeUpgradeModal);
-      document.getElementById("done-upgrade-btn").addEventListener("click", closeUpgradeModal);
-      document.getElementById("upgrade-modal").addEventListener("click", function (e) {
-        if (e.target === e.currentTarget) closeUpgradeModal();
+      document.getElementById("billing-monthly-btn").addEventListener("click", function () {
+        state.extensionBilling = "monthly";
+        renderExtensionView();
+      });
+      document.getElementById("billing-annual-btn").addEventListener("click", function () {
+        state.extensionBilling = "annual";
+        renderExtensionView();
+      });
+      document.getElementById("ext-tier-select").addEventListener("change", function (e) {
+        applyTierSelectionToForm(e.target.value, null);
+      });
+      document.querySelectorAll("[data-select-tier]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const tier = btn.getAttribute("data-select-tier");
+          applyTierSelectionToForm(tier, null);
+          document.getElementById("extension-form").classList.remove("hidden");
+          document.getElementById("extension-confirmation").classList.add("hidden");
+          document.getElementById("extension-form-card").scrollIntoView({ behavior: "smooth", block: "start" });
+          document.getElementById("ext-volume-select").focus({ preventScroll: true });
+        });
       });
 
-      document.getElementById("upgrade-form").addEventListener("submit", function (e) {
+      document.getElementById("extension-form").addEventListener("submit", function (e) {
         e.preventDefault();
-        const vol = document.getElementById("upgrade-volume").value;
-        const need = document.getElementById("upgrade-need").value;
-        const ctx = document.getElementById("upgrade-context").value.trim();
-        document.getElementById("upgrade-form").classList.add("hidden");
-        document.getElementById("upgrade-confirmation").classList.remove("hidden");
-        document.getElementById("upgrade-confirmation-text").textContent =
-          "Votre demande d'extension a bien été transmise. Notre équipe vous recontacte prochainement à l'adresse " + USER_MASKED_EMAIL + ".";
-        pushCanaryEvent("UPGRADE_REQUEST", "Demande envoyée · volume=" + vol + " · besoin=" + need + (ctx ? " · contexte=" + ctx : "") + " · SIRET=" + getActiveWatchedIds().length);
-        // Move focus into confirmation button (UX-06)
-        document.getElementById("done-upgrade-btn").focus();
+        const tierEl = document.getElementById("ext-tier-select");
+        const volEl = document.getElementById("ext-volume-select");
+        const needEl = document.getElementById("ext-need-select");
+        const ctx = document.getElementById("ext-context-input").value.trim();
+        const tierLabel = tierEl.options[tierEl.selectedIndex].text;
+        const volLabel = volEl.options[volEl.selectedIndex].text;
+        const periodLabel = state.extensionBilling === "annual" ? "facturation annuelle (2 mois offerts)" : "facturation mensuelle";
+        const eventCode = tierEl.value === "oem_api" ? "OEM_REQUEST" : "UPGRADE_REQUEST";
+
+        document.getElementById("extension-form").classList.add("hidden");
+        document.getElementById("extension-confirmation").classList.remove("hidden");
+        document.getElementById("extension-confirmation-text").textContent =
+          "Votre demande (" + tierLabel + " · " + volLabel + " · " + periodLabel + (ctx ? " · " + ctx : "") + ") a bien été transmise. Nous vous recontactons sur " + USER_MASKED_EMAIL + ".";
+        pushCanaryEvent(eventCode, "Palier=" + tierEl.value + " · volume=" + volEl.value + " · besoin=" + needEl.value + " · periode=" + state.extensionBilling + (ctx ? " · contexte=" + ctx : ""));
+        showToast("Demande de devis enregistrée.");
+        document.getElementById("extension-confirmation-back").focus();
       });
 
-      // API request form
+      document.getElementById("extension-confirmation-back").addEventListener("click", function () {
+        switchNav(state.extensionReturnView || "portfolio");
+      });
+      document.getElementById("extension-confirmation-edit").addEventListener("click", function () {
+        document.getElementById("extension-confirmation").classList.add("hidden");
+        document.getElementById("extension-form").classList.remove("hidden");
+        document.getElementById("ext-tier-select").focus();
+      });
+
+      // Connect your systems ("Connecter vos outils") triggers
+      document.getElementById("api-see-pricing-btn").addEventListener("click", function () {
+        pushCanaryEvent("PRICING_VIEW_FROM_CONNECTORS", "Clic sur Voir les offres et tarifs depuis Connecteurs");
+        openExtensionPage(
+          "Les alertes Teams / Slack sont incluses dès Portefeuille (100 SIRET) ; la synchronisation CRM / EHS / Power BI, l'API REST et le serveur MCP (usage interne) sont inclus dans Entreprise (500 SIRET).",
+          "enterprise_500",
+          "crm_ehs"
+        );
+      });
+
+      document.getElementById("api-oem-pricing-btn").addEventListener("click", function () {
+        pushCanaryEvent("OEM_VIEW_FROM_CONNECTORS", "Clic sur Cadrer une licence OEM depuis Connecteurs");
+        openExtensionPage(
+          "La redistribution commerciale des données ICPE dans votre SaaS (EHS, ESG, KYB) relève d'une licence OEM dédiée (à partir de 9 000 € HT / an).",
+          "oem_api",
+          "oem_redistribution"
+        );
+      });
+
+      document.getElementById("api-req-mode").addEventListener("change", function (e) {
+        const modeVal = e.target.value;
+        const volEl = document.getElementById("api-req-volume");
+        if (modeVal === "teams_slack") volEl.value = "25_100";
+        else if (modeVal === "oem_redistribution") volEl.value = "oem_france";
+        else volEl.value = "250_500";
+      });
+
+      document.querySelectorAll("[data-connector-cta]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const modeVal = btn.getAttribute("data-connector-cta");
+          document.getElementById("api-req-mode").value = modeVal;
+          document.getElementById("api-req-volume").value = modeVal === "teams_slack" ? "25_100" : "250_500";
+          document.getElementById("api-request-confirmation").classList.add("hidden");
+          document.getElementById("api-request-form").classList.remove("hidden");
+          document.getElementById("api-request-form").scrollIntoView({ behavior: "smooth", block: "center" });
+          document.getElementById("api-req-volume").focus({ preventScroll: true });
+          pushCanaryEvent("CONNECTOR_CARD_CLICK", "Sélection du cas d'usage connecteur=" + modeVal);
+        });
+      });
+
+      document.getElementById("api-tech-details").addEventListener("toggle", function (e) {
+        const indicator = e.currentTarget.querySelector("summary span:last-child");
+        if (indicator) {
+          indicator.textContent = e.currentTarget.open ? "Masquer ▴" : "Afficher ▾";
+        }
+      });
+
+      // Connector / API request form
       document.getElementById("api-request-form").addEventListener("submit", function (e) {
         e.preventDefault();
         const modeEl = document.getElementById("api-req-mode");
@@ -4293,8 +5903,8 @@
         document.getElementById("api-request-confirmation").classList.remove("hidden");
         document.getElementById("api-request-summary").textContent =
           "Demande transmise (" + modeLabel + " · " + volLabel + (toolVal ? " · " + toolVal : "") + "). Notre équipe vous recontacte prochainement à l'adresse " + USER_MASKED_EMAIL + ".";
-        pushCanaryEvent("API_ACCESS_REQUEST", "Demande API/Webhook · mode=" + modeEl.value + " · volume=" + volEl.value + (toolVal ? " · outil=" + toolVal : ""));
-        showToast("Demande d'accès API / Webhook enregistrée.");
+        pushCanaryEvent("API_ACCESS_REQUEST", "Demande connecteur · mode=" + modeEl.value + " · volume=" + volEl.value + (toolVal ? " · outil=" + toolVal : ""));
+        showToast("Demande d'intégration enregistrée.");
         document.getElementById("api-request-reset-btn").focus();
       });
 
@@ -4308,7 +5918,8 @@
       document.getElementById("export-csv-btn").addEventListener("click", exportPortfolioCsv);
       document.getElementById("deadlines-export-btn").addEventListener("click", exportDeadlinesCsv);
       document.getElementById("logout-demo-btn").addEventListener("click", function () {
-        showToast("Vous avez été déconnecté.");
+        pushCanaryEvent("SESSION_LOGOUT", "Déconnexion volontaire -> redirection Magic Link");
+        enterAuthSurface("login", "logged_out");
       });
 
       // Digest frequency radio + preview test
@@ -4324,8 +5935,9 @@
             pushCanaryEvent("INSTANT_ALERT_INTENT", "Sélection de l'option Alerte quotidienne J+1");
             state.digestFreq = "weekly";
             syncDigestFrequencyUI();
-            openUpgradeModal(
-              "Les alertes quotidiennes (J+1 Géorisques) font partie de l'espace étendu, avec le suivi multi-sites et l'import CSV en lot.",
+            openExtensionPage(
+              "Les alertes quotidiennes (J+1 Géorisques) sont incluses dès le palier Essentiel (25 SIRET) et Portefeuille (100 SIRET).",
+              "essentiel_25",
               "daily_alerts"
             );
           } else {
