@@ -349,6 +349,7 @@
               <div id="signals-type-chips" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrer par type de demande">
                 <button type="button" data-sig-type="ALL" aria-pressed="true" class="vs-focus min-h-[44px] lg:min-h-[30px] px-2.5 py-1 rounded-[4px] border border-[#143D2B] bg-[#143D2B] text-[#FFFFFF] text-xs font-medium cursor-pointer">Tous</button>
                 <button type="button" data-sig-type="UPGRADE_REQUEST" aria-pressed="false" class="vs-focus min-h-[44px] lg:min-h-[30px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#111111] hover:bg-[#F3F4F6] text-xs font-medium cursor-pointer">Extensions</button>
+                <button type="button" data-sig-type="TEAM_MEMBERS_REQUEST" aria-pressed="false" class="vs-focus min-h-[44px] lg:min-h-[30px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#111111] hover:bg-[#F3F4F6] text-xs font-medium cursor-pointer">Membres</button>
                 <button type="button" data-sig-type="API_ACCESS_REQUEST" aria-pressed="false" class="vs-focus min-h-[44px] lg:min-h-[30px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#111111] hover:bg-[#F3F4F6] text-xs font-medium cursor-pointer">API et OEM</button>
                 <button type="button" data-sig-type="QUOTA_80PCT" aria-pressed="false" class="vs-focus min-h-[44px] lg:min-h-[30px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#111111] hover:bg-[#F3F4F6] text-xs font-medium cursor-pointer">Quotas 80 %+</button>
                 <button type="button" data-sig-type="SIGNUP_PRO" aria-pressed="false" class="vs-focus min-h-[44px] lg:min-h-[30px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#111111] hover:bg-[#F3F4F6] text-xs font-medium cursor-pointer">Inscriptions pro</button>
@@ -523,10 +524,11 @@
       };
 
       const SIGNAL_META = {
-        UPGRADE_REQUEST:    { label: "Extension",       badge: "vs-badge-crit",  icon: "crit" },
-        API_ACCESS_REQUEST: { label: "API et OEM",      badge: "vs-badge-info",  icon: "info" },
-        QUOTA_80PCT:        { label: "Quota 80 %+",     badge: "vs-badge-warn",  icon: "warn" },
-        SIGNUP_PRO:         { label: "Inscription pro", badge: "vs-badge-clear", icon: "ok"   }
+        UPGRADE_REQUEST:      { label: "Extension",       badge: "vs-badge-crit",  icon: "crit" },
+        TEAM_MEMBERS_REQUEST: { label: "Membres",         badge: "vs-badge-info",  icon: "info" },
+        API_ACCESS_REQUEST:   { label: "API et OEM",      badge: "vs-badge-info",  icon: "info" },
+        QUOTA_80PCT:          { label: "Quota 80 %+",     badge: "vs-badge-warn",  icon: "warn" },
+        SIGNUP_PRO:           { label: "Inscription pro", badge: "vs-badge-clear", icon: "ok"   }
       };
 
       const VIEW_META = {
@@ -569,9 +571,10 @@
           { id: "ws-12", name: "conseil-seveso.fr",     domain: "conseil-seveso.fr",      profile: "Conseil risques Seveso",    tier: "free_5",         sirets: 0,   lastLogin: "14/12 · 14h50", countsGate: false, suspended: false, note: "", members: ["k***@conseil-seveso.fr"] }
         ],
         signals: [
-          { id: "sig-01", type: "API_ACCESS_REQUEST", workspaceId: "ws-04", date: "23/12 · 08h05", summary: "Demande flux API et licence OEM (≈ 400 SIRET clients EHS).", suggestedTier: "oem_api",       status: "TODO" },
-          { id: "sig-02", type: "UPGRADE_REQUEST",    workspaceId: "ws-05", date: "22/12 · 16h35", summary: "Demande d'espace équipe Portefeuille (100 SIRET, 3 collègues + Teams).", suggestedTier: "portfolio_100", status: "TODO" },
-          { id: "sig-03", type: "QUOTA_80PCT",        workspaceId: "ws-06", date: "21/12 · 14h20", summary: "Quota gratuit à 4 / 5 SIRET atteints en 48 h.",               suggestedTier: "essentiel_25",  status: "TODO" },
+          { id: "sig-01", type: "API_ACCESS_REQUEST",   workspaceId: "ws-04", date: "23/12 · 08h05", summary: "Demande flux API et licence OEM (≈ 400 SIRET clients EHS).", suggestedTier: "oem_api",       status: "TODO" },
+          { id: "sig-02", type: "UPGRADE_REQUEST",      workspaceId: "ws-05", date: "22/12 · 16h35", summary: "Demande d'espace équipe Portefeuille (100 SIRET, 3 collègues + Teams).", suggestedTier: "portfolio_100", status: "TODO" },
+          { id: "sig-02b", type: "TEAM_MEMBERS_REQUEST",workspaceId: "ws-02", date: "22/12 · 11h05", summary: "Ajout demandé d'1 membre (chef de projet SSP) sur l'espace Portefeuille (3 → 4 / 5).", suggestedTier: "portfolio_100", status: "TODO" },
+          { id: "sig-03", type: "QUOTA_80PCT",          workspaceId: "ws-06", date: "21/12 · 14h20", summary: "Quota gratuit à 4 / 5 SIRET atteints en 48 h.",               suggestedTier: "essentiel_25",  status: "TODO" },
           { id: "sig-04", type: "SIGNUP_PRO",         workspaceId: "ws-07", date: "20/12 · 11h10", summary: "Nouvel espace pro (Direction HSE groupe · 4 SIRET ajoutés).", suggestedTier: "essentiel_25",  status: "TODO" },
           { id: "sig-05", type: "UPGRADE_REQUEST",    workspaceId: "ws-02", date: "15/12 · 10h12", summary: "Passage au palier Portefeuille (100 SIRET · 3 membres) confirmé par BC.",  suggestedTier: "portfolio_100", status: "DONE" },
           { id: "sig-06", type: "UPGRADE_REQUEST",    workspaceId: "ws-01", date: "18/11 · 15h40", summary: "Activation Entreprise (500 SIRET · 4 membres) après pilote validé.",       suggestedTier: "enterprise_500", status: "DONE" }
@@ -1159,9 +1162,9 @@
         ws.countsGate = document.getElementById("prov-gate-checkbox").checked;
         ws.note = document.getElementById("prov-note-input").value.trim();
 
-        // Automatically mark related pending upgrade/API signals for this workspace as DONE
+        // Automatically mark related pending upgrade/API/member signals for this workspace as DONE
         state.signals.forEach(function (s) {
-          if (s.workspaceId === ws.id && s.status === "TODO" && (s.type === "UPGRADE_REQUEST" || s.type === "API_ACCESS_REQUEST")) {
+          if (s.workspaceId === ws.id && s.status === "TODO" && (s.type === "UPGRADE_REQUEST" || s.type === "API_ACCESS_REQUEST" || s.type === "TEAM_MEMBERS_REQUEST")) {
             s.status = "DONE";
           }
         });

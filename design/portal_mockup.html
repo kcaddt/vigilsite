@@ -505,6 +505,21 @@
           </span>
           <span id="sidebar-api-badge" class="text-xs px-1.5 py-0.5 rounded-[3px] bg-[#0F3122] text-[#9BBFB0] border border-[#214D39] shrink-0">Extension</span>
         </button>
+
+        <div class="px-2.5 pt-4 pb-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-[#84AE9B]">Espace</div>
+
+        <button type="button" data-nav="members" class="vs-nav-item vs-focus-light w-full min-h-[44px] lg:min-h-0 flex items-center justify-between gap-2 px-2.5 py-2 rounded-[3px] text-[13px] cursor-pointer text-left">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+              <circle cx="6" cy="5.5" r="2.2" />
+              <path d="M2.2 13c.4-2 1.9-3.2 3.8-3.2s3.4 1.2 3.8 3.2" />
+              <circle cx="11.5" cy="6.2" r="1.7" />
+              <path d="M10.5 9.8c1.5.2 2.7 1.2 3.1 2.9" />
+            </svg>
+            <span class="truncate">Membres</span>
+          </span>
+          <span id="nav-badge-members" class="text-xs tabular-nums px-1.5 py-0.5 rounded-[3px] bg-[#0F3122] text-[#D7EAE1] shrink-0">1 / 1</span>
+        </button>
       </nav>
 
       <!-- Bottom Status (Normal / Delayed Sync) + Quota + Account -->
@@ -662,11 +677,11 @@
             </button>
           </div>
 
-          <!-- First-Access Empty Portfolio Onboarding (0 / 5 SIRET) -->
+          <!-- First-Access Empty Portfolio Onboarding (0 / 5 SIRET — 2 Steps: Sites + Optional Team Members) -->
           <div id="portfolio-empty-onboarding" class="hidden bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden">
-            <div class="p-5 sm:p-6 space-y-5">
+            <div class="p-5 sm:p-6 space-y-6">
               <div class="max-w-2xl space-y-1.5">
-                <div class="text-xs font-semibold uppercase tracking-[0.06em] text-[#143D2B]">Premier accès · 0 / 5 SIRET</div>
+                <div class="text-xs font-semibold uppercase tracking-[0.06em] text-[#143D2B]">Étape 1 · 0 / 5 SIRET</div>
                 <h2 class="text-base sm:text-lg font-semibold text-[#111111] m-0">Ajoutez votre premier établissement ICPE à surveiller</h2>
                 <p class="text-xs text-[#4B5563] m-0 leading-relaxed">
                   Recherchez un site dans la base Géorisques pré-indexée (régimes Autorisation et Enregistrement) par SIRET, SIREN, code AIOT, raison sociale ou commune.
@@ -688,6 +703,42 @@
                   </button>
                 </div>
                 <div id="empty-onboarding-results" class="divide-y divide-[#E5E7EB] border border-[#E5E7EB] rounded-[4px]"></div>
+              </div>
+
+              <!-- Step 2 (Optional): Invite / Request Colleagues on This Workspace -->
+              <div class="max-w-2xl pt-5 border-t border-[#E5E7EB] space-y-3">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-[0.06em] text-[#4B5563]">Étape 2 (optionnelle) · Partager votre espace</span>
+                    <span class="px-1.5 py-0.5 rounded-[3px] vs-badge-neutral text-xs font-medium">Dès Essentiel (3 membres)</span>
+                  </div>
+                  <h3 class="text-sm font-semibold text-[#111111] m-0">Prévoir d'autres collègues sur ce même portefeuille ?</h3>
+                  <p class="text-xs text-[#4B5563] m-0 leading-relaxed">
+                    Votre espace gratuit est personnel (1 membre, isolé de tout autre compte de votre domaine). Indiquez les emails des collègues à rattacher si vous souhaitez ouvrir un espace partagé (jusqu'à 3 membres en Essentiel, 5 en Portefeuille, 15 en Entreprise) : cela ne bloque pas votre démarrage.
+                  </p>
+                </div>
+
+                <form id="onboarding-team-form" class="space-y-2.5 text-xs">
+                  <label for="onboarding-team-emails" class="sr-only">Emails professionnels des collègues à ajouter</label>
+                  <textarea
+                    id="onboarding-team-emails"
+                    rows="2"
+                    placeholder="collegue1@cabinet-ssp-demo.fr&#10;collegue2@cabinet-ssp-demo.fr"
+                    class="vs-input vs-focus w-full px-3 py-2 rounded-[4px] font-mono text-xs placeholder:text-[#6B7280]"
+                  ></textarea>
+                  <p id="onboarding-team-error" role="alert" class="hidden text-[#991B1B] font-medium m-0"></p>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[#6B7280]">Aucun rattachement automatique par domaine : seuls les emails validés accèdent à l'espace.</span>
+                    <button type="submit" class="vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[34px] px-3.5 py-1.5 rounded-[4px] font-semibold cursor-pointer whitespace-nowrap">
+                      Demander l'ajout de ces collègues
+                    </button>
+                  </div>
+                </form>
+
+                <div id="onboarding-team-confirmation" role="status" aria-live="polite" class="hidden p-3 rounded-[4px] border border-[#C5DDD0] bg-[#EEF5F1] text-xs text-[#143D2B] flex flex-wrap items-center justify-between gap-2">
+                  <span id="onboarding-team-confirmation-text"></span>
+                  <button id="onboarding-team-see-tiers" type="button" class="vs-focus font-semibold underline cursor-pointer">Voir les offres équipe →</button>
+                </div>
               </div>
             </div>
             <div class="px-5 sm:px-6 py-3 bg-[#F9F9FB] border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -1153,6 +1204,111 @@
           </div>
         </section>
 
+        <!-- VIEW 5B: WORKSPACE MEMBERS (READ-ONLY LIST + MODIFICATION REQUEST FORM, ZERO RBAC IN V1) -->
+        <section id="view-members" data-view="members" class="hidden space-y-5">
+          <!-- Workspace Concept & Quota Summary -->
+          <div class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
+            <div class="space-y-1 max-w-2xl">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-sm font-semibold text-[#111111] m-0">Membres autorisés sur cet espace</h2>
+                <span id="members-quota-pill" class="px-2 py-0.5 rounded-[3px] vs-badge-neutral font-medium tabular-nums">1 / 1 membre</span>
+              </div>
+              <p class="text-[#4B5563] m-0 leading-relaxed">
+                Un espace VigilSite regroupe un portefeuille partagé de SIRET, strictement isolé des autres organisations. Il n'existe aucun rattachement automatique par domaine email : chaque collègue autorisé se connecte avec son propre lien magique.
+              </p>
+            </div>
+            <button id="members-view-pricing-btn" type="button" class="vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[34px] px-3.5 py-1.5 rounded-[4px] font-medium cursor-pointer shrink-0 whitespace-nowrap">
+              Voir les limites par palier →
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left 6/12: Current Authorized Members List -->
+            <div class="lg:col-span-6 bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] overflow-hidden text-xs">
+              <div class="px-5 py-3 bg-[#F9F9FB] border-b border-[#E5E7EB] flex items-center justify-between gap-2">
+                <span id="members-space-name" class="font-semibold text-[#111111]">Espace gratuit (personnel)</span>
+                <span id="members-tier-cap-label" class="text-[#6B7280] tabular-nums">Plafond : 1 membre</span>
+              </div>
+              <div id="members-current-list" class="divide-y divide-[#E5E7EB]"></div>
+              <div class="px-5 py-3 bg-[#F9F9FB] border-t border-[#E5E7EB] text-[#6B7280]">
+                Les membres d'un même espace consultent le même portefeuille SIRET et reçoivent les alertes configurées.
+              </div>
+            </div>
+
+            <!-- Right 6/12: Request Form (Paid) or Team Upgrade Bridge (Free) -->
+            <div class="lg:col-span-6 bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-5 space-y-4 text-xs">
+              <!-- Free-Tier Upgrade Callout -->
+              <div id="members-free-notice" class="space-y-3">
+                <div class="space-y-1">
+                  <div class="text-xs font-semibold uppercase tracking-[0.06em] text-[#143D2B]">Espace gratuit · 1 membre inclus</div>
+                  <h3 class="text-sm font-semibold text-[#111111] m-0">Partagez cet espace avec votre équipe</h3>
+                  <p class="text-[#4B5563] m-0 leading-relaxed">
+                    L'espace gratuit est strictement personnel (1 membre). Pour travailler à plusieurs sur ce même portefeuille sans facturation au siège, passez à un palier équipe : <strong>Essentiel (3 membres)</strong>, <strong>Portefeuille (5 membres)</strong> ou <strong>Entreprise (15 membres)</strong>.
+                  </p>
+                </div>
+                <div class="p-3 rounded-[4px] bg-[#F9F9FB] border border-[#E5E7EB] text-[#374151] leading-relaxed">
+                  Vos SIRET déjà suivis sont conservés tels quels lors du passage en espace équipe.
+                </div>
+                <button id="members-upgrade-cta" type="button" class="vs-btn-primary vs-focus w-full sm:w-auto min-h-[44px] lg:min-h-[36px] px-4 py-2 rounded-[4px] font-semibold cursor-pointer">
+                  Demander un espace équipe →
+                </button>
+              </div>
+
+              <!-- Paid-Tier Member Modification Request Form (Zero RBAC in v1) -->
+              <div id="members-request-wrap" class="hidden space-y-4">
+                <div class="space-y-1">
+                  <h3 class="text-sm font-semibold text-[#111111] m-0">Demander une modification des membres</h3>
+                  <p class="text-[#4B5563] m-0 leading-relaxed">
+                    En v1, les ajouts et retraits d'accès sont vérifiés manuellement sous 24 h ouvrées afin de préserver la confidentialité de votre portefeuille sans gestion de rôles complexe.
+                  </p>
+                </div>
+
+                <form id="members-request-form" class="space-y-3">
+                  <div class="space-y-1">
+                    <label for="members-action-select" class="block font-medium text-[#111111]">Type de demande</label>
+                    <select id="members-action-select" class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px]">
+                      <option value="add">Ajouter un ou plusieurs membres</option>
+                      <option value="remove">Retirer un membre (départ ou changement d'équipe)</option>
+                      <option value="replace">Remplacer un membre existant</option>
+                    </select>
+                  </div>
+                  <div class="space-y-1">
+                    <label for="members-emails-input" class="block font-medium text-[#111111]">Emails professionnels concernés (1 par ligne)</label>
+                    <textarea
+                      id="members-emails-input"
+                      rows="3"
+                      required
+                      placeholder="nouveau.collegue@cabinet-ssp-demo.fr"
+                      class="vs-input vs-focus w-full px-3 py-2 rounded-[4px] font-mono text-xs placeholder:text-[#6B7280]"
+                    ></textarea>
+                    <p id="members-form-error" role="alert" class="hidden text-[#991B1B] font-medium m-0"></p>
+                  </div>
+                  <div class="space-y-1">
+                    <label for="members-note-input" class="block font-medium text-[#111111]">Précision (optionnelle)</label>
+                    <input
+                      id="members-note-input"
+                      type="text"
+                      placeholder="Ex. intégration chef de projet SSP ou retrait suite départ"
+                      class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px] placeholder:text-[#6B7280]"
+                    />
+                  </div>
+                  <button type="submit" class="vs-btn-primary vs-focus w-full sm:w-auto min-h-[44px] lg:min-h-[36px] px-4 py-2 rounded-[4px] font-semibold cursor-pointer">
+                    Envoyer la demande de modification
+                  </button>
+                </form>
+
+                <div id="members-request-confirmation" role="status" aria-live="polite" class="hidden p-3.5 rounded-[4px] border border-[#C5DDD0] bg-[#EEF5F1] space-y-2 text-[#111111]">
+                  <div class="font-semibold text-[#143D2B]">Demande enregistrée</div>
+                  <p id="members-request-confirmation-text" class="m-0 leading-relaxed"></p>
+                  <button id="members-request-reset" type="button" class="vs-btn-secondary vs-focus min-h-[36px] lg:min-h-[30px] px-3 py-1 rounded-[4px] font-medium cursor-pointer">
+                    Faire une autre demande
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- VIEW 6: DEDICATED EXTENSION & PRICING PAGE (SCENARIO R + R-PX-01..R-PX-15, ZERO ONLINE BILLING) -->
         <section id="view-extension" data-view="extension" class="hidden space-y-4 sm:space-y-5">
           <!-- Context Banner (shown when triggered from 6th SIRET, Batch CSV, Daily Alert, or Connecteurs; return button lives persistently in sticky topbar) -->
@@ -1216,9 +1372,9 @@
                   </div>
                   <ul class="space-y-2.5 p-0 m-0 list-none text-[#374151]">
                     <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Jusqu'à 25 SIRET</strong> surveillés en continu</span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Jusqu'à 3 membres inclus</strong> sur un même espace</span></li>
                     <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span>Jusqu'à <strong>10 remplacements</strong> de SIRET / 30 j</span></li>
-                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Import CSV en lot</strong> de votre parc existant</span></li>
-                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Alertes email quotidiennes (J+1 Géorisques)</strong></span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Import CSV en lot</strong> et <strong>alertes quotidiennes J+1</strong></span></li>
                     <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span>Fiches DREAL, Synthèse IA et exports CSV complets</span></li>
                   </ul>
                 </div>
@@ -1246,10 +1402,10 @@
                   </div>
                   <ul class="space-y-2.5 p-0 m-0 list-none text-[#374151]">
                     <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Jusqu'à 100 SIRET</strong> (+ packs <strong>+50 SIRET</strong> à <span id="price-portfolio-pack" class="tabular-nums">+50 €</span>/mois jusqu'à 250)</span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Jusqu'à 5 membres inclus</strong> sur votre espace partagé</span></li>
                     <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span>Jusqu'à <strong>50 remplacements</strong> de SIRET / 30 j</span></li>
                     <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Alertes Microsoft Teams ou Slack (J+1)</strong> incluses</span></li>
-                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span>Tout le palier Essentiel (CSV lot, J+1 email, Synthèse IA)</span></li>
-                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span>Accompagnement initial à l'import de votre portefeuille</span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span>Tout le palier Essentiel + accompagnement import initial</span></li>
                   </ul>
                 </div>
                 <button id="select-tier-portfolio" type="button" data-select-tier="portfolio_100" class="vs-btn-primary vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px] font-semibold cursor-pointer whitespace-nowrap">
@@ -1276,10 +1432,10 @@
                   </div>
                   <ul class="space-y-2.5 p-0 m-0 list-none text-[#374151]">
                     <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Jusqu'à 500 SIRET</strong> (rotation interne illimitée)</span></li>
+                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Jusqu'à 15 membres inclus</strong> (espaces cloisonnés sur demande)</span></li>
                     <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span>Tout le palier Portefeuille inclus</span></li>
                     <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>Synchronisation CRM, outil EHS ou Power BI</strong></span></li>
                     <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span><strong>API REST JSON, Webhooks HMAC et MCP</strong> (usage interne)</span></li>
-                    <li class="flex items-start gap-2"><span class="text-[#15803D] font-semibold">✓</span><span>Audit initial de votre portefeuille SIRET</span></li>
                   </ul>
                 </div>
                 <button id="select-tier-enterprise" type="button" data-select-tier="enterprise_500" class="vs-btn-secondary vs-focus w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[4px] font-semibold cursor-pointer whitespace-nowrap">
@@ -1338,6 +1494,14 @@
                     <td class="py-2.5 px-3 text-center tabular-nums font-semibold text-[#143D2B] bg-[#F2F7F4]">100 <span class="font-normal text-[#4B5563]">(+50)</span></td>
                     <td class="py-2.5 px-3 text-center tabular-nums">500</td>
                     <td class="py-2.5 pl-3 pr-5 text-center tabular-nums">500 à France</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="py-2.5 pl-5 pr-3 font-medium text-[#111111]">Membres autorisés sur l'espace</th>
+                    <td class="py-2.5 px-3 text-center tabular-nums">1</td>
+                    <td class="py-2.5 px-3 text-center tabular-nums">Jusqu'à 3</td>
+                    <td class="py-2.5 px-3 text-center tabular-nums font-semibold text-[#143D2B] bg-[#F2F7F4]">Jusqu'à 5</td>
+                    <td class="py-2.5 px-3 text-center tabular-nums">Jusqu'à 15</td>
+                    <td class="py-2.5 pl-3 pr-5 text-center">Sur mesure</td>
                   </tr>
                   <tr>
                     <th scope="row" class="py-2.5 pl-5 pr-3 font-medium text-[#111111]">Remplacements de SIRET / 30 j</th>
@@ -1503,6 +1667,15 @@
               </details>
               <details class="group">
                 <summary class="vs-focus px-5 py-3.5 min-h-[44px] cursor-pointer flex items-center justify-between gap-3 font-medium text-[#111111] hover:bg-[#F9F9FB] select-none">
+                  <span>Comment fonctionne la notion d'espace et le nombre d'utilisateurs ?</span>
+                  <span class="text-[#6B7280] shrink-0" aria-hidden="true">+</span>
+                </summary>
+                <p class="px-5 pb-4 m-0 text-[#4B5563] leading-relaxed">
+                  Un abonnement couvre un espace dédié et isolé (sans facturation au siège) : 1 membre en Gratuit, jusqu'à 3 membres en Essentiel, 5 en Portefeuille et 15 en Entreprise. Aucun utilisateur d'un même domaine n'est rattaché automatiquement : seuls les emails explicitement déclarés accèdent au portefeuille (chaque membre via son propre lien magique), et vous pouvez demander l'ajout ou le retrait de collègues depuis l'onglet Membres.
+                </p>
+              </details>
+              <details class="group">
+                <summary class="vs-focus px-5 py-3.5 min-h-[44px] cursor-pointer flex items-center justify-between gap-3 font-medium text-[#111111] hover:bg-[#F9F9FB] select-none">
                   <span>Mes listes de SIRET surveillés restent-elles confidentielles ?</span>
                   <span class="text-[#6B7280] shrink-0" aria-hidden="true">+</span>
                 </summary>
@@ -1646,6 +1819,12 @@
           subtitle: "Diffusez automatiquement la veille ICPE dans Teams, votre CRM, outil EHS ou assistant IA",
           backLabel: "Retour aux connecteurs",
           crumb: "Connecteurs"
+        },
+        members: {
+          title: "Membres de l'espace",
+          subtitle: "Accès partagé sur votre portefeuille SIRET, sans rattachement automatique par domaine",
+          backLabel: "Retour aux membres",
+          crumb: "Membres"
         },
         extension: {
           title: "Extension et tarifs",
@@ -4061,6 +4240,10 @@
         document.getElementById("sidebar-upgrade-btn").classList.toggle("hidden", isPro);
         document.getElementById("sidebar-manage-volume-btn").classList.toggle("hidden", !isPro);
         document.getElementById("sidebar-api-badge").classList.toggle("hidden", isPro);
+        const navMembersBadge = document.getElementById("nav-badge-members");
+        if (navMembersBadge) {
+          navMembersBadge.textContent = isPro ? "4 / 15" : "1 / 1";
+        }
         document.getElementById("import-csv-pro-badge").classList.toggle("hidden", isPro);
         document.getElementById("modal-batch-csv-badge").classList.toggle("hidden", isPro);
         document.getElementById("digest-instant-badge").classList.toggle("hidden", isPro);
@@ -5372,12 +5555,12 @@
         if (isPro) {
           planText.appendChild(document.createTextNode("Votre espace actuel : "));
           planText.appendChild(el("strong", "", "Espace étendu"));
-          planText.appendChild(document.createTextNode(" (" + watchedCount + " / " + PRO_SIRET_LIMIT + " SIRET suivis) · Import CSV en lot, alertes quotidiennes J+1 et exports CSV actifs."));
+          planText.appendChild(document.createTextNode(" (" + watchedCount + " / " + PRO_SIRET_LIMIT + " SIRET · 4 / 15 membres) · Import CSV en lot, alertes quotidiennes J+1 et exports CSV actifs."));
           planRule.textContent = "Volume actif : " + watchedCount + " SIRET";
         } else {
           planText.appendChild(document.createTextNode("Votre espace actuel : "));
           planText.appendChild(el("strong", "", "Espace gratuit"));
-          planText.appendChild(document.createTextNode(" (" + watchedCount + " / " + FREE_SIRET_LIMIT + " SIRET suivis) · Fiches DREAL, Synthèse IA, alertes lundi et exports CSV inclus."));
+          planText.appendChild(document.createTextNode(" (" + watchedCount + " / " + FREE_SIRET_LIMIT + " SIRET · 1 membre) · Fiches DREAL, Synthèse IA, alertes lundi et exports CSV inclus."));
           planRule.textContent = "Rotation gratuite : max 2 remplacements / 30 j";
         }
 
@@ -5535,6 +5718,40 @@
         );
       }
 
+      function renderMembersView() {
+        const isPro = state.scaleMode === "pro";
+        const members = isPro
+          ? [
+              { email: "a***@cabinet-ssp-demo.fr", role: "Membre connecté", status: "Actif · 21/12" },
+              { email: "c***@cabinet-ssp-demo.fr", role: "Membre autorisé", status: "Actif · 20/12" },
+              { email: "e***@cabinet-ssp-demo.fr", role: "Membre autorisé", status: "Actif · 18/12" },
+              { email: "v***@cabinet-ssp-demo.fr", role: "Membre autorisé", status: "Lien magique actif" }
+            ]
+          : [
+              { email: "a***@cabinet-ssp-demo.fr", role: "Membre unique", status: "Actif · session en cours" }
+            ];
+        const cap = isPro ? 15 : 1;
+
+        document.getElementById("members-quota-pill").textContent = members.length + " / " + cap + (cap > 1 ? " membres" : " membre");
+        document.getElementById("members-space-name").textContent = isPro ? "Espace étendu · Cabinet SSP Demo" : "Espace gratuit (personnel)";
+        document.getElementById("members-tier-cap-label").textContent = "Plafond : " + cap + (cap > 1 ? " membres" : " membre");
+
+        const host = document.getElementById("members-current-list");
+        host.replaceChildren();
+        for (const m of members) {
+          const row = el("div", "px-5 py-3 flex flex-wrap items-center justify-between gap-2 bg-[#FFFFFF]");
+          row.appendChild(el("div", "min-w-0", [
+            el("div", "font-medium font-mono text-[#111111]", m.email),
+            el("div", "text-[#6B7280] mt-0.5", m.role)
+          ]));
+          row.appendChild(el("span", "px-2 py-0.5 rounded-[3px] vs-badge-clear font-medium whitespace-nowrap", m.status));
+          host.appendChild(row);
+        }
+
+        document.getElementById("members-free-notice").classList.toggle("hidden", isPro);
+        document.getElementById("members-request-wrap").classList.toggle("hidden", !isPro);
+      }
+
       function renderAll() {
         renderAuthShell();
         renderSyncStatus();
@@ -5546,6 +5763,7 @@
         renderDeadlines();
         renderDigest();
         renderApiPanel();
+        renderMembersView();
         renderExtensionView();
         renderCanaryLog();
         if (state.activeView === "dossier") renderDossierPage();
@@ -5660,6 +5878,86 @@
           "essentiel_25",
           "csv_batch"
         );
+      });
+
+      // Onboarding Step 2 (optional): team members request without blocking free onboarding
+      document.getElementById("onboarding-team-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const raw = document.getElementById("onboarding-team-emails").value;
+        const emails = raw.split(/\r?\n/).map(function (l) { return l.trim().toLowerCase(); }).filter(Boolean);
+        const errEl = document.getElementById("onboarding-team-error");
+        if (emails.length === 0) {
+          errEl.textContent = "Saisissez au moins une adresse email professionnelle.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        const invalid = emails.find(function (m) { return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m); });
+        if (invalid) {
+          errEl.textContent = "Format d'email invalide : " + invalid;
+          errEl.classList.remove("hidden");
+          return;
+        }
+        errEl.classList.add("hidden");
+        pushCanaryEvent("TEAM_ONBOARDING_REQUEST", "Onboarding 0 SIRET : demande espace équipe (" + emails.length + " collègue" + (emails.length > 1 ? "s" : "") + ")");
+        document.getElementById("onboarding-team-confirmation-text").textContent =
+          "Demande enregistrée pour " + emails.length + " collègue" + (emails.length > 1 ? "s" : "") + " : nous vous contacterons pour ouvrir votre espace partagé.";
+        document.getElementById("onboarding-team-confirmation").classList.remove("hidden");
+        document.getElementById("onboarding-team-emails").value = "";
+      });
+      document.getElementById("onboarding-team-see-tiers").addEventListener("click", function () {
+        openExtensionPage(
+          "Partagez un même portefeuille sans facturation au siège : 3 membres en Essentiel, 5 en Portefeuille, 15 en Entreprise.",
+          "portfolio_100",
+          "quota_extension"
+        );
+      });
+
+      // Members View actions (free upgrade bridge + paid member modification request form)
+      document.getElementById("members-view-pricing-btn").addEventListener("click", function () {
+        openExtensionPage(
+          "Chaque abonnement couvre un espace dédié et isolé : 1 membre en Gratuit, 3 en Essentiel, 5 en Portefeuille, 15 en Entreprise.",
+          state.scaleMode === "pro" ? "enterprise_500" : "portfolio_100",
+          "quota_extension"
+        );
+      });
+      document.getElementById("members-upgrade-cta").addEventListener("click", function () {
+        pushCanaryEvent("UPGRADE_CLICK", "Clic depuis Membres (espace gratuit 1/1) -> offres équipe");
+        openExtensionPage(
+          "Passez à Essentiel (3 membres) ou Portefeuille (5 membres) pour partager votre portefeuille SIRET avec vos collègues.",
+          "essentiel_25",
+          "quota_extension"
+        );
+      });
+      document.getElementById("members-request-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const actionSel = document.getElementById("members-action-select");
+        const actionLabel = actionSel.options[actionSel.selectedIndex].textContent;
+        const raw = document.getElementById("members-emails-input").value;
+        const emails = raw.split(/\r?\n/).map(function (l) { return l.trim().toLowerCase(); }).filter(Boolean);
+        const errEl = document.getElementById("members-form-error");
+        if (emails.length === 0) {
+          errEl.textContent = "Indiquez au moins un email professionnel.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        const invalid = emails.find(function (m) { return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m); });
+        if (invalid) {
+          errEl.textContent = "Format d'email invalide : " + invalid;
+          errEl.classList.remove("hidden");
+          return;
+        }
+        errEl.classList.add("hidden");
+        pushCanaryEvent("TEAM_MEMBERS_REQUEST", actionLabel + " (" + emails.length + " email" + (emails.length > 1 ? "s" : "") + ")");
+        document.getElementById("members-request-confirmation-text").textContent =
+          actionLabel + " pour " + emails.length + " adresse" + (emails.length > 1 ? "s" : "") + " enregistrée. Vérification et mise à jour de l'espace sous 24 h ouvrées.";
+        document.getElementById("members-request-form").classList.add("hidden");
+        document.getElementById("members-request-confirmation").classList.remove("hidden");
+      });
+      document.getElementById("members-request-reset").addEventListener("click", function () {
+        document.getElementById("members-emails-input").value = "";
+        document.getElementById("members-note-input").value = "";
+        document.getElementById("members-request-confirmation").classList.add("hidden");
+        document.getElementById("members-request-form").classList.remove("hidden");
       });
 
       document.getElementById("open-mobile-nav").addEventListener("click", function (e) { openMobileSidebar(e.currentTarget); });
