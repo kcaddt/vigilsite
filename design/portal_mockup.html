@@ -162,6 +162,12 @@
       <button id="trigger-session-expired" type="button" class="vs-focus text-xs text-[#4B5563] hover:text-[#111111] underline cursor-pointer">
         Session expirée
       </button>
+      <button id="trigger-batch-csv-demo" type="button" class="vs-focus text-xs text-[#143D2B] hover:text-[#0D2B1E] font-medium underline cursor-pointer">
+        Import CSV (démo)
+      </button>
+      <button id="trigger-error-preview" type="button" class="vs-focus text-xs text-[#4B5563] hover:text-[#111111] underline cursor-pointer">
+        Erreurs (403/404/500)
+      </button>
       <div id="scale-bar-summary" class="hidden xl:block text-xs text-[#374151] tabular-nums border-l border-[#D1D5DB] pl-3">
         Espace gratuit : 4 / 5 SIRET · 3 APMD actives (1 dépassée)
       </div>
@@ -188,6 +194,9 @@
           <button type="button" data-auth-step="sent" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB] text-xs font-medium cursor-pointer">2. Lien envoyé</button>
           <button type="button" data-auth-step="verify" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB] text-xs font-medium cursor-pointer">3. Validation</button>
           <button type="button" data-auth-step="expired" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB] text-xs font-medium cursor-pointer">4. Lien expiré</button>
+          <button type="button" data-auth-step="disposable" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB] text-xs font-medium cursor-pointer">5. Email refusé</button>
+          <button type="button" data-auth-step="domain_cap" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB] text-xs font-medium cursor-pointer">6. 2 espaces / domaine</button>
+          <button type="button" data-auth-step="suspended" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB] text-xs font-medium cursor-pointer">7. Suspendu</button>
         </div>
       </div>
 
@@ -204,13 +213,13 @@
                 <div class="space-y-1.5">
                   <h1 id="auth-main-heading" tabindex="-1" class="vs-focus text-lg font-semibold text-[#111111] m-0 tracking-[-0.01em]">Accéder à votre espace VigilSite</h1>
                   <p class="text-xs text-[#4B5563] m-0 leading-relaxed">
-                    Saisissez votre adresse email pour recevoir un lien de connexion sécurisé (sans mot de passe). Lors d'une première visite, votre espace gratuit est créé automatiquement.
+                    Saisissez votre adresse email pour recevoir un lien de connexion sécurisé. Lors d'une première visite, votre espace gratuit est créé automatiquement.
                   </p>
                 </div>
 
                 <form id="auth-login-form" class="space-y-4 text-xs">
                   <div class="space-y-1.5">
-                    <label for="auth-email-input" class="block font-medium text-[#111111]">Adresse email</label>
+                    <label for="auth-email-input" class="block font-medium text-[#111111]">Adresse email professionnelle</label>
                     <input
                       id="auth-email-input"
                       type="email"
@@ -220,11 +229,18 @@
                       placeholder="prenom.nom@entreprise.fr"
                       class="vs-input vs-focus w-full min-h-[44px] lg:min-h-[38px] px-3 py-2 text-xs sm:text-[13px] rounded-[4px] placeholder:text-[#6B7280]"
                     />
-                    <p class="text-xs text-[#6B7280] m-0">Adresse email professionnelle recommandée (aucune restriction bloquante).</p>
+                    <p class="text-xs text-[#6B7280] m-0">Adresse email professionnelle requise (les messageries personnelles et jetables ne sont pas acceptées).</p>
+                    <div id="auth-email-error" role="alert" class="hidden p-2.5 rounded-[4px] border border-[#FECACA] bg-[#FEF2F2] text-xs text-[#991B1B] font-medium space-y-1"></div>
                   </div>
                   <button type="submit" class="vs-btn-primary vs-focus w-full min-h-[44px] lg:min-h-[38px] px-4 py-2 rounded-[4px] text-xs font-semibold cursor-pointer">
                     Recevoir mon lien de connexion
                   </button>
+                  <p class="text-[11px] text-[#6B7280] m-0 leading-relaxed">
+                    En ouvrant un espace, vous acceptez nos
+                    <a href="https://vigilsite.com/confidentialite.html" target="_blank" rel="noopener noreferrer" class="vs-focus underline text-[#374151] hover:text-[#111111]">Conditions d'utilisation</a>
+                    et notre
+                    <a href="https://vigilsite.com/confidentialite.html" target="_blank" rel="noopener noreferrer" class="vs-focus underline text-[#374151] hover:text-[#111111]">Politique de confidentialité</a>.
+                  </p>
                 </form>
               </div>
 
@@ -266,28 +282,6 @@
                   </button>
                 </div>
               </div>
-
-              <!-- Transactional Magic Link Email Preview (no external trackers/images) -->
-              <div class="border border-[#E5E7EB] rounded-[4px] overflow-hidden">
-                <div class="px-3.5 py-2.5 bg-[#F9F9FB] border-b border-[#E5E7EB] space-y-0.5">
-                  <div class="flex flex-wrap items-center justify-between gap-2 text-[#6B7280]">
-                    <span>Aperçu de l'email · De : connexion@vigilsite.com</span>
-                    <span>Texte sobre sans image externe</span>
-                  </div>
-                  <div class="font-semibold text-[#111111]">Objet : Votre lien de connexion VigilSite (valable 15 min)</div>
-                </div>
-                <div class="p-4 bg-[#FFFFFF] space-y-3 leading-relaxed text-[#374151]">
-                  <p class="m-0">Bonjour,</p>
-                  <p class="m-0">Cliquez sur le bouton ci-dessous pour accéder à votre espace de veille ICPE VigilSite. Ce lien est personnel, à usage unique et expire dans 15 minutes.</p>
-                  <div>
-                    <button id="auth-email-preview-cta" type="button" class="vs-btn-primary vs-focus min-h-[40px] lg:min-h-[34px] px-4 py-2 rounded-[4px] text-xs font-semibold cursor-pointer">
-                      Confirmer ma connexion →
-                    </button>
-                  </div>
-                  <p class="m-0 text-[#6B7280] break-all">Lien de secours : https://app.vigilsite.com/auth/verify?t=9f3a…c81e</p>
-                  <p class="m-0 text-[#6B7280] pt-2 border-t border-[#E5E7EB]">Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet email.</p>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -318,11 +312,6 @@
                     Accéder au portefeuille (4 SIRET) →
                   </button>
                 </div>
-              </div>
-
-              <div class="pt-4 border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
-                <span>Protection anti-pré-clic (Safe Links / Mimecast).</span>
-                <span>Lien consommé uniquement au clic</span>
               </div>
             </div>
           </div>
@@ -358,6 +347,75 @@
               </div>
             </div>
           </div>
+
+          <!-- AUTH STEP 6: CORPORATE DOMAIN FREE-WORKSPACE CAP REACHED (2 FREE WORKSPACES / DOMAIN) -->
+          <div id="auth-step-domain_cap" class="hidden flex-1">
+            <div class="h-full p-6 flex flex-col justify-between gap-6 text-xs">
+              <div class="space-y-5">
+                <div class="space-y-2">
+                  <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] vs-badge-warn font-medium">
+                    <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0 text-[#B45309]" aria-hidden="true"><circle cx="5" cy="5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8" /></svg>
+                    <span>Limite domaine entreprise atteinte</span>
+                  </div>
+                  <h2 class="text-lg font-semibold text-[#111111] m-0 tracking-[-0.01em]">Votre organisation dispose déjà de 2 espaces gratuits</h2>
+                  <p class="text-[#4B5563] m-0 leading-relaxed">
+                    L'offre gratuite est limitée à <strong>2 espaces personnels par domaine professionnel</strong> (<span id="auth-domain-cap-host" class="font-mono text-[#111111]">cabinet-ssp-demo.fr</span>).
+                  </p>
+                </div>
+
+                <div class="p-3.5 rounded-[4px] border border-[#E5E7EB] bg-[#F9F9FB] text-[#374151] leading-relaxed space-y-1">
+                  <div class="font-semibold text-[#111111]">Partager un même portefeuille avec vos collègues</div>
+                  <p class="m-0">Ouvrez un espace équipe (3 membres dès Essentiel, 5 en Portefeuille, 15 en Entreprise) ou demandez à un collègue de vous ajouter à son espace payant existant.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="auth-domain-cap-team-btn" type="button" class="vs-btn-primary vs-focus min-h-[44px] lg:min-h-[38px] px-4 py-2 rounded-[4px] font-semibold cursor-pointer">
+                    Voir les offres espace équipe →
+                  </button>
+                  <button id="auth-domain-cap-back-btn" type="button" class="vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[38px] px-3.5 py-2 rounded-[4px] font-medium cursor-pointer">
+                    Essayer une autre adresse
+                  </button>
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
+                <span>Aucune donnée d'un autre espace n'est partagée.</span>
+                <a href="https://vigilsite.com/#audit-request-box" target="_blank" rel="noopener noreferrer" class="vs-focus text-[#143D2B] font-medium hover:underline">Nous contacter ↗</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- AUTH STEP 7: WORKSPACE SUSPENDED (COUNTERPART TO ADMIN V1 SUSPEND ACTION) -->
+          <div id="auth-step-suspended" class="hidden flex-1">
+            <div class="h-full p-6 flex flex-col justify-between gap-6 text-xs">
+              <div class="space-y-5">
+                <div class="space-y-2">
+                  <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] vs-badge-crit font-medium">
+                    <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0 text-[#991B1B]" aria-hidden="true"><polygon points="5,1 9.5,9 0.5,9" fill="currentColor" /></svg>
+                    <span>Accès suspendu</span>
+                  </div>
+                  <h2 class="text-lg font-semibold text-[#111111] m-0 tracking-[-0.01em]">Votre espace VigilSite est temporairement suspendu</h2>
+                  <p class="text-[#4B5563] m-0 leading-relaxed">
+                    L'ouverture de session pour <span id="auth-suspended-email" class="font-semibold text-[#111111]">a***@cabinet-ssp-demo.fr</span> est actuellement désactivée (fin de période pilote, renouvellement en attente ou vérification de sécurité). Vos listes de SIRET restent conservées le temps du traitement.
+                  </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <a href="https://vigilsite.com/#audit-request-box" target="_blank" rel="noopener noreferrer" class="vs-btn-primary vs-focus min-h-[44px] lg:min-h-[38px] px-4 py-2 rounded-[4px] font-semibold inline-flex items-center">
+                    Contacter le support VigilSite ↗
+                  </a>
+                  <button id="auth-suspended-back-btn" type="button" class="vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[38px] px-3.5 py-2 rounded-[4px] font-medium cursor-pointer">
+                    Changer d'adresse
+                  </button>
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
+                <span>Réponse sous 24 h ouvrées.</span>
+                <a href="https://vigilsite.com/" target="_blank" rel="noopener noreferrer" class="vs-focus text-[#143D2B] font-medium hover:underline">Retour à vigilsite.com ↗</a>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Right 5/12: Reassurance & Free Space Summary (matched height via items-stretch + flex justify-between) -->
@@ -371,7 +429,7 @@
             <ul class="space-y-3 p-0 m-0 list-none">
               <li class="flex items-start gap-2.5">
                 <svg width="14" height="14" viewBox="0 0 12 12" class="shrink-0 mt-0.5 text-[#34D399]" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" /></svg>
-                <span><strong class="text-[#FFFFFF]">Jusqu'à 5 SIRET suivis</strong> sur la base publique Géorisques pré-indexée (Autorisation et Enregistrement).</span>
+                <span><strong class="text-[#FFFFFF]">Jusqu'à 5 SIRET · 1 membre</strong> sur la base publique Géorisques pré-indexée (Autorisation et Enregistrement).</span>
               </li>
               <li class="flex items-start gap-2.5">
                 <svg width="14" height="14" viewBox="0 0 12 12" class="shrink-0 mt-0.5 text-[#34D399]" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" /></svg>
@@ -385,8 +443,8 @@
           </div>
 
           <div class="pt-4 border-t border-[#214D39] space-y-1.5 text-[#C4DAD0] leading-relaxed">
-            <div class="font-semibold text-[#FFFFFF]">Confidentialité de vos portefeuilles</div>
-            <p class="m-0">Vos listes de SIRET surveillés (actifs industriels, dossiers d'audit ou clients assurés) restent strictement privées et isolées par compte.</p>
+            <div class="font-semibold text-[#FFFFFF]">Confidentialité de vos espaces</div>
+            <p class="m-0">Vos listes de SIRET surveillés (actifs industriels, dossiers d'audit ou clients assurés) restent strictement isolées par espace, sans rattachement automatique par domaine.</p>
           </div>
         </aside>
       </div>
@@ -398,12 +456,13 @@
     <!-- Mobile Sidebar Backdrop -->
     <div id="mobile-sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-[#111111]/40 lg:hidden"></div>
 
-    <!-- FOREST GREEN VERTICAL SIDEBAR (236px) -->
+    <!-- FOREST GREEN VERTICAL SIDEBAR (236px, full-height stretch rail + sticky inner viewport column) -->
     <aside
       id="sidebar"
-      class="vs-sidebar fixed lg:sticky lg:self-start top-0 left-0 z-50 lg:z-20 h-screen w-[236px] shrink-0 flex flex-col border-r border-[#0E2C1F] -translate-x-full lg:translate-x-0 transition-transform duration-150"
+      class="vs-sidebar fixed top-0 bottom-0 left-0 z-50 w-[236px] shrink-0 border-r border-[#0E2C1F] -translate-x-full transition-transform duration-150 lg:static lg:z-20 lg:translate-x-0 lg:self-stretch lg:min-h-screen"
       aria-label="Navigation principale"
     >
+      <div id="sidebar-inner" class="h-full flex flex-col lg:sticky lg:top-0 lg:h-screen">
       <!-- Brand Identity -->
       <div class="h-14 px-4 border-b border-[#214D39] flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -555,6 +614,7 @@
           <span class="truncate" title="Compte connecté">a***@cabinet-ssp-demo.fr</span>
           <button id="logout-demo-btn" type="button" class="vs-focus-light min-h-[44px] lg:min-h-[28px] px-1.5 inline-flex items-center text-[#C4DAD0] hover:text-[#FFFFFF] underline shrink-0 cursor-pointer">Déconnexion</button>
         </div>
+      </div>
       </div>
     </aside>
 
@@ -940,11 +1000,20 @@
         <section id="view-digest" data-view="digest" class="hidden">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div class="lg:col-span-5 min-w-0 bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-5 space-y-4">
-              <div class="pb-3 border-b border-[#E5E7EB]">
-                <h2 class="text-sm font-semibold text-[#111111] m-0">Configuration des alertes email</h2>
-                <p class="text-xs text-[#4B5563] mt-1 mb-0">Pour les équipes risque, SSP, foncières et avocats qui suivent leurs dossiers depuis leur messagerie.</p>
+              <div class="pb-3 border-b border-[#E5E7EB] flex items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <h2 class="text-sm font-semibold text-[#111111] m-0">Configuration des alertes email</h2>
+                  <p class="text-xs text-[#4B5563] mt-1 mb-0">Pour les équipes risque, SSP, foncières et avocats qui suivent leurs dossiers depuis leur messagerie.</p>
+                </div>
+                <label class="inline-flex items-center gap-2 text-xs font-medium text-[#111111] cursor-pointer select-none shrink-0 pt-0.5">
+                  <input id="digest-enabled-toggle" type="checkbox" checked class="vs-focus h-4 w-4 accent-[#143D2B] cursor-pointer" />
+                  <span id="digest-enabled-label">Actives</span>
+                </label>
               </div>
-              <div class="space-y-3 text-xs">
+              <div id="digest-paused-banner" role="status" aria-live="polite" class="hidden p-3 rounded-[4px] border border-[#FDE68A] bg-[#FFFBEB] text-xs text-[#92400E] leading-relaxed">
+                Alertes email en pause : aucun digest ne sera envoyé jusqu'à réactivation. Vos fiches DREAL et échéances restent accessibles dans le portail.
+              </div>
+              <div id="digest-freq-options" class="space-y-3 text-xs">
                 <label id="digest-option-weekly" class="flex items-start gap-2.5 p-3 rounded-[4px] border border-[#143D2B] bg-[#EEF5F1] cursor-pointer">
                   <input type="radio" name="digest-freq" value="weekly" checked class="vs-focus mt-0.5 accent-[#143D2B]" />
                   <div class="flex-1">
@@ -964,9 +1033,12 @@
                 </label>
               </div>
               <div class="pt-3 border-t border-[#E5E7EB] space-y-2 text-xs">
-                <div class="font-medium text-[#111111]">Destinataire</div>
-                <div class="flex items-center justify-between px-3 py-2 rounded-[4px] border border-[#E5E7EB] bg-[#F9F9FB] text-[#4B5563]">
-                  <span class="truncate">a***@cabinet-ssp-demo.fr</span>
+                <div class="flex items-center justify-between gap-2">
+                  <span id="digest-recipient-heading" class="font-medium text-[#111111]">Destinataire</span>
+                  <button id="digest-manage-members-link" type="button" class="hidden vs-focus text-[#143D2B] font-medium hover:underline cursor-pointer">Gérer les membres →</button>
+                </div>
+                <div class="flex items-center justify-between gap-3 px-3 py-2 rounded-[4px] border border-[#E5E7EB] bg-[#F9F9FB] text-[#4B5563]">
+                  <span id="digest-recipient-label" class="truncate min-w-0">a***@cabinet-ssp-demo.fr</span>
                   <span class="inline-flex items-center gap-1.5 text-[#111111] shrink-0">
                     <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0 text-[#15803D]" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" /></svg>
                     Vérifié
@@ -1109,7 +1181,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div class="lg:col-span-6 min-w-0 bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-5 space-y-4">
               <div class="pb-3 border-b border-[#E5E7EB]">
-                <h3 class="text-sm font-semibold text-[#111111] m-0">Décrire votre besoin de connexion</h3>
+                <h3 class="text-sm font-semibold text-[#111111] m-0">Décrire votre besoin</h3>
                 <p class="text-xs text-[#4B5563] mt-1 mb-0">Indiquez les outils que vous utilisez : nous préparons la mise en place avec vos équipes métier ou IT.</p>
               </div>
 
@@ -1304,6 +1376,85 @@
                     Faire une autre demande
                   </button>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RGPD Space Deletion / Closure Card (Self-Serve for Free, Verified Request for Paid Team) -->
+          <div id="members-rgpd-card" class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-5 text-xs space-y-3">
+            <!-- Free Self-Serve RGPD Deletion -->
+            <div id="rgpd-free-delete-wrap" class="space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1 max-w-2xl">
+                  <div class="font-semibold text-[#111111]">Suppression de votre espace et effacement RGPD</div>
+                  <p class="text-[#4B5563] m-0 leading-relaxed">
+                    Vous pouvez supprimer immédiatement votre espace gratuit, votre liste de SIRET suivis et votre historique d'alertes. Action irréversible.
+                  </p>
+                </div>
+                <button id="rgpd-open-delete-btn" type="button" class="vs-focus min-h-[44px] lg:min-h-[34px] px-3.5 py-1.5 rounded-[4px] border border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] hover:bg-[#991B1B] hover:text-[#FFFFFF] font-semibold cursor-pointer shrink-0 whitespace-nowrap">
+                  Supprimer mon espace gratuit
+                </button>
+              </div>
+              <div id="rgpd-delete-confirm-box" class="hidden p-4 rounded-[4px] border border-[#FECACA] bg-[#FEF2F2] space-y-3">
+                <div class="font-semibold text-[#991B1B]">Confirmer la suppression définitive de cet espace gratuit</div>
+                <p class="text-[#7F1D1D] m-0 leading-relaxed">
+                  Tapez <code class="font-mono font-semibold px-1 py-0.5 rounded-[2px] bg-[#FFFFFF] border border-[#FECACA]">SUPPRIMER</code> pour effacer définitivement vos SIRET suivis, vos préférences d'alertes et votre accès Magic Link.
+                </p>
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <label for="rgpd-delete-input" class="sr-only">Tapez SUPPRIMER pour confirmer</label>
+                  <input id="rgpd-delete-input" type="text" placeholder="SUPPRIMER" class="vs-input vs-focus min-h-[44px] lg:min-h-[34px] px-3 py-1.5 rounded-[4px] font-mono text-xs sm:w-48" />
+                  <button id="rgpd-confirm-delete-btn" type="button" disabled class="vs-focus min-h-[44px] lg:min-h-[34px] px-3.5 py-1.5 rounded-[4px] bg-[#991B1B] text-[#FFFFFF] font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                    Confirmer la suppression
+                  </button>
+                  <button id="rgpd-cancel-delete-btn" type="button" class="vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[34px] px-3 py-1.5 rounded-[4px] font-medium cursor-pointer">
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Paid Shared Workspace Closure Request (Prevents Accidental Deletion by Any Member Without RBAC) -->
+            <div id="rgpd-pro-close-wrap" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1 max-w-2xl">
+                <div class="font-semibold text-[#111111]">Clôture d'un espace partagé et effacement RGPD</div>
+                <p class="text-[#4B5563] m-0 leading-relaxed">
+                  Cet espace étant partagé entre plusieurs membres (4 / 15), la clôture définitive est vérifiée manuellement sous 24 h ouvrées afin d'éviter toute suppression accidentelle.
+                </p>
+              </div>
+              <button id="rgpd-pro-close-btn" type="button" class="vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[34px] px-3.5 py-1.5 rounded-[4px] font-medium cursor-pointer shrink-0 whitespace-nowrap">
+                Demander la clôture de l'espace
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5C: APPLICATION ERROR STATES TEMPLATE (403 / 404 / 500) -->
+        <section id="view-error" data-view="error" class="hidden py-6 sm:py-10">
+          <div class="max-w-xl mx-auto space-y-4">
+            <div class="flex flex-wrap items-center justify-center gap-1.5 text-xs" role="group" aria-label="Sélecteur d'erreur applicative">
+              <button type="button" data-error-code="404" aria-pressed="true" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#143D2B] bg-[#143D2B] text-[#FFFFFF] font-medium cursor-pointer">404 · Dossier introuvable</button>
+              <button type="button" data-error-code="403" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB] font-medium cursor-pointer">403 · Accès refusé</button>
+              <button type="button" data-error-code="500" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB] font-medium cursor-pointer">500 · Incident temporaire</button>
+            </div>
+
+            <div class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-[4px] p-6 sm:p-8 space-y-5 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span id="error-code-badge" class="font-mono px-2 py-0.5 rounded-[3px] vs-badge-warn font-semibold">HTTP 404</span>
+                <span class="font-mono text-[#6B7280]">app.vigilsite.com</span>
+              </div>
+              <div class="space-y-1.5">
+                <h2 id="error-title" class="text-lg font-semibold text-[#111111] m-0 tracking-[-0.01em]">Établissement ou page introuvable</h2>
+                <p id="error-desc" class="text-[#4B5563] m-0 leading-relaxed">
+                  Ce lien ne correspond à aucun établissement suivi dans votre espace ou a été retiré de votre portefeuille.
+                </p>
+              </div>
+              <div class="pt-4 border-t border-[#E5E7EB] flex flex-wrap items-center gap-2">
+                <button id="error-primary-cta" type="button" class="vs-btn-primary vs-focus min-h-[44px] lg:min-h-[36px] px-4 py-2 rounded-[4px] font-semibold cursor-pointer">
+                  Retour au portefeuille
+                </button>
+                <a href="https://vigilsite.com/" target="_blank" rel="noopener noreferrer" class="vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[36px] px-3.5 py-2 rounded-[4px] font-medium inline-flex items-center">
+                  Aller sur vigilsite.com ↗
+                </a>
               </div>
             </div>
           </div>
@@ -1626,7 +1777,7 @@
                 />
               </div>
               <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E5E7EB]">
-                <span class="text-[#6B7280]">Devis HT, bon de commande entreprise ou pilote 60 jours (500 € HT déductibles) par virement.</span>
+                <span class="text-[#6B7280]">Devis HT, bon de commande entreprise ou pilote dédié de 60 jours sur cadrage (règlement par virement).</span>
                 <button type="submit" class="vs-btn-primary vs-focus w-full sm:w-auto min-h-[44px] lg:min-h-[38px] px-5 py-2 rounded-[4px] font-semibold cursor-pointer">
                   Demander un devis ou pilote
                 </button>
@@ -1662,7 +1813,7 @@
                   <span class="text-[#6B7280] shrink-0" aria-hidden="true">+</span>
                 </summary>
                 <p class="px-5 pb-4 m-0 text-[#4B5563] leading-relaxed">
-                  Après réception de votre demande, nous établissons un devis HT ou un cadrage de pilote dédié (60 jours à 500 € HT déductibles de la première année sur Portefeuille ou Entreprise). Le règlement s'effectue sur facture par virement bancaire ou bon de commande entreprise (facturation annuelle avec 2 mois offerts, ou mensuelle).
+                  Après réception de votre demande, nous établissons un devis HT ou un cadrage de pilote dédié de 60 jours sur votre périmètre. Le règlement s'effectue sur facture par virement bancaire ou bon de commande entreprise (facturation annuelle avec 2 mois offerts, ou mensuelle).
                 </p>
               </details>
               <details class="group">
@@ -1680,7 +1831,7 @@
                   <span class="text-[#6B7280] shrink-0" aria-hidden="true">+</span>
                 </summary>
                 <p class="px-5 pb-4 m-0 text-[#4B5563] leading-relaxed">
-                  Oui. Vos portefeuilles de SIRET (actifs industriels, sites assurés, dossiers d'audit SSP ou cibles M&amp;A sous NDA) sont strictement isolés sur votre compte. Ils ne sont jamais partagés ni mutualisés avec d'autres organisations, et la consultation s'effectue uniquement sur notre base pré-indexée sans solliciter le site ciblé.
+                  Oui. Vos portefeuilles de SIRET (actifs industriels, sites assurés, dossiers d'audit SSP ou cibles d'acquisition sous NDA) sont strictement isolés sur votre espace. Ils ne sont jamais partagés ni mutualisés avec d'autres organisations, et la consultation s'effectue uniquement sur notre base pré-indexée sans solliciter le site ciblé.
                 </p>
               </details>
               <details class="group">
@@ -1754,6 +1905,15 @@
         <p class="text-xs text-[#4B5563] m-0 leading-relaxed">
           <span id="add-site-help-prefix">Sélectionnez un établissement issu de la base Géorisques pré-indexée</span> (<span id="modal-quota-label" class="font-medium text-[#111111] tabular-nums">4 / 5 SIRET</span>).
         </p>
+        <!-- Free-Tier Swap Counter & Demo Guardrail Bar -->
+        <div id="modal-swap-bar" class="px-3 py-2 rounded-[4px] border border-[#E5E7EB] bg-[#F9F9FB] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="modal-swap-status" class="text-[#374151] tabular-nums">Remplacements gratuits : 0 / 2 sur 30 j · correction sous 2 min offerte</span>
+          <button id="modal-toggle-swap-cap-btn" type="button" class="vs-focus text-[#143D2B] font-medium hover:underline cursor-pointer shrink-0">Simuler plafond 2 / 2</button>
+        </div>
+        <div id="modal-swap-blocked-alert" role="alert" class="hidden p-3 rounded-[4px] border border-[#FDE68A] bg-[#FFFBEB] text-xs text-[#92400E] flex flex-wrap items-center justify-between gap-2">
+          <span>Plafond de <strong>2 remplacements / 30 j</strong> atteint sur l'espace gratuit. Vos sites suivis restent surveillés ; passez à Essentiel (10 remplacements / 30 j) pour continuer à remplacer des SIRET.</span>
+          <button id="modal-swap-upgrade-btn" type="button" class="vs-btn-primary vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] font-semibold cursor-pointer shrink-0">Voir Essentiel →</button>
+        </div>
         <div class="space-y-1.5">
           <label for="catalog-search-input" class="sr-only">Rechercher un établissement par SIRET, SIREN, code AIOT, nom ou commune</label>
           <input
@@ -1779,6 +1939,120 @@
     </div>
   </div>
 
+  <!-- MODAL: BATCH CSV IMPORT (STEP 1 DRAG-AND-DROP -> STEP 2 DETECTION & VALIDATION SCREEN) -->
+  <div id="batch-csv-modal" class="hidden fixed inset-0 z-50 bg-[#111111]/40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="batch-csv-title">
+    <div class="bg-[#FFFFFF] border border-[#858C98] rounded-[6px] max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-[#F9F9FB] border-b border-[#E5E7EB] flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 id="batch-csv-title" class="text-sm font-semibold text-[#111111] m-0">Importer des SIRET par fichier CSV</h3>
+          <div id="batch-csv-step-subtitle" class="text-xs text-[#4B5563] mt-0.5">Étape 1 / 2 · Déposez votre fichier CSV ou collez vos SIRET</div>
+        </div>
+        <button id="close-batch-csv-modal" type="button" class="vs-focus min-h-[44px] md:min-h-[32px] min-w-[44px] px-2.5 py-1 rounded-[4px] text-xs font-medium text-[#4B5563] hover:text-[#111111] hover:bg-[#E5E7EB]/60 cursor-pointer shrink-0">Fermer</button>
+      </div>
+
+      <!-- STEP 1: DRAG & DROP + SAMPLE + PASTE -->
+      <div id="csv-step-upload" class="p-5 space-y-4 overflow-y-auto text-xs">
+        <div
+          id="csv-dropzone"
+          tabindex="0"
+          role="button"
+          aria-label="Déposer un fichier CSV ou cliquer pour parcourir"
+          class="vs-focus border-2 border-dashed border-[#858C98] bg-[#F9F9FB] hover:border-[#143D2B] hover:bg-[#EEF5F1]/40 rounded-[6px] p-6 sm:p-8 text-center space-y-3 cursor-pointer transition-colors"
+        >
+          <div class="mx-auto w-10 h-10 rounded-[4px] bg-[#FFFFFF] border border-[#E5E7EB] flex items-center justify-center text-[#143D2B]">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true">
+              <path d="M12 16V4" />
+              <path d="M7.5 8.5L12 4l4.5 4.5" />
+              <path d="M4 16v3h16v-3" />
+            </svg>
+          </div>
+          <div class="space-y-1">
+            <div class="text-sm font-semibold text-[#111111]">Glissez-déposez votre fichier CSV ici</div>
+            <p class="text-[#4B5563] m-0">Format accepté : <code class="font-mono text-[#111111]">.csv</code> ou <code class="font-mono text-[#111111]">.txt</code> (séparateur virgule, point-virgule ou retour à la ligne · colonne SIRET 14 chiffres).</p>
+          </div>
+          <div class="pt-1 flex flex-wrap items-center justify-center gap-2">
+            <span class="vs-btn-primary px-3.5 py-1.5 rounded-[4px] font-semibold inline-flex items-center">Parcourir un fichier</span>
+            <button id="csv-load-sample-btn" type="button" class="vs-btn-secondary vs-focus min-h-[36px] px-3 py-1.5 rounded-[4px] font-medium cursor-pointer">
+              Charger un CSV d'exemple (8 lignes)
+            </button>
+          </div>
+          <input id="csv-file-input" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="csv-paste-input" class="font-medium text-[#111111]">Ou collez directement votre liste de SIRET</label>
+            <button id="csv-download-template-btn" type="button" class="vs-focus text-[#143D2B] font-medium hover:underline cursor-pointer">Télécharger un modèle (.csv)</button>
+          </div>
+          <textarea
+            id="csv-paste-input"
+            rows="3"
+            placeholder="siret;libelle&#10;31963279000733;ARKEMA Lacq&#10;31963279000014;Siège Arkema"
+            class="vs-input vs-focus w-full px-3 py-2 rounded-[4px] font-mono text-xs placeholder:text-[#6B7280]"
+          ></textarea>
+          <p id="csv-upload-error" role="alert" class="hidden text-[#991B1B] font-medium m-0"></p>
+        </div>
+
+        <div class="pt-3 border-t border-[#E5E7EB] flex items-center justify-end gap-2">
+          <button id="csv-analyze-btn" type="button" class="vs-btn-primary vs-focus min-h-[44px] lg:min-h-[36px] px-4 py-2 rounded-[4px] font-semibold cursor-pointer">
+            Analyser les SIRET détectés →
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 2: VALIDATION SCREEN OF DETECTED SIRETS -->
+      <div id="csv-step-validate" class="hidden flex-1 flex flex-col min-h-0 text-xs">
+        <div class="p-4 sm:p-5 space-y-3 border-b border-[#E5E7EB] shrink-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="csv-file-meta" class="font-medium text-[#111111]">Fichier analysé : exemple_portefeuille_icpe.csv</div>
+            <button id="csv-back-upload-btn" type="button" class="vs-focus text-[#143D2B] font-medium hover:underline cursor-pointer">← Choisir un autre fichier</button>
+          </div>
+
+          <!-- 4 Detection Counters -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[#E5E7EB] border border-[#E5E7EB] rounded-[4px] overflow-hidden">
+            <div class="bg-[#FFFFFF] px-3 py-2.5">
+              <div class="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#4B5563]">Reconnus ICPE</div>
+              <div id="csv-stat-ready" class="mt-0.5 text-lg font-semibold tabular-nums text-[#143D2B]">0</div>
+            </div>
+            <div class="bg-[#FFFFFF] px-3 py-2.5">
+              <div class="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#4B5563]">Sièges non ICPE</div>
+              <div id="csv-stat-hq" class="mt-0.5 text-lg font-semibold tabular-nums text-[#92400E]">0</div>
+            </div>
+            <div class="bg-[#FFFFFF] px-3 py-2.5">
+              <div class="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#4B5563]">Déjà suivis</div>
+              <div id="csv-stat-dup" class="mt-0.5 text-lg font-semibold tabular-nums text-[#4B5563]">0</div>
+            </div>
+            <div class="bg-[#FFFFFF] px-3 py-2.5">
+              <div class="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#4B5563]">Invalides / absents</div>
+              <div id="csv-stat-invalid" class="mt-0.5 text-lg font-semibold tabular-nums text-[#991B1B]">0</div>
+            </div>
+          </div>
+
+          <!-- Filter Pills -->
+          <div id="csv-filter-bar" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrer les lignes détectées">
+            <button type="button" data-csv-filter="ALL" aria-pressed="true" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#143D2B] bg-[#143D2B] text-[#FFFFFF] font-medium cursor-pointer">Toutes les lignes</button>
+            <button type="button" data-csv-filter="IMPORTABLE" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#111111] hover:bg-[#F3F4F6] font-medium cursor-pointer">Importables</button>
+            <button type="button" data-csv-filter="ISSUES" aria-pressed="false" class="vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border border-[#858C98] bg-[#FFFFFF] text-[#111111] hover:bg-[#F3F4F6] font-medium cursor-pointer">Sièges et anomalies</button>
+          </div>
+        </div>
+
+        <!-- Detected Rows List -->
+        <div id="csv-validation-list" class="flex-1 overflow-y-auto divide-y divide-[#E5E7EB]"></div>
+
+        <!-- Validation Footer -->
+        <div class="px-5 py-3.5 bg-[#F9F9FB] border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <span id="csv-selection-summary" class="text-[#374151] font-medium tabular-nums">0 établissement sélectionné</span>
+          <div class="flex items-center gap-2">
+            <button id="csv-cancel-btn" type="button" class="vs-btn-secondary vs-focus min-h-[44px] lg:min-h-[36px] px-3.5 py-1.5 rounded-[4px] font-medium cursor-pointer">Annuler</button>
+            <button id="csv-confirm-import-btn" type="button" class="vs-btn-primary vs-focus min-h-[44px] lg:min-h-[36px] px-4 py-1.5 rounded-[4px] font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+              Importer la sélection
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast (supports optional inline Undo action) -->
   <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="hidden fixed bottom-4 right-4 z-50 max-w-md bg-[#111111] text-[#FFFFFF] rounded-[4px] px-4 py-3 text-xs"></div>
 
@@ -1790,10 +2064,73 @@
       const TODAY_FR = "21/12/2026";
       const USER_MASKED_EMAIL = "a***@cabinet-ssp-demo.fr";
       const FREE_SIRET_LIMIT = 5;
+      const FREE_SWAPS_LIMIT = 2;
       const PRO_SIRET_LIMIT = 500;
       const PAGE_SIZE = 25;
+      const CSV_MAX_FILE_BYTES = 512 * 1024;
+      const DISPOSABLE_DOMAINS = new Set([
+        "yopmail.com",
+        "mailinator.com",
+        "tempmail.com",
+        "guerrillamail.com",
+        "trashmail.com",
+        "10minutemail.com"
+      ]);
+      const FREEMAIL_DOMAINS = new Set([
+        "gmail.com",
+        "googlemail.com",
+        "hotmail.com",
+        "hotmail.fr",
+        "outlook.com",
+        "outlook.fr",
+        "live.com",
+        "live.fr",
+        "msn.com",
+        "yahoo.com",
+        "yahoo.fr",
+        "orange.fr",
+        "wanadoo.fr",
+        "free.fr",
+        "sfr.fr",
+        "bbox.fr",
+        "laposte.net",
+        "icloud.com",
+        "me.com",
+        "proton.me",
+        "protonmail.com"
+      ]);
+      function classifyBlockedEmailDomain(domain) {
+        const d = String(domain || "").trim().toLowerCase();
+        if (DISPOSABLE_DOMAINS.has(d)) return "disposable";
+        if (FREEMAIL_DOMAINS.has(d)) return "freemail";
+        return null;
+      }
       const GEORISQUES_FALLBACK_URL = "https://www.georisques.gouv.fr/risques/installations/donnees";
       const SVG_NS = "http://www.w3.org/2000/svg";
+
+      const ERROR_TEMPLATES = {
+        "404": {
+          badge: "HTTP 404",
+          badgeCls: "vs-badge-warn",
+          title: "Établissement ou page introuvable",
+          desc: "Ce lien ne correspond à aucun établissement suivi dans votre espace ou a été retiré de votre portefeuille.",
+          cta: "Retour au portefeuille"
+        },
+        "403": {
+          badge: "HTTP 403",
+          badgeCls: "vs-badge-crit",
+          title: "Accès non autorisé à cette ressource",
+          desc: "Votre session ne dispose pas des droits requis pour consulter cet espace ou cette interface d'administration. Vérifiez que vous êtes connecté avec la bonne adresse professionnelle.",
+          cta: "Retour à mon espace"
+        },
+        "500": {
+          badge: "HTTP 500",
+          badgeCls: "vs-badge-crit",
+          title: "Incident technique temporaire",
+          desc: "Le service VigilSite rencontre une indisponibilité momentanée. Vos listes de SIRET et vos alertes programmées sont intactes ; réessayez dans quelques instants.",
+          cta: "Recharger mon portefeuille"
+        }
+      };
 
       const VIEW_META = {
         portfolio: {
@@ -1831,6 +2168,12 @@
           subtitle: "Étendez votre capacité de veille ICPE et connectez vos outils internes",
           backLabel: "Retour aux offres",
           crumb: "Extension et tarifs"
+        },
+        error: {
+          title: "Page ou accès indisponible",
+          subtitle: "Aperçu des gabarits d'erreur applicatifs (403, 404 et 500)",
+          backLabel: "Retour au portefeuille",
+          crumb: "Erreur"
         }
       };
 
@@ -2770,6 +3113,43 @@
             timeline: [
               { date: "2026-09-25", type: "Inspection", label: "Rapport d'inspection DREAL — Sans proposition d'APMD", detail: "Visite périodique combustion et refroidissement sans proposition d'APMD.", pdf_url: GEORISQUES_FALLBACK_URL }
             ]
+          },
+          {
+            site_id: makeSiteId(9, 4),
+            siret: "89140255500042",
+            name: "ENTREPÔT FRIGORIFIQUE NORMANDIE",
+            city: "Saint-Étienne-du-Rouvray",
+            dept: "76",
+            regime: "Enregistrement",
+            seveso: "Non Seveso",
+            is_ied: false,
+            is_synthetic: true,
+            dreal: "DREAL Normandie",
+            act_date: "2026-11-18",
+            status_code: "OPEN",
+            status_label: "APMD en cours",
+            deadline_date: "2027-02-18",
+            suspension_risk: false,
+            primary_category: "Ammoniac / Détection",
+            pdf_url: GEORISQUES_FALLBACK_URL,
+            pdf_pages: 3,
+            is_scanned: true,
+            stats: { inspections: 6, acts: 5, apmd: 1, lifted: 0 },
+            rubriques: RUBRIQUE_SETS[2],
+            ncs: [
+              {
+                category: "Ammoniac / Détection",
+                severity: "Majeur",
+                deadline_date: "2027-02-18",
+                deadline: "2027-02-18 (3 mois)",
+                article: "Point 4.2 annexe I de l'arrêté du 27 mars 2014",
+                page: 2,
+                summary: "Absence de justificatif d'étalonnage annuel des détecteurs d'ammoniac en salle des machines froid positif."
+              }
+            ],
+            timeline: [
+              { date: "2026-11-18", type: "APMD", label: "Arrêté de mise en demeure (3 p., scanné)", detail: "Étalonnage des capteurs ammoniac exigé sous 3 mois.", pdf_url: GEORISQUES_FALLBACK_URL }
+            ]
           }
         ];
 
@@ -2785,19 +3165,31 @@
       // In-memory state only
       const state = {
         appSurface: "portal", // "auth" | "portal"
-        authStep: "login", // "login" | "sent" | "verify" | "expired"
-        authContextType: null, // null | "expired_session" | "logged_out"
+        authStep: "login", // "login" | "sent" | "verify" | "expired" | "disposable" | "domain_cap" | "suspended"
+        authContextType: null, // null | "expired_session" | "logged_out" | "deleted_rgpd"
         authEmail: "analyse@cabinet-ssp-demo.fr",
         authResendCooldown: 0,
         authResendTimer: null,
         scaleMode: "free", // "empty" (0 SIRET) | "free" (4 SIRET) | "pro" (120 SIRET)
-        activeView: "portfolio", // "portfolio" | "deadlines" | "digest" | "api" | "extension" | "dossier"
+        activeView: "portfolio", // "portfolio" | "deadlines" | "digest" | "api" | "members" | "extension" | "dossier" | "error"
         returnView: "portfolio",
         extensionReturnView: "portfolio",
         extensionContextReason: "",
         extensionBilling: "annual", // "annual" (default: 2 mois offerts) | "monthly"
         extensionRecommendedTier: "portfolio_100", // "essentiel_25" | "portfolio_100" | "enterprise_500" | "oem_api"
         syncDelayed: false,
+        freeSwapsUsed: 0,
+        freeTypoUndoAvailable: true,
+        recentlyAddedAt: {},
+        digestEnabled: true,
+        proCloseRequested: false,
+        errorCode: "404",
+        csvState: {
+          step: "upload",
+          fileName: "",
+          filter: "ALL",
+          rows: []
+        },
         watchedIdsByMode: {
           empty: [],
           free: ["0003900069", "0005205103", "0003802000", "0003013111"],
@@ -3164,7 +3556,8 @@
           state.activeModalId = null;
         }
         const anyOpen =
-          !document.getElementById("add-site-modal").classList.contains("hidden");
+          !document.getElementById("add-site-modal").classList.contains("hidden") ||
+          !document.getElementById("batch-csv-modal").classList.contains("hidden");
         if (!anyOpen) {
           const appShell = document.getElementById("app-shell");
           appShell.inert = false;
@@ -3269,6 +3662,7 @@
           return;
         }
         watchedIds.push(site.site_id);
+        state.recentlyAddedAt[site.site_id] = Date.now();
         state.selectedId = site.site_id;
         renderAll();
         renderCatalogModal();
@@ -3426,7 +3820,8 @@
       }
 
       function setAuthStep(step) {
-        if (step !== "login" && step !== "sent" && step !== "verify" && step !== "expired") return;
+        const validSteps = ["login", "sent", "verify", "expired", "disposable", "domain_cap", "suspended"];
+        if (!validSteps.includes(step)) return;
         state.authStep = step;
         if (step === "sent") {
           startResendCooldown();
@@ -3438,7 +3833,8 @@
       }
 
       function enterAuthSurface(step, contextType) {
-        closeAddModal(true);
+        closeDialogModal("add-site-modal", true);
+        closeDialogModal("batch-csv-modal", true);
         closeMobileSidebar(false);
         state.appSurface = "auth";
         state.authContextType = contextType || null;
@@ -3446,7 +3842,7 @@
         renderScaleBar();
         window.scrollTo({ top: 0, behavior: "instant" });
         const heading = document.getElementById("auth-main-heading");
-        if (heading && state.authStep === "login") heading.focus({ preventScroll: true });
+        if (heading && (state.authStep === "login" || state.authStep === "disposable")) heading.focus({ preventScroll: true });
       }
 
       function renderAuthShell() {
@@ -3462,12 +3858,51 @@
         if (!isAuth) return;
 
         const masked = maskEmail(state.authEmail);
+        const atIdx = String(state.authEmail || "").indexOf("@");
+        const emailHost = atIdx > 0 ? String(state.authEmail).slice(atIdx + 1).toLowerCase() : "cabinet-ssp-demo.fr";
         document.getElementById("auth-sent-email").textContent = masked;
         document.getElementById("auth-verify-email").textContent = masked;
+        document.getElementById("auth-domain-cap-host").textContent = classifyBlockedEmailDomain(emailHost) ? "cabinet-ssp-demo.fr" : emailHost;
+        document.getElementById("auth-suspended-email").textContent = masked;
 
-        const steps = ["login", "sent", "verify", "expired"];
-        for (const s of steps) {
-          document.getElementById("auth-step-" + s).classList.toggle("hidden", state.authStep !== s);
+        const isDisposable = state.authStep === "disposable";
+        const effectivePanel = isDisposable ? "login" : state.authStep;
+        const panelKeys = ["login", "sent", "verify", "expired", "domain_cap", "suspended"];
+        for (const p of panelKeys) {
+          document.getElementById("auth-step-" + p).classList.toggle("hidden", effectivePanel !== p);
+        }
+
+        const emailInput = document.getElementById("auth-email-input");
+        const emailErr = document.getElementById("auth-email-error");
+        if (isDisposable) {
+          let curDomain = emailInput.value.includes("@") ? emailInput.value.split("@")[1].trim().toLowerCase() : "";
+          let blockKind = classifyBlockedEmailDomain(curDomain);
+          if (!blockKind) {
+            emailInput.value = "prenom.nom@gmail.com";
+            curDomain = "gmail.com";
+            blockKind = "freemail";
+          }
+          emailErr.replaceChildren();
+          const msgText = blockKind === "disposable"
+            ? "Les adresses temporaires ou jetables (" + curDomain + ") ne sont pas acceptées. Utilisez votre adresse email professionnelle."
+            : "Adresse email professionnelle requise : les messageries personnelles (" + curDomain + ") ne sont pas acceptées.";
+          emailErr.appendChild(el("div", "", msgText));
+          const fallbackRow = el("div", "font-normal text-[#7F1D1D]");
+          fallbackRow.appendChild(document.createTextNode("Indépendant sans domaine dédié ? "));
+          const contactLink = el("a", "vs-focus underline font-semibold text-[#991B1B] hover:text-[#111111]", "Contactez-nous ↗");
+          contactLink.href = "https://vigilsite.com/#audit-request-box";
+          contactLink.target = "_blank";
+          contactLink.rel = "noopener noreferrer";
+          fallbackRow.appendChild(contactLink);
+          emailErr.appendChild(fallbackRow);
+          emailErr.classList.remove("hidden");
+        } else {
+          emailErr.replaceChildren();
+          emailErr.classList.add("hidden");
+          const curDomain = emailInput.value.includes("@") ? emailInput.value.split("@")[1].trim().toLowerCase() : "";
+          if (state.authStep === "login" && classifyBlockedEmailDomain(curDomain)) {
+            emailInput.value = state.authEmail || "analyse@cabinet-ssp-demo.fr";
+          }
         }
 
         document.querySelectorAll("[data-auth-step]").forEach(function (btn) {
@@ -3480,12 +3915,15 @@
         });
 
         const banner = document.getElementById("auth-context-banner");
-        if (state.authStep === "login" && state.authContextType === "expired_session") {
+        if (effectivePanel === "login" && state.authContextType === "expired_session") {
           banner.className = "px-5 py-3 border-b border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] text-xs leading-relaxed";
           banner.textContent = "Votre session a expiré par mesure de sécurité. Saisissez votre adresse email pour recevoir un nouveau lien de connexion.";
-        } else if (state.authStep === "login" && state.authContextType === "logged_out") {
+        } else if (effectivePanel === "login" && state.authContextType === "logged_out") {
           banner.className = "px-5 py-3 border-b border-[#C5DDD0] bg-[#EEF5F1] text-[#143D2B] text-xs leading-relaxed";
           banner.textContent = "Vous avez été déconnecté de votre espace VigilSite. Demandez un nouveau lien pour vous reconnecter.";
+        } else if (effectivePanel === "login" && state.authContextType === "deleted_rgpd") {
+          banner.className = "px-5 py-3 border-b border-[#C5DDD0] bg-[#EEF5F1] text-[#143D2B] text-xs leading-relaxed";
+          banner.textContent = "Votre espace gratuit, votre liste de SIRET et vos préférences d'alertes ont été définitivement supprimés conformément au RGPD.";
         } else {
           banner.className = "hidden px-5 py-3 border-b text-xs leading-relaxed";
           banner.textContent = "";
@@ -3718,9 +4156,16 @@
             login: "1. Email",
             sent: "2. Lien envoyé",
             verify: "3. Validation",
-            expired: "4. Lien expiré"
+            expired: "4. Lien expiré",
+            disposable: "5. Email personnel ou jetable refusé",
+            domain_cap: "6. Plafond 2 espaces/domaine",
+            suspended: "7. Espace suspendu"
           };
-          const ctxLabel = state.authContextType === "expired_session" ? " · Session expirée" : "";
+          const ctxLabel = state.authContextType === "expired_session"
+            ? " · Session expirée"
+            : state.authContextType === "deleted_rgpd"
+              ? " · Espace supprimé (RGPD)"
+              : "";
           summaryEl.textContent = "Parcours connexion Magic Link (" + (stepLabels[state.authStep] || "1. Email") + ")" + ctxLabel;
           return;
         }
@@ -3861,10 +4306,44 @@
           }
           function renderConfirmRemoveGroup() {
             rmHost.replaceChildren();
+            const isFree = state.scaleMode !== "pro";
+            const addedTs = state.recentlyAddedAt[site.site_id] || 0;
+            const withinGrace = Boolean(addedTs && (Date.now() - addedTs <= 120000) && state.freeTypoUndoAvailable);
+            const swapBlocked = isFree && !withinGrace && state.freeSwapsUsed >= FREE_SWAPS_LIMIT;
+
+            if (swapBlocked) {
+              const grp = el("div", "inline-flex flex-wrap items-center gap-2 p-1.5 rounded-[4px] border border-[#FDE68A] bg-[#FFFBEB]");
+              grp.setAttribute("role", "alert");
+              grp.appendChild(el("span", "px-1.5 text-xs font-medium text-[#92400E]", "Plafond de 2 remplacements / 30 j atteint."));
+              const upBtn = el("button", "vs-btn-primary vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[3px] text-xs font-semibold cursor-pointer", "Voir Essentiel →");
+              upBtn.type = "button";
+              upBtn.addEventListener("click", function () {
+                pushCanaryEvent("SWAP_CAP_HIT", "Tentative de 3e retrait/remplacement en espace gratuit");
+                openExtensionPage(
+                  "Vous avez atteint la limite de 2 remplacements de SIRET sur 30 jours en espace gratuit. Essentiel offre 10 remplacements / 30 j et Portefeuille 50 remplacements / 30 j.",
+                  "essentiel_25",
+                  "quota_extension"
+                );
+              });
+              const closeBtn = el("button", "vs-btn-secondary vs-focus min-h-[36px] lg:min-h-[28px] px-2 py-1 rounded-[3px] text-xs cursor-pointer", "Fermer");
+              closeBtn.type = "button";
+              closeBtn.addEventListener("click", renderInitialRemoveBtn);
+              grp.appendChild(upBtn);
+              grp.appendChild(closeBtn);
+              rmHost.appendChild(grp);
+              upBtn.focus();
+              return;
+            }
+
             const grp = el("div", "inline-flex flex-wrap items-center gap-1.5 p-1 rounded-[4px] border border-[#FECACA] bg-[#FEF2F2]");
             grp.setAttribute("role", "group");
             grp.setAttribute("aria-label", "Confirmer le retrait de " + site.name);
-            grp.appendChild(el("span", "px-2 text-xs font-medium text-[#991B1B]", "Retirer ce site ?"));
+            const swapNote = !isFree
+              ? "Retirer ce site ?"
+              : withinGrace
+                ? "Retirer ? (correction ≤ 2 min offerte)"
+                : "Retirer ? (remplacement " + (state.freeSwapsUsed + 1) + " / " + FREE_SWAPS_LIMIT + " ce mois-ci)";
+            grp.appendChild(el("span", "px-2 text-xs font-medium text-[#991B1B]", swapNote));
             const confirmBtn = el("button", "vs-btn-danger-outline vs-focus min-h-[40px] lg:min-h-[30px] px-2.5 py-1 rounded-[3px] text-xs font-semibold cursor-pointer", "Confirmer");
             confirmBtn.type = "button";
             confirmBtn.id = "dossier-remove-confirm-btn";
@@ -3874,6 +4353,16 @@
               const removedIndex = cur.indexOf(site.site_id);
               const prevContext = state.dossierContextIds.slice();
               const prevCtxIdx = prevContext.indexOf(site.site_id);
+              const prevSwaps = state.freeSwapsUsed;
+              const prevTypo = state.freeTypoUndoAvailable;
+
+              if (removedMode !== "pro") {
+                if (withinGrace) {
+                  state.freeTypoUndoAvailable = false;
+                } else {
+                  state.freeSwapsUsed = Math.min(FREE_SWAPS_LIMIT, state.freeSwapsUsed + 1);
+                }
+              }
 
               const nextWatched = cur.filter(function (id) { return id !== site.site_id; });
               setActiveWatchedIds(nextWatched);
@@ -3887,6 +4376,10 @@
                   if (!arr.includes(site.site_id)) {
                     const pos = Math.max(0, Math.min(removedIndex, arr.length));
                     arr.splice(pos, 0, site.site_id);
+                  }
+                  if (removedMode !== "pro") {
+                    state.freeSwapsUsed = prevSwaps;
+                    state.freeTypoUndoAvailable = prevTypo;
                   }
                   if (state.scaleMode === removedMode) {
                     state.dossierContextIds = prevContext;
@@ -5127,6 +5620,30 @@
         syncDigestFrequencyUI();
         const sites = sortSitesByUrgency(getWatchedSites());
         const isPro = state.scaleMode === "pro";
+        const enabled = state.digestEnabled;
+
+        // Sync Pause / Active toggle + RGPD paused banner + Pro multi-member recipients
+        const toggleEl = document.getElementById("digest-enabled-toggle");
+        if (toggleEl) toggleEl.checked = enabled;
+        document.getElementById("digest-enabled-label").textContent = enabled ? "Actives" : "En pause";
+        document.getElementById("digest-paused-banner").classList.toggle("hidden", enabled);
+
+        const freqWrap = document.getElementById("digest-freq-options");
+        freqWrap.classList.toggle("opacity-50", !enabled);
+        freqWrap.querySelectorAll('input[name="digest-freq"]').forEach(function (inp) {
+          inp.disabled = !enabled;
+        });
+        const sendBtn = document.getElementById("send-test-digest-btn");
+        sendBtn.disabled = !enabled;
+        sendBtn.classList.toggle("opacity-50", !enabled);
+        sendBtn.classList.toggle("cursor-not-allowed", !enabled);
+
+        document.getElementById("digest-recipient-heading").textContent = isPro ? "Destinataires de l'espace" : "Destinataire";
+        document.getElementById("digest-recipient-label").textContent = isPro
+          ? "4 membres autorisés (a***, c***, e***, v***@cabinet-ssp-demo.fr)"
+          : USER_MASKED_EMAIL;
+        document.getElementById("digest-manage-members-link").classList.toggle("hidden", !isPro);
+
         const activeSites = sites.filter(function (s) { return s.status_code === "OVERDUE" || s.status_code === "OPEN"; });
         const liftedSites = sites.filter(function (s) { return s.status_code === "LIFTED"; });
         const clearSites = sites.filter(function (s) { return s.status_code === "CLEAR"; });
@@ -5139,13 +5656,33 @@
 
         const isInstant = isPro && state.digestFreq === "instant";
         const subjPrefix = isInstant ? "[VigilSite] Alerte quotidienne J+1 ICPE : " : "[VigilSite] Synthèse hebdomadaire ICPE : ";
-        document.getElementById("digest-subject").textContent =
-          subjPrefix + urgentDeadlineSites.length + " échéance" + (urgentDeadlineSites.length > 1 ? "s" : "") + " critique" + (urgentDeadlineSites.length > 1 ? "s" : "") +
-          (suspCount > 0 ? " · " + suspCount + " suspension" + (suspCount > 1 ? "s" : "") + " L.171-8 II" : "") +
-          " (" + sites.length + " sites suivis)";
+        document.getElementById("digest-subject").textContent = enabled
+          ? subjPrefix + urgentDeadlineSites.length + " échéance" + (urgentDeadlineSites.length > 1 ? "s" : "") + " critique" + (urgentDeadlineSites.length > 1 ? "s" : "") +
+            (suspCount > 0 ? " · " + suspCount + " suspension" + (suspCount > 1 ? "s" : "") + " L.171-8 II" : "") +
+            " (" + sites.length + " sites suivis)"
+          : "[Envois en pause] Alertes email temporairement désactivées";
 
         const body = document.getElementById("digest-preview-body");
         body.replaceChildren();
+        if (!enabled) {
+          const pauseCard = el("div", "p-5 rounded-[4px] border border-[#FDE68A] bg-[#FFFBEB] space-y-3");
+          pauseCard.appendChild(el("div", "font-semibold text-[#92400E]", "Envois d'alertes email en pause"));
+          pauseCard.appendChild(el("p", "text-[#78350F] m-0 leading-relaxed",
+            "Aucun récapitulatif hebdomadaire ni alerte J+1 ne sera expédié tant que l'option reste désactivée. La veille quotidienne sur vos " + sites.length + " SIRET continue dans le portail."
+          ));
+          const resumeBtn = el("button", "vs-btn-primary vs-focus min-h-[40px] lg:min-h-[34px] px-3.5 py-1.5 rounded-[4px] text-xs font-semibold cursor-pointer", "Réactiver les alertes email");
+          resumeBtn.type = "button";
+          resumeBtn.addEventListener("click", function () {
+            state.digestEnabled = true;
+            pushCanaryEvent("DIGEST_RESUMED", "Alertes email réactivées");
+            renderDigest();
+            showToast("Alertes email réactivées.");
+          });
+          pauseCard.appendChild(resumeBtn);
+          body.appendChild(pauseCard);
+          return;
+        }
+
         body.appendChild(el("p", "text-[#111111] m-0 leading-relaxed",
           "Bonjour, voici le point " + (isInstant ? "quotidien (J+1 Géorisques)" : "hebdomadaire") +
           " des arrêtés ICPE publiés sur Géorisques pour votre portefeuille (" + sites.length + " SIRET suivis)."
@@ -5245,7 +5782,18 @@
         }
 
         body.appendChild(ul);
-        body.appendChild(el("p", "text-[#6B7280] m-0 leading-relaxed", "Export CSV complet joint · Données publiques MTE/DREAL (Etalab v2.0) · Seul l'arrêté PDF officiel fait foi."));
+        const footLine = el("div", "pt-2 border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 text-[#6B7280] leading-relaxed");
+        footLine.appendChild(el("span", "", "Export CSV complet joint · Données publiques MTE/DREAL (Etalab v2.0) · Seul l'arrêté PDF officiel fait foi."));
+        const unsubBtn = el("button", "vs-focus underline text-[#4B5563] hover:text-[#111111] cursor-pointer shrink-0", "Mettre en pause ces alertes");
+        unsubBtn.type = "button";
+        unsubBtn.addEventListener("click", function () {
+          state.digestEnabled = false;
+          pushCanaryEvent("DIGEST_PAUSED", "Pause des alertes email via lien List-Unsubscribe de l'aperçu");
+          renderDigest();
+          showToast("Alertes email mises en pause.");
+        });
+        footLine.appendChild(unsubBtn);
+        body.appendChild(footLine);
       }
 
       // ---- API View (UX-02, UX-10, UX-18) ----
@@ -5305,8 +5853,29 @@
         }
       }
 
+      function renderSwapGuardUI() {
+        const isPro = state.scaleMode === "pro";
+        const bar = document.getElementById("modal-swap-bar");
+        const alertEl = document.getElementById("modal-swap-blocked-alert");
+        if (!bar || !alertEl) return;
+        bar.classList.toggle("hidden", isPro);
+        if (isPro) {
+          alertEl.classList.add("hidden");
+          return;
+        }
+        const reached = state.freeSwapsUsed >= FREE_SWAPS_LIMIT;
+        document.getElementById("modal-swap-status").textContent =
+          "Remplacements gratuits : " + state.freeSwapsUsed + " / " + FREE_SWAPS_LIMIT + " sur 30 j · " +
+          (state.freeTypoUndoAvailable ? "correction sous 2 min offerte" : "correction rapide utilisée");
+        document.getElementById("modal-toggle-swap-cap-btn").textContent = reached
+          ? "Réinitialiser (0 / 2)"
+          : "Simuler plafond 2 / 2";
+        alertEl.classList.toggle("hidden", !reached);
+      }
+
       // ---- Searchable Pre-Indexed Catalog Modal (UX-03) ----
       function renderCatalogModal() {
+        renderSwapGuardUI();
         const list = document.getElementById("catalog-list");
         const countEl = document.getElementById("catalog-results-count");
         list.replaceChildren();
@@ -5705,9 +6274,372 @@
         if (heading) heading.focus({ preventScroll: true });
       }
 
+      // ---- Batch CSV Drag-and-Drop + Detection Validation Modal ----
+      function getSampleCsvText() {
+        const extra0 = EXTRA_CATALOG_SITES[0];
+        const extra1 = EXTRA_CATALOG_SITES[1];
+        const extra2 = EXTRA_CATALOG_SITES[2];
+        const extra3 = EXTRA_CATALOG_SITES[3];
+        return [
+          "siret;libelle_interne",
+          extra0.siret + ";" + extra0.name,
+          extra1.siret + ";" + extra1.name,
+          extra2.siret + ";" + extra2.name,
+          "31963279000733;ARKEMA Lacq (site déjà suivi)",
+          extra3.siret.slice(0, 9) + "00018;Siège social Holding Normandie",
+          "31963279000014;Siège social Arkema",
+          "542073275000;Format incomplet 12 chiffres",
+          "99988877700019;Agence commerciale non ICPE"
+        ].join("\n");
+      }
+
+      function parseCsvTextToRows(rawText, fileName) {
+        const watchedSet = new Set(getActiveWatchedIds());
+        const siretMap = new Map(ALL_SITES.map(function (s) { return [s.siret, s]; }));
+        const lines = String(rawText || "").split(/\r?\n/);
+        const rows = [];
+        const seenTokens = new Set();
+
+        for (let i = 0; i < lines.length; i++) {
+          const trimmed = lines[i].trim();
+          if (!trimmed) continue;
+          const cols = trimmed.split(/[;,\t]/);
+          const firstCell = (cols[0] || "").replace(/^["']|["']$/g, "").trim();
+          const labelCell = (cols[1] || "").replace(/^["']|["']$/g, "").trim();
+
+          // Skip obvious header row on line 1
+          if (rows.length === 0 && /^siret$/i.test(firstCell.replace(/\s+/g, ""))) {
+            continue;
+          }
+
+          const digits = firstCell.replace(/[\s.-]/g, "");
+          const rowId = "csv-row-" + i;
+
+          if (!/^\d{14}$/.test(digits)) {
+            rows.push({
+              id: rowId,
+              lineNum: i + 1,
+              rawSiret: firstCell,
+              label: labelCell,
+              status: "INVALID",
+              reason: "Format invalide (" + digits.length + " chiffres, 14 attendus)",
+              selected: false,
+              site: null,
+              suggestedSite: null
+            });
+            continue;
+          }
+
+          if (seenTokens.has(digits)) {
+            rows.push({
+              id: rowId,
+              lineNum: i + 1,
+              rawSiret: digits,
+              label: labelCell,
+              status: "DUPLICATE",
+              reason: "Doublon dans le fichier importé",
+              selected: false,
+              site: siretMap.get(digits) || null,
+              suggestedSite: null
+            });
+            continue;
+          }
+          seenTokens.add(digits);
+
+          const exactSite = siretMap.get(digits);
+          if (exactSite) {
+            if (watchedSet.has(exactSite.site_id)) {
+              rows.push({
+                id: rowId,
+                lineNum: i + 1,
+                rawSiret: digits,
+                label: labelCell,
+                status: "DUPLICATE",
+                reason: "Déjà suivi dans votre portefeuille",
+                selected: false,
+                site: exactSite,
+                suggestedSite: null
+              });
+            } else {
+              rows.push({
+                id: rowId,
+                lineNum: i + 1,
+                rawSiret: digits,
+                label: labelCell,
+                status: "READY",
+                reason: "Établissement ICPE pré-indexé prêt à importer",
+                selected: true,
+                site: exactSite,
+                suggestedSite: null
+              });
+            }
+            continue;
+          }
+
+          const siren = digits.slice(0, 9);
+          const sameSiren = ALL_SITES.filter(function (s) { return s.siret.startsWith(siren); });
+          if (sameSiren.length > 0) {
+            const firstUnwatched = sameSiren.find(function (s) { return !watchedSet.has(s.site_id); }) || sameSiren[0];
+            const alreadyWatched = watchedSet.has(firstUnwatched.site_id);
+            rows.push({
+              id: rowId,
+              lineNum: i + 1,
+              rawSiret: digits,
+              label: labelCell,
+              status: "HQ_MATCH",
+              reason: "Siège social non ICPE · établissement industriel trouvé sous le SIREN " + siren,
+              selected: false,
+              site: null,
+              suggestedSite: firstUnwatched,
+              suggestedWatched: alreadyWatched
+            });
+          } else {
+            rows.push({
+              id: rowId,
+              lineNum: i + 1,
+              rawSiret: digits,
+              label: labelCell,
+              status: "UNKNOWN",
+              reason: "Absent de la base ICPE Géorisques (Autorisation et Enregistrement)",
+              selected: false,
+              site: null,
+              suggestedSite: null
+            });
+          }
+        }
+
+        state.csvState = {
+          step: "validate",
+          fileName: fileName || "liste_siret_saisie.csv",
+          filter: "ALL",
+          rows: rows
+        };
+      }
+
+      function getCsvSelectedSites() {
+        const map = new Map();
+        for (const r of state.csvState.rows) {
+          if (!r.selected) continue;
+          const target = r.status === "READY" ? r.site : (r.status === "HQ_MATCH" && !r.suggestedWatched ? r.suggestedSite : null);
+          if (target && !map.has(target.site_id)) {
+            map.set(target.site_id, target);
+          }
+        }
+        return Array.from(map.values());
+      }
+
+      function renderBatchCsvModal() {
+        const isUpload = state.csvState.step === "upload";
+        document.getElementById("csv-step-upload").classList.toggle("hidden", !isUpload);
+        document.getElementById("csv-step-validate").classList.toggle("hidden", isUpload);
+        document.getElementById("batch-csv-step-subtitle").textContent = isUpload
+          ? "Étape 1 / 2 · Déposez votre fichier CSV ou collez vos SIRET"
+          : "Étape 2 / 2 · Vérifiez les établissements détectés avant import";
+
+        if (isUpload) return;
+
+        const rows = state.csvState.rows;
+        const readyCount = rows.filter(function (r) { return r.status === "READY"; }).length;
+        const hqCount = rows.filter(function (r) { return r.status === "HQ_MATCH"; }).length;
+        const dupCount = rows.filter(function (r) { return r.status === "DUPLICATE"; }).length;
+        const invalidCount = rows.filter(function (r) { return r.status === "INVALID" || r.status === "UNKNOWN"; }).length;
+
+        document.getElementById("csv-file-meta").textContent =
+          "Source analysée : " + state.csvState.fileName + " (" + rows.length + " ligne" + (rows.length > 1 ? "s" : "") + ")";
+        document.getElementById("csv-stat-ready").textContent = String(readyCount);
+        document.getElementById("csv-stat-hq").textContent = String(hqCount);
+        document.getElementById("csv-stat-dup").textContent = String(dupCount);
+        document.getElementById("csv-stat-invalid").textContent = String(invalidCount);
+
+        document.querySelectorAll("[data-csv-filter]").forEach(function (btn) {
+          const active = btn.getAttribute("data-csv-filter") === state.csvState.filter;
+          btn.setAttribute("aria-pressed", String(active));
+          btn.className = "vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border font-medium cursor-pointer " +
+            (active
+              ? "border-[#143D2B] bg-[#143D2B] text-[#FFFFFF]"
+              : "border-[#858C98] bg-[#FFFFFF] text-[#111111] hover:bg-[#F3F4F6]");
+        });
+
+        const visibleRows = rows.filter(function (r) {
+          if (state.csvState.filter === "IMPORTABLE") {
+            return r.status === "READY" || (r.status === "HQ_MATCH" && !r.suggestedWatched);
+          }
+          if (state.csvState.filter === "ISSUES") {
+            return r.status === "HQ_MATCH" || r.status === "INVALID" || r.status === "UNKNOWN";
+          }
+          return true;
+        });
+
+        const listHost = document.getElementById("csv-validation-list");
+        listHost.replaceChildren();
+        if (visibleRows.length === 0) {
+          listHost.appendChild(el("div", "p-6 text-center text-[#6B7280]", "Aucune ligne ne correspond à ce filtre."));
+        } else {
+          for (const r of visibleRows) {
+            const rowEl = el("div", "px-4 sm:px-5 py-3 bg-[#FFFFFF] space-y-2");
+
+            if (r.status === "READY" && r.site) {
+              const top = el("label", "flex items-start gap-3 cursor-pointer");
+              const cb = document.createElement("input");
+              cb.type = "checkbox";
+              cb.checked = r.selected;
+              cb.className = "vs-focus mt-0.5 h-4 w-4 accent-[#143D2B] shrink-0 cursor-pointer";
+              cb.addEventListener("change", function (e) {
+                r.selected = e.target.checked;
+                updateCsvSelectionFooter();
+              });
+              top.appendChild(cb);
+
+              const info = el("div", "flex-1 min-w-0 space-y-0.5");
+              const head = el("div", "flex flex-wrap items-center justify-between gap-2");
+              head.appendChild(el("span", "font-semibold text-[#111111]", r.site.name + " · " + r.site.city + " (" + r.site.dept + ")"));
+              const badges = el("div", "flex flex-wrap items-center gap-1.5");
+              badges.appendChild(el("span", "px-1.5 py-0.5 rounded-[3px] vs-badge-clear font-medium", "Reconnu ICPE"));
+              badges.appendChild(makeStatusBadge(r.site));
+              head.appendChild(badges);
+              info.appendChild(head);
+              info.appendChild(el("div", "text-[#6B7280] tabular-nums", "Ligne " + r.lineNum + " · SIRET " + r.site.siret + " · " + r.site.regime));
+              top.appendChild(info);
+              rowEl.appendChild(top);
+            } else if (r.status === "HQ_MATCH" && r.suggestedSite) {
+              const head = el("div", "flex flex-wrap items-center justify-between gap-2");
+              head.appendChild(el("div", "font-mono font-medium text-[#111111] tabular-nums", "Ligne " + r.lineNum + " · " + r.rawSiret + (r.label ? " — " + r.label : "")));
+              head.appendChild(el("span", "px-1.5 py-0.5 rounded-[3px] vs-badge-warn font-medium", "Siège non ICPE"));
+              rowEl.appendChild(head);
+              rowEl.appendChild(el("div", "text-[#4B5563]", r.reason));
+
+              const sBox = el("div", "p-2.5 rounded-[4px] border border-[#C5DDD0] bg-[#EEF5F1] flex flex-wrap items-center justify-between gap-2");
+              if (r.suggestedWatched) {
+                sBox.appendChild(el("span", "text-[#143D2B]", "Établissement ICPE du même SIREN : " + r.suggestedSite.name + " (" + r.suggestedSite.siret + ") — déjà suivi dans votre portefeuille."));
+              } else {
+                const subLabel = el("label", "flex items-center gap-2.5 cursor-pointer flex-1 min-w-0");
+                const cb = document.createElement("input");
+                cb.type = "checkbox";
+                cb.checked = r.selected;
+                cb.className = "vs-focus h-4 w-4 accent-[#143D2B] shrink-0 cursor-pointer";
+                cb.addEventListener("change", function (e) {
+                  r.selected = e.target.checked;
+                  updateCsvSelectionFooter();
+                });
+                subLabel.appendChild(cb);
+                subLabel.appendChild(el("span", "text-[#143D2B] font-medium",
+                  "Remplacer par le site ICPE détecté : " + r.suggestedSite.name + " (" + r.suggestedSite.siret + " · " + r.suggestedSite.city + ")"
+                ));
+                sBox.appendChild(subLabel);
+                sBox.appendChild(makeStatusBadge(r.suggestedSite));
+              }
+              rowEl.appendChild(sBox);
+            } else if (r.status === "DUPLICATE") {
+              const head = el("div", "flex flex-wrap items-center justify-between gap-2");
+              head.appendChild(el("span", "font-medium text-[#4B5563] tabular-nums",
+                "Ligne " + r.lineNum + " · " + r.rawSiret + (r.site ? " — " + r.site.name : "")
+              ));
+              head.appendChild(el("span", "px-1.5 py-0.5 rounded-[3px] vs-badge-neutral font-medium", "Déjà suivi"));
+              rowEl.appendChild(head);
+              rowEl.appendChild(el("div", "text-[#6B7280]", r.reason));
+            } else {
+              const head = el("div", "flex flex-wrap items-center justify-between gap-2");
+              head.appendChild(el("span", "font-mono font-medium text-[#991B1B] tabular-nums",
+                "Ligne " + r.lineNum + " · " + (r.rawSiret || "(vide)") + (r.label ? " — " + r.label : "")
+              ));
+              head.appendChild(el("span", "px-1.5 py-0.5 rounded-[3px] " + (r.status === "INVALID" ? "vs-badge-crit" : "vs-badge-neutral") + " font-medium",
+                r.status === "INVALID" ? "Format invalide" : "Non classé ICPE"
+              ));
+              rowEl.appendChild(head);
+              rowEl.appendChild(el("div", "text-[#6B7280]", r.reason));
+            }
+
+            listHost.appendChild(rowEl);
+          }
+        }
+
+        updateCsvSelectionFooter();
+      }
+
+      function updateCsvSelectionFooter() {
+        const selectedSites = getCsvSelectedSites();
+        const count = selectedSites.length;
+        const limit = getCurrentLimit();
+        const currentCount = getActiveWatchedIds().length;
+        const remaining = Math.max(0, limit - currentCount);
+
+        const sumEl = document.getElementById("csv-selection-summary");
+        if (count > remaining) {
+          sumEl.textContent = count + " établissement" + (count > 1 ? "s" : "") + " sélectionné" + (count > 1 ? "s" : "") + " (plafond disponible : " + remaining + ")";
+        } else {
+          sumEl.textContent = count + " établissement" + (count > 1 ? "s" : "") + " prêt" + (count > 1 ? "s" : "") + " à importer (" + (currentCount + count) + " / " + limit + " SIRET)";
+        }
+
+        const btn = document.getElementById("csv-confirm-import-btn");
+        btn.disabled = count === 0;
+        btn.textContent = count > 0
+          ? "Importer " + count + " établissement" + (count > 1 ? "s" : "")
+          : "Importer la sélection";
+      }
+
+      function openBatchCsvModal() {
+        state.csvState = { step: "upload", fileName: "", filter: "ALL", rows: [] };
+        document.getElementById("csv-paste-input").value = "";
+        const err = document.getElementById("csv-upload-error");
+        err.textContent = "";
+        err.classList.add("hidden");
+        renderBatchCsvModal();
+        openDialogModal("batch-csv-modal", "csv-dropzone");
+      }
+
+      function closeBatchCsvModal(skipRestoreFocus) {
+        closeDialogModal("batch-csv-modal", skipRestoreFocus);
+      }
+
+      function handleCsvFileObject(file) {
+        const err = document.getElementById("csv-upload-error");
+        if (!file) return;
+        const nameLower = String(file.name || "").toLowerCase();
+        if (!nameLower.endsWith(".csv") && !nameLower.endsWith(".txt")) {
+          err.textContent = "Format non pris en charge. Importez un fichier .csv ou .txt.";
+          err.classList.remove("hidden");
+          return;
+        }
+        if (file.size > CSV_MAX_FILE_BYTES) {
+          err.textContent = "Fichier trop volumineux (limite 512 Ko dans cette maquette).";
+          err.classList.remove("hidden");
+          return;
+        }
+        err.classList.add("hidden");
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const text = String(ev.target && ev.target.result ? ev.target.result : "");
+          parseCsvTextToRows(text, file.name);
+          renderBatchCsvModal();
+        };
+        reader.readAsText(file, "utf-8");
+      }
+
+      function renderErrorView(code) {
+        const safeCode = ERROR_TEMPLATES[code] ? code : "404";
+        state.errorCode = safeCode;
+        const tpl = ERROR_TEMPLATES[safeCode];
+
+        const badgeEl = document.getElementById("error-code-badge");
+        badgeEl.textContent = tpl.badge;
+        badgeEl.className = "font-mono px-2 py-0.5 rounded-[3px] font-semibold " + tpl.badgeCls;
+        document.getElementById("error-title").textContent = tpl.title;
+        document.getElementById("error-desc").textContent = tpl.desc;
+        document.getElementById("error-primary-cta").textContent = tpl.cta;
+
+        document.querySelectorAll("[data-error-code]").forEach(function (btn) {
+          const active = btn.getAttribute("data-error-code") === safeCode;
+          btn.setAttribute("aria-pressed", String(active));
+          btn.className = "vs-focus min-h-[36px] lg:min-h-[28px] px-2.5 py-1 rounded-[4px] border font-medium cursor-pointer " +
+            (active
+              ? "border-[#143D2B] bg-[#143D2B] text-[#FFFFFF]"
+              : "border-[#858C98] bg-[#FFFFFF] text-[#374151] hover:bg-[#F9FAFB]");
+        });
+      }
+
       function handleBatchCsvAction() {
         if (state.scaleMode === "pro") {
-          showToast("Import CSV en lot prêt : jusqu'à " + PRO_SIRET_LIMIT + " SIRET par fichier sur votre espace étendu.");
+          openBatchCsvModal();
           return;
         }
         pushCanaryEvent("BATCH_CSV_INTENT", "Clic sur Importer CSV (lot) — signal multi-SIRET");
@@ -5750,6 +6682,17 @@
 
         document.getElementById("members-free-notice").classList.toggle("hidden", isPro);
         document.getElementById("members-request-wrap").classList.toggle("hidden", !isPro);
+
+        // RGPD Self-Serve Deletion (Free) vs Verified Closure Request (Paid Shared Space)
+        document.getElementById("rgpd-free-delete-wrap").classList.toggle("hidden", isPro);
+        document.getElementById("rgpd-pro-close-wrap").classList.toggle("hidden", !isPro);
+        const proCloseBtn = document.getElementById("rgpd-pro-close-btn");
+        if (proCloseBtn) {
+          proCloseBtn.disabled = state.proCloseRequested;
+          proCloseBtn.textContent = state.proCloseRequested
+            ? "Demande de clôture enregistrée"
+            : "Demander la clôture de l'espace";
+        }
       }
 
       function renderAll() {
@@ -5765,6 +6708,8 @@
         renderApiPanel();
         renderMembersView();
         renderExtensionView();
+        renderErrorView(state.errorCode);
+        renderSwapGuardUI();
         renderCanaryLog();
         if (state.activeView === "dossier") renderDossierPage();
         syncViewChrome();
@@ -5800,6 +6745,37 @@
         enterAuthSurface("login", "expired_session");
       });
 
+      document.getElementById("trigger-batch-csv-demo").addEventListener("click", function () {
+        if (state.appSurface === "auth" || state.scaleMode !== "pro") {
+          setScenario("pro");
+        }
+        openBatchCsvModal();
+      });
+
+      document.getElementById("trigger-error-preview").addEventListener("click", function () {
+        clearResendTimer();
+        closeDialogModal("add-site-modal", true);
+        closeDialogModal("batch-csv-modal", true);
+        closeMobileSidebar(false);
+        state.appSurface = "portal";
+        state.activeView = "error";
+        renderAuthShell();
+        renderScaleBar();
+        renderErrorView(state.errorCode || "404");
+        syncViewChrome();
+        window.scrollTo({ top: 0, behavior: "instant" });
+      });
+
+      document.querySelectorAll("[data-error-code]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          renderErrorView(btn.getAttribute("data-error-code"));
+        });
+      });
+
+      document.getElementById("error-primary-cta").addEventListener("click", function () {
+        switchNav("portfolio");
+      });
+
       // Magic Link Auth Shell interactions
       document.querySelectorAll("[data-auth-step]").forEach(function (btn) {
         btn.addEventListener("click", function () {
@@ -5812,6 +6788,19 @@
         e.preventDefault();
         const raw = document.getElementById("auth-email-input").value.trim();
         if (!raw) return;
+        const atIdx = raw.indexOf("@");
+        const domain = atIdx > 0 ? raw.slice(atIdx + 1).toLowerCase() : "";
+        const blockedKind = classifyBlockedEmailDomain(domain);
+        if (blockedKind) {
+          pushCanaryEvent(
+            blockedKind === "freemail" ? "AUTH_FREEMAIL_BLOCKED" : "AUTH_DISPOSABLE_BLOCKED",
+            "Tentative de connexion refusée (" + (blockedKind === "freemail" ? "messagerie personnelle " : "domaine jetable ") + domain + ")"
+          );
+          setAuthStep("disposable");
+          renderScaleBar();
+          document.getElementById("auth-email-input").focus();
+          return;
+        }
         state.authEmail = raw;
         state.authContextType = null;
         pushCanaryEvent("MAGIC_LINK_SENT", "Lien de connexion généré pour " + maskEmail(raw) + " (TTL 15 min)");
@@ -5819,11 +6808,30 @@
         renderScaleBar();
       });
 
-      document.getElementById("auth-open-verify-btn").addEventListener("click", function () {
-        setAuthStep("verify");
-        renderScaleBar();
+      document.getElementById("auth-domain-cap-team-btn").addEventListener("click", function () {
+        clearResendTimer();
+        state.appSurface = "portal";
+        state.scaleMode = "free";
+        pushCanaryEvent("DOMAIN_CAP_TEAM_CTA", "Clic vers offres équipe depuis blocage 2 espaces / domaine");
+        renderAll();
+        openExtensionPage(
+          "Votre domaine dispose déjà de 2 espaces gratuits. Ouvrez un espace équipe (3 membres dès Essentiel, 5 en Portefeuille) pour regrouper vos collègues.",
+          "essentiel_25",
+          "quota_extension"
+        );
       });
-      document.getElementById("auth-email-preview-cta").addEventListener("click", function () {
+      document.getElementById("auth-domain-cap-back-btn").addEventListener("click", function () {
+        setAuthStep("login");
+        renderScaleBar();
+        document.getElementById("auth-email-input").focus();
+      });
+      document.getElementById("auth-suspended-back-btn").addEventListener("click", function () {
+        setAuthStep("login");
+        renderScaleBar();
+        document.getElementById("auth-email-input").focus();
+      });
+
+      document.getElementById("auth-open-verify-btn").addEventListener("click", function () {
         setAuthStep("verify");
         renderScaleBar();
       });
@@ -5960,6 +6968,46 @@
         document.getElementById("members-request-form").classList.remove("hidden");
       });
 
+      // RGPD Self-Serve Free Deletion + Pro Verified Closure
+      document.getElementById("rgpd-open-delete-btn").addEventListener("click", function () {
+        const box = document.getElementById("rgpd-delete-confirm-box");
+        const inp = document.getElementById("rgpd-delete-input");
+        const confirmBtn = document.getElementById("rgpd-confirm-delete-btn");
+        inp.value = "";
+        confirmBtn.disabled = true;
+        box.classList.remove("hidden");
+        inp.focus();
+      });
+      document.getElementById("rgpd-delete-input").addEventListener("input", function (e) {
+        document.getElementById("rgpd-confirm-delete-btn").disabled = e.target.value.trim() !== "SUPPRIMER";
+      });
+      document.getElementById("rgpd-cancel-delete-btn").addEventListener("click", function () {
+        document.getElementById("rgpd-delete-confirm-box").classList.add("hidden");
+        document.getElementById("rgpd-delete-input").value = "";
+        document.getElementById("rgpd-confirm-delete-btn").disabled = true;
+        document.getElementById("rgpd-open-delete-btn").focus();
+      });
+      document.getElementById("rgpd-confirm-delete-btn").addEventListener("click", function () {
+        const inp = document.getElementById("rgpd-delete-input");
+        if (inp.value.trim() !== "SUPPRIMER") return;
+        state.watchedIdsByMode.free = [];
+        state.watchedIdsByMode.empty = [];
+        state.freeSwapsUsed = 0;
+        state.freeTypoUndoAvailable = true;
+        document.getElementById("rgpd-delete-confirm-box").classList.add("hidden");
+        inp.value = "";
+        pushCanaryEvent("WORKSPACE_SELF_DELETED", "Suppression RGPD self-serve de l'espace gratuit (" + USER_MASKED_EMAIL + ")");
+        enterAuthSurface("login", "deleted_rgpd");
+        showToast("Votre espace gratuit a été supprimé définitivement.");
+      });
+      document.getElementById("rgpd-pro-close-btn").addEventListener("click", function () {
+        if (state.proCloseRequested) return;
+        state.proCloseRequested = true;
+        pushCanaryEvent("WORKSPACE_CLOSE_REQUEST", "Demande de clôture RGPD d'un espace partagé (4 / 15 membres)");
+        renderMembersView();
+        showToast("Demande de clôture enregistrée. Vérification manuelle sous 24 h ouvrées.");
+      });
+
       document.getElementById("open-mobile-nav").addEventListener("click", function (e) { openMobileSidebar(e.currentTarget); });
       document.getElementById("open-mobile-nav-dossier").addEventListener("click", function (e) { openMobileSidebar(e.currentTarget); });
       document.getElementById("close-mobile-nav").addEventListener("click", function () { closeMobileSidebar(true); });
@@ -6060,6 +7108,111 @@
       });
       document.getElementById("add-site-modal").addEventListener("click", function (e) {
         if (e.target === e.currentTarget) closeAddModal(false);
+      });
+      document.getElementById("modal-toggle-swap-cap-btn").addEventListener("click", function () {
+        state.freeSwapsUsed = state.freeSwapsUsed >= FREE_SWAPS_LIMIT ? 0 : FREE_SWAPS_LIMIT;
+        renderSwapGuardUI();
+      });
+      document.getElementById("modal-swap-upgrade-btn").addEventListener("click", function () {
+        closeAddModal(true);
+        pushCanaryEvent("SWAP_CAP_UPGRADE_CTA", "Clic vers Essentiel depuis alerte plafond 2 remplacements / 30 j");
+        openExtensionPage(
+          "Passez à Essentiel (10 remplacements / 30 j) ou Portefeuille (50 remplacements / 30 j) pour suivre des portefeuilles dynamiques.",
+          "essentiel_25",
+          "quota_extension"
+        );
+      });
+
+      // Batch CSV Modal Wiring (Step 1 Drag & Drop -> Step 2 Detection Validation)
+      document.getElementById("close-batch-csv-modal").addEventListener("click", function () { closeBatchCsvModal(false); });
+      document.getElementById("csv-cancel-btn").addEventListener("click", function () { closeBatchCsvModal(false); });
+      document.getElementById("batch-csv-modal").addEventListener("click", function (e) {
+        if (e.target === e.currentTarget) closeBatchCsvModal(false);
+      });
+
+      const csvDropzone = document.getElementById("csv-dropzone");
+      const csvFileInput = document.getElementById("csv-file-input");
+      csvDropzone.addEventListener("click", function (e) {
+        if (e.target && e.target.closest("#csv-load-sample-btn")) return;
+        csvFileInput.click();
+      });
+      csvDropzone.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          csvFileInput.click();
+        }
+      });
+      csvDropzone.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        csvDropzone.classList.add("border-[#143D2B]", "bg-[#EEF5F1]");
+      });
+      csvDropzone.addEventListener("dragleave", function () {
+        csvDropzone.classList.remove("border-[#143D2B]", "bg-[#EEF5F1]");
+      });
+      csvDropzone.addEventListener("drop", function (e) {
+        e.preventDefault();
+        csvDropzone.classList.remove("border-[#143D2B]", "bg-[#EEF5F1]");
+        const files = e.dataTransfer ? e.dataTransfer.files : null;
+        if (files && files.length > 0) {
+          handleCsvFileObject(files[0]);
+        }
+      });
+      csvFileInput.addEventListener("change", function (e) {
+        const files = e.target.files;
+        if (files && files.length > 0) {
+          handleCsvFileObject(files[0]);
+        }
+        csvFileInput.value = "";
+      });
+      document.getElementById("csv-load-sample-btn").addEventListener("click", function (e) {
+        e.stopPropagation();
+        parseCsvTextToRows(getSampleCsvText(), "exemple_portefeuille_icpe.csv");
+        renderBatchCsvModal();
+      });
+      document.getElementById("csv-download-template-btn").addEventListener("click", function () {
+        triggerCsvDownload(getSampleCsvText().split("\n"), "modele_import_siret_vigilsite.csv");
+        showToast("Modèle CSV téléchargé.");
+      });
+      document.getElementById("csv-analyze-btn").addEventListener("click", function () {
+        const raw = document.getElementById("csv-paste-input").value.trim();
+        const err = document.getElementById("csv-upload-error");
+        if (!raw) {
+          err.textContent = "Déposez un fichier CSV, collez au moins un SIRET ou chargez le fichier d'exemple.";
+          err.classList.remove("hidden");
+          return;
+        }
+        err.classList.add("hidden");
+        parseCsvTextToRows(raw, "saisie_manuelle.csv");
+        renderBatchCsvModal();
+      });
+      document.getElementById("csv-back-upload-btn").addEventListener("click", function () {
+        state.csvState.step = "upload";
+        renderBatchCsvModal();
+        document.getElementById("csv-dropzone").focus();
+      });
+      document.querySelectorAll("[data-csv-filter]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.csvState.filter = btn.getAttribute("data-csv-filter");
+          renderBatchCsvModal();
+        });
+      });
+      document.getElementById("csv-confirm-import-btn").addEventListener("click", function () {
+        const selectedSites = getCsvSelectedSites();
+        if (selectedSites.length === 0) return;
+        const watchedIds = getActiveWatchedIds();
+        const limit = getCurrentLimit();
+        let added = 0;
+        for (const s of selectedSites) {
+          if (watchedIds.includes(s.site_id)) continue;
+          if (watchedIds.length >= limit) break;
+          watchedIds.push(s.site_id);
+          state.recentlyAddedAt[s.site_id] = Date.now();
+          added += 1;
+        }
+        closeBatchCsvModal(false);
+        renderAll();
+        pushCanaryEvent("BATCH_CSV_IMPORTED", added + " établissement" + (added > 1 ? "s" : "") + " importé" + (added > 1 ? "s" : "") + " depuis " + state.csvState.fileName);
+        showToast(added + " établissement" + (added > 1 ? "s" : "") + " importé" + (added > 1 ? "s" : "") + " dans votre portefeuille (" + watchedIds.length + " / " + limit + " SIRET).");
       });
 
       // Dedicated Extension & Pricing Page triggers
@@ -6220,7 +7373,17 @@
         enterAuthSurface("login", "logged_out");
       });
 
-      // Digest frequency radio + preview test
+      // Digest pause toggle + manage members link + frequency radio + preview test
+      document.getElementById("digest-enabled-toggle").addEventListener("change", function (e) {
+        state.digestEnabled = e.target.checked;
+        pushCanaryEvent(state.digestEnabled ? "DIGEST_RESUMED" : "DIGEST_PAUSED", state.digestEnabled ? "Alertes email activées" : "Alertes email mises en pause");
+        renderDigest();
+        showToast(state.digestEnabled ? "Alertes email activées." : "Alertes email mises en pause.");
+      });
+      document.getElementById("digest-manage-members-link").addEventListener("click", function () {
+        switchNav("members");
+      });
+
       document.querySelectorAll('input[name="digest-freq"]').forEach(function (radio) {
         radio.addEventListener("change", function (e) {
           if (e.target.value === "instant") {
