@@ -157,7 +157,9 @@ Replace `FOUNDER_EMAIL` with your allowlisted corporate email address (required 
 
 ```bash
 export IMAGE_URI="${REGION}-docker.pkg.dev/${PROJECT_ID}/${SERVICE_NAME}/app:$(git rev-parse --short HEAD)"
-export FOUNDER_EMAIL="founder@vigilsite.com"
+export FOUNDER_EMAIL="lucien@vigilsite.com"
+# Pre-launch restriction (set to "" when opening app.vigilsite.com publicly)
+export ALLOWED_LOGIN_DOMAINS="vigilsite.com"
 
 gcloud builds submit \
   --tag "${IMAGE_URI}" \
@@ -176,8 +178,17 @@ gcloud run deploy "${SERVICE_NAME}" \
   --memory 512Mi \
   --concurrency 40 \
   --timeout 30 \
-  --set-env-vars "ENV=prod,APP_BASE_URL=https://app.vigilsite.com,TENANT_BACKEND=firestore,EMAIL_BACKEND=resend,GCP_PROJECT_ID=${PROJECT_ID},FIRESTORE_DATABASE=(default),CATALOG_GCS_BUCKET=${BUCKET_NAME},CATALOG_GCS_OBJECT=catalog/catalog.sqlite.gz,RESEND_FROM_EMAIL=VigilSite <noreply@vigilsite.com>,FOUNDER_ADMIN_EMAILS=${FOUNDER_EMAIL},DEV_INSECURE_COOKIE=false,RATE_LIMIT_ENABLED=true" \
+  --set-env-vars "ENV=prod,APP_BASE_URL=https://app.vigilsite.com,TENANT_BACKEND=firestore,EMAIL_BACKEND=resend,GCP_PROJECT_ID=${PROJECT_ID},FIRESTORE_DATABASE=(default),CATALOG_GCS_BUCKET=${BUCKET_NAME},CATALOG_GCS_OBJECT=catalog/catalog.sqlite.gz,RESEND_FROM_EMAIL=VigilSite <noreply@auth.vigilsite.com>,FOUNDER_ADMIN_EMAILS=${FOUNDER_EMAIL},ALLOWED_LOGIN_DOMAINS=${ALLOWED_LOGIN_DOMAINS},DEV_INSECURE_COOKIE=false,RATE_LIMIT_ENABLED=true" \
   --set-secrets "SESSION_HMAC_KEY=vigilsite-session-hmac-key:latest,CSRF_SECRET=vigilsite-csrf-secret:latest,CF_ORIGIN_SECRET=vigilsite-cf-origin-secret:latest,RESEND_API_KEY=vigilsite-resend-api-key:latest"
+```
+
+When opening the portal publicly (alongside the `vigilsite.com` landing-page switch), lift the temporary pre-launch domain restriction with a zero-rebuild config update:
+
+```bash
+gcloud run services update "${SERVICE_NAME}" \
+  --region "${REGION}" \
+  --project="${PROJECT_ID}" \
+  --update-env-vars "ALLOWED_LOGIN_DOMAINS="
 ```
 
 ---

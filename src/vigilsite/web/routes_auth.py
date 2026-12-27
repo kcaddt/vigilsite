@@ -174,6 +174,22 @@ async def post_connexion(
             client_ip=client_ip,
         )
     except BlockedEmailDomainError as exc:
+        if exc.kind == "restricted":
+            return _render_auth(
+                request,
+                _auth_context(
+                    auth_step="login",
+                    anon_csrf_token=anon_token,
+                    email_value=cleaned_email,
+                    email_error=(
+                        "Accès en pré-lancement temporairement restreint aux comptes autorisés. "
+                        "L'ouverture au public sera annoncée prochainement sur vigilsite.com."
+                    ),
+                    show_independent_fallback=False,
+                ),
+                status_code=403,
+                set_csrf_token=csrf_to_set,
+            )
         if exc.kind == "disposable":
             msg = (
                 "Les adresses temporaires ou jetables ne sont pas acceptées. "
@@ -350,7 +366,22 @@ async def post_auth_verify(
             status_code=400,
             set_csrf_token=csrf_to_set,
         )
-    except BlockedEmailDomainError:
+    except BlockedEmailDomainError as exc:
+        if exc.kind == "restricted":
+            return _render_auth(
+                request,
+                _auth_context(
+                    auth_step="login",
+                    anon_csrf_token=anon_token,
+                    email_error=(
+                        "Accès en pré-lancement temporairement restreint aux comptes autorisés. "
+                        "L'ouverture au public sera annoncée prochainement sur vigilsite.com."
+                    ),
+                    show_independent_fallback=False,
+                ),
+                status_code=403,
+                set_csrf_token=csrf_to_set,
+            )
         return _render_auth(
             request,
             _auth_context(

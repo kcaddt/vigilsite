@@ -1498,3 +1498,45 @@ def test_admin_subpages_keep_sync_timestamp_and_sidebar_badges(
         resp = client.get(path)
         assert resp.status_code == 200
         assert "Base pré-indexée" not in resp.text
+
+
+def test_prelaunch_allowed_login_domains_blocks_external_and_allows_vigilsite(
+    catalog_repo: SqliteCatalogRepository,
+) -> None:
+    """When ALLOWED_LOGIN_DOMAINS=vigilsite.com, only @vigilsite.com can sign in."""
+    settings = Settings(
+        env="test",
+        app_base_url=DEFAULT_TEST_BASE_URL,
+        founder_admin_emails="lucien@vigilsite.com",
+        allowed_login_domains="vigilsite.com",
+        dev_insecure_cookie=True,
+        rate_limit_enabled=False,
+    )
+    email_sender = MemoryEmailSender()
+    app = create_app(
+        settings,
+        tenant_repo=MemoryTenantRepository(),
+        catalog_repo=catalog_repo,
+        email_sender=email_sender,
+        rate_limiter=SlidingWindowRateLimiter(enabled=False),
+    )
+    client = TestClient(app, base_url=DEFAULT_TEST_BASE_URL)
+    login_page = client.get("/connexion")
+    assert login_page.headers["x-robots-tag"] == "noindex, nofollow"
+    anon_csrf = _extract_input_csrf(login_page.text)
+
+    # External corporate domain receives 403 without leaking allowed domain name or sending email.
+    blocked = client.post(
+        "/connexion",
+        data={"csrf_token": anon_csrf, "email": "prospect@entreprise.fr"},
+    )
+    assert blocked.status_code == 403
+    assert "pré-lancement" in blocked.text
+    assert "@vigilsite.com" not in blocked.text
+    assert "Indépendant sans domaine dédié" not in blocked.text
+    assert len(email_sender.messages) == 0
+
+    # @vigilsite.com completes sign-in and can reach both / and /admin.
+    _login_client(client, email_sender, "lucien@vigilsite.com")
+    assert client.get("/").status_code == 200
+    assert client.get("/admin").status_code == 200

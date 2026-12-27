@@ -34,6 +34,7 @@ from vigilsite.domain.models import (
 )
 from vigilsite.domain.tiers import FREE_WORKSPACES_PER_DOMAIN_CAP
 from vigilsite.exceptions import (
+    BlockedEmailDomainError,
     DomainWorkspaceCapError,
     InvalidOrExpiredTokenError,
     VigilSiteError,
@@ -167,6 +168,9 @@ class AuthService:
 
         email_canonical, email_masked, domain = normalize_and_validate_corporate_email(raw_email)
 
+        if not self._settings.is_login_domain_allowed(domain):
+            raise BlockedEmailDomainError(domain=domain, kind="restricted")
+
         if self._settings.rate_limit_enabled:
             # Bucket on the subaddress-stripped base address so +alias variants
             # cannot circumvent per-email throttling.
@@ -234,6 +238,10 @@ class AuthService:
         if record is None or record.consumed_at is not None or record.expires_at <= current_now:
             return MagicLinkInspection(is_valid=False)
 
+        record_domain = record.email_canonical.partition("@")[2]
+        if not self._settings.is_login_domain_allowed(record_domain):
+            return MagicLinkInspection(is_valid=False)
+
         return MagicLinkInspection(
             is_valid=True,
             email_masked=mask_email(record.email_canonical),
@@ -274,10 +282,12 @@ class AuthService:
             now=current_now,
         )
 
-        # Defense-in-depth re-check of corporate domain policy before provisioning.
+        # Defense-in-depth re-check of corporate domain policy and pre-launch allowlist.
         email_canonical, email_masked, domain = normalize_and_validate_corporate_email(
             token_record.email_canonical
         )
+        if not self._settings.is_login_domain_allowed(domain):
+            raise BlockedEmailDomainError(domain=domain, kind="restricted")
 
         user, workspace, is_new_workspace = self._tenant_repo.get_or_create_user_and_workspace(
             email_canonical=email_canonical,
@@ -368,6 +378,7 @@ class AuthService:
             or not workspace.is_active
             or membership is None
             or membership.workspace_id != session.workspace_id
+            or not self._settings.is_login_domain_allowed(user.domain)
         ):
             self._tenant_repo.revoke_session(session_hash, now=current_now)
             return None

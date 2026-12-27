@@ -8,6 +8,7 @@ missing cryptographic keys fall back to ephemeral CSPRNG values with a warning.
 from __future__ import annotations
 
 import logging
+import re
 import secrets
 import tempfile
 from pathlib import Path
@@ -20,6 +21,33 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 logger = logging.getLogger(__name__)
 
 MIN_CRYPTO_KEY_LENGTH = 32
+_ALLOWED_DOMAIN_RE = re.compile(
+    r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$",
+)
+
+
+def _parse_allowed_domains(raw_csv: str) -> frozenset[str]:
+    """Parse a comma-separated login domain allowlist into lowercase hostnames.
+
+    Args:
+        raw_csv: Comma-separated domain string (e.g., ``"vigilsite.com"``).
+
+    Returns:
+        Immutable set of validated lowercase domain names (empty when unrestricted).
+
+    Raises:
+        ValueError: If any non-empty entry is not a valid DNS domain name.
+    """
+    parsed: set[str] = set()
+    for part in raw_csv.split(","):
+        cleaned = part.strip().lower()
+        if not cleaned:
+            continue
+        if not _ALLOWED_DOMAIN_RE.fullmatch(cleaned):
+            msg = "allowed_login_domains contains a malformed domain name."
+            raise ValueError(msg)
+        parsed.add(cleaned)
+    return frozenset(parsed)
 
 
 def _default_catalog_sqlite_path() -> str:
@@ -76,8 +104,9 @@ class Settings(BaseSettings):
     csrf_secret: str = Field(default="", repr=False)
     cf_origin_secret: str = Field(default="", repr=False)
     resend_api_key: str = Field(default="", repr=False)
-    resend_from_email: str = "VigilSite <noreply@vigilsite.com>"
+    resend_from_email: str = "VigilSite <noreply@auth.vigilsite.com>"
     founder_admin_emails: str = ""
+    allowed_login_domains: str = ""
     gcp_project_id: str = "marble-fund"
     firestore_database: str = "(default)"
     catalog_sqlite_path: str = Field(default_factory=_default_catalog_sqlite_path)
@@ -100,9 +129,10 @@ class Settings(BaseSettings):
                 or when configured allowlist emails are malformed.
         """
         admin_emails = _parse_admin_emails(self.founder_admin_emails)
+        allowed_domains = _parse_allowed_domains(self.allowed_login_domains)
 
         if self.env == "prod":
-            self._validate_prod_requirements(admin_emails)
+            self._validate_prod_requirements(admin_emails, allowed_domains)
             return self
 
         # Generate instance-isolated ephemeral secrets in dev/test when unset
@@ -125,11 +155,16 @@ class Settings(BaseSettings):
 
         return self
 
-    def _validate_prod_requirements(self, admin_emails: frozenset[str]) -> None:
+    def _validate_prod_requirements(
+        self,
+        admin_emails: frozenset[str],
+        allowed_domains: frozenset[str],
+    ) -> None:
         """Validate strict fail-closed security settings required in production.
 
         Args:
             admin_emails: Parsed lowercase founder admin email allowlist.
+            allowed_domains: Optional pre-launch login domain allowlist.
 
         Raises:
             ValueError: If any production security requirement fails.
@@ -154,6 +189,14 @@ class Settings(BaseSettings):
             raise ValueError(msg)
         if not admin_emails:
             msg = "founder_admin_emails must contain at least one admin email in prod."
+            raise ValueError(msg)
+        if allowed_domains and not any(
+            email.partition("@")[2] in allowed_domains for email in admin_emails
+        ):
+            msg = (
+                "founder_admin_emails must include at least one address matching "
+                "allowed_login_domains in prod."
+            )
             raise ValueError(msg)
         if self.dev_insecure_cookie:
             msg = "dev_insecure_cookie must be False in prod."
@@ -183,6 +226,29 @@ class Settings(BaseSettings):
     def founder_admin_email_set(self) -> frozenset[str]:
         """Return the normalized lowercase set of authorized founder admin emails."""
         return _parse_admin_emails(self.founder_admin_emails)
+
+    @property
+    def allowed_login_domain_set(self) -> frozenset[str]:
+        """Return the optional pre-launch login domain allowlist (empty = open B2B)."""
+        return _parse_allowed_domains(self.allowed_login_domains)
+
+    def is_login_domain_allowed(self, domain: str) -> bool:
+        """Check whether a normalized corporate email domain may authenticate.
+
+        When ``allowed_login_domains`` is empty, all corporate domains passing
+        ``email_policy`` are allowed. When populated, only exact matches in the
+        allowlist are permitted.
+
+        Args:
+            domain: Normalized email domain to check.
+
+        Returns:
+            True if the domain is allowed to authenticate.
+        """
+        allowed = self.allowed_login_domain_set
+        if not allowed:
+            return True
+        return domain.strip().lower() in allowed
 
     def is_founder_admin(self, email: str) -> bool:
         """Check whether an email is allowlisted for the ``/admin`` console.

@@ -1315,3 +1315,96 @@ class TestAuthService:
         assert ctx.user.email_canonical == "resilient@corp.fr"
         assert service.authenticate_session(raw_session, now=BASE_TIME) is not None
         assert len(repo.list_canary_requests(event_type="SIGNUP_PRO")) == 1
+
+    def test_allowed_login_domains_restricts_issuance_verify_and_sessions(self) -> None:
+        """When allowed_login_domains is set, only listed exact domains can log in."""
+        restricted_settings = Settings(
+            env="test",
+            app_base_url="https://app.vigilsite.com",
+            session_hmac_key=secrets.token_urlsafe(32),
+            csrf_secret=secrets.token_urlsafe(32),
+            founder_admin_emails="lucien@vigilsite.com",
+            allowed_login_domains="vigilsite.com",
+            rate_limit_enabled=True,
+        )
+        assert restricted_settings.allowed_login_domain_set == frozenset({"vigilsite.com"})
+        assert restricted_settings.is_login_domain_allowed("VigilSite.COM") is True
+        assert restricted_settings.is_login_domain_allowed("evil-vigilsite.com") is False
+        assert restricted_settings.is_login_domain_allowed("sub.vigilsite.com") is False
+
+        repo = _LocalFakeTenantRepository()
+        sender = MemoryEmailSender()
+        service = AuthService(repo, sender, restricted_settings, SlidingWindowRateLimiter())
+
+        # Non-allowlisted corporate domains and lookalikes are rejected before sending mail.
+        for rejected in (
+            "alice@othercorp.fr",
+            "bob@evil-vigilsite.com",
+            "carol@sub.vigilsite.com",
+        ):
+            with pytest.raises(BlockedEmailDomainError) as exc_info:
+                service.request_magic_link(rejected, client_ip="203.0.113.50", now=BASE_TIME)
+            assert exc_info.value.kind == "restricted"
+        assert len(sender.messages) == 0
+
+        # Freemails still produce kind='freemail'.
+        with pytest.raises(BlockedEmailDomainError) as freemail_exc:
+            service.request_magic_link(
+                "lucien.varacca@gmail.com",
+                client_ip="203.0.113.51",
+                now=BASE_TIME,
+            )
+        assert freemail_exc.value.kind == "freemail"
+
+        # Allowlisted @vigilsite.com completes the full Magic Link + session flow.
+        service.request_magic_link(
+            "Lucien@VigilSite.com",
+            client_ip="203.0.113.52",
+            now=BASE_TIME,
+        )
+        raw_tok = _extract_raw_token_from_sender(sender)
+        assert service.inspect_magic_link(raw_tok, now=BASE_TIME).is_valid is True
+        raw_session, ctx = service.verify_magic_link_post(raw_tok, now=BASE_TIME)
+        assert ctx.user.email_canonical == "lucien@vigilsite.com"
+        assert service.authenticate_session(raw_session, now=BASE_TIME) is not None
+
+        # Pre-existing token/session for another domain fails closed once allowlist is active.
+        open_service = AuthService(repo, sender, _make_settings(), SlidingWindowRateLimiter())
+        open_service.request_magic_link(
+            "external@client.fr",
+            client_ip="203.0.113.53",
+            now=BASE_TIME,
+        )
+        ext_token = _extract_raw_token_from_sender(sender)
+        assert service.inspect_magic_link(ext_token, now=BASE_TIME).is_valid is False
+        with pytest.raises(BlockedEmailDomainError) as verify_exc:
+            service.verify_magic_link_post(ext_token, now=BASE_TIME)
+        assert verify_exc.value.kind == "restricted"
+
+        open_service.request_magic_link(
+            "external2@client.fr",
+            client_ip="203.0.113.54",
+            now=BASE_TIME,
+        )
+        ext2_token = _extract_raw_token_from_sender(sender)
+        ext_session, _ = open_service.verify_magic_link_post(ext2_token, now=BASE_TIME)
+        assert service.authenticate_session(ext_session, now=BASE_TIME) is None
+
+    def test_allowed_login_domains_validation_rejects_malformed_and_locked_out_prod_admin(
+        self,
+    ) -> None:
+        with pytest.raises(ValueError, match="allowed_login_domains"):
+            Settings(env="test", allowed_login_domains="not a domain")
+
+        with pytest.raises(ValueError, match="founder_admin_emails"):
+            Settings(
+                env="prod",
+                app_base_url="https://app.vigilsite.com",
+                session_hmac_key=secrets.token_urlsafe(32),
+                csrf_secret=secrets.token_urlsafe(32),
+                resend_api_key=secrets.token_urlsafe(24),
+                resend_from_email="VigilSite <noreply@auth.vigilsite.com>",
+                founder_admin_emails="founder@othercorp.fr",
+                allowed_login_domains="vigilsite.com",
+                dev_insecure_cookie=False,
+            )

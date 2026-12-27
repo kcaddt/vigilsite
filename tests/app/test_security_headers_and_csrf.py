@@ -155,6 +155,7 @@ class TestSecurityHeadersMiddleware:
             == "camera=(), microphone=(), geolocation=(), payment=()"
         )
         assert response.headers["cache-control"] == "no-store"
+        assert response.headers["x-robots-tag"] == "noindex, nofollow"
         assert "strict-transport-security" not in response.headers
 
     def test_static_route_sets_public_cache_control(self) -> None:

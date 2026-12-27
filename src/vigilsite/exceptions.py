@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-EmailDomainBlockKind = Literal["freemail", "disposable"]
+EmailDomainBlockKind = Literal["freemail", "disposable", "restricted"]
 
 
 class VigilSiteError(Exception):

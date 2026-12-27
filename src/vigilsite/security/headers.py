@@ -33,6 +33,7 @@ REFERRER_POLICY: Final[str] = "strict-origin-when-cross-origin"
 PERMISSIONS_POLICY: Final[str] = "camera=(), microphone=(), geolocation=(), payment=()"
 STATIC_CACHE_CONTROL: Final[str] = "public, max-age=3600"
 PRIVATE_CACHE_CONTROL: Final[str] = "no-store"
+X_ROBOTS_TAG: Final[str] = "noindex, nofollow"
 HSTS_HEADER_VALUE: Final[str] = "max-age=31536000; includeSubDomains"
 
 
@@ -85,6 +86,8 @@ class SecurityHeadersMiddleware:
                 headers["Referrer-Policy"] = REFERRER_POLICY
                 headers["Permissions-Policy"] = PERMISSIONS_POLICY
                 headers["Cache-Control"] = cache_control
+                if not is_static_path:
+                    headers["X-Robots-Tag"] = X_ROBOTS_TAG
                 if include_hsts:
                     headers["Strict-Transport-Security"] = HSTS_HEADER_VALUE
             await send(message)
