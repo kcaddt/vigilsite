@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+
+{% set cat_labels = {
+  'FIRE_SAFETY_SPRINKLER': 'Sécurité incendie et extinction',
+  'RETENTION_CONTAINMENT': 'Rétention et confinement',
+  'WATER_DISCHARGE_VLE': 'Rejets aqueux et eaux',
+  'AIR_EMISSIONS_VLE': 'Émissions atmosphériques',
+  'WASTE_MANAGEMENT': 'Gestion des déchets',
+  'UNLABELED_OR_ILLEGAL_STORAGE': 'État des stocks et entreposage',
+  'ADMINISTRATIVE_DECLARATION': 'Obligations déclaratives',
+  'NOISE_NUISANCE': 'Bruit et nuisances sonores',
+  'NOISE_VIBRATION': 'Bruit et vibrations',
+  'PFAS_HAZARDOUS_SUBSTANCES': 'Substances PFAS et produits dangereux',
+  'ATEX_ELECTRICAL': 'Installations électriques et ATEX',
+  'SOIL_GROUNDWATER': 'Sols et eaux souterraines',
+  'OTHER': 'Prescriptions techniques ICPE'
+} %}
+{% set regime_labels = {
+  'AUTORISATION': 'Autorisation',
+  'ENREGISTREMENT': 'Enregistrement',
+  'DECLARATION': 'Déclaration',
+  'DECLARATION_CONTROLE': 'Déclaration avec contrôle'
+} %}
+
+{% macro status_badge(site) -%}
+  {% if site.status_code == 'OVERDUE' %}
+    <span class="vs-badge vs-badge-crit">
+      <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><polygon points="5,1 9.5,9 0.5,9" fill="#991B1B"></polygon></svg>
+      Échéance dépassée
+    </span>
+  {% elif site.status_code == 'SANCTIONED' %}
+    <span class="vs-badge vs-badge-crit">
+      <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><polygon points="5,1 9.5,9 0.5,9" fill="#991B1B"></polygon></svg>
+      Sanction publiée
+    </span>
+  {% elif site.status_code == 'OPEN' %}
+    <span class="vs-badge vs-badge-warn">
+      <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><circle cx="5" cy="5" r="3.4" fill="none" stroke="#B45309" stroke-width="1.8"></circle></svg>
+      APMD en cours
+    </span>
+  {% elif site.status_code == 'LIFTED' %}
+    <span class="vs-badge vs-badge-clear">
+      <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="#15803D" stroke-width="1.8" stroke-linecap="square"></path></svg>
+      Levée publiée
+    </span>
+  {% else %}
+    <span class="vs-badge vs-badge-neutral">Aucune APMD active</span>
+  {% endif %}
+{%- endmacro %}
+
+{% block content %}
+  <!-- 4 Interactive KPI Filter Tiles -->
+  <div class="vs-kpi-grid" role="group" aria-label="Indicateurs clés du portefeuille">
+    <a href="/" class="vs-kpi-tile vs-focus {% if status_filter == 'ALL' and not query and dept_filter == 'ALL' %}is-active{% endif %}">
+      <div class="vs-kpi-label">Sites suivis</div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val tabular-nums">{{ kpis.total_watched }} / {{ ctx.workspace.siret_limit }}</span>
+        <span class="vs-kpi-sub">{{ tiers[ctx.workspace.tier].short_label_fr if (tiers is defined and ctx.workspace.tier in tiers) else 'Gratuit' }}</span>
+      </div>
+    </a>
+
+    <a href="/?status=ACTIONABLE" class="vs-kpi-tile vs-focus {% if status_filter == 'ACTIONABLE' %}is-active{% endif %}">
+      <div class="vs-kpi-label">APMD actives</div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val vs-text-crit tabular-nums">{{ kpis.active_apmd }}</span>
+        <span class="vs-kpi-sub tabular-nums">dont {{ kpis.overdue }} dépassée{% if kpis.overdue > 1 %}s{% endif %}</span>
+      </div>
+    </a>
+
+    <a href="/echeances?horizon=SOON_30" class="vs-kpi-tile vs-focus">
+      <div class="vs-kpi-label">Échéances critiques</div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val vs-text-warn tabular-nums">{{ kpis.critical_30d }}</span>
+        <span class="vs-kpi-sub">dépassées ou ≤ 30 j</span>
+      </div>
+    </a>
+
+    <a href="/?status=SUSPENSION" class="vs-kpi-tile vs-focus {% if status_filter == 'SUSPENSION' %}is-active{% endif %}">
+      <div class="vs-kpi-label">Suspension <span class="nowrap">(L.171-8 II)</span></div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val tabular-nums">{{ kpis.suspension_risk }}</span>
+        <span class="vs-kpi-sub">visée au PDF</span>
+      </div>
+    </a>
+  </div>
+
+  {% if kpis.total_watched == 0 %}
+  <!-- 2-Step Empty Portfolio Onboarding (0 / 5 SIRET) -->
+  <section id="portfolio-empty-onboarding" class="vs-card">
+    <div class="vs-card-pad vs-stack-lg">
+      <div class="vs-stack-xs">
+        <div class="vs-section-heading vs-text-forest">Étape 1 · 0 / {{ ctx.workspace.siret_limit }} SIRET</div>
+        <h2 class="vs-h2-lg">Ajoutez votre premier établissement ICPE à surveiller</h2>
+        <p class="vs-text-xs vs-text-muted">
+          Recherchez un site dans la base Géorisques pré-indexée (régimes Autorisation et Enregistrement) par SIRET, SIREN, code AIOT, raison sociale ou commune.
+        </p>
+      </div>
+
+      <div class="vs-stack-sm">
+        <label for="empty-onboarding-search" class="sr-only">Rechercher un établissement ICPE à ajouter</label>
+        <input
+          id="empty-onboarding-search"
+          type="search"
+          placeholder="Ex. 31963279000733, ARKEMA, Lacq, 0005205103…"
+          class="vs-input vs-focus"
+        >
+        <div id="empty-onboarding-count" role="status" aria-live="polite" class="vs-text-xs vs-text-dim">
+          Suggestions d'établissements pré-indexés
+        </div>
+
+        <div id="empty-onboarding-results" class="vs-modal-list vs-divide">
+          {% if quick_suggestions %}
+            {% for site in quick_suggestions %}
+            <div class="vs-modal-row">
+              <div class="min-w-0">
+                <div class="vs-row">
+                  <span class="vs-text-sm">{{ site.name }}</span>
+                  {{ status_badge(site) }}
+                </div>
+                <div class="vs-text-xs vs-text-dim tabular-nums">
+                  {% if site.siret %}SIRET {{ site.siret }} · {% endif %}AIOT {{ site.site_id }} · {{ site.city }} ({{ site.dept }})
+                </div>
+              </div>
+              <form method="post" action="/watchlist/add" class="vs-inline-form shrink-0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="site_id" value="{{ site.site_id }}">
+                <input type="hidden" name="next_url" value="/">
+                <button type="submit" class="vs-btn vs-btn-sm vs-btn-primary vs-focus">+ Suivre</button>
+              </form>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="vs-empty-box">Utilisez la barre de recherche ci-dessus pour sélectionner votre premier établissement.</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Optional Step 2: Team Members Request -->
+      <div class="vs-stack-sm">
+        <div class="vs-row">
+          <span class="vs-section-heading">Étape 2 (optionnelle) · Partager votre espace</span>
+          <span class="vs-badge vs-badge-neutral">Dès Essentiel (3 membres)</span>
+        </div>
+        <h3 class="vs-h3">Prévoir d'autres collègues sur ce même portefeuille ?</h3>
+        <p class="vs-text-xs vs-text-muted">
+          Votre espace gratuit est personnel (1 membre, isolé de tout autre compte de votre domaine). Indiquez les emails des collègues à rattacher si vous souhaitez ouvrir un espace partagé (jusqu'à 3 membres en Essentiel, 5 en Portefeuille, 15 en Entreprise) : cela ne bloque pas votre démarrage.
+        </p>
+
+        <form method="post" action="/onboarding/team-request" class="vs-stack-sm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label for="onboarding-team-emails" class="sr-only">Emails professionnels des collègues à ajouter</label>
+          <textarea
+            id="onboarding-team-emails"
+            name="emails"
+            rows="2"
+            required
+            placeholder="collegue1@entreprise.fr&#10;collegue2@entreprise.fr"
+            class="vs-textarea font-mono vs-focus"
+          ></textarea>
+          <div class="vs-row-between">
+            <span class="vs-text-xs vs-text-dim">Aucun rattachement automatique par domaine : seuls les emails validés accèdent à l'espace.</span>
+            <button type="submit" class="vs-btn vs-btn-secondary vs-btn-strong vs-focus">Demander l'ajout de ces collègues</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="vs-card-footer vs-row-between">
+      <span>Vous suivez déjà plus de {{ ctx.workspace.siret_limit }} établissements industriels ou logistiques ?</span>
+      <a href="/offres?reason=quota" class="vs-link vs-focus">Voir les offres d'extension et l'import en lot →</a>
+    </div>
+  </section>
+
+  {% else %}
+  <!-- Populated Portfolio Filter, Sort & Export Toolbar -->
+  <div class="vs-toolbar">
+    <form method="get" action="/" class="vs-toolbar-filters">
+      <div class="vs-toolbar-search">
+        <label for="search-input" class="sr-only">Rechercher par nom, SIRET, code AIOT, commune ou motif</label>
+        <input
+          id="search-input"
+          name="q"
+          type="search"
+          value="{{ query | default('') }}"
+          placeholder="Rechercher nom, SIRET, AIOT, commune, motif…"
+          class="vs-input vs-focus"
+        >
+      </div>
+
+      <div class="vs-toolbar-selects">
+        <label for="status-filter" class="sr-only">Filtrer par statut</label>
+        <select id="status-filter" name="status" class="vs-select vs-focus">
+          <option value="ALL" {% if status_filter == 'ALL' %}selected{% endif %}>Tous les statuts</option>
+          <option value="ACTIONABLE" {% if status_filter == 'ACTIONABLE' %}selected{% endif %}>À traiter (dépassées et en cours)</option>
+          <option value="OVERDUE" {% if status_filter == 'OVERDUE' %}selected{% endif %}>Échéance dépassée</option>
+          <option value="OPEN" {% if status_filter == 'OPEN' %}selected{% endif %}>APMD en cours</option>
+          <option value="SANCTIONED" {% if status_filter == 'SANCTIONED' %}selected{% endif %}>Sanction publiée</option>
+          <option value="LIFTED" {% if status_filter == 'LIFTED' %}selected{% endif %}>Levée publiée</option>
+          <option value="CLEAR" {% if status_filter in ['CLEAR', 'NONE'] %}selected{% endif %}>Aucune APMD active</option>
+          <option value="SUSPENSION" {% if status_filter == 'SUSPENSION' %}selected{% endif %}>Suspension visée (L.171-8 II)</option>
+        </select>
+
+        <label for="dept-filter" class="sr-only">Filtrer par département</label>
+        <select id="dept-filter" name="dept" class="vs-select vs-focus">
+          <option value="ALL" {% if dept_filter == 'ALL' %}selected{% endif %}>Tous les dép.</option>
+          {% for code, count in portfolio.dept_counts.items() %}
+          <option value="{{ code }}" {% if dept_filter == code %}selected{% endif %}>Dép. {{ code }} ({{ count }})</option>
+          {% endfor %}
+        </select>
+
+        <label for="sort-select" class="sr-only">Trier les établissements</label>
+        <select id="sort-select" name="sort" class="vs-select vs-focus">
+          <option value="URGENCY" {% if sort_by == 'URGENCY' %}selected{% endif %}>Tri : Urgence</option>
+          <option value="DEADLINE" {% if sort_by == 'DEADLINE' %}selected{% endif %}>Tri : Échéance</option>
+          <option value="ACT_DATE" {% if sort_by == 'ACT_DATE' %}selected{% endif %}>Tri : Dernier acte</option>
+          <option value="NAME_ASC" {% if sort_by == 'NAME_ASC' %}selected{% endif %}>Tri : Nom A–Z</option>
+        </select>
+
+        <button type="submit" class="vs-btn vs-btn-secondary vs-focus">Filtrer</button>
+      </div>
+    </form>
+
+    <div class="vs-row-between">
+      <div class="vs-row">
+        <span role="status" aria-live="polite" class="vs-text-xs tabular-nums">
+          <strong>{{ portfolio.total_filtered }}</strong> site{% if portfolio.total_filtered > 1 %}s{% endif %}
+        </span>
+        {% if query or status_filter != 'ALL' or dept_filter != 'ALL' %}
+          <a href="/" class="vs-link-underline vs-text-xs vs-focus">Réinitialiser les filtres</a>
+        {% endif %}
+      </div>
+
+      <div class="vs-row">
+        {% if ctx.workspace.is_paid %}
+          <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-secondary vs-focus">Importer CSV (lot)</button>
+        {% else %}
+          <a href="/offres?reason=csv_batch" class="vs-btn vs-btn-secondary vs-focus">
+            <span>Importer CSV (lot)</span>
+            <span class="vs-badge vs-badge-neutral">Extension</span>
+          </a>
+        {% endif %}
+        <a href="/exports/sites.csv?q={{ query | default('') | urlencode }}&amp;status={{ status_filter | default('ALL') | urlencode }}&amp;dept={{ dept_filter | default('ALL') | urlencode }}&amp;sort={{ sort_by | default('URGENCY') | urlencode }}" class="vs-btn vs-btn-secondary vs-focus">
+          Exporter les sites ({{ portfolio.total_filtered }}) (.csv)
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Width Portfolio Table (Desktop >= 768px) + Stacked Cards (Mobile < 768px) -->
+  <section class="vs-card">
+    {% if portfolio.items %}
+    <div class="vs-desktop-only vs-table-wrap">
+      <table class="vs-table">
+        <caption class="sr-only">Portefeuille des établissements ICPE suivis</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="vs-w-site">Établissement</th>
+            <th scope="col" class="vs-col-xl vs-w-siret">SIRET</th>
+            <th scope="col" class="vs-w-status">Statut</th>
+            <th scope="col" class="vs-w-motif">Motif extrait</th>
+            <th scope="col" class="vs-w-deadline">Échéance</th>
+            <th scope="col" class="vs-col-xl vs-w-susp">L.171-8 II</th>
+            <th scope="col" class="vs-w-action vs-col-right">Dossier</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for site in portfolio.items %}
+          <tr>
+            <td>
+              <a href="/dossier/{{ site.site_id }}" class="vs-link vs-focus">{{ site.name }}</a>
+              <div class="vs-text-xs vs-text-dim">{{ site.city }} ({{ site.dept }}) · {{ regime_labels.get(site.regime, site.regime) }}</div>
+            </td>
+            <td class="vs-col-xl font-mono tabular-nums">{{ site.siret or '—' }}</td>
+            <td>{{ status_badge(site) }}</td>
+            <td>{{ cat_labels.get(site.primary_category, site.primary_category) if site.primary_category else '—' }}</td>
+            <td class="tabular-nums">
+              {% if site.deadline_date %}
+                <span class="{% if site.status_code == 'OVERDUE' %}vs-text-crit{% endif %}">{{ site.deadline_date.strftime('%d/%m/%Y') }}</span>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+            <td class="vs-col-xl">
+              {% if site.suspension_risk %}
+                <span class="vs-badge vs-badge-crit">Visée</span>
+              {% else %}
+                <span class="vs-text-dim">—</span>
+              {% endif %}
+            </td>
+            <td class="vs-col-right">
+              <a href="/dossier/{{ site.site_id }}" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Ouvrir →</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="vs-mobile-only vs-divide">
+      {% for site in portfolio.items %}
+      <article class="vs-mobile-card">
+        <div class="vs-row-start">
+          <div class="min-w-0">
+            <a href="/dossier/{{ site.site_id }}" class="vs-link vs-text-sm vs-focus">{{ site.name }}</a>
+            <div class="vs-text-xs vs-text-dim">{{ site.city }} ({{ site.dept }}) · {{ regime_labels.get(site.regime, site.regime) }}</div>
+          </div>
+          {{ status_badge(site) }}
+        </div>
+        <div class="vs-row-between vs-text-muted tabular-nums">
+          <span>SIRET {{ site.siret or '—' }}</span>
+          <span>Échéance : {% if site.deadline_date %}{{ site.deadline_date.strftime('%d/%m/%Y') }}{% else %}—{% endif %}</span>
+        </div>
+        <div class="vs-row-between">
+          <span class="vs-text-muted">{{ cat_labels.get(site.primary_category, site.primary_category) if site.primary_category else 'Aucune prescription ouverte' }}</span>
+          <a href="/dossier/{{ site.site_id }}" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Ouvrir →</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    {% if portfolio.total_pages > 1 %}
+    <nav class="vs-pagination" aria-label="Pagination du portefeuille">
+      <span class="vs-text-muted tabular-nums">
+        Page {{ portfolio.page }} / {{ portfolio.total_pages }} · {{ portfolio.total_filtered }} site{% if portfolio.total_filtered > 1 %}s{% endif %}
+      </span>
+      <div class="vs-row">
+        {% if portfolio.page > 1 %}
+          <a href="/?q={{ query | default('') | urlencode }}&amp;status={{ status_filter | default('ALL') | urlencode }}&amp;dept={{ dept_filter | default('ALL') | urlencode }}&amp;sort={{ sort_by | default('URGENCY') | urlencode }}&amp;page={{ portfolio.page - 1 }}" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">← Précédent</a>
+        {% endif %}
+        {% if portfolio.page < portfolio.total_pages %}
+          <a href="/?q={{ query | default('') | urlencode }}&amp;status={{ status_filter | default('ALL') | urlencode }}&amp;dept={{ dept_filter | default('ALL') | urlencode }}&amp;sort={{ sort_by | default('URGENCY') | urlencode }}&amp;page={{ portfolio.page + 1 }}" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Suivant →</a>
+        {% endif %}
+      </div>
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="vs-empty-box vs-stack-sm">
+      <div>Aucun établissement suivi ne correspond à ces filtres.</div>
+      <div><a href="/" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Réinitialiser les filtres</a></div>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+{% endblock %}

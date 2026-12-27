@@ -1,0 +1,31 @@
+# Version control & local environments
+.git/
+.gitignore
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets, raw downloads & local databases (zero-PII hygiene)
+.env
+.env.*
+data/
+*.pdf
+*.sqlite
+*.sqlite3
+*.sqlite.gz
+*.db
+
+# Non-runtime directories excluded from the container image
+.github/
+deploy/
+design/
+discovery/
+docs/
+growth/
+sample/
+tests/
+GEMINI.md

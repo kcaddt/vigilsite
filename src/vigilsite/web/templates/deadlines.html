@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% set georisques_prefix = 'https://www.georisques.gouv.fr/' %}
+{% set cat_labels = {
+  'FIRE_SAFETY_SPRINKLER': 'Sécurité incendie et extinction',
+  'RETENTION_CONTAINMENT': 'Rétention et confinement',
+  'WATER_DISCHARGE_VLE': 'Rejets aqueux et eaux',
+  'AIR_EMISSIONS_VLE': 'Émissions atmosphériques',
+  'WASTE_MANAGEMENT': 'Gestion des déchets',
+  'UNLABELED_OR_ILLEGAL_STORAGE': 'État des stocks et entreposage',
+  'ADMINISTRATIVE_DECLARATION': 'Obligations déclaratives',
+  'NOISE_NUISANCE': 'Bruit et nuisances sonores',
+  'NOISE_VIBRATION': 'Bruit et vibrations',
+  'PFAS_HAZARDOUS_SUBSTANCES': 'Substances PFAS et produits dangereux',
+  'ATEX_ELECTRICAL': 'Installations électriques et ATEX',
+  'SOIL_GROUNDWATER': 'Sols et eaux souterraines',
+  'OTHER': 'Prescriptions techniques ICPE'
+} %}
+
+{% block content %}
+  <section class="vs-card">
+    <div class="vs-card-header">
+      <div class="vs-stack-md w-full">
+        <div class="vs-row-start">
+          <div class="min-w-0">
+            <h2 class="vs-h2">Échéances de mise en demeure</h2>
+            <p role="status" aria-live="polite" class="vs-text-xs vs-text-muted tabular-nums">
+              {{ deadlines | length }} échéance{% if deadlines | length > 1 %}s{% endif %} ouverte{% if deadlines | length > 1 %}s{% endif %} sur votre portefeuille
+            </p>
+          </div>
+          <a
+            href="/exports/echeances.csv?horizon={{ horizon | default('ALL') | urlencode }}&amp;dept={{ dept_filter | default('ALL') | urlencode }}&amp;q={{ query | default('') | urlencode }}"
+            class="vs-btn vs-btn-secondary vs-focus shrink-0"
+          >
+            Exporter les échéances (.csv)
+          </a>
+        </div>
+
+        <div class="vs-toolbar-filters">
+          <div class="vs-row shrink-0" role="group" aria-label="Filtrer par horizon d'échéance">
+            <a href="/echeances?horizon=ALL&amp;dept={{ dept_filter | default('ALL') | urlencode }}&amp;q={{ query | default('') | urlencode }}" class="vs-chip vs-focus {% if horizon == 'ALL' %}is-active{% endif %}">Toutes</a>
+            <a href="/echeances?horizon=OVERDUE&amp;dept={{ dept_filter | default('ALL') | urlencode }}&amp;q={{ query | default('') | urlencode }}" class="vs-chip vs-focus {% if horizon == 'OVERDUE' %}is-active{% endif %}">Dépassées</a>
+            <a href="/echeances?horizon=SOON_30&amp;dept={{ dept_filter | default('ALL') | urlencode }}&amp;q={{ query | default('') | urlencode }}" class="vs-chip vs-focus {% if horizon == 'SOON_30' %}is-active{% endif %}">≤ 30 j</a>
+            <a href="/echeances?horizon=SOON_90&amp;dept={{ dept_filter | default('ALL') | urlencode }}&amp;q={{ query | default('') | urlencode }}" class="vs-chip vs-focus {% if horizon == 'SOON_90' %}is-active{% endif %}">≤ 90 j</a>
+          </div>
+
+          <form method="get" action="/echeances" class="vs-toolbar-filters vs-toolbar-search">
+            <input type="hidden" name="horizon" value="{{ horizon | default('ALL') }}">
+            <label for="deadlines-search-input" class="sr-only">Filtrer les échéances par site, SIRET ou motif</label>
+            <input
+              id="deadlines-search-input"
+              name="q"
+              type="search"
+              value="{{ query | default('') }}"
+              placeholder="Filtrer par site, SIRET ou motif…"
+              class="vs-input vs-focus vs-toolbar-search"
+            >
+            <label for="deadlines-dept-filter" class="sr-only">Filtrer les échéances par département</label>
+            <select id="deadlines-dept-filter" name="dept" class="vs-select vs-focus">
+              <option value="ALL" {% if dept_filter == 'ALL' %}selected{% endif %}>Tous les dép.</option>
+              {% for code in available_depts %}
+              <option value="{{ code }}" {% if dept_filter == code %}selected{% endif %}>Dép. {{ code }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Filtrer</button>
+            {% if horizon != 'ALL' or dept_filter != 'ALL' or query %}
+              <a href="/echeances" class="vs-link-underline vs-text-xs vs-focus nowrap">Réinitialiser</a>
+            {% endif %}
+          </form>
+        </div>
+      </div>
+    </div>
+
+    {% if deadlines %}
+    <div class="vs-desktop-only vs-table-wrap">
+      <table class="vs-table">
+        <caption class="sr-only">Calendrier des échéances de mise en demeure ouvertes</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="vs-w-dl-date">Échéance</th>
+            <th scope="col" class="vs-col-xl vs-w-dl-delta">Écart</th>
+            <th scope="col" class="vs-w-dl-site">Établissement / SIRET</th>
+            <th scope="col" class="vs-w-dl-nc">Prescription extraite</th>
+            <th scope="col" class="vs-w-dl-action vs-col-right">Dossier</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for dl in deadlines %}
+          <tr>
+            <td class="tabular-nums">
+              <strong class="{% if dl.is_overdue %}vs-text-crit{% elif dl.days_remaining <= 30 %}vs-text-warn{% endif %}">
+                {{ dl.deadline_date.strftime('%d/%m/%Y') }}
+              </strong>
+            </td>
+            <td class="vs-col-xl tabular-nums">
+              {% if dl.is_overdue %}
+                <span class="vs-badge vs-badge-crit">Dépassée ({{ dl.days_remaining | abs }} j)</span>
+              {% elif dl.days_remaining == 0 %}
+                <span class="vs-badge vs-badge-crit">Aujourd'hui</span>
+              {% elif dl.days_remaining <= 30 %}
+                <span class="vs-badge vs-badge-warn">J-{{ dl.days_remaining }}</span>
+              {% else %}
+                <span class="vs-badge vs-badge-neutral">J-{{ dl.days_remaining }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <a href="/dossier/{{ dl.site_id }}" class="vs-link vs-focus">{{ dl.site_name }}</a>
+              <div class="vs-text-xs vs-text-dim tabular-nums">
+                {% if dl.siret %}{{ dl.siret }} · {% endif %}{{ dl.city }} ({{ dl.dept }})
+              </div>
+              {% if dl.suspension_risk %}
+                <div><span class="vs-badge vs-badge-crit">L.171-8 II</span></div>
+              {% endif %}
+            </td>
+            <td>
+              <div><strong>{{ cat_labels.get(dl.primary_category, dl.primary_category) }}</strong></div>
+              <div class="vs-text-muted">{{ dl.summary }}</div>
+              {% if dl.pdf_url and dl.pdf_url.startswith(georisques_prefix) %}
+              <div>
+                <a
+                  href="{{ dl.pdf_url }}{% if dl.source_pdf_page %}#page={{ dl.source_pdf_page }}{% endif %}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="vs-link-underline vs-focus"
+                >
+                  Arrêté PDF{% if dl.source_pdf_page %} p. {{ dl.source_pdf_page }}{% endif %} ↗
+                </a>
+              </div>
+              {% endif %}
+            </td>
+            <td class="vs-col-right">
+              <a href="/dossier/{{ dl.site_id }}" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Ouvrir →</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="vs-mobile-only vs-divide">
+      {% for dl in deadlines %}
+      <article class="vs-mobile-card">
+        <div class="vs-row-between">
+          <strong class="tabular-nums {% if dl.is_overdue %}vs-text-crit{% elif dl.days_remaining <= 30 %}vs-text-warn{% endif %}">
+            {{ dl.deadline_date.strftime('%d/%m/%Y') }}
+          </strong>
+          {% if dl.is_overdue %}
+            <span class="vs-badge vs-badge-crit">Dépassée ({{ dl.days_remaining | abs }} j)</span>
+          {% elif dl.days_remaining <= 30 %}
+            <span class="vs-badge vs-badge-warn">J-{{ dl.days_remaining }}</span>
+          {% else %}
+            <span class="vs-badge vs-badge-neutral">J-{{ dl.days_remaining }}</span>
+          {% endif %}
+        </div>
+        <div>
+          <a href="/dossier/{{ dl.site_id }}" class="vs-link vs-text-sm vs-focus">{{ dl.site_name }}</a>
+          <div class="vs-text-xs vs-text-dim tabular-nums">{% if dl.siret %}{{ dl.siret }} · {% endif %}{{ dl.city }} ({{ dl.dept }})</div>
+        </div>
+        <div class="vs-text-muted">{{ cat_labels.get(dl.primary_category, dl.primary_category) }}{% if dl.summary %} · {{ dl.summary }}{% endif %}</div>
+        <div class="vs-row-between">
+          {% if dl.pdf_url and dl.pdf_url.startswith(georisques_prefix) %}
+            <a href="{{ dl.pdf_url }}{% if dl.source_pdf_page %}#page={{ dl.source_pdf_page }}{% endif %}" target="_blank" rel="noopener noreferrer" class="vs-link-underline vs-focus">PDF{% if dl.source_pdf_page %} p. {{ dl.source_pdf_page }}{% endif %} ↗</a>
+          {% else %}
+            <span></span>
+          {% endif %}
+          <a href="/dossier/{{ dl.site_id }}" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Ouvrir →</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="vs-empty-box vs-stack-sm">
+      <div>Aucune échéance de mise en demeure ne correspond à ces filtres.</div>
+      {% if horizon != 'ALL' or dept_filter != 'ALL' or query %}
+      <div><a href="/echeances" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Afficher toutes les échéances</a></div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+{% endblock %}

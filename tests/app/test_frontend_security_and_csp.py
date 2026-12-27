@@ -1,0 +1,735 @@
+"""Static CSP, XSS, auto-escaping, PII, and French-copy checks for portal frontend."""
+
+from __future__ import annotations
+
+import json
+import re
+import secrets
+from datetime import UTC, date, datetime
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+from vigilsite.domain.models import (
+    AuthenticatedContext,
+    CanaryRequest,
+    CatalogMeta,
+    DeadlineEntry,
+    NonConformity,
+    RubriqueDetail,
+    SessionRecord,
+    SiteDossier,
+    SiteStats,
+    SiteSummary,
+    TimelineEvent,
+    User,
+    Workspace,
+    WorkspaceMember,
+)
+from vigilsite.domain.tiers import TIER_ORDER, TIER_SPECS
+from vigilsite.services.admin_service import AdminOverview, AdminWorkspaceSummary
+from vigilsite.services.digest_service import DigestPreview, DigestSettingsView
+from vigilsite.services.portfolio_service import PortfolioKpis, PortfolioView, SwapStatus
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+TEMPLATES_DIR = REPO_ROOT / "src" / "vigilsite" / "web" / "templates"
+STATIC_DIR = REPO_ROOT / "src" / "vigilsite" / "static"
+
+EXPECTED_TEMPLATES = (
+    "base.html",
+    "auth.html",
+    "portfolio.html",
+    "dossier.html",
+    "deadlines.html",
+    "digest.html",
+    "connectors.html",
+    "members.html",
+    "extension.html",
+    "error.html",
+    "admin/base_admin.html",
+    "admin/overview.html",
+    "admin/requests.html",
+    "admin/workspaces.html",
+)
+
+EXTERNAL_CDN_PATTERNS = (
+    "tailwindcss",
+    "fonts.googleapis.com",
+    "fonts.gstatic.com",
+    "unpkg.com",
+    "cdnjs.cloudflare.com",
+    "cdn.jsdelivr.net",
+    "www.gstatic.com",
+)
+
+FORBIDDEN_JS_TOKENS = (
+    "inner" + "HTML",
+    "outer" + "HTML",
+    "insertAdjacent" + "HTML",
+    "document." + "write",
+    "ev" + "al(",
+    "new " + "Function",
+    "al" + "ert(",
+    "con" + "firm(",
+    "pro" + "mpt(",
+)
+
+XSS_CANARY = '<script>alert("xss")</script><img src=x onerror=alert(1)>'
+SHA256_SAMPLE = "a" * 64
+
+
+class _VisibleTextExtractor(HTMLParser):
+    """Collect visible prose outside script/style/pre/code blocks."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self._skip_depth = 0
+        self.chunks: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in {"script", "style", "pre", "code"}:
+            self._skip_depth += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"script", "style", "pre", "code"} and self._skip_depth > 0:
+            self._skip_depth -= 1
+
+    def handle_data(self, data: str) -> None:
+        if self._skip_depth == 0:
+            self.chunks.append(data)
+
+
+class _TagAuditor(HTMLParser):
+    """Inspect rendered HTML tags for CSP violations, CSRF tokens, and safe links."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.inline_scripts: list[dict[str, str | None]] = []
+        self.style_tags: int = 0
+        self.style_attrs: list[str] = []
+        self.on_event_attrs: list[tuple[str, str]] = []
+        self.unsafe_blank_links: list[str] = []
+        self.post_forms_missing_csrf: list[str] = []
+        self._in_post_form = False
+        self._post_form_action = ""
+        self._post_form_has_csrf = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr_map = dict(attrs)
+        if tag == "script":
+            src = attr_map.get("src") or ""
+            if src != "/static/portal.js":
+                self.inline_scripts.append(attr_map)
+        elif tag == "style":
+            self.style_tags += 1
+
+        for key, _val in attrs:
+            lower = key.lower()
+            if lower == "style":
+                self.style_attrs.append(tag)
+            if lower.startswith("on") and len(lower) > 2:
+                self.on_event_attrs.append((tag, key))
+
+        if tag == "a" and attr_map.get("target") == "_blank":
+            rel_tokens = set((attr_map.get("rel") or "").split())
+            if not {"noopener", "noreferrer"}.issubset(rel_tokens):
+                self.unsafe_blank_links.append(attr_map.get("href") or "")
+
+        if tag == "form" and (attr_map.get("method") or "get").lower() == "post":
+            self._in_post_form = True
+            self._post_form_action = attr_map.get("action") or ""
+            self._post_form_has_csrf = False
+
+        if self._in_post_form and tag == "input":
+            if (attr_map.get("type") or "").lower() == "hidden" and attr_map.get(
+                "name"
+            ) == "csrf_token":
+                self._post_form_has_csrf = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "form" and self._in_post_form:
+            if not self._post_form_has_csrf:
+                self.post_forms_missing_csrf.append(self._post_form_action)
+            self._in_post_form = False
+
+
+def _jinja_env() -> Environment:
+    """Create a strict auto-escaping Jinja2 environment mirroring FastAPI config."""
+    return Environment(
+        loader=FileSystemLoader(str(TEMPLATES_DIR)),
+        autoescape=select_autoescape(enabled_extensions=("html", "xml"), default_for_string=True),
+    )
+
+
+def _sample_context(*, is_paid: bool = False, xss: bool = False) -> dict[str, object]:
+    """Build realistic domain fixtures covering all templates."""
+    now = datetime(2026, 12, 27, 8, 30, tzinfo=UTC)
+    label_suffix = f" {XSS_CANARY}" if xss else ""
+
+    user = User(
+        user_id="usr_1",
+        email_canonical="alice.secret@cabinet-ssp-demo.fr",
+        email_masked="a***@cabinet-ssp-demo.fr",
+        domain="cabinet-ssp-demo.fr",
+        created_at=now,
+        last_login_at=now,
+    )
+    workspace = Workspace(
+        workspace_id="ws_1",
+        name=f"Cabinet SSP Demo{label_suffix}",
+        domain="cabinet-ssp-demo.fr",
+        tier="portfolio" if is_paid else "free",
+        siret_limit=100 if is_paid else 5,
+        member_limit=5 if is_paid else 1,
+        status="active",
+        digest_enabled=True,
+        digest_freq="weekly",
+        gate_j90_qualified=is_paid,
+        internal_note=f"Note interne{label_suffix}",
+        created_at=now,
+        updated_at=now,
+    )
+    session = SessionRecord(
+        session_id_hash=SHA256_SAMPLE,
+        user_id=user.user_id,
+        workspace_id=workspace.workspace_id,
+        csrf_secret=secrets.token_urlsafe(16),
+        created_at=now,
+        expires_at=datetime(2027, 1, 10, 8, 30, tzinfo=UTC),
+    )
+    ctx = AuthenticatedContext(
+        user=user,
+        workspace=workspace,
+        session=session,
+        is_founder_admin=True,
+    )
+    site = SiteSummary(
+        site_id="0005205103",
+        siret="31963279000733",
+        siren="319632790",
+        name=f"ARKEMA Lacq{label_suffix}",
+        city=f"Lacq{label_suffix}",
+        dept="64",
+        regime="Autorisation",
+        seveso="Seveso seuil haut",
+        is_ied=True,
+        dreal="DREAL Nouvelle-Aquitaine",
+        act_date=date(2026, 11, 17),
+        status_code="OPEN",
+        status_label="APMD en cours",
+        deadline_date=date(2026, 12, 31),
+        suspension_risk=True,
+        primary_category="FIRE_SAFETY_SPRINKLER",
+        pdf_url="https://www.georisques.gouv.fr/risques/installations/apmd.pdf",
+        pdf_pages=6,
+        is_scanned=True,
+    )
+    dossier = SiteDossier(
+        **site.model_dump(),
+        address="Route départementale 817",
+        postal_code="64170",
+        ai_summary=f"Historique DREAL synthétisé{label_suffix}",
+        georisques_date_maj=date(2026, 12, 20),
+        stats=SiteStats(inspections_total=12, acts_total=15, apmd_total=2, lifting_total=1),
+        rubriques=(
+            RubriqueDetail(
+                code="1510",
+                alinea="1",
+                nature=f"Entrepôts couverts{label_suffix}",
+                regime="Autorisation",
+                quantity=50000.0,
+                unit="m3",
+            ),
+        ),
+        non_conformities=(
+            NonConformity(
+                category="Sécurité incendie",
+                severity="CRITICAL",
+                summary=f"Absence d'attestation APSAD N12{label_suffix}",
+                compliance_deadline_date=date(2026, 12, 31),
+                referenced_article="Art. 4.2 AP 2019",
+                source_pdf_page=3,
+            ),
+        ),
+        timeline=(
+            TimelineEvent(
+                date=date(2026, 11, 17),
+                act_type="APMD",
+                title=f"Arrêté de mise en demeure{label_suffix}",
+                source_pdf_url="https://www.georisques.gouv.fr/risques/installations/apmd.pdf",
+                summary=f"Prescription incendie{label_suffix}",
+                source_pdf_page=3,
+            ),
+        ),
+    )
+    kpis = PortfolioKpis(
+        total_watched=1,
+        active_apmd=1,
+        overdue=0,
+        open=1,
+        sanctioned=0,
+        critical_30d=1,
+        suspension_risk=1,
+        lifted=0,
+        clear=0,
+    )
+    swap_status = SwapStatus(
+        swaps_used_30d=1,
+        swap_limit_30d=50 if is_paid else 2,
+        swaps_remaining_30d=49 if is_paid else 1,
+        typo_grace_available=True,
+        typo_grace_used_30d=0,
+    )
+    portfolio = PortfolioView(
+        workspace_id=workspace.workspace_id,
+        items=(site,),
+        kpis=kpis,
+        dept_counts={"64": 1},
+        total_filtered=1,
+        page=1,
+        page_size=25,
+        total_pages=1,
+        query="",
+        status_filter="ALL",
+        dept_filter="ALL",
+        sort_by="URGENCY",
+        siret_limit=workspace.siret_limit,
+        remaining_quota=workspace.siret_limit - 1,
+        swap_status=swap_status,
+    )
+    deadline = DeadlineEntry(
+        site_id=site.site_id,
+        siret=site.siret,
+        site_name=site.name,
+        city=site.city,
+        dept=site.dept,
+        status_code="OPEN",
+        status_label="APMD en cours",
+        act_date=site.act_date,
+        deadline_date=date(2026, 12, 31),
+        days_remaining=4,
+        is_overdue=False,
+        suspension_risk=True,
+        primary_category="Sécurité incendie",
+        summary=f"Mise en conformité détecteurs{label_suffix}",
+        pdf_url=site.pdf_url,
+        source_pdf_page=3,
+    )
+    digest_view = DigestSettingsView(
+        workspace_id=workspace.workspace_id,
+        digest_enabled=True,
+        digest_freq="weekly",
+        daily_allowed=is_paid,
+        recipient_masked_emails=(user.email_masked,),
+        preview=DigestPreview(
+            subject_fr=f"[VigilSite] Synthèse hebdomadaire{label_suffix}",
+            total_watched=1,
+            active_sites_count=1,
+            overdue_count=0,
+            urgent_30d_count=1,
+            suspension_risk_count=1,
+            highlighted_sites=(site,),
+            upcoming_deadlines=(deadline,),
+            remaining_active_count=0,
+            remaining_lifted_count=0,
+            remaining_clear_count=0,
+        ),
+    )
+    member = WorkspaceMember(
+        workspace_id=workspace.workspace_id,
+        user_id=user.user_id,
+        email_canonical=user.email_canonical,
+        email_masked=user.email_masked,
+        added_at=now,
+    )
+    req = CanaryRequest(
+        request_id="req_1",
+        workspace_id=workspace.workspace_id,
+        user_masked_email=user.email_masked,
+        event_type="UPGRADE_REQUEST",
+        status="new",
+        payload_summary=f"Demande extension Portefeuille{label_suffix}",
+        suggested_tier="portfolio",
+        created_at=now,
+    )
+    ws_summary = AdminWorkspaceSummary(
+        workspace=workspace,
+        watched_count=1,
+        member_count=1,
+        masked_member_emails=(user.email_masked,),
+    )
+    overview = AdminOverview(
+        total_workspaces=1,
+        active_workspaces=1,
+        suspended_workspaces=0,
+        paid_workspaces=1 if is_paid else 0,
+        total_authorized_members=1,
+        total_watched_sirets=1,
+        pending_requests_count=1,
+        gate_j90_qualified_count=1 if is_paid else 0,
+        estimated_mrr_eur_ht=150 if is_paid else 0,
+        pending_requests=(req,),
+        recent_workspaces=(ws_summary,),
+    )
+    catalog_meta = CatalogMeta(synced_at=now, synced_at_raw="27/12/2026", source_count=250)
+
+    return {
+        "ctx": ctx,
+        "csrf_token": "tok_csrf_123",
+        "anon_csrf_token": "anon_csrf_123",
+        "active_nav": "portfolio",
+        "active_admin_nav": "overview",
+        "status_filter": "ALL",
+        "dept_filter": "ALL",
+        "sort_by": "URGENCY",
+        "query": "",
+        "horizon": "ALL",
+        "available_depts": ["64"],
+        "page_title": "Portefeuille",
+        "page_subtitle": "Veille continue ICPE",
+        "kpis": kpis,
+        "swap_status": swap_status,
+        "members_count": 1,
+        "catalog_meta": catalog_meta,
+        "flash_message": None,
+        "flash_tone": "info",
+        "tiers": TIER_SPECS,
+        "tier_order": TIER_ORDER,
+        "portfolio": portfolio,
+        "quick_suggestions": [site],
+        "dossier": dossier,
+        "is_watched": True,
+        "eligible_for_typo_grace": True,
+        "deadlines": [deadline],
+        "digest_view": digest_view,
+        "api_preview_json": json.dumps({"site": site.name}, ensure_ascii=False, indent=2),
+        "members": [member],
+        "context_reason": "quota",
+        "recommended_tier": "portfolio",
+        "overview": overview,
+        "requests": [req],
+        "type_filter": "ALL",
+        "workspaces": [ws_summary],
+        "segment": "ALL",
+        "auth_step": "login",
+        "email_value": "",
+        "email_error": f"Messagerie personnelle refusée{label_suffix}" if xss else None,
+        "show_independent_fallback": True,
+        "context_banner": None,
+        "context_tone": "info",
+        "sent_email_masked": user.email_masked,
+        "domain_cap_host": "cabinet-ssp-demo.fr",
+        "suspended_email_masked": user.email_masked,
+        "verify_token": "verify_tok_123",
+        "verify_email_masked": user.email_masked,
+        "error_code": 404,
+        "error_title": "Établissement introuvable",
+        "error_desc": "Aucun dossier correspondant.",
+        "error_cta_label": "Retour au portefeuille",
+        "error_cta_href": "/",
+    }
+
+
+def test_all_expected_frontend_files_exist() -> None:
+    """Ensure every locked template and static asset file exists."""
+    assert (STATIC_DIR / "portal.css").is_file()
+    assert (STATIC_DIR / "portal.js").is_file()
+    for rel_path in EXPECTED_TEMPLATES:
+        assert (TEMPLATES_DIR / rel_path).is_file(), f"Missing template: {rel_path}"
+
+
+@pytest.mark.parametrize("rel_path", EXPECTED_TEMPLATES)
+def test_templates_static_csp_and_jinja_hygiene(rel_path: str) -> None:
+    """Scan raw Jinja2 templates for CSP violations, |safe, CDNs, and inline handlers."""
+    raw = (TEMPLATES_DIR / rel_path).read_text(encoding="utf-8")
+
+    # Zero Jinja2 |safe filter.
+    assert not re.search(r"\|\s*safe\b", raw), f"Forbidden |safe filter in {rel_path}"
+
+    # Zero inline <style> or <script> blocks (only external /static/portal.js allowed).
+    assert "<style" not in raw.lower(), f"Forbidden <style> tag in {rel_path}"
+    for script_tag in re.findall(r"<script\b[^>]*>", raw, flags=re.IGNORECASE):
+        assert 'src="/static/portal.js"' in script_tag, f"Forbidden script tag in {rel_path}"
+
+    # Zero inline style="..." attributes or on*= handlers.
+    assert not re.search(r"\sstyle\s*=", raw, flags=re.IGNORECASE), (
+        f"Forbidden inline style attribute in {rel_path}"
+    )
+    assert not re.search(r"\son[a-z]+\s*=", raw, flags=re.IGNORECASE), (
+        f"Forbidden inline event handler in {rel_path}"
+    )
+
+    # Zero external CDN URLs.
+    lower_raw = raw.lower()
+    for cdn in EXTERNAL_CDN_PATTERNS:
+        assert cdn not in lower_raw, f"Forbidden external CDN '{cdn}' in {rel_path}"
+
+    # Zero prohibited compliance certifications ("Conforme" / "conforme" outside safe harbor).
+    cleaned_safe_harbor = re.sub(
+        r"(mise en conformité|attestation de conformité)",
+        "",
+        raw,
+        flags=re.IGNORECASE,
+    )
+    assert not re.search(r"\bconforme\b", cleaned_safe_harbor, flags=re.IGNORECASE), (
+        f"Forbidden compliance certification wording in {rel_path}"
+    )
+
+    # Template must parse cleanly under strict autoescape.
+    env = _jinja_env()
+    env.parse(raw)
+
+
+def test_extension_template_has_zero_fixed_500_eur_pilot() -> None:
+    """Confirm extension.html contains no hardcoded 500 EUR pilot pricing."""
+    raw = (TEMPLATES_DIR / "extension.html").read_text(encoding="utf-8")
+    assert "500 €" not in raw
+    assert "500 EUR" not in raw
+
+
+def test_portal_js_strict_dom_api_and_line_budget() -> None:
+    """Verify portal.js uses strict DOM API only, stays under 450 lines, with zero inline styles."""
+    js_path = STATIC_DIR / "portal.js"
+    js_text = js_path.read_text(encoding="utf-8")
+    lines = js_text.splitlines()
+    assert len(lines) < 450, f"portal.js has {len(lines)} lines (limit < 450)"
+
+    for token in FORBIDDEN_JS_TOKENS:
+        assert token not in js_text, f"Forbidden token '{token}' found in portal.js"
+
+    # Zero inline style mutations in JS for strict CSP hygiene.
+    assert ".style." not in js_text
+    assert 'setAttribute("style"' not in js_text
+    assert "setAttribute('style'" not in js_text
+
+    # Zero ampersands in French prose strings inside portal.js.
+    for literal in re.findall(r'"([^"\\]*)"', js_text):
+        if not literal.startswith("http") and "&" in literal:
+            pytest.fail(f"Unexpected ampersand in portal.js string literal: {literal!r}")
+
+
+def test_portal_css_has_zero_external_cdns_or_imports() -> None:
+    """Verify portal.css is 100% self-hosted with zero external CDN URLs."""
+    css_text = (STATIC_DIR / "portal.css").read_text(encoding="utf-8").lower()
+    assert "@import" not in css_text
+    assert "http://" not in css_text
+    assert "https://" not in css_text
+    for cdn in EXTERNAL_CDN_PATTERNS:
+        assert cdn not in css_text
+
+
+@pytest.mark.parametrize(
+    ("template_name", "extra_ctx"),
+    [
+        ("auth.html", {"auth_step": "login"}),
+        ("auth.html", {"auth_step": "sent"}),
+        ("auth.html", {"auth_step": "verify"}),
+        ("auth.html", {"auth_step": "expired"}),
+        ("auth.html", {"auth_step": "domain_cap"}),
+        ("auth.html", {"auth_step": "suspended"}),
+        ("error.html", {}),
+        ("portfolio.html", {}),
+        ("portfolio.html", {"is_paid": True}),
+        ("dossier.html", {}),
+        ("deadlines.html", {}),
+        ("digest.html", {}),
+        ("connectors.html", {}),
+        ("members.html", {}),
+        ("members.html", {"is_paid": True}),
+        ("extension.html", {}),
+        ("admin/overview.html", {}),
+        ("admin/requests.html", {}),
+        ("admin/workspaces.html", {}),
+    ],
+)
+def test_rendered_templates_escape_xss_hide_raw_pii_and_have_zero_ampersands(
+    template_name: str,
+    extra_ctx: dict[str, object],
+) -> None:
+    """Render every template with XSS canaries and verify escaping, CSRF, links, PII, and copy."""
+    env = _jinja_env()
+    is_paid = bool(extra_ctx.get("is_paid", False))
+    context = _sample_context(is_paid=is_paid, xss=True)
+    context.update({k: v for k, v in extra_ctx.items() if k != "is_paid"})
+
+    html = env.get_template(template_name).render(**context)
+
+    # XSS canary must NEVER appear unescaped.
+    assert XSS_CANARY not in html, f"Unescaped XSS canary in {template_name}"
+    assert "<script>alert(" not in html
+
+    # Raw canonical email must NEVER leak in rendered HTML.
+    assert "alice.secret@cabinet-ssp-demo.fr" not in html, (
+        f"Raw PII email leaked in {template_name}"
+    )
+
+    # Inspect rendered DOM tags for CSP, CSRF tokens on POST forms, and safe target=_blank links.
+    auditor = _TagAuditor()
+    auditor.feed(html)
+    assert auditor.inline_scripts == [], f"Inline/external scripts in {template_name}"
+    assert auditor.style_tags == 0, f"<style> tag in {template_name}"
+    assert auditor.style_attrs == [], (
+        f"Inline style= attrs in {template_name}: {auditor.style_attrs}"
+    )
+    assert auditor.on_event_attrs == [], f"Inline on*= attrs in {template_name}"
+    assert auditor.unsafe_blank_links == [], f"Unsafe target=_blank in {template_name}"
+    assert auditor.post_forms_missing_csrf == [], (
+        f"POST form missing csrf_token in {template_name}: {auditor.post_forms_missing_csrf}"
+    )
+
+    # Zero raw ampersands in visible French UI prose.
+    text_parser = _VisibleTextExtractor()
+    text_parser.feed(html)
+    visible_text = " ".join(text_parser.chunks)
+    assert "&" not in visible_text, f"Raw ampersand found in visible text of {template_name}"
+
+
+def test_empty_onboarding_and_swap_blocked_states_render_cleanly() -> None:
+    """Verify 0/5 onboarding portfolio and Free swap-cap blocked dossier views render cleanly."""
+    env = _jinja_env()
+    ctx_empty = _sample_context(is_paid=False, xss=False)
+    ctx_empty["kpis"] = PortfolioKpis(
+        total_watched=0,
+        active_apmd=0,
+        overdue=0,
+        open=0,
+        sanctioned=0,
+        critical_30d=0,
+        suspension_risk=0,
+        lifted=0,
+        clear=0,
+    )
+    html_empty = env.get_template("portfolio.html").render(**ctx_empty)
+    assert "portfolio-empty-onboarding" in html_empty
+    assert "/onboarding/team-request" in html_empty
+
+    ctx_blocked = _sample_context(is_paid=False, xss=False)
+    ctx_blocked["eligible_for_typo_grace"] = False
+    ctx_blocked["swap_status"] = SwapStatus(
+        swaps_used_30d=2,
+        swap_limit_30d=2,
+        swaps_remaining_30d=0,
+        typo_grace_available=False,
+        typo_grace_used_30d=1,
+    )
+    html_dossier = env.get_template("dossier.html").render(**ctx_blocked)
+    assert "Voir Essentiel" in html_dossier
+    assert "/offres?reason=swap_cap" in html_dossier
+
+
+def test_dossier_and_deadlines_refuse_non_georisques_pdf_urls() -> None:
+    """Verify templates refuse rendering PDF links outside https://www.georisques.gouv.fr/."""
+    env = _jinja_env()
+    context = _sample_context(is_paid=False, xss=False)
+    evil_url = "https://evil.example/fake.pdf"
+    dossier = context["dossier"]
+    assert isinstance(dossier, SiteDossier)
+    # Bypass Pydantic validator using model_construct to test template defense-in-depth.
+    evil_dossier = SiteDossier.model_construct(**{**dossier.model_dump(), "pdf_url": evil_url})
+    context["dossier"] = evil_dossier
+
+    rendered_dossier = env.get_template("dossier.html").render(**context)
+    assert evil_url not in rendered_dossier
+
+    deadlines_obj = context["deadlines"]
+    assert isinstance(deadlines_obj, list) and len(deadlines_obj) == 1
+    deadline = deadlines_obj[0]
+    assert isinstance(deadline, DeadlineEntry)
+    evil_deadline = DeadlineEntry.model_construct(**{**deadline.model_dump(), "pdf_url": evil_url})
+    context["deadlines"] = [evil_deadline]
+    rendered_deadlines = env.get_template("deadlines.html").render(**context)
+    assert evil_url not in rendered_deadlines
+
+
+def test_french_enum_localization_and_ui_polish() -> None:
+    """Verify raw enum codes map cleanly to French and UI spacing/alignment fixes hold."""
+    env = _jinja_env()
+    context = _sample_context(is_paid=False, xss=False)
+
+    raw_site = SiteSummary(
+        site_id="0005209999",
+        siret="31963279000733",
+        siren="319632790",
+        name="SITE TEST ENUM",
+        city="Dunkerque",
+        dept="59",
+        regime="AUTORISATION",
+        seveso="NON_SEVESO",
+        is_ied=True,
+        dreal="DREAL Hauts-de-France",
+        act_date=date(2026, 11, 17),
+        status_code="OPEN",
+        status_label="APMD en cours",
+        deadline_date=date(2026, 12, 31),
+        suspension_risk=False,
+        primary_category="PFAS_HAZARDOUS_SUBSTANCES",
+        pdf_url="https://www.georisques.gouv.fr/risques/installations/apmd.pdf",
+    )
+    raw_dossier = SiteDossier(
+        **raw_site.model_dump(),
+        stats=SiteStats(inspections_total=3, acts_total=2, apmd_total=1, lifting_total=0),
+        non_conformities=(
+            NonConformity(
+                category="NOISE_NUISANCE",
+                severity="MAJOR",
+                summary="Niveaux sonores en limite de propriété.",
+                source_pdf_page=2,
+            ),
+        ),
+        timeline=(
+            TimelineEvent(
+                date=date(2026, 11, 17),
+                act_type="APMD_FORMAL_NOTICE",
+                title="Arrêté préfectoral",
+            ),
+        ),
+    )
+    raw_deadline = DeadlineEntry(
+        site_id=raw_site.site_id,
+        siret=raw_site.siret,
+        site_name=raw_site.name,
+        city=raw_site.city,
+        dept=raw_site.dept,
+        status_code="OPEN",
+        status_label="APMD en cours",
+        act_date=raw_site.act_date,
+        deadline_date=date(2026, 12, 31),
+        days_remaining=4,
+        is_overdue=False,
+        primary_category="FIRE_SAFETY_SPRINKLER",
+        summary="Contrôle incendie.",
+        pdf_url=raw_site.pdf_url,
+        source_pdf_page=2,
+    )
+
+    portfolio_obj = context["portfolio"]
+    assert isinstance(portfolio_obj, PortfolioView)
+    context["portfolio"] = portfolio_obj.model_copy(update={"items": (raw_site,)})
+    context["dossier"] = raw_dossier
+    context["deadlines"] = [raw_deadline]
+
+    portfolio_html = env.get_template("portfolio.html").render(**context)
+    assert "PFAS_HAZARDOUS_SUBSTANCES" not in portfolio_html
+    assert "Substances PFAS et produits dangereux" in portfolio_html
+    assert '<span>+</span><span class="vs-sm-inline">Ajouter un SIRET</span>' in portfolio_html
+
+    dossier_html = env.get_template("dossier.html").render(**context)
+    for forbidden_raw in ("NON_SEVESO", "NOISE_NUISANCE", "MAJOR", "APMD_FORMAL_NOTICE"):
+        assert forbidden_raw not in dossier_html
+    assert "Bruit et nuisances sonores" in dossier_html
+    assert "Majeure" in dossier_html
+
+    seveso_dossier = raw_dossier.model_copy(update={"seveso": "SEUIL_HAUT"})
+    context["dossier"] = seveso_dossier
+    seveso_html = env.get_template("dossier.html").render(**context)
+    assert "SEUIL_HAUT" not in seveso_html
+    assert "Seveso seuil haut" in seveso_html
+
+    deadlines_html = env.get_template("deadlines.html").render(**context)
+    assert "FIRE_SAFETY_SPRINKLER" not in deadlines_html
+    assert "Sécurité incendie et extinction" in deadlines_html
+
+    ws_html = env.get_template("admin/workspaces.html").render(**context)
+    assert "vs-check-row" in ws_html

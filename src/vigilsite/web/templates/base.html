@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{{ page_title }} · VIGILSITE</title>
+  <link rel="stylesheet" href="/static/portal.css">
+  <script src="/static/portal.js" defer></script>
+</head>
+<body>
+  <a id="skip-to-content" href="#main-content" class="vs-skip-link">Aller au contenu principal</a>
+
+  {% set tier_spec = tiers[ctx.workspace.tier] if (tiers is defined and ctx.workspace.tier in tiers) else none %}
+  {% set quota_pct = (kpis.total_watched * 100 // ctx.workspace.siret_limit) if ctx.workspace.siret_limit else 0 %}
+  {% set quota_prog_cls = 'vs-progress-sb-crit' if quota_pct >= 100 else ('vs-progress-sb-warn' if quota_pct >= 80 else 'vs-progress-sb-ok') %}
+
+  <div id="app-shell" class="vs-shell">
+    <div id="mobile-sidebar-backdrop" class="vs-backdrop hidden" aria-hidden="true"></div>
+
+    <aside id="sidebar" class="vs-sidebar" aria-label="Navigation principale">
+      <div id="sidebar-inner" class="vs-sidebar-inner">
+        <div class="vs-sidebar-brand">
+          <a href="/" class="vs-brand-row vs-focus-light">
+            <svg width="22" height="22" viewBox="0 0 32 32" fill="none" class="shrink-0" aria-hidden="true">
+              <rect width="32" height="32" rx="5" fill="#FFFFFF"></rect>
+              <path d="M9.5 10L16 23L22.5 10" stroke="#143D2B" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"></path>
+            </svg>
+            <div class="min-w-0">
+              <div class="vs-brand-title">VIGILSITE</div>
+              <div class="vs-brand-sub truncate">Veille ICPE</div>
+            </div>
+          </a>
+          <button id="close-mobile-nav" type="button" class="vs-sidebar-close vs-focus-light" aria-label="Fermer le menu">✕</button>
+        </div>
+
+        <nav class="vs-sidebar-nav" aria-label="Sections du portail">
+          <div class="vs-nav-section">Portefeuille</div>
+
+          <a href="/" class="vs-nav-item vs-focus-light {% if active_nav == 'portfolio' and status_filter == 'ALL' %}vs-nav-active{% endif %}" {% if active_nav == 'portfolio' and status_filter == 'ALL' %}aria-current="page"{% endif %}>
+            <span class="vs-nav-label">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+                <rect x="2" y="2.5" width="12" height="11" rx="1.5"></rect>
+                <line x1="2" y1="6" x2="14" y2="6"></line>
+                <line x1="6" y1="6" x2="6" y2="13.5"></line>
+              </svg>
+              <span class="truncate">Tous les sites</span>
+            </span>
+            <span class="vs-sb-badge">{{ kpis.total_watched }} / {{ ctx.workspace.siret_limit }}</span>
+          </a>
+
+          <div id="sidebar-portfolio-filters" class="vs-nav-nested" aria-label="Filtres rapides du portefeuille">
+            <a href="/?status=OVERDUE" class="vs-nav-item vs-focus-light {% if active_nav == 'portfolio' and status_filter == 'OVERDUE' %}vs-nav-active{% endif %}" {% if active_nav == 'portfolio' and status_filter == 'OVERDUE' %}aria-current="page"{% endif %}>
+              <span class="vs-nav-label">
+                <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><polygon points="5,1 9.5,9 0.5,9" fill="#F87171"></polygon></svg>
+                <span class="truncate">Échéances dépassées</span>
+              </span>
+              <span class="vs-sb-badge {% if kpis.overdue > 0 %}vs-sb-badge-crit{% endif %}">{{ kpis.overdue }}</span>
+            </a>
+
+            <a href="/?status=OPEN" class="vs-nav-item vs-focus-light {% if active_nav == 'portfolio' and status_filter == 'OPEN' %}vs-nav-active{% endif %}" {% if active_nav == 'portfolio' and status_filter == 'OPEN' %}aria-current="page"{% endif %}>
+              <span class="vs-nav-label">
+                <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><circle cx="5" cy="5" r="3.4" fill="none" stroke="#FBBF24" stroke-width="1.8"></circle></svg>
+                <span class="truncate">APMD en cours</span>
+              </span>
+              <span class="vs-sb-badge vs-sb-badge-warn">{{ kpis.open }}</span>
+            </a>
+
+            <a href="/?status=SUSPENSION" class="vs-nav-item vs-focus-light {% if active_nav == 'portfolio' and status_filter == 'SUSPENSION' %}vs-nav-active{% endif %}" {% if active_nav == 'portfolio' and status_filter == 'SUSPENSION' %}aria-current="page"{% endif %}>
+              <span class="vs-nav-label">
+                <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><polygon points="5,1 9.5,9 0.5,9" fill="none" stroke="#F87171" stroke-width="1.4"></polygon><rect x="4.4" y="4" width="1.2" height="2.4" fill="#F87171"></rect><rect x="4.4" y="7" width="1.2" height="1.1" fill="#F87171"></rect></svg>
+                <span class="truncate">Suspension (L.171-8 II)</span>
+              </span>
+              <span class="vs-sb-badge vs-sb-badge-susp">{{ kpis.suspension_risk }}</span>
+            </a>
+          </div>
+
+          <div class="vs-nav-section">Suivi et alertes</div>
+
+          <a href="/echeances" class="vs-nav-item vs-focus-light {% if active_nav == 'deadlines' %}vs-nav-active{% endif %}" {% if active_nav == 'deadlines' %}aria-current="page"{% endif %}>
+            <span class="vs-nav-label">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+                <rect x="2" y="3" width="12" height="11" rx="1.5"></rect>
+                <line x1="2" y1="6.5" x2="14" y2="6.5"></line>
+                <line x1="5.5" y1="1.5" x2="5.5" y2="4"></line>
+                <line x1="10.5" y1="1.5" x2="10.5" y2="4"></line>
+              </svg>
+              <span class="truncate">Échéances</span>
+            </span>
+            <span class="vs-sb-badge {% if kpis.critical_30d > 0 %}vs-sb-badge-crit{% endif %}">{{ kpis.critical_30d }}</span>
+          </a>
+
+          <a href="/alertes" class="vs-nav-item vs-focus-light {% if active_nav == 'digest' %}vs-nav-active{% endif %}" {% if active_nav == 'digest' %}aria-current="page"{% endif %}>
+            <span class="vs-nav-label">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+                <rect x="2" y="3.5" width="12" height="9" rx="1.5"></rect>
+                <path d="M2.5 4.5 8 8.5l5.5-4"></path>
+              </svg>
+              <span class="truncate">Alertes email</span>
+            </span>
+          </a>
+
+          <div class="vs-nav-section">Intégrations</div>
+
+          <a href="/connecteurs" class="vs-nav-item vs-focus-light {% if active_nav == 'connectors' %}vs-nav-active{% endif %}" {% if active_nav == 'connectors' %}aria-current="page"{% endif %}>
+            <span class="vs-nav-label">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+                <path d="M6.5 9.5 9.5 6.5"></path>
+                <path d="M9 4.5 10.5 3a2.5 2.5 0 0 1 3.5 3.5L12.5 8"></path>
+                <path d="M7 11.5 5.5 13A2.5 2.5 0 0 1 2 9.5L3.5 8"></path>
+              </svg>
+              <span class="truncate">Connecteurs</span>
+            </span>
+            <span class="vs-sb-badge vs-sb-badge-muted">{% if ctx.workspace.is_paid %}Actif{% else %}Extension{% endif %}</span>
+          </a>
+
+          <div class="vs-nav-section">Espace</div>
+
+          <a href="/membres" class="vs-nav-item vs-focus-light {% if active_nav == 'members' %}vs-nav-active{% endif %}" {% if active_nav == 'members' %}aria-current="page"{% endif %}>
+            <span class="vs-nav-label">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+                <circle cx="6" cy="5.5" r="2.2"></circle>
+                <path d="M2.2 13c.4-2 1.9-3.2 3.8-3.2s3.4 1.2 3.8 3.2"></path>
+                <circle cx="11.5" cy="6.2" r="1.7"></circle>
+                <path d="M10.5 9.8c1.5.2 2.7 1.2 3.1 2.9"></path>
+              </svg>
+              <span class="truncate">Membres</span>
+            </span>
+            <span class="vs-sb-badge">{{ members_count }} / {{ ctx.workspace.member_limit }}</span>
+          </a>
+
+          {% if ctx.is_founder_admin %}
+          <a href="/admin" class="vs-nav-item vs-focus-light">
+            <span class="vs-nav-label">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+                <rect x="2" y="2" width="5" height="5" rx="1"></rect>
+                <rect x="9" y="2" width="5" height="5" rx="1"></rect>
+                <rect x="2" y="9" width="5" height="5" rx="1"></rect>
+                <rect x="9" y="9" width="5" height="5" rx="1"></rect>
+              </svg>
+              <span class="truncate">Admin</span>
+            </span>
+            <span class="vs-admin-pill">ADMIN</span>
+          </a>
+          {% endif %}
+        </nav>
+
+        <div class="vs-sidebar-footer">
+          <div class="vs-sync-block">
+            <div class="vs-sync-title-row">
+              <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="#34D399" stroke-width="1.8" stroke-linecap="square"></path></svg>
+              <span>Données Géorisques</span>
+            </div>
+            <div class="vs-sync-meta">
+              Synchro :
+              <span class="vs-sync-stamp tabular-nums">
+                {% if catalog_meta and catalog_meta.synced_at %}
+                  {{ catalog_meta.synced_at.strftime('%d/%m/%Y · %Hh%M UTC') }}
+                {% elif catalog_meta and catalog_meta.synced_at_raw %}
+                  {{ catalog_meta.synced_at_raw }}
+                {% else %}
+                  Base pré-indexée
+                {% endif %}
+              </span>
+            </div>
+          </div>
+
+          <div class="vs-quota-card">
+            <div class="vs-quota-head">
+              <span class="vs-quota-tier">{{ tier_spec.label_fr if tier_spec else 'Espace gratuit' }}</span>
+              <span class="vs-quota-val tabular-nums">{{ kpis.total_watched }} / {{ ctx.workspace.siret_limit }} SIRET</span>
+            </div>
+            <progress class="vs-progress vs-progress-sb {{ quota_prog_cls }}" value="{{ kpis.total_watched }}" max="{{ ctx.workspace.siret_limit }}" aria-label="Utilisation du quota SIRET"></progress>
+            {% if not ctx.workspace.is_paid %}
+              <a href="/offres" class="vs-btn-sidebar-cta vs-focus-light">Demander une extension</a>
+            {% else %}
+              <a href="/offres" class="vs-btn-sidebar-manage vs-focus-light">Gérer le volume et l'offre</a>
+            {% endif %}
+          </div>
+
+          <div class="vs-account-row">
+            <span class="truncate" title="Compte connecté">{{ ctx.user.email_masked }}</span>
+            <form method="post" action="/auth/logout" class="vs-inline-form shrink-0">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="vs-link-light vs-focus-light">Déconnexion</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div id="main-shell" class="vs-main-shell">
+      <header class="vs-topbar">
+        <div class="vs-topbar-left">
+          <button id="open-mobile-nav" type="button" aria-controls="sidebar" aria-expanded="false" class="vs-btn-primary vs-hamburger vs-focus" aria-label="Ouvrir le menu">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+              <line x1="2.5" y1="4" x2="13.5" y2="4"></line>
+              <line x1="2.5" y1="8" x2="13.5" y2="8"></line>
+              <line x1="2.5" y1="12" x2="13.5" y2="12"></line>
+            </svg>
+          </button>
+          {% block topbar_left %}
+          <div class="min-w-0">
+            <h1 class="vs-page-title truncate">{{ page_title }}</h1>
+            <div class="vs-page-subtitle truncate">{{ page_subtitle }}</div>
+          </div>
+          {% endblock %}
+        </div>
+
+        <div class="vs-topbar-right">
+          {% block topbar_right %}
+          {% if active_nav == 'extension' %}
+            <a href="/" class="vs-btn vs-btn-secondary vs-focus">
+              <span aria-hidden="true">←</span>
+              <span class="vs-sm-hidden">Retour</span>
+              <span class="vs-sm-inline">Retour au portefeuille</span>
+            </a>
+          {% else %}
+            <button id="header-add-site-btn" type="button" data-open-add-modal="true" class="vs-btn vs-btn-primary vs-focus">
+              <span>+</span><span class="vs-sm-inline">Ajouter un SIRET</span><span class="vs-sm-hidden">SIRET</span>
+            </button>
+          {% endif %}
+          {% endblock %}
+        </div>
+      </header>
+
+      {% if not ctx.workspace.is_paid and kpis.total_watched >= ctx.workspace.siret_limit and active_nav != 'extension' %}
+      <div role="alert" class="vs-banner vs-banner-error">
+        <div class="vs-banner-inline">
+          <svg width="12" height="12" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><polygon points="5,1 9.5,9 0.5,9" fill="#991B1B"></polygon></svg>
+          <span>Plafond atteint ({{ kpis.total_watched }} / {{ ctx.workspace.siret_limit }} SIRET sur l'espace gratuit). Vos sites actuels restent surveillés.</span>
+        </div>
+        <a href="/offres?reason=quota" class="vs-link-underline vs-focus nowrap">Demander une extension →</a>
+      </div>
+      {% endif %}
+
+      {% if flash_message %}
+      <div role="status" aria-live="polite" class="vs-banner vs-banner-{{ flash_tone | default('info') }}">
+        <span>{{ flash_message }}</span>
+      </div>
+      {% endif %}
+
+      <main id="main-content" tabindex="-1" class="vs-main">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="vs-safe-footer">
+        Source publique Géorisques (Etalab v2.0) · Synthèse extraite par OCR : seul l'arrêté préfectoral PDF officiel fait foi.
+      </footer>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD SITE FROM PRE-INDEXED CATALOG -->
+  <div id="add-site-modal" class="vs-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-site-title">
+    <div class="vs-modal">
+      <div class="vs-modal-head">
+        <h2 id="add-site-title" class="vs-h2">Ajouter un établissement pré-indexé (Géorisques)</h2>
+        <button id="close-add-modal" type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Fermer</button>
+      </div>
+      <div class="vs-modal-body">
+        <p class="vs-text-muted">
+          Sélectionnez un établissement issu de la base Géorisques pré-indexée (<strong class="tabular-nums">{{ kpis.total_watched }} / {{ ctx.workspace.siret_limit }} SIRET</strong>).
+        </p>
+
+        {% if not ctx.workspace.is_paid and swap_status %}
+        <div class="vs-alert-box vs-alert-neutral vs-row-between">
+          <span class="tabular-nums">
+            Remplacements gratuits : {{ swap_status.swaps_used_30d }} / {{ swap_status.swap_limit_30d }} sur {{ swap_status.window_days }} j
+            {% if swap_status.typo_grace_available %} · correction sous 2 min offerte{% endif %}
+          </span>
+        </div>
+        {% if swap_status.swaps_remaining_30d == 0 %}
+        <div role="alert" class="vs-alert-box vs-alert-warn vs-row-between">
+          <span>Plafond de <strong>{{ swap_status.swap_limit_30d }} remplacements / {{ swap_status.window_days }} j</strong> atteint sur l'espace gratuit. Passez à Essentiel pour continuer à remplacer des SIRET.</span>
+          <a href="/offres?reason=swap_cap" class="vs-btn vs-btn-sm vs-btn-primary vs-focus shrink-0">Voir Essentiel →</a>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        <div class="vs-stack-xs">
+          <label for="catalog-search-input" class="sr-only">Rechercher un établissement par SIRET, SIREN, code AIOT, nom ou commune</label>
+          <input
+            id="catalog-search-input"
+            type="search"
+            placeholder="Rechercher par SIRET, SIREN, AIOT, nom ou commune…"
+            class="vs-input vs-focus"
+          >
+          <div id="catalog-results-count" role="status" aria-live="polite" aria-atomic="true" class="vs-text-xs vs-text-dim tabular-nums">
+            Saisissez un SIRET, une raison sociale ou une commune…
+          </div>
+        </div>
+
+        <div id="catalog-list" class="vs-modal-list vs-divide"></div>
+      </div>
+
+      <div class="vs-modal-foot">
+        <span class="vs-text-muted">Plusieurs établissements à suivre ?</span>
+        {% if ctx.workspace.is_paid %}
+          <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Importer CSV (lot)</button>
+        {% else %}
+          <a href="/offres?reason=csv_batch" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">
+            <span>Importer CSV (lot)</span>
+            <span class="vs-badge vs-badge-neutral">Extension</span>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if ctx.workspace.is_paid %}
+  <!-- MODAL: TWO-STEP BATCH CSV IMPORT -->
+  <div id="batch-csv-modal" class="vs-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="batch-csv-title">
+    <div class="vs-modal vs-modal-lg">
+      <div class="vs-modal-head">
+        <div class="min-w-0">
+          <h2 id="batch-csv-title" class="vs-h2">Importer des SIRET par fichier CSV</h2>
+          <div id="batch-csv-step-subtitle" class="vs-text-xs vs-text-muted">Étape 1 / 2 · Déposez votre fichier CSV ou collez vos SIRET</div>
+        </div>
+        <button id="close-batch-csv-modal" type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus shrink-0">Fermer</button>
+      </div>
+
+      <div id="csv-step-upload" class="vs-modal-body">
+        <div id="csv-dropzone" tabindex="0" role="button" aria-label="Déposer un fichier CSV ou cliquer pour parcourir" class="vs-dropzone vs-focus">
+          <div class="vs-dropzone-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square">
+              <path d="M12 16V4"></path>
+              <path d="M7.5 8.5L12 4l4.5 4.5"></path>
+              <path d="M4 16v3h16v-3"></path>
+            </svg>
+          </div>
+          <div class="vs-h3">Glissez-déposez votre fichier CSV ici</div>
+          <p class="vs-text-xs vs-text-muted">
+            Format accepté : <code class="font-mono">.csv</code> ou <code class="font-mono">.txt</code> (512 Ko max, jusqu'à 500 lignes, colonne SIRET 14 chiffres).
+          </p>
+          <span class="vs-btn vs-btn-sm vs-btn-primary vs-btn-strong">Parcourir un fichier</span>
+          <input id="csv-file-input" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden">
+        </div>
+
+        <div class="vs-stack-xs">
+          <label for="csv-paste-input" class="vs-label">Ou collez directement votre liste de SIRET</label>
+          <textarea
+            id="csv-paste-input"
+            rows="3"
+            placeholder="siret;libelle&#10;31963279000733;ARKEMA Lacq"
+            class="vs-textarea font-mono vs-focus"
+          ></textarea>
+          <p id="csv-upload-error" role="alert" class="hidden vs-text-xs vs-text-crit"></p>
+        </div>
+
+        <div class="vs-row-between">
+          <span class="vs-text-xs vs-text-dim">Correspondance stricte sur catalogue pré-indexé (zéro OCR à la demande).</span>
+          <button id="csv-analyze-btn" type="button" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Analyser les SIRET détectés →</button>
+        </div>
+      </div>
+
+      <div id="csv-step-validate" class="vs-csv-step-wrap hidden">
+        <div class="vs-modal-body">
+          <div class="vs-row-between">
+            <div id="csv-file-meta" class="vs-text-xs">Fichier analysé</div>
+            <button id="csv-back-upload-btn" type="button" class="vs-link vs-focus">← Choisir un autre fichier</button>
+          </div>
+
+          <div class="vs-kpi-grid">
+            <div class="vs-kpi-tile">
+              <div class="vs-kpi-label">Reconnus ICPE</div>
+              <div id="csv-stat-ready" class="vs-kpi-val vs-text-forest tabular-nums">0</div>
+            </div>
+            <div class="vs-kpi-tile">
+              <div class="vs-kpi-label">Sièges non ICPE</div>
+              <div id="csv-stat-hq" class="vs-kpi-val vs-text-warn tabular-nums">0</div>
+            </div>
+            <div class="vs-kpi-tile">
+              <div class="vs-kpi-label">Déjà suivis</div>
+              <div id="csv-stat-dup" class="vs-kpi-val vs-text-muted tabular-nums">0</div>
+            </div>
+            <div class="vs-kpi-tile">
+              <div class="vs-kpi-label">Invalides / absents</div>
+              <div id="csv-stat-invalid" class="vs-kpi-val vs-text-crit tabular-nums">0</div>
+            </div>
+          </div>
+
+          <div class="vs-row" role="group" aria-label="Filtrer les lignes détectées">
+            <button type="button" data-csv-filter="ALL" aria-pressed="true" class="vs-chip is-active vs-focus">Toutes les lignes</button>
+            <button type="button" data-csv-filter="IMPORTABLE" aria-pressed="false" class="vs-chip vs-focus">Importables</button>
+            <button type="button" data-csv-filter="ISSUES" aria-pressed="false" class="vs-chip vs-focus">Sièges et anomalies</button>
+          </div>
+        </div>
+
+        <div id="csv-validation-list" class="vs-csv-list vs-divide"></div>
+
+        <div class="vs-modal-foot">
+          <span id="csv-selection-summary" class="tabular-nums">0 établissement sélectionné</span>
+          <div class="vs-row">
+            <button id="csv-cancel-btn" type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Annuler</button>
+            <button id="csv-confirm-import-btn" type="button" class="vs-btn vs-btn-sm vs-btn-primary vs-btn-strong vs-focus" disabled>Importer la sélection</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="vs-toast hidden"></div>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Erreur {{ error_code | default(500) }} · VIGILSITE</title>
+  <link rel="stylesheet" href="/static/portal.css">
+</head>
+<body>
+  <a id="skip-to-content" href="#main-content" class="vs-skip-link">Aller au contenu principal</a>
+
+  <main id="main-content" tabindex="-1" class="vs-standalone">
+    <div class="vs-standalone-narrow">
+      <div class="vs-brand-row">
+        <svg width="26" height="26" viewBox="0 0 32 32" fill="none" class="shrink-0" aria-hidden="true">
+          <rect width="32" height="32" rx="5" fill="#143D2B"></rect>
+          <path d="M9.5 10L16 23L22.5 10" stroke="#FFFFFF" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"></path>
+        </svg>
+        <div>
+          <div class="vs-brand-title-dark">VIGILSITE</div>
+          <div class="vs-brand-sub-dark">Veille réglementaire ICPE</div>
+        </div>
+      </div>
+
+      <section class="vs-card vs-card-pad vs-stack-md">
+        <div class="vs-row-between">
+          <span class="vs-badge font-mono {% if error_code == 404 %}vs-badge-warn{% else %}vs-badge-crit{% endif %}">
+            HTTP {{ error_code | default(500) }}
+          </span>
+          <span class="font-mono vs-text-xs vs-text-dim">app.vigilsite.com</span>
+        </div>
+
+        <div class="vs-stack-xs">
+          <h1 class="vs-h2-lg">{{ error_title | default('Incident technique temporaire') }}</h1>
+          <p class="vs-text-xs vs-text-muted">
+            {{ error_desc | default('Le service VigilSite rencontre une indisponibilité momentanée. Vos listes de SIRET et vos alertes programmées sont intactes.') }}
+          </p>
+        </div>
+
+        <div class="vs-row">
+          <a href="{{ error_cta_href | default('/') }}" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">
+            {{ error_cta_label | default('Retour au portefeuille') }}
+          </a>
+          <a href="https://vigilsite.com/" target="_blank" rel="noopener noreferrer" class="vs-btn vs-btn-secondary vs-focus">
+            Aller sur vigilsite.com ↗
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

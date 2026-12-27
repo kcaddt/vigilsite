@@ -62,18 +62,26 @@ Isolated from live production (`sample/sandbox/**` remains untouched until `app.
 
 ---
 
-## 3. Lightweight Backend Architecture Options (Decision Pending)
+## 3. Locked Backend Architecture — Option A (100% Python & GCP `marble-fund`)
 
 > **Rejected Pattern — GCS as Transactional Database:** Do **NOT** use GCS JSON objects (or writable SQLite on GCS/Cloud Run) for user accounts, magic-link tokens, sessions, watchlists, or rate-limit counters. GCS has no multi-object transactions, no secondary search indexes, a ~1 write/sec per-object ceiling, and concurrent-write/corruption hazards on multi-instance Cloud Run. Reserve GCS strictly for immutable cold PDFs, daily batch archives, and read-only pre-built snapshots.
 
-Two lean `< 3–10 EUR/mo` architectures remain open for selection before implementation:
+**Option A is locked and implemented** under [`src/vigilsite/`](../src/vigilsite/) for Canary v1 (`app.vigilsite.com`, `< 10 EUR/mo` budget, 100% Python `3.12` / `uv`):
 
-| Option | Stack | Trade-Offs |
-|---|---|---|
-| **Option A — 100% Python & GCP (`marble-fund`)** | Static front on **Cloudflare** (`app.vigilsite.com`) + **Cloud Run** FastAPI (`europe-west1`, `min-instances=0`) + **Firestore Native** (`eur3`, permanent free tier: `1 GiB`, `50k` reads/d, `20k` writes/d, atomic transactions + native TTL) + **GCS** (`gs://vigilsite-lakehouse`, daily batch archive + compact read-only SQLite FTS5 downloaded to `/tmp` at boot) + **Cloud Run Jobs** (daily Géorisques/OCR sync + Monday Resend digest). | Reuses 100% of existing Python codebase (`uv`/`pytest`/`mypy`) and `marble-fund` patterns. Cold start `~1s`; spans 2 clouds (CF + GCP). |
-| **Option B — Edge-Native Cloudflare + Python Batch** | Front + API + Auth + Watchlists + FTS5 Catalog in one **Cloudflare Worker** (`app.vigilsite.com`) backed by **Cloudflare D1** (serverless SQLite free tier: `5 GB`, `5M` reads/d, `100k` writes/d, zero pause, zero cold start, zero CORS) + a single **Cloud Run Job** (`marble-fund`) for daily Géorisques/Gemini OCR sync pushing new acts into D1 and archiving raw files on GCS. | Simplest HTTP runtime & true relational SQL at `$0` idle cost. Introduces TypeScript alongside Python in the repository. |
+- **Runtime (`vigilsite-app` on Cloud Run, `europe-west1`, `min-instances=0`):** Same-origin FastAPI + Jinja2 (`autoescape=True`) + static semantic CSS/JS behind Cloudflare proxy (`SSL Full Strict`, zero CORS). Packaged in [`Dockerfile`](../Dockerfile) (non-root user `vigilsite`, zero baked secrets) with zero-secret CI in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) and deployment runbook in [`deploy/README_GCP.md`](../deploy/README_GCP.md).
+- **CQRS-Lite 2-Layer Data Split (behind `Protocol` repositories):**
+  1. **Private multi-tenant state (`TenantRepository`):** Firestore Native (`eur3` permanent free tier: `1 GiB`, `50k` reads/d, `20k` writes/d, atomic transactions + native TTL on `magic_tokens`, `sessions`, `swap_events`) implemented in [`src/vigilsite/repositories/firestore_tenant.py`](../src/vigilsite/repositories/firestore_tenant.py), with full transactional parity in [`src/vigilsite/repositories/memory_tenant.py`](../src/vigilsite/repositories/memory_tenant.py) for tests and local dev.
+  2. **Public pre-indexed ICPE catalog (`CatalogRepository`):** Read-only SQLite FTS5 (`?mode=ro` + `PRAGMA query_only = ON`) compiled atomically by [`src/vigilsite/catalog/builder.py`](../src/vigilsite/catalog/builder.py), hosted compressed on `gs://vigilsite-lakehouse/catalog/catalog.sqlite.gz`, and downloaded/verified into `/tmp` at container boot via [`src/vigilsite/repositories/sqlite_catalog.py`](../src/vigilsite/repositories/sqlite_catalog.py).
+- **Module Layout (`src/vigilsite/`):**
+  - `config.py`, `exceptions.py` — fail-closed production `Settings` and typed domain exception hierarchy.
+  - `domain/` (`models.py`, `tiers.py`) — frozen Pydantic v2 models and locked Scenario R tier quotas.
+  - `security/` (`tokens.py`, `email_policy.py`, `csrf.py`, `headers.py`, `rate_limit.py`) — CSPRNG/SHA-256 tokens, corporate email policy, double-submit + HMAC CSRF, strict CSP headers middleware, sliding-window rate limiter.
+  - `services/` (`auth_service.py`, `email_sender.py`, `portfolio_service.py`, `csv_import_service.py`, `digest_service.py`, `admin_service.py`) — passwordless Magic Link lifecycle, Resend HTTPS delivery, workspace-scoped portfolio/exports/RGPD delete, memory-only 2-step batch CSV import, digest settings, and zero-SIRET founder admin console.
+  - `web/` (`app.py`, `dependencies.py`, `routes_auth.py`, `routes_portal.py`, `routes_csv.py`, `routes_admin.py`, `templates/`) & `static/` (`portal.css`, `portal.js`) — FastAPI factory, hardened cookie/CSRF/admin dependencies, SSR Jinja2 templates, and strict DOM-API progressive enhancement.
 
-### Non-Negotiable V1 Security Invariants (Both Options)
-1. **Passwordless Magic-Link Auth:** `256-bit` CSPRNG token stored as SHA-256 hash (`15 min` TTL, atomic single-use consume) issuing `__Host-session` (`HttpOnly; Secure; SameSite=Lax`) cookie + CSRF protection on all state-changing `POST` endpoints.
-2. **Strict Tenant Isolation (`workspace_id`):** Client SIRET watchlists (insured portfolios, M&A targets) are commercially confidential; attach watchlists and subscriptions strictly to `workspaces` (`workspace_members`), never auto-join by email domain, and enforce server-side `session.workspace_id == watchlist.workspace_id` on every read/write.
-3. **Zero User-Triggered OCR:** All UI searches and API calls read strictly from the pre-indexed catalog; no user or bot can trigger Vertex/Gemini OCR calls.
+*(Option B — Cloudflare Workers + D1 TypeScript edge runtime — was evaluated and deferred to keep a single 100% Python `uv`/`pytest`/`mypy` stack aligned with `marble-fund`.)*
+
+### Non-Negotiable V1 Security Invariants
+1. **Passwordless Magic-Link Auth:** `256-bit` CSPRNG token stored as SHA-256 hash (`15 min` TTL, read-only `GET /auth/verify` anti-Safe-Links, atomic single-use `POST /auth/verify`) issuing `__Host-session` (`HttpOnly; Secure; SameSite=Lax`) cookie + same-origin & cryptographic CSRF protection on every state-changing `POST`.
+2. **Strict Tenant Isolation (`workspace_id`):** Client SIRET watchlists (insured portfolios, M&A targets) are commercially confidential; attach watchlists and subscriptions strictly to `workspaces` (`workspace_members`), never auto-join by email domain, immediately revoke sessions on member removal or suspension, enforce server-side `session.workspace_id == watchlist.workspace_id` on every read/write, and structurally exclude tenant SIRET lists from `/admin`.
+3. **Zero User-Triggered OCR:** All UI searches, batch CSV previews, and API calls read strictly from the pre-indexed SQLite FTS5 catalog; no user or bot can trigger Vertex/Gemini OCR calls.

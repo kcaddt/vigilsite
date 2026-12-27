@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-security:
+    name: Lint, Typecheck, Tests, and Dependency Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Sync locked environment
+        run: uv sync --frozen
+
+      - name: Lint and security checks (Ruff + Bandit S rules)
+        run: uv run ruff check .
+
+      - name: Verify code formatting (Ruff format)
+        run: uv run ruff format --check .
+
+      - name: Strict static type checking (Mypy)
+        run: uv run mypy .
+
+      - name: Run full test suite (Pytest)
+        run: uv run pytest -v
+
+      - name: Audit Python dependencies (pip-audit)
+        run: uv run pip-audit --strict

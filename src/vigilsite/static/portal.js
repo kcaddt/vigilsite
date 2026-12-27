@@ -1,0 +1,447 @@
+/* VigilSite Progressive Enhancement (Strict DOM API only, CSP script-src 'self') */
+(function () {
+  "use strict";
+
+  var MAX_CSV_BYTES = 512 * 1024;
+  var ALLOWED_CSV_EXT = /\.(csv|txt)$/i;
+  var CSV_STATUS_META = {
+    READY: ["vs-badge-clear", "Reconnu ICPE"],
+    HQ_MATCH: ["vs-badge-warn", "Siège non ICPE"],
+    DUPLICATE: ["vs-badge-neutral", "Déjà suivi / doublon"],
+    INVALID: ["vs-badge-crit", "SIRET invalide"],
+    UNKNOWN: ["vs-badge-crit", "Absent du catalogue"]
+  };
+  var TIER_PRICING = {
+    essentiel: [
+      "75 € HT", "Facturé 900 € HT / an · 2 mois offerts (180 € économisés)", "Essentiel · Annuel · 900 € HT / an",
+      "90 € HT", "Facturé 90 € HT / mois · sans engagement annuel", "Essentiel · Mensuel · 90 € HT / mois"
+    ],
+    portfolio: [
+      "150 € HT", "Facturé 1 800 € HT / an · 2 mois offerts (360 € économisés)", "Portefeuille · Annuel · 1 800 € HT / an",
+      "180 € HT", "Facturé 180 € HT / mois · sans engagement annuel", "Portefeuille · Mensuel · 180 € HT / mois"
+    ],
+    enterprise: [
+      "325 € HT", "Facturé 3 900 € HT / an · 2 mois offerts (780 € économisés)", "Entreprise · Annuel · 3 900 € HT / an",
+      "390 € HT", "Facturé 390 € HT / mois · sans engagement annuel", "Entreprise · Mensuel · 390 € HT / mois"
+    ],
+    oem: [
+      "", "", "Licence OEM / API · Sur devis (dès 9 000 € HT / an)",
+      "", "", "Licence OEM / API · Sur devis (dès 9 000 € HT / an)"
+    ]
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function on(node, evt, fn) { if (node) node.addEventListener(evt, fn); }
+  function setText(id, val) { var n = $(id); if (n) n.textContent = String(val); }
+  function setVal(id, val) { var n = $(id); if (n) n.value = String(val); }
+  function setHidden(id, hide) { var n = $(id); if (n) n.classList.toggle("hidden", Boolean(hide)); }
+  function setInert(node, state) { if (node) { if (state) node.setAttribute("inert", ""); else node.removeAttribute("inert"); } }
+  function getCsrfToken() {
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? String(meta.getAttribute("content") || "") : "";
+  }
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+  function hiddenInput(name, value) {
+    var inp = document.createElement("input");
+    inp.type = "hidden";
+    inp.name = name;
+    inp.value = String(value || "");
+    return inp;
+  }
+  function showToast(msg) {
+    var toast = $("toast");
+    if (!toast) return;
+    toast.textContent = String(msg || "");
+    toast.classList.remove("hidden");
+    window.clearTimeout(toast._timer);
+    toast._timer = window.setTimeout(function () { toast.classList.add("hidden"); }, 3600);
+  }
+  function fetchJson(url, opts, fallbackErr) {
+    return fetch(url, opts).then(function (resp) {
+      return resp.json().then(function (body) {
+        if (!resp.ok) throw new Error((body && body.detail) || fallbackErr);
+        return body;
+      });
+    });
+  }
+
+  /* 1. Mobile Sidebar Drawer (< 1024px) */
+  var sidebar = $("sidebar");
+  var backdrop = $("mobile-sidebar-backdrop");
+  var openNavBtn = $("open-mobile-nav");
+  var closeNavBtn = $("close-mobile-nav");
+  function setMobileNav(open) {
+    if (!sidebar || !backdrop) return;
+    sidebar.classList.toggle("is-open", open);
+    backdrop.classList.toggle("hidden", !open);
+    if (openNavBtn) openNavBtn.setAttribute("aria-expanded", String(open));
+    setInert($("main-shell"), open);
+    var focusEl = open ? closeNavBtn : openNavBtn;
+    if (focusEl) focusEl.focus();
+  }
+  on(openNavBtn, "click", function () { setMobileNav(true); });
+  on(closeNavBtn, "click", function () { setMobileNav(false); });
+  on(backdrop, "click", function () { setMobileNav(false); });
+
+  /* 2. Accessible Modal Lifecycle (Escape + Backdrop + Inert) */
+  var activeModal = null;
+  var lastModalTrigger = null;
+  function openModal(modalEl, focusSel, triggerEl) {
+    if (!modalEl) return;
+    if (activeModal && activeModal !== modalEl) activeModal.classList.add("hidden");
+    lastModalTrigger = triggerEl || document.activeElement;
+    activeModal = modalEl;
+    modalEl.classList.remove("hidden");
+    setInert($("app-shell"), true);
+    var focusTarget = focusSel ? modalEl.querySelector(focusSel) : null;
+    if (focusTarget && typeof focusTarget.focus === "function") focusTarget.focus();
+  }
+  function closeModal(modalEl) {
+    var target = modalEl || activeModal;
+    if (!target || target.classList.contains("hidden")) return;
+    target.classList.add("hidden");
+    if (activeModal === target) activeModal = null;
+    setInert($("app-shell"), false);
+    if (lastModalTrigger && typeof lastModalTrigger.focus === "function") lastModalTrigger.focus();
+  }
+  function bindModalClose(modalEl, buttonIds) {
+    if (!modalEl) return;
+    buttonIds.forEach(function (id) { on($(id), "click", function () { closeModal(modalEl); }); });
+    modalEl.addEventListener("click", function (e) { if (e.target === modalEl) closeModal(modalEl); });
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (activeModal) closeModal(activeModal);
+    else if (sidebar && sidebar.classList.contains("is-open")) setMobileNav(false);
+  });
+
+  /* 3. Pre-Indexed Catalog Live Search (Add-Site Modal & 0/5 Onboarding) */
+  function statusBadgeNode(site) {
+    var code = site.status_code || "NONE";
+    if (code === "OVERDUE" || code === "SANCTIONED") return el("span", "vs-badge vs-badge-crit", site.status_label || "APMD");
+    if (code === "OPEN") return el("span", "vs-badge vs-badge-warn", site.status_label || "APMD en cours");
+    if (code === "LIFTED") return el("span", "vs-badge vs-badge-clear", "Levée publiée");
+    return el("span", "vs-badge vs-badge-neutral", "Aucune APMD active");
+  }
+  function buildCatalogRow(hit, nextUrl) {
+    var site = hit.site || {};
+    var row = el("div", "vs-modal-row");
+    var left = el("div", "min-w-0");
+    var head = el("div", "vs-row");
+    head.appendChild(el("span", "vs-text-sm", site.name || site.site_id || ""));
+    head.appendChild(statusBadgeNode(site));
+    var bits = [];
+    if (site.siret) bits.push("SIRET " + site.siret);
+    if (site.site_id) bits.push("AIOT " + site.site_id);
+    if (site.city) bits.push(site.city + (site.dept ? " (" + site.dept + ")" : ""));
+    left.appendChild(head);
+    left.appendChild(el("div", "vs-text-xs vs-text-dim tabular-nums", bits.join(" · ")));
+    row.appendChild(left);
+    if (hit.is_watched) {
+      row.appendChild(el("span", "vs-badge vs-badge-clear shrink-0", "Déjà suivi"));
+      return row;
+    }
+    var form = el("form", "vs-inline-form shrink-0");
+    form.method = "post";
+    form.action = "/watchlist/add";
+    form.appendChild(hiddenInput("csrf_token", getCsrfToken()));
+    form.appendChild(hiddenInput("site_id", site.site_id || ""));
+    if (nextUrl && /^\/[A-Za-z0-9/_-]*$/.test(nextUrl)) form.appendChild(hiddenInput("next_url", nextUrl));
+    var btn = el("button", "vs-btn vs-btn-sm vs-btn-primary vs-focus", "+ Suivre");
+    btn.type = "submit";
+    form.appendChild(btn);
+    row.appendChild(form);
+    return row;
+  }
+  function attachCatalogSearch(inputEl, listEl, countEl, nextUrl) {
+    if (!inputEl || !listEl) return null;
+    var timer = null;
+    var reqSeq = 0;
+    function runSearch() {
+      var mySeq = ++reqSeq;
+      if (countEl) countEl.textContent = "Recherche dans le catalogue pré-indexé…";
+      var qs = new URLSearchParams({ q: inputEl.value.trim(), limit: "20" }).toString();
+      fetchJson("/api/catalog/search?" + qs, {
+        credentials: "same-origin",
+        headers: { "Accept": "application/json" }
+      }, "Recherche impossible.")
+        .then(function (data) {
+          if (mySeq !== reqSeq) return;
+          var results = Array.isArray(data.results) ? data.results : [];
+          var hqList = Array.isArray(data.hq_suggestions) ? data.hq_suggestions : [];
+          var frag = document.createDocumentFragment();
+          if (results.length > 0) {
+            if (countEl) countEl.textContent = results.length + (results.length > 1 ? " établissements trouvés" : " établissement trouvé");
+            results.forEach(function (h) { frag.appendChild(buildCatalogRow(h, nextUrl)); });
+          } else if (hqList.length > 0) {
+            if (countEl) countEl.textContent = "Siège social non ICPE · " + hqList.length + " site(s) sur le SIREN " + (data.hq_siren || "");
+            frag.appendChild(el("div", "vs-alert-box vs-alert-warn", "Ce SIRET correspond probablement à un siège social non ICPE. Établissements industriels pré-indexés sous le même SIREN :"));
+            hqList.forEach(function (h) { frag.appendChild(buildCatalogRow(h, nextUrl)); });
+          } else {
+            if (countEl) countEl.textContent = "0 établissement trouvé";
+            frag.appendChild(el("div", "vs-empty-box", "Aucun établissement ICPE pré-indexé ne correspond à cette recherche."));
+          }
+          listEl.replaceChildren(frag);
+        })
+        .catch(function () { if (mySeq === reqSeq && countEl) countEl.textContent = "Impossible de charger les résultats."; });
+    }
+    inputEl.addEventListener("input", function () { window.clearTimeout(timer); timer = window.setTimeout(runSearch, 200); });
+    return runSearch;
+  }
+
+  var addModal = $("add-site-modal");
+  var runModalSearch = attachCatalogSearch($("catalog-search-input"), $("catalog-list"), $("catalog-results-count"), window.location.pathname);
+  document.querySelectorAll("[data-open-add-modal]").forEach(function (btn) {
+    btn.addEventListener("click", function (e) { openModal(addModal, "#catalog-search-input", e.currentTarget); if (runModalSearch) runModalSearch(); });
+  });
+  bindModalClose(addModal, ["close-add-modal"]);
+  attachCatalogSearch($("empty-onboarding-search"), $("empty-onboarding-results"), $("empty-onboarding-count"), "/");
+
+  /* 4. Two-Step Paid Batch CSV Drag-and-Drop Modal */
+  var csvModal = $("batch-csv-modal");
+  var csvState = { report: null, filter: "ALL", selectedIds: {} };
+  function showCsvError(msg) { setText("csv-upload-error", msg || ""); setHidden("csv-upload-error", !msg); }
+  function showCsvStep(step) {
+    var isVal = step === 2;
+    setHidden("csv-step-upload", isVal);
+    setHidden("csv-step-validate", !isVal);
+    setText("batch-csv-step-subtitle", isVal
+      ? "Étape 2 / 2 · Vérifiez les établissements détectés avant import"
+      : "Étape 1 / 2 · Déposez votre fichier CSV ou collez vos SIRET");
+  }
+  function updateCsvSelectionUI() {
+    var count = Object.keys(csvState.selectedIds).length;
+    var rem = csvState.report ? Number(csvState.report.remaining_quota || 0) : 0;
+    setText("csv-selection-summary", count + (count > 1 ? " établissements sélectionnés" : " établissement sélectionné") + " · quota restant : " + rem);
+    if ($("csv-confirm-import-btn")) $("csv-confirm-import-btn").disabled = count === 0 || count > rem;
+  }
+  function makeCsvCheckbox(siteId, caption) {
+    var lbl = el("label", "vs-row shrink-0");
+    var cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.className = "vs-checkbox vs-focus";
+    cb.checked = Boolean(csvState.selectedIds[siteId]);
+    cb.addEventListener("change", function () {
+      if (cb.checked) csvState.selectedIds[siteId] = true;
+      else delete csvState.selectedIds[siteId];
+      updateCsvSelectionUI();
+    });
+    lbl.appendChild(cb);
+    lbl.appendChild(el("span", "vs-text-xs", caption));
+    return lbl;
+  }
+  function renderCsvRows() {
+    var host = $("csv-validation-list");
+    if (!host || !csvState.report) return;
+    var filtered = (csvState.report.rows || []).filter(function (r) {
+      if (csvState.filter === "IMPORTABLE") return r.status === "READY" || r.status === "HQ_MATCH";
+      if (csvState.filter === "ISSUES") return r.status !== "READY";
+      return true;
+    });
+    var frag = document.createDocumentFragment();
+    if (filtered.length === 0) {
+      frag.appendChild(el("div", "vs-empty-box", "Aucune ligne ne correspond à ce filtre."));
+      host.replaceChildren(frag);
+      return;
+    }
+    filtered.forEach(function (row) {
+      var wrap = el("div", "vs-modal-row");
+      var left = el("div", "vs-stack-xs min-w-0");
+      var top = el("div", "vs-row");
+      var meta = CSV_STATUS_META[row.status] || ["vs-badge-neutral", row.status];
+      top.appendChild(el("span", "vs-badge " + meta[0], meta[1]));
+      top.appendChild(el("span", "font-mono tabular-nums", row.raw_siret || "—"));
+      if (row.matched_site && row.matched_site.name) top.appendChild(el("span", "vs-text-sm", row.matched_site.name));
+      left.appendChild(top);
+      if (row.reason) left.appendChild(el("div", "vs-text-xs vs-text-muted", "Ligne " + row.line_number + " · " + row.reason));
+      if (row.status === "READY" && row.matched_site) {
+        wrap.appendChild(left);
+        wrap.appendChild(makeCsvCheckbox(row.matched_site.site_id, "Importer"));
+      } else if (row.status === "HQ_MATCH" && Array.isArray(row.siren_candidates)) {
+        var box = el("div", "vs-stack-xs");
+        row.siren_candidates.forEach(function (c) {
+          box.appendChild(makeCsvCheckbox(c.site_id, (c.name || c.site_id) + (c.city ? " (" + c.city + ")" : "")));
+        });
+        left.appendChild(box);
+        wrap.appendChild(left);
+      } else {
+        wrap.appendChild(left);
+      }
+      frag.appendChild(wrap);
+    });
+    host.replaceChildren(frag);
+  }
+  function applyCsvPreview(report) {
+    csvState.report = report;
+    csvState.filter = "ALL";
+    csvState.selectedIds = {};
+    var rem = Number(report.remaining_quota || 0);
+    var picked = 0;
+    (report.rows || []).forEach(function (r) {
+      if (r.status === "READY" && r.matched_site && picked < rem && !csvState.selectedIds[r.matched_site.site_id]) {
+        csvState.selectedIds[r.matched_site.site_id] = true;
+        picked += 1;
+      }
+    });
+    setText("csv-file-meta", "Fichier analysé : " + (report.filename || "import.csv") + " (" + (report.total_rows || 0) + " lignes)");
+    setText("csv-stat-ready", report.ready_count || 0);
+    setText("csv-stat-hq", report.hq_match_count || 0);
+    setText("csv-stat-dup", report.duplicate_count || 0);
+    setText("csv-stat-invalid", (report.invalid_count || 0) + (report.unknown_count || 0));
+    document.querySelectorAll("[data-csv-filter]").forEach(function (b) {
+      var active = b.getAttribute("data-csv-filter") === "ALL";
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
+    showCsvStep(2);
+    renderCsvRows();
+    updateCsvSelectionUI();
+  }
+  function submitCsvPreview(fileObj) {
+    showCsvError("");
+    var fd = new FormData();
+    if (fileObj) {
+      if (!ALLOWED_CSV_EXT.test(fileObj.name || "")) { showCsvError("Seuls les fichiers .csv ou .txt sont acceptés."); return; }
+      if (fileObj.size > MAX_CSV_BYTES) { showCsvError("Fichier trop volumineux (limite maximale : 512 Ko)."); return; }
+      fd.append("file", fileObj);
+    } else {
+      var pasted = $("csv-paste-input") ? $("csv-paste-input").value.trim() : "";
+      if (!pasted) { showCsvError("Déposez un fichier CSV ou collez au moins un numéro SIRET."); return; }
+      if (pasted.length > MAX_CSV_BYTES) { showCsvError("Texte trop volumineux (limite maximale : 512 Ko)."); return; }
+      fd.append("raw_text", pasted);
+      fd.append("filename", "saisie_siret.csv");
+    }
+    fetchJson("/api/csv/preview", { method: "POST", credentials: "same-origin", headers: { "X-CSRF-Token": getCsrfToken() }, body: fd }, "Analyse CSV impossible.")
+      .then(applyCsvPreview)
+      .catch(function (err) { showCsvError(err && err.message ? err.message : "Analyse CSV impossible."); });
+  }
+
+  document.querySelectorAll("[data-open-csv-modal]").forEach(function (btn) {
+    btn.addEventListener("click", function (e) { showCsvError(""); showCsvStep(1); openModal(csvModal, "#csv-dropzone", e.currentTarget); });
+  });
+  bindModalClose(csvModal, ["close-batch-csv-modal", "csv-cancel-btn"]);
+  on($("csv-back-upload-btn"), "click", function () { showCsvStep(1); });
+  on($("csv-analyze-btn"), "click", function () { submitCsvPreview(null); });
+  var dz = $("csv-dropzone");
+  var fi = $("csv-file-input");
+  if (dz && fi) {
+    dz.addEventListener("click", function () { fi.click(); });
+    dz.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fi.click(); } });
+    dz.addEventListener("dragover", function (e) { e.preventDefault(); dz.classList.add("is-dragover"); });
+    dz.addEventListener("dragleave", function () { dz.classList.remove("is-dragover"); });
+    dz.addEventListener("drop", function (e) {
+      e.preventDefault();
+      dz.classList.remove("is-dragover");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) submitCsvPreview(e.dataTransfer.files[0]);
+    });
+    fi.addEventListener("change", function () { if (fi.files && fi.files[0]) { submitCsvPreview(fi.files[0]); fi.value = ""; } });
+  }
+  document.querySelectorAll("[data-csv-filter]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      csvState.filter = btn.getAttribute("data-csv-filter") || "ALL";
+      document.querySelectorAll("[data-csv-filter]").forEach(function (o) {
+        var act = o === btn;
+        o.classList.toggle("is-active", act);
+        o.setAttribute("aria-pressed", String(act));
+      });
+      renderCsvRows();
+    });
+  });
+  on($("csv-confirm-import-btn"), "click", function () {
+    var ids = Object.keys(csvState.selectedIds);
+    if (ids.length === 0) return;
+    $("csv-confirm-import-btn").disabled = true;
+    fetchJson("/api/csv/confirm", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": getCsrfToken() },
+      body: JSON.stringify({ site_ids: ids })
+    }, "Import impossible.")
+      .then(function () { window.location.href = "/?flash=csv_imported"; })
+      .catch(function (err) { $("csv-confirm-import-btn").disabled = false; showToast(err && err.message ? err.message : "Import impossible."); });
+  });
+
+  /* 5. Dossier 2-Step Inline Removal & 6. Members RGPD "SUPPRIMER" Gate */
+  on($("dossier-remove-btn"), "click", function () { setHidden("dossier-remove-btn", true); setHidden("dossier-remove-confirm", false); });
+  on($("dossier-remove-cancel"), "click", function () { setHidden("dossier-remove-confirm", true); setHidden("dossier-remove-btn", false); if ($("dossier-remove-btn")) $("dossier-remove-btn").focus(); });
+  var rgpdIn = $("rgpd-delete-input");
+  var rgpdBtn = $("rgpd-confirm-delete-btn");
+  on($("rgpd-open-delete-btn"), "click", function () { setHidden("rgpd-delete-confirm-box", false); if (rgpdIn) rgpdIn.focus(); });
+  on($("rgpd-cancel-delete-btn"), "click", function () { setHidden("rgpd-delete-confirm-box", true); setVal("rgpd-delete-input", ""); if (rgpdBtn) rgpdBtn.disabled = true; });
+  on(rgpdIn, "input", function () { if (rgpdBtn) rgpdBtn.disabled = rgpdIn.value.trim() !== "SUPPRIMER"; });
+
+  /* 7. Extension Annual/Monthly Toggle & Connectors Prefill */
+  var annualBtn = $("billing-annual-btn");
+  var monthlyBtn = $("billing-monthly-btn");
+  var tierSel = $("ext-tier-select");
+  var billingMode = "annual";
+  function syncExtensionPricing() {
+    var ann = billingMode === "annual";
+    if (annualBtn) { annualBtn.classList.toggle("is-active", ann); annualBtn.setAttribute("aria-pressed", String(ann)); }
+    if (monthlyBtn) { monthlyBtn.classList.toggle("is-active", !ann); monthlyBtn.setAttribute("aria-pressed", String(!ann)); }
+    setVal("ext-billing-input", billingMode);
+    ["essentiel", "portfolio", "enterprise"].forEach(function (k) {
+      var p = TIER_PRICING[k];
+      setText("price-" + k + "-amount", ann ? p[0] : p[3]);
+      setText("price-" + k + "-billing", ann ? p[1] : p[4]);
+    });
+    if (tierSel) {
+      var picked = TIER_PRICING[tierSel.value] || TIER_PRICING.portfolio;
+      setText("extension-selection-pill", "Sélection : " + (ann ? picked[2] : picked[5]));
+    }
+  }
+  if (annualBtn && monthlyBtn) {
+    annualBtn.addEventListener("click", function () { billingMode = "annual"; syncExtensionPricing(); });
+    monthlyBtn.addEventListener("click", function () { billingMode = "monthly"; syncExtensionPricing(); });
+    on(tierSel, "change", syncExtensionPricing);
+    document.querySelectorAll("[data-select-tier]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        setVal("ext-tier-select", btn.getAttribute("data-select-tier") || "portfolio");
+        syncExtensionPricing();
+        if ($("extension-form-card")) $("extension-form-card").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+    syncExtensionPricing();
+  }
+  if ($("api-req-mode")) {
+    document.querySelectorAll("[data-connector-cta]").forEach(function (btn) {
+      btn.addEventListener("click", function () { setVal("api-req-mode", btn.getAttribute("data-connector-cta") || "teams_slack"); $("api-req-mode").focus(); });
+    });
+  }
+
+  /* 8. Admin Edit Workspace Modal Prefill */
+  var adminModal = $("admin-edit-modal");
+  var adminForm = $("admin-edit-form");
+  var adminTierSel = $("admin-tier-select");
+  if (adminModal && adminForm) {
+    document.querySelectorAll("[data-admin-edit-ws]").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        var wsId = btn.getAttribute("data-ws-id") || "";
+        adminForm.action = "/admin/espaces/" + encodeURIComponent(wsId);
+        setText("admin-modal-ws-name", btn.getAttribute("data-ws-name") || wsId);
+        setVal("admin-tier-select", btn.getAttribute("data-ws-tier") || "free");
+        setVal("admin-siret-limit", btn.getAttribute("data-ws-siret-limit") || "5");
+        setVal("admin-member-limit", btn.getAttribute("data-ws-member-limit") || "1");
+        setVal("admin-status-select", btn.getAttribute("data-ws-status") || "active");
+        if ($("admin-gate-checkbox")) $("admin-gate-checkbox").checked = btn.getAttribute("data-ws-gate") === "1";
+        setVal("admin-note-input", btn.getAttribute("data-ws-note") || "");
+        setVal("admin-members-textarea", "");
+        setText("admin-current-members", btn.getAttribute("data-ws-members-masked") || "Aucun membre");
+        openModal(adminModal, "#admin-tier-select", e.currentTarget);
+      });
+    });
+    on(adminTierSel, "change", function () {
+      var opt = adminTierSel.options[adminTierSel.selectedIndex];
+      if (!opt) return;
+      if (opt.getAttribute("data-default-siret")) setVal("admin-siret-limit", opt.getAttribute("data-default-siret"));
+      if (opt.getAttribute("data-default-members")) setVal("admin-member-limit", opt.getAttribute("data-default-members"));
+      if ($("admin-gate-checkbox") && opt.getAttribute("data-default-gate")) $("admin-gate-checkbox").checked = opt.getAttribute("data-default-gate") === "1";
+    });
+    bindModalClose(adminModal, ["close-admin-modal", "cancel-admin-modal"]);
+  }
+})();

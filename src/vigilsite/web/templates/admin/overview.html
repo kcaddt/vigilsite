@@ -1,0 +1,157 @@
+{% extends "admin/base_admin.html" %}
+
+{% set event_labels = {
+  'UPGRADE_REQUEST': 'Extension',
+  'TEAM_MEMBERS_REQUEST': 'Membres',
+  'TEAM_ONBOARDING_REQUEST': 'Équipe onboarding',
+  'API_ACCESS_REQUEST': 'API et OEM',
+  'WORKSPACE_CLOSE_REQUEST': 'Clôture espace',
+  'QUOTA_80PCT': 'Quota 80 %+',
+  'SIGNUP_PRO': 'Inscription pro'
+} %}
+{% set tier_labels = {
+  'free': 'Gratuit',
+  'essentiel': 'Essentiel',
+  'portfolio': 'Portefeuille',
+  'enterprise': 'Entreprise',
+  'oem': 'Licence OEM'
+} %}
+
+{% block admin_doc_title %}Vue d'ensemble · Admin{% endblock %}
+{% block admin_heading %}Vue d'ensemble{% endblock %}
+{% block admin_subtitle %}Suivi Canary : espaces clients, demandes commerciales et objectif J+90{% endblock %}
+
+{% block admin_content %}
+  <!-- Compact Technical Health Strip -->
+  <div role="status" class="vs-card vs-card-pad vs-row-between vs-text-xs">
+    <div class="vs-row">
+      <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="#15803D" stroke-width="1.8" stroke-linecap="square"></path></svg>
+      <strong>
+        Synchro Géorisques OK
+        {% if catalog_meta and catalog_meta.synced_at %}
+          · {{ catalog_meta.synced_at.strftime('%d/%m/%Y à %Hh%M UTC') }}
+        {% elif catalog_meta and catalog_meta.synced_at_raw %}
+          · {{ catalog_meta.synced_at_raw }}
+        {% endif %}
+        {% if catalog_meta and catalog_meta.source_count %}
+          ({{ catalog_meta.source_count }} fiches pré-indexées)
+        {% endif %}
+      </strong>
+    </div>
+    <div class="vs-row vs-text-muted tabular-nums">
+      <span>OCR à la demande : <strong>0</strong></span>
+      <span>·</span>
+      <span>Espaces suspendus : <strong>{{ overview.suspended_workspaces }}</strong></span>
+    </div>
+  </div>
+
+  <!-- 4 Core Canary KPI Cards -->
+  <div class="vs-kpi-grid" role="group" aria-label="Indicateurs clés Canary">
+    <a href="/admin/espaces" class="vs-kpi-tile vs-focus">
+      <div class="vs-kpi-label">Espaces</div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val tabular-nums">{{ overview.total_workspaces }}</span>
+        <span class="vs-kpi-sub tabular-nums">{{ overview.active_workspaces }} actifs · {{ overview.total_authorized_members }} membres</span>
+      </div>
+    </a>
+
+    <a href="/admin/espaces" class="vs-kpi-tile vs-focus">
+      <div class="vs-kpi-label">SIRET suivis</div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val tabular-nums">{{ overview.total_watched_sirets }}</span>
+        <span class="vs-kpi-sub tabular-nums">{{ overview.paid_workspaces }} espace{% if overview.paid_workspaces > 1 %}s{% endif %} payant{% if overview.paid_workspaces > 1 %}s{% endif %}</span>
+      </div>
+    </a>
+
+    <a href="/admin/demandes?status=new" class="vs-kpi-tile vs-focus">
+      <div class="vs-kpi-label">Demandes à traiter</div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val vs-text-crit tabular-nums">{{ overview.pending_requests_count }}</span>
+        <span class="vs-kpi-sub">en attente</span>
+      </div>
+    </a>
+
+    <a href="/admin/espaces?segment=GATE_J90" class="vs-kpi-tile vs-focus">
+      <div class="vs-kpi-label">Objectif J+90</div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val vs-text-forest tabular-nums">{{ overview.gate_j90_qualified_count }} / {{ overview.gate_j90_target }}</span>
+        <span class="vs-kpi-sub tabular-nums">{{ overview.estimated_mrr_eur_ht }} € HT/mois est.</span>
+      </div>
+      <progress class="vs-progress" value="{{ overview.gate_j90_qualified_count }}" max="{{ overview.gate_j90_target }}" aria-label="Progression vers l'objectif J+90"></progress>
+    </a>
+  </div>
+
+  <!-- Pending Requests Preview -->
+  <section class="vs-card">
+    <div class="vs-card-header">
+      <h2 class="vs-h2">Demandes en attente</h2>
+      <a href="/admin/demandes" class="vs-link vs-text-xs vs-focus">Voir tout →</a>
+    </div>
+
+    {% if overview.pending_requests %}
+    <div class="vs-divide">
+      {% for req in overview.pending_requests[:5] %}
+      <div class="vs-modal-row">
+        <div class="vs-stack-xs min-w-0">
+          <div class="vs-row">
+            <span class="vs-badge {% if req.event_type == 'UPGRADE_REQUEST' %}vs-badge-crit{% elif req.event_type == 'QUOTA_80PCT' %}vs-badge-warn{% elif req.event_type == 'SIGNUP_PRO' %}vs-badge-clear{% else %}vs-badge-info{% endif %}">
+              {{ event_labels.get(req.event_type, req.event_type) }}
+            </span>
+            <span class="font-mono vs-text-muted">{{ req.user_masked_email }}</span>
+            <span class="vs-text-dim tabular-nums">{{ req.created_at.strftime('%d/%m · %Hh%M') }}</span>
+          </div>
+          <div class="vs-text-xs">{{ req.payload_summary }}</div>
+        </div>
+        <div class="vs-row shrink-0">
+          <a href="/admin/espaces?q={{ req.workspace_id | urlencode }}" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Voir l'espace</a>
+          <form method="post" action="/admin/demandes/{{ req.request_id }}/statut" class="vs-inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="status" value="done">
+            <button type="submit" class="vs-btn vs-btn-sm vs-btn-primary vs-focus">Marquer traité</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="vs-empty-box">Aucune demande commerciale en attente.</div>
+    {% endif %}
+  </section>
+
+  <!-- Recent Workspaces Snapshot (Zero Tenant SIRET Lists) -->
+  <section class="vs-card">
+    <div class="vs-card-header">
+      <h2 class="vs-h2">Espaces actifs récents</h2>
+      <a href="/admin/espaces" class="vs-link vs-text-xs vs-focus">Gérer les espaces →</a>
+    </div>
+
+    {% if overview.recent_workspaces %}
+    <div class="vs-divide">
+      {% for item in overview.recent_workspaces %}
+      <div class="vs-modal-row">
+        <div class="vs-stack-xs min-w-0">
+          <div class="vs-row">
+            <strong class="vs-text-sm">{{ item.workspace.name }}</strong>
+            <span class="vs-badge {% if item.workspace.is_paid %}vs-badge-clear{% else %}vs-badge-neutral{% endif %}">{{ tier_labels.get(item.workspace.tier, item.workspace.tier) }}</span>
+            <span class="vs-text-dim tabular-nums">{{ item.member_count }} membre{% if item.member_count > 1 %}s{% endif %}</span>
+            {% if not item.workspace.is_active %}
+              <span class="vs-badge vs-badge-crit">Suspendu</span>
+            {% endif %}
+          </div>
+          <div class="vs-text-xs vs-text-dim">
+            {{ item.workspace.domain }}
+            {% if item.masked_member_emails %} · {{ item.masked_member_emails[0] }}{% endif %}
+          </div>
+        </div>
+        <div class="vs-row shrink-0">
+          <span class="tabular-nums"><strong>{{ item.watched_count }} / {{ item.workspace.siret_limit }} SIRET</strong></span>
+          <a href="/admin/espaces?q={{ item.workspace.workspace_id | urlencode }}" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Modifier</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="vs-empty-box">Aucun espace créé pour le moment.</div>
+    {% endif %}
+  </section>
+{% endblock %}

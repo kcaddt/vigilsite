@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion · VIGILSITE</title>
+  <link rel="stylesheet" href="/static/portal.css">
+</head>
+<body>
+  <a id="skip-to-content" href="#main-content" class="vs-skip-link">Aller au contenu principal</a>
+
+  <section id="main-content" tabindex="-1" class="vs-standalone" aria-label="Connexion à VigilSite">
+    <div class="vs-standalone-wrap">
+      <div class="vs-row-between">
+        <div class="vs-brand-row">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none" class="shrink-0" aria-hidden="true">
+            <rect width="32" height="32" rx="5" fill="#143D2B"></rect>
+            <path d="M9.5 10L16 23L22.5 10" stroke="#FFFFFF" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"></path>
+          </svg>
+          <div>
+            <div class="vs-brand-title-dark">VIGILSITE</div>
+            <div class="vs-brand-sub-dark">Veille réglementaire ICPE</div>
+          </div>
+        </div>
+        <a href="https://vigilsite.com/" target="_blank" rel="noopener noreferrer" class="vs-link vs-text-xs vs-focus">Retour à vigilsite.com ↗</a>
+      </div>
+
+      <div class="vs-grid-12-stretch">
+        <div class="vs-col-lg-7 vs-auth-left">
+          {% if context_banner %}
+          <div role="alert" class="vs-banner vs-banner-{{ context_tone | default('info') }}">
+            <span>{{ context_banner }}</span>
+          </div>
+          {% endif %}
+
+          {% if auth_step == 'sent' %}
+          <div class="vs-auth-left-body">
+            <div class="vs-stack-md">
+              <div class="vs-stack-xs">
+                <div>
+                  <span class="vs-badge vs-badge-clear">
+                    <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="#15803D" stroke-width="1.8" stroke-linecap="square"></path></svg>
+                    Lien envoyé
+                  </span>
+                </div>
+                <h1 class="vs-h2-lg">Vérifiez votre boîte de réception</h1>
+                <p class="vs-text-muted">
+                  Si un accès peut être ouvert pour <strong>{{ sent_email_masked }}</strong>, un lien de connexion à usage unique vient d'être envoyé (valable <strong>15 minutes</strong>).
+                </p>
+              </div>
+
+              <div class="vs-alert-box vs-alert-neutral">
+                <strong>Messagerie d'entreprise (Safe Links / Mimecast) :</strong> le lien ouvre une page de confirmation en un clic afin d'éviter qu'un filtre anti-phishing n'invalide votre accès avant ouverture.
+              </div>
+
+              <div class="vs-row">
+                <a href="/connexion" class="vs-btn vs-btn-secondary vs-focus">Changer d'adresse</a>
+              </div>
+            </div>
+
+            <div class="vs-auth-foot">
+              <span>Lien à usage unique valable 15 minutes.</span>
+              <a href="https://vigilsite.com/" target="_blank" rel="noopener noreferrer" class="vs-link vs-focus">Retour à vigilsite.com ↗</a>
+            </div>
+          </div>
+
+          {% elif auth_step == 'verify' %}
+          <div class="vs-auth-left-body">
+            <div class="vs-stack-md">
+              <div class="vs-stack-xs">
+                <div><span class="vs-badge vs-badge-neutral">Vérification de sécurité</span></div>
+                <h1 class="vs-h2-lg">Confirmer l'ouverture de votre session</h1>
+                <p class="vs-text-muted">
+                  Validez en un clic l'ouverture de votre session sécurisée VigilSite.
+                </p>
+              </div>
+
+              <div class="vs-alert-box vs-alert-neutral vs-row-between">
+                <span class="vs-text-dim">Compte vérifié</span>
+                <strong>{{ verify_email_masked }}</strong>
+              </div>
+
+              <form method="post" action="/auth/verify" class="vs-stack-sm">
+                <input type="hidden" name="csrf_token" value="{{ anon_csrf_token }}">
+                <input type="hidden" name="token" value="{{ verify_token }}">
+                <button type="submit" class="vs-btn vs-btn-primary vs-btn-strong vs-focus w-full">
+                  Accéder à mon portefeuille →
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {% elif auth_step == 'expired' %}
+          <div class="vs-auth-left-body">
+            <div class="vs-stack-md">
+              <div class="vs-stack-xs">
+                <div>
+                  <span class="vs-badge vs-badge-crit">
+                    <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><polygon points="5,1 9.5,9 0.5,9" fill="#991B1B"></polygon></svg>
+                    Lien invalide
+                  </span>
+                </div>
+                <h1 class="vs-h2-lg">Ce lien de connexion a expiré ou a déjà été utilisé</h1>
+                <p class="vs-text-muted">
+                  Par sécurité, chaque lien de connexion VigilSite expire après 15 minutes et ne peut être validé qu'une seule fois. Demandez un nouveau lien en un clic.
+                </p>
+              </div>
+
+              <div class="vs-row">
+                <a href="/connexion" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Recevoir un nouveau lien</a>
+              </div>
+            </div>
+
+            <div class="vs-auth-foot">
+              <span>Expiration automatique au bout de 15 minutes.</span>
+              <a href="https://vigilsite.com/" target="_blank" rel="noopener noreferrer" class="vs-link vs-focus">Retour à vigilsite.com ↗</a>
+            </div>
+          </div>
+
+          {% elif auth_step == 'domain_cap' %}
+          <div class="vs-auth-left-body">
+            <div class="vs-stack-md">
+              <div class="vs-stack-xs">
+                <div>
+                  <span class="vs-badge vs-badge-warn">
+                    <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><circle cx="5" cy="5" r="3.4" fill="none" stroke="#B45309" stroke-width="1.8"></circle></svg>
+                    Limite domaine entreprise atteinte
+                  </span>
+                </div>
+                <h1 class="vs-h2-lg">Votre organisation dispose déjà de 2 espaces gratuits</h1>
+                <p class="vs-text-muted">
+                  L'offre gratuite est limitée à <strong>2 espaces personnels par domaine professionnel</strong> (<span class="font-mono">{{ domain_cap_host }}</span>).
+                </p>
+              </div>
+
+              <div class="vs-alert-box vs-alert-neutral vs-stack-xs">
+                <strong>Partager un même portefeuille avec vos collègues</strong>
+                <span>Ouvrez un espace équipe (3 membres dès Essentiel, 5 en Portefeuille, 15 en Entreprise) ou demandez à un collègue de vous ajouter à son espace payant existant.</span>
+              </div>
+
+              <div class="vs-row">
+                <a href="https://vigilsite.com/#audit-request-box" target="_blank" rel="noopener noreferrer" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Demander un espace équipe ↗</a>
+                <a href="/connexion" class="vs-btn vs-btn-secondary vs-focus">Essayer une autre adresse</a>
+              </div>
+            </div>
+
+            <div class="vs-auth-foot">
+              <span>Aucune donnée d'un autre espace n'est partagée.</span>
+              <a href="https://vigilsite.com/#audit-request-box" target="_blank" rel="noopener noreferrer" class="vs-link vs-focus">Nous contacter ↗</a>
+            </div>
+          </div>
+
+          {% elif auth_step == 'suspended' %}
+          <div class="vs-auth-left-body">
+            <div class="vs-stack-md">
+              <div class="vs-stack-xs">
+                <div>
+                  <span class="vs-badge vs-badge-crit">
+                    <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><polygon points="5,1 9.5,9 0.5,9" fill="#991B1B"></polygon></svg>
+                    Accès suspendu
+                  </span>
+                </div>
+                <h1 class="vs-h2-lg">Votre espace VigilSite est temporairement suspendu</h1>
+                <p class="vs-text-muted">
+                  L'ouverture de session{% if suspended_email_masked %} pour <strong>{{ suspended_email_masked }}</strong>{% endif %} est actuellement désactivée (fin de période pilote, renouvellement en attente ou vérification de sécurité). Vos listes de SIRET restent conservées le temps du traitement.
+                </p>
+              </div>
+
+              <div class="vs-row">
+                <a href="https://vigilsite.com/#audit-request-box" target="_blank" rel="noopener noreferrer" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Contacter le support VigilSite ↗</a>
+                <a href="/connexion" class="vs-btn vs-btn-secondary vs-focus">Changer d'adresse</a>
+              </div>
+            </div>
+
+            <div class="vs-auth-foot">
+              <span>Réponse sous 24 h ouvrées.</span>
+              <a href="https://vigilsite.com/" target="_blank" rel="noopener noreferrer" class="vs-link vs-focus">Retour à vigilsite.com ↗</a>
+            </div>
+          </div>
+
+          {% else %}
+          <div class="vs-auth-left-body">
+            <div class="vs-stack-md">
+              <div class="vs-stack-xs">
+                <h1 class="vs-h2-lg">Accéder à votre espace VigilSite</h1>
+                <p class="vs-text-muted">
+                  Saisissez votre adresse email professionnelle pour recevoir un lien de connexion sécurisé. Lors d'une première visite, votre espace gratuit est créé automatiquement.
+                </p>
+              </div>
+
+              <form method="post" action="/connexion" class="vs-stack-md">
+                <input type="hidden" name="csrf_token" value="{{ anon_csrf_token }}">
+                <div class="vs-stack-xs">
+                  <label for="auth-email-input" class="vs-label">Adresse email professionnelle</label>
+                  <input
+                    id="auth-email-input"
+                    name="email"
+                    type="email"
+                    required
+                    autocomplete="email"
+                    value="{{ email_value | default('') }}"
+                    placeholder="prenom.nom@entreprise.fr"
+                    class="vs-input vs-focus"
+                  >
+                  <p class="vs-help">Adresse email professionnelle requise (les messageries personnelles et jetables ne sont pas acceptées).</p>
+                  {% if email_error %}
+                  <div id="auth-email-error" role="alert" class="vs-alert-box vs-alert-crit vs-stack-xs">
+                    <div>{{ email_error }}</div>
+                    {% if show_independent_fallback %}
+                    <div>
+                      <a href="https://vigilsite.com/#audit-request-box" target="_blank" rel="noopener noreferrer" class="vs-link-underline vs-focus">
+                        Indépendant sans domaine dédié ? Contactez-nous ↗
+                      </a>
+                    </div>
+                    {% endif %}
+                  </div>
+                  {% endif %}
+                </div>
+
+                <button type="submit" class="vs-btn vs-btn-primary vs-btn-strong vs-focus w-full">
+                  Recevoir mon lien de connexion
+                </button>
+
+                <p class="vs-help">
+                  En ouvrant un espace, vous acceptez nos
+                  <a href="https://vigilsite.com/confidentialite.html" target="_blank" rel="noopener noreferrer" class="vs-link-muted vs-focus">Conditions d'utilisation</a>
+                  et notre
+                  <a href="https://vigilsite.com/confidentialite.html" target="_blank" rel="noopener noreferrer" class="vs-link-muted vs-focus">Politique de confidentialité</a>.
+                </p>
+              </form>
+            </div>
+
+            <div class="vs-auth-foot">
+              <span>Lien à usage unique valable 15 minutes.</span>
+              <a href="https://vigilsite.com/" target="_blank" rel="noopener noreferrer" class="vs-link vs-focus">Retour à vigilsite.com ↗</a>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <aside class="vs-col-lg-5 vs-auth-right">
+          <div class="vs-stack-md">
+            <div>
+              <div class="vs-auth-right-kicker">Inclus dans votre espace gratuit</div>
+              <h2 class="vs-auth-right-title">Suivi continu des arrêtés ICPE par SIRET</h2>
+            </div>
+
+            <ul class="vs-auth-right-list">
+              <li>
+                <svg width="14" height="14" viewBox="0 0 12 12" class="shrink-0" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3" fill="none" stroke="#34D399" stroke-width="1.8" stroke-linecap="square"></path></svg>
+                <span><strong>Jusqu'à 5 SIRET · 1 membre</strong> sur la base publique Géorisques pré-indexée (Autorisation et Enregistrement).</span>
+              </li>
+              <li>
+                <svg width="14" height="14" viewBox="0 0 12 12" class="shrink-0" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3" fill="none" stroke="#34D399" stroke-width="1.8" stroke-linecap="square"></path></svg>
+                <span><strong>Fiches DREAL sourcées :</strong> synthèse IA de l'historique, motifs extraits, échéances, mention de suspension L.171-8 II et lien PDF officiel.</span>
+              </li>
+              <li>
+                <svg width="14" height="14" viewBox="0 0 12 12" class="shrink-0" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3" fill="none" stroke="#34D399" stroke-width="1.8" stroke-linecap="square"></path></svg>
+                <span><strong>Alertes email hebdomadaires</strong> chaque lundi en cas de nouvel arrêté ou d'échéance ≤ 30 jours, plus exports CSV inclus.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="vs-auth-right-foot vs-stack-xs">
+            <strong>Confidentialité de vos espaces</strong>
+            <span>Vos listes de SIRET surveillés (actifs industriels, dossiers d'audit ou clients assurés) restent strictement isolées par espace, sans rattachement automatique par domaine.</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

@@ -1,0 +1,90 @@
+{% extends "admin/base_admin.html" %}
+
+{% set active_status = status_filter | default('new') %}
+{% set active_type = type_filter | default('ALL') %}
+
+{% set event_labels = {
+  'UPGRADE_REQUEST': 'Extension',
+  'TEAM_MEMBERS_REQUEST': 'Membres',
+  'TEAM_ONBOARDING_REQUEST': 'Équipe onboarding',
+  'API_ACCESS_REQUEST': 'API et OEM',
+  'WORKSPACE_CLOSE_REQUEST': 'Clôture espace',
+  'QUOTA_80PCT': 'Quota 80 %+',
+  'SIGNUP_PRO': 'Inscription pro'
+} %}
+
+{% block admin_doc_title %}Demandes · Admin{% endblock %}
+{% block admin_heading %}Demandes{% endblock %}
+{% block admin_subtitle %}Alertes Canary : extensions, demandes API ou OEM, quotas et inscriptions pro{% endblock %}
+
+{% block admin_content %}
+  <section class="vs-card">
+    <div class="vs-card-header">
+      <div class="vs-toolbar-filters w-full">
+        <div class="vs-row" role="group" aria-label="Filtrer par type de demande">
+          <a href="/admin/demandes?status={{ active_status | urlencode }}" class="vs-chip vs-focus {% if not active_type or active_type == 'ALL' %}is-active{% endif %}">Tous</a>
+          <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=UPGRADE_REQUEST" class="vs-chip vs-focus {% if active_type == 'UPGRADE_REQUEST' %}is-active{% endif %}">Extensions</a>
+          <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=TEAM_MEMBERS_REQUEST" class="vs-chip vs-focus {% if active_type == 'TEAM_MEMBERS_REQUEST' %}is-active{% endif %}">Membres</a>
+          <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=API_ACCESS_REQUEST" class="vs-chip vs-focus {% if active_type == 'API_ACCESS_REQUEST' %}is-active{% endif %}">API et OEM</a>
+          <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=QUOTA_80PCT" class="vs-chip vs-focus {% if active_type == 'QUOTA_80PCT' %}is-active{% endif %}">Quotas 80 %+</a>
+          <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=SIGNUP_PRO" class="vs-chip vs-focus {% if active_type == 'SIGNUP_PRO' %}is-active{% endif %}">Inscriptions pro</a>
+        </div>
+
+        <form method="get" action="/admin/demandes" class="vs-row shrink-0">
+          {% if active_type and active_type != 'ALL' %}
+            <input type="hidden" name="event_type" value="{{ active_type }}">
+          {% endif %}
+          <label for="signals-status-select" class="sr-only">Statut des demandes</label>
+          <select id="signals-status-select" name="status" class="vs-select vs-focus">
+            <option value="new" {% if active_status == 'new' %}selected{% endif %}>À traiter</option>
+            <option value="all" {% if active_status in ['all', 'ALL', ''] %}selected{% endif %}>Toutes</option>
+            <option value="done" {% if active_status == 'done' %}selected{% endif %}>Traitées</option>
+          </select>
+          <button type="submit" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Appliquer</button>
+          <span role="status" aria-live="polite" class="vs-text-xs vs-text-dim tabular-nums nowrap">
+            {{ requests | length }} demande{% if requests | length > 1 %}s{% endif %}
+          </span>
+        </form>
+      </div>
+    </div>
+
+    {% if requests %}
+    <div class="vs-divide">
+      {% for req in requests %}
+      <article class="vs-modal-row">
+        <div class="vs-stack-xs min-w-0">
+          <div class="vs-row">
+            <span class="vs-badge {% if req.event_type == 'UPGRADE_REQUEST' %}vs-badge-crit{% elif req.event_type == 'QUOTA_80PCT' %}vs-badge-warn{% elif req.event_type == 'SIGNUP_PRO' %}vs-badge-clear{% else %}vs-badge-info{% endif %}">
+              {{ event_labels.get(req.event_type, req.event_type) }}
+            </span>
+            <span class="font-mono vs-text-muted">{{ req.user_masked_email }}</span>
+            <span class="vs-text-dim font-mono">{{ req.workspace_id }}</span>
+            {% if req.status == 'done' %}
+              <span class="vs-badge vs-badge-neutral">Traité</span>
+            {% endif %}
+          </div>
+          <div class="vs-text-xs">{{ req.payload_summary }}</div>
+          <div class="vs-text-xs vs-text-dim tabular-nums">
+            {{ req.created_at.strftime('%d/%m/%Y · %Hh%M UTC') }}
+            {% if req.suggested_tier %} · Palier suggéré : {{ req.suggested_tier }}{% endif %}
+          </div>
+        </div>
+
+        <div class="vs-row shrink-0">
+          <a href="/admin/espaces?q={{ req.workspace_id | urlencode }}" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Modifier l'espace</a>
+          <form method="post" action="/admin/demandes/{{ req.request_id }}/statut" class="vs-inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="status" value="{% if req.status == 'new' %}done{% else %}new{% endif %}">
+            <button type="submit" class="vs-btn vs-btn-sm {% if req.status == 'new' %}vs-btn-primary{% else %}vs-btn-secondary{% endif %} vs-focus">
+              {% if req.status == 'new' %}Marquer traité{% else %}Rouvrir{% endif %}
+            </button>
+          </form>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="vs-empty-box">Aucune demande ne correspond à ce filtre.</div>
+    {% endif %}
+  </section>
+{% endblock %}

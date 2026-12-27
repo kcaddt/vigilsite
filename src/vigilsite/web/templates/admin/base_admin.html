@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block admin_doc_title %}Admin fondateur{% endblock %} · VIGILSITE</title>
+  <link rel="stylesheet" href="/static/portal.css">
+  <script src="/static/portal.js" defer></script>
+</head>
+<body>
+  <a id="skip-to-content" href="#main-content" class="vs-skip-link">Aller au contenu principal</a>
+
+  <div id="app-shell" class="vs-shell">
+    <div id="mobile-sidebar-backdrop" class="vs-backdrop hidden" aria-hidden="true"></div>
+
+    <aside id="sidebar" class="vs-sidebar" aria-label="Navigation administration">
+      <div id="sidebar-inner" class="vs-sidebar-inner">
+        <div class="vs-sidebar-brand">
+          <a href="/admin" class="vs-brand-row vs-focus-light">
+            <svg width="22" height="22" viewBox="0 0 32 32" fill="none" class="shrink-0" aria-hidden="true">
+              <rect width="32" height="32" rx="5" fill="#FFFFFF"></rect>
+              <path d="M9.5 10L16 23L22.5 10" stroke="#143D2B" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"></path>
+            </svg>
+            <div class="min-w-0">
+              <div class="vs-brand-title">VIGILSITE</div>
+              <span class="vs-admin-pill">ADMIN</span>
+            </div>
+          </a>
+          <button id="close-mobile-nav" type="button" class="vs-sidebar-close vs-focus-light" aria-label="Fermer le menu">✕</button>
+        </div>
+
+        <nav class="vs-sidebar-nav" aria-label="Sections d'administration">
+          <a href="/admin" class="vs-nav-item vs-focus-light {% if active_admin_nav == 'overview' %}vs-nav-active{% endif %}" {% if active_admin_nav == 'overview' %}aria-current="page"{% endif %}>
+            <span class="vs-nav-label">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+                <rect x="2" y="2" width="5" height="5" rx="1"></rect>
+                <rect x="9" y="2" width="5" height="5" rx="1"></rect>
+                <rect x="2" y="9" width="5" height="5" rx="1"></rect>
+                <rect x="9" y="9" width="5" height="5" rx="1"></rect>
+              </svg>
+              <span class="truncate">Vue d'ensemble</span>
+            </span>
+          </a>
+
+          <a href="/admin/demandes" class="vs-nav-item vs-focus-light {% if active_admin_nav == 'requests' %}vs-nav-active{% endif %}" {% if active_admin_nav == 'requests' %}aria-current="page"{% endif %}>
+            <span class="vs-nav-label">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+                <path d="M8 2.2 3.5 9h4l-.8 4.8L12.5 7h-4L8 2.2Z"></path>
+              </svg>
+              <span class="truncate">Demandes</span>
+            </span>
+            {% if overview is defined %}
+              <span class="vs-sb-badge {% if overview.pending_requests_count > 0 %}vs-sb-badge-crit{% endif %}">{{ overview.pending_requests_count }}</span>
+            {% endif %}
+          </a>
+
+          <a href="/admin/espaces" class="vs-nav-item vs-focus-light {% if active_admin_nav == 'workspaces' %}vs-nav-active{% endif %}" {% if active_admin_nav == 'workspaces' %}aria-current="page"{% endif %}>
+            <span class="vs-nav-label">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+                <rect x="2" y="2.5" width="12" height="11" rx="1.5"></rect>
+                <line x1="2" y1="6" x2="14" y2="6"></line>
+                <line x1="6" y1="6" x2="6" y2="13.5"></line>
+              </svg>
+              <span class="truncate">Espaces</span>
+            </span>
+            {% if overview is defined %}
+              <span class="vs-sb-badge">{{ overview.total_workspaces }}</span>
+            {% endif %}
+          </a>
+        </nav>
+
+        <div class="vs-sidebar-footer">
+          <div class="vs-sync-block">
+            <div class="vs-sync-title-row">
+              <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="#34D399" stroke-width="1.8" stroke-linecap="square"></path></svg>
+              <span>Synchro Géorisques</span>
+            </div>
+            <div class="vs-sync-meta tabular-nums">
+              {% if catalog_meta is defined and catalog_meta and catalog_meta.synced_at %}
+                {{ catalog_meta.synced_at.strftime('%d/%m/%Y · %Hh%M UTC') }}
+              {% elif catalog_meta is defined and catalog_meta and catalog_meta.synced_at_raw %}
+                {{ catalog_meta.synced_at_raw }}
+              {% else %}
+                Base pré-indexée
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="vs-account-stack">
+            <div class="truncate" title="Fondateur autorisé">{{ ctx.user.email_masked }}</div>
+            <div class="vs-account-links">
+              <a href="/" class="vs-link-light vs-focus-light">Portail client</a>
+              <form method="post" action="/auth/logout" class="vs-inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="vs-link-light vs-focus-light">Déconnexion</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div id="main-shell" class="vs-main-shell">
+      <header class="vs-topbar">
+        <div class="vs-topbar-left">
+          <button id="open-mobile-nav" type="button" aria-controls="sidebar" aria-expanded="false" class="vs-btn-primary vs-hamburger vs-focus" aria-label="Ouvrir le menu d'administration">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+              <line x1="2.5" y1="4" x2="13.5" y2="4"></line>
+              <line x1="2.5" y1="8" x2="13.5" y2="8"></line>
+              <line x1="2.5" y1="12" x2="13.5" y2="12"></line>
+            </svg>
+          </button>
+          <div class="min-w-0">
+            <h1 class="vs-page-title truncate">{% block admin_heading %}Vue d'ensemble{% endblock %}</h1>
+            <div class="vs-page-subtitle truncate">{% block admin_subtitle %}Suivi Canary : espaces clients, demandes commerciales et objectif J+90{% endblock %}</div>
+          </div>
+        </div>
+
+        <div class="vs-topbar-right">
+          <a href="/admin/espaces" class="vs-btn vs-btn-primary vs-focus">Gérer les espaces</a>
+        </div>
+      </header>
+
+      {% if flash_message is defined and flash_message %}
+      <div role="status" aria-live="polite" class="vs-banner vs-banner-{{ flash_tone | default('success') }}">
+        <span>{{ flash_message }}</span>
+      </div>
+      {% endif %}
+
+      <main id="main-content" tabindex="-1" class="vs-main">
+        {% block admin_content %}{% endblock %}
+      </main>
+
+      <footer class="vs-safe-footer">
+        Console fondateur VigilSite · Isolation stricte : aucune liste individuelle de SIRET client n'est exposée dans cette interface.
+      </footer>
+    </div>
+  </div>
+
+  {% block admin_modals %}{% endblock %}
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="vs-toast hidden"></div>
+</body>
+</html>

@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <!-- Intro Banner -->
+  <section class="vs-card vs-card-pad vs-row-between">
+    <div class="vs-stack-xs min-w-0">
+      <div class="vs-row">
+        <h2 class="vs-h2">Alimentez automatiquement vos outils internes avec la veille ICPE</h2>
+        <span class="vs-badge vs-badge-neutral">Dès Portefeuille / Entreprise</span>
+      </div>
+      <p class="vs-text-xs vs-text-muted">
+        Recevez les mises en demeure, échéances et liens PDF officiels directement dans Teams ou Slack (dès Portefeuille), ou dans votre CRM, logiciel EHS, Power BI et assistant IA interne (Entreprise).
+      </p>
+    </div>
+    <a href="/offres?reason=connectors" class="vs-btn vs-btn-secondary vs-focus shrink-0">Voir les offres et tarifs →</a>
+  </section>
+
+  <!-- 3 Internal Business Use-Case Cards -->
+  <div class="vs-grid-3">
+    <article class="vs-card vs-stack-sm">
+      <div class="vs-card-pad vs-stack-xs">
+        <div class="vs-row-between">
+          <span class="vs-section-heading vs-text-forest">Équipes Risques, HSE et Juridique</span>
+          <span class="vs-badge vs-badge-clear">Dès Portefeuille</span>
+        </div>
+        <h3 class="vs-h3">Alertes dans Microsoft Teams ou Slack</h3>
+        <p class="vs-text-xs vs-text-muted">Dès la synchronisation quotidienne Géorisques, un message synthétique part dans le canal de l'équipe concernée.</p>
+      </div>
+      <div class="vs-connector-preview vs-text-xs">
+        <div class="vs-teams-card">
+          <div class="vs-row-between vs-text-dim">
+            <strong>VigilSite · Alerte J+1</strong>
+            <span class="tabular-nums">07h15</span>
+          </div>
+          <strong>ARKEMA Lacq (64) — Nouvelle APMD</strong>
+          <div class="vs-text-muted">Incendie / APSAD · Échéance 31/12/2026 (J-10). Absence d'attestation APSAD N12.</div>
+          <div class="vs-text-forest">Ouvrir la fiche · Arrêté PDF p. 3 ↗</div>
+        </div>
+      </div>
+      <div class="vs-card-footer">
+        <button type="button" data-connector-cta="teams_slack" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus w-full">Demander ce connecteur →</button>
+      </div>
+    </article>
+
+    <article class="vs-card vs-stack-sm">
+      <div class="vs-card-pad vs-stack-xs">
+        <div class="vs-row-between">
+          <span class="vs-section-heading vs-text-forest">Assureurs, Foncières et Groupes</span>
+          <span class="vs-badge vs-badge-neutral">Entreprise</span>
+        </div>
+        <h3 class="vs-h3">Mise à jour CRM, outil EHS ou Power BI</h3>
+        <p class="vs-text-xs vs-text-muted">Enrichissez automatiquement vos fiches internes clients ou actifs (Salesforce, HubSpot, ERP, BI) par numéro SIRET.</p>
+      </div>
+      <div class="vs-connector-preview vs-text-xs">
+        <div class="vs-card vs-divide">
+          <div class="vs-modal-row"><span class="vs-text-dim">SIRET synchronisé</span><strong class="tabular-nums">31963279000733</strong></div>
+          <div class="vs-modal-row"><span class="vs-text-dim">Statut ICPE</span><span class="vs-badge vs-badge-warn">APMD en cours</span></div>
+          <div class="vs-modal-row"><span class="vs-text-dim">Prochaine échéance</span><strong class="vs-text-warn tabular-nums">31/12/2026</strong></div>
+          <div class="vs-modal-row"><span class="vs-text-dim">Suspension L.171-8 II</span><span>Non citée au PDF</span></div>
+        </div>
+      </div>
+      <div class="vs-card-footer">
+        <button type="button" data-connector-cta="crm_ehs" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus w-full">Demander ce connecteur →</button>
+      </div>
+    </article>
+
+    <article class="vs-card vs-stack-sm">
+      <div class="vs-card-pad vs-stack-xs">
+        <div class="vs-row-between">
+          <span class="vs-section-heading vs-text-forest">Équipes Risques, Juridiques et Analystes</span>
+          <span class="vs-badge vs-badge-neutral">Entreprise</span>
+        </div>
+        <h3 class="vs-h3">Assistant IA interne (Copilot / Claude)</h3>
+        <p class="vs-text-xs vs-text-muted">Interrogez votre portefeuille ICPE en langage naturel avec réponses sourcées par SIRET et numéro de page PDF.</p>
+      </div>
+      <div class="vs-connector-preview vs-stack-xs vs-text-xs">
+        <div class="vs-alert-box vs-alert-neutral">
+          <strong>Question analyste :</strong> « Quels sites ont une APMD incendie à échéance ≤ 30 jours ? »
+        </div>
+        <div class="vs-alert-box vs-alert-clear">
+          <strong>Réponse sourcée VigilSite :</strong> 2 sites : <strong>ARKEMA Lacq</strong> (64, PDF p. 3) et <strong>ENTREPÔTS DU GÂTINAIS</strong> (77, L.171-8 II, PDF p. 2).
+        </div>
+      </div>
+      <div class="vs-card-footer">
+        <button type="button" data-connector-cta="mcp" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus w-full">Demander ce connecteur →</button>
+      </div>
+    </article>
+  </div>
+
+  <!-- Bottom Row: Intake Form + OEM Callout & Collapsible JSON Preview -->
+  <div class="vs-grid-12">
+    <section class="vs-col-lg-6 vs-card vs-card-pad vs-stack-md">
+      <div class="vs-stack-xs">
+        <h3 class="vs-h2">Décrire votre besoin</h3>
+        <p class="vs-text-xs vs-text-muted">Indiquez les outils que vous utilisez : nous préparons la mise en place avec vos équipes métier ou IT (zéro clé API libre-service en phase Canary).</p>
+      </div>
+
+      <form method="post" action="/connecteurs" class="vs-stack-sm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div>
+          <label for="api-req-mode" class="vs-label">Outil ou canal à connecter</label>
+          <select id="api-req-mode" name="mode" class="vs-select vs-focus">
+            <option value="teams_slack">Alertes Microsoft Teams ou Slack — dès Portefeuille (150 €/mois ann.)</option>
+            <option value="crm_ehs">Synchronisation CRM, EHS ou Power BI — Entreprise (325 €/mois ann.)</option>
+            <option value="mcp">Assistant IA interne (Copilot, Claude, MCP) — Entreprise (325 €/mois ann.)</option>
+            <option value="rest_api">API REST JSON ou Webhook interne — Entreprise (325 €/mois ann.)</option>
+            <option value="oem_redistribution">Licence OEM — Redistribution SaaS tiers (dès 9 000 € HT/an)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="api-req-volume" class="vs-label">Volume de SIRET concernés</label>
+          <select id="api-req-volume" name="volume" class="vs-select vs-focus">
+            <option value="6_25">6 à 25 SIRET</option>
+            <option value="25_100" selected>25 à 100 SIRET (Portefeuille)</option>
+            <option value="100_250">100 à 250 SIRET (Portefeuille + packs)</option>
+            <option value="250_500">250 à 500 SIRET (Entreprise interne)</option>
+            <option value="oem_france">500+ SIRET clients ou catalogue France (OEM)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="api-req-tool" class="vs-label">Précisions ou nom de votre outil (optionnel)</label>
+          <input
+            id="api-req-tool"
+            name="tool_note"
+            type="text"
+            maxlength="400"
+            placeholder="Ex. Teams équipe HSE, Salesforce, Power BI, Enablon…"
+            class="vs-input vs-focus"
+          >
+        </div>
+
+        <button type="submit" class="vs-btn vs-btn-primary vs-btn-strong vs-focus w-full">Demander cette intégration</button>
+      </form>
+    </section>
+
+    <div class="vs-col-lg-6 vs-stack-md min-w-0">
+      <section class="vs-card vs-card-accent-left vs-card-pad vs-stack-xs vs-text-xs">
+        <div class="vs-row-between">
+          <span class="vs-section-heading vs-text-forest">Éditeurs SaaS (EHS, ESG, KYB)</span>
+          <span class="vs-badge vs-badge-neutral">Licence OEM · Sur devis</span>
+        </div>
+        <p class="vs-text-muted">
+          Vous souhaitez redistribuer les fiches et alertes ICPE à vos clients finaux dans votre propre logiciel ? Nos licences OEM démarrent à <strong class="tabular-nums">9 000 € HT / an</strong> (API batch 500 SIRET, Webhooks HMAC, catalogue France).
+        </p>
+        <a href="/offres?reason=oem&amp;tier=oem" class="vs-link vs-focus">Cadrer une licence OEM sur la page tarifs →</a>
+      </section>
+
+      <details class="vs-card vs-details">
+        <summary class="vs-focus">
+          <strong>Pour vos équipes IT : voir un exemple de flux JSON (API v1)</strong>
+          <span class="vs-text-dim shrink-0">Afficher ▾</span>
+        </summary>
+        <div class="vs-code-wrap">
+          <div class="vs-code-head font-mono">
+            <span>GET /v1/watchlist/acts?status=OPEN,OVERDUE</span>
+            <span class="vs-text-dim">Schéma JSON v1 · Lecture seule</span>
+          </div>
+          <pre tabindex="0" role="region" aria-label="Aperçu JSON API v1" class="vs-code-block font-mono vs-focus-light">{{ api_preview_json }}</pre>
+          <div class="vs-code-foot">
+            Aperçu généré depuis votre portefeuille pré-indexé · Événement Webhook <code class="font-mono">icpe.apmd.detected</code> (POST signé HMAC) · Source Géorisques (Etalab v2.0).
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+{% endblock %}

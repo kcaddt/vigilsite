@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="vs-grid-12">
+    <!-- Left 5/12: Email Alert Preferences -->
+    <section class="vs-col-lg-5 vs-card vs-card-pad vs-stack-md">
+      <form method="post" action="/alertes" class="vs-stack-md">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="vs-row-start">
+          <div class="min-w-0">
+            <h2 class="vs-h2">Configuration des alertes email</h2>
+            <p class="vs-text-xs vs-text-muted">Pour les équipes risque, SSP, foncières et avocats qui suivent leurs dossiers depuis leur messagerie.</p>
+          </div>
+          <label class="vs-row shrink-0">
+            <input
+              id="digest-enabled-toggle"
+              name="digest_enabled"
+              type="checkbox"
+              value="true"
+              {% if digest_view.digest_enabled %}checked{% endif %}
+              class="vs-checkbox vs-focus"
+            >
+            <span class="vs-text-xs"><strong>{% if digest_view.digest_enabled %}Actives{% else %}En pause{% endif %}</strong></span>
+          </label>
+        </div>
+
+        {% if not digest_view.digest_enabled %}
+        <div role="status" class="vs-alert-box vs-alert-warn">
+          Alertes email en pause : aucun digest ne sera envoyé jusqu'à réactivation. Vos fiches DREAL et échéances restent accessibles dans le portail.
+        </div>
+        {% endif %}
+
+        <div class="vs-stack-sm">
+          <label class="vs-option-card {% if digest_view.digest_freq == 'weekly' %}is-selected{% endif %}">
+            <input
+              type="radio"
+              name="digest_freq"
+              value="weekly"
+              {% if digest_view.digest_freq == 'weekly' %}checked{% endif %}
+              class="vs-radio vs-focus"
+            >
+            <div class="vs-stack-xs">
+              <strong>Digest hebdomadaire (Lundi · 08h00 CET)</strong>
+              <span class="vs-text-muted">Inclus sur tous les espaces. Envoyé uniquement en cas de nouvel acte ou d'échéance ≤ 30 jours.</span>
+            </div>
+          </label>
+
+          <label class="vs-option-card {% if digest_view.digest_freq == 'daily' %}is-selected{% endif %} {% if not digest_view.daily_allowed %}is-disabled{% endif %}">
+            <input
+              type="radio"
+              name="digest_freq"
+              value="daily"
+              {% if digest_view.digest_freq == 'daily' %}checked{% endif %}
+              {% if not digest_view.daily_allowed %}disabled{% endif %}
+              class="vs-radio vs-focus"
+            >
+            <div class="vs-stack-xs w-full">
+              <div class="vs-row-between">
+                <strong>Alerte quotidienne (J+1 Géorisques)</strong>
+                {% if not digest_view.daily_allowed %}
+                  <span class="vs-badge vs-badge-neutral">Extension</span>
+                {% endif %}
+              </div>
+              <span class="vs-text-muted">Notification dès la synchronisation quotidienne suivant la publication d'une APMD, sanction ou levée sur Géorisques.</span>
+              {% if not digest_view.daily_allowed %}
+                <a href="/offres?reason=daily_alerts" class="vs-link vs-focus">Activer avec Essentiel →</a>
+              {% endif %}
+            </div>
+          </label>
+        </div>
+
+        <button type="submit" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Enregistrer mes préférences</button>
+      </form>
+
+      <div class="vs-stack-xs">
+        <div class="vs-row-between vs-text-xs">
+          <strong>Destinataires autorisés ({{ digest_view.recipient_masked_emails | length }})</strong>
+          <a href="/membres" class="vs-link vs-focus">Gérer les membres →</a>
+        </div>
+        <div class="vs-card vs-divide">
+          {% for masked_email in digest_view.recipient_masked_emails %}
+          <div class="vs-modal-row">
+            <span class="font-mono truncate">{{ masked_email }}</span>
+            <span class="vs-badge vs-badge-clear shrink-0">Vérifié</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <!-- Right 7/12: Email Digest Preview -->
+    <section class="vs-col-lg-7 vs-card">
+      <div class="vs-card-header">
+        <div class="vs-stack-xs w-full vs-text-xs">
+          <div class="vs-row-between vs-text-dim">
+            <span>De : veille@vigilsite.com</span>
+            <span>{% if digest_view.digest_freq == 'daily' %}Envoi quotidien · 08h00 CET{% else %}Lundi · 08h00 CET{% endif %}</span>
+          </div>
+          <strong>{{ digest_view.preview.subject_fr }}</strong>
+        </div>
+      </div>
+
+      <div class="vs-card-pad vs-stack-md vs-text-xs">
+        <div class="vs-kpi-grid">
+          <div class="vs-kpi-tile">
+            <div class="vs-kpi-label">Sites suivis</div>
+            <div class="vs-kpi-val tabular-nums">{{ digest_view.preview.total_watched }}</div>
+          </div>
+          <div class="vs-kpi-tile">
+            <div class="vs-kpi-label">APMD actives</div>
+            <div class="vs-kpi-val vs-text-crit tabular-nums">{{ digest_view.preview.active_sites_count }}</div>
+          </div>
+          <div class="vs-kpi-tile">
+            <div class="vs-kpi-label">Échéances ≤ 30 j</div>
+            <div class="vs-kpi-val vs-text-warn tabular-nums">{{ digest_view.preview.urgent_30d_count }}</div>
+          </div>
+          <div class="vs-kpi-tile">
+            <div class="vs-kpi-label">L.171-8 II</div>
+            <div class="vs-kpi-val tabular-nums">{{ digest_view.preview.suspension_risk_count }}</div>
+          </div>
+        </div>
+
+        {% if digest_view.preview.highlighted_sites %}
+        <div class="vs-stack-xs">
+          <div class="vs-section-heading">Établissements mis en avant dans le prochain envoi</div>
+          <div class="vs-card vs-divide">
+            {% for site in digest_view.preview.highlighted_sites %}
+            <div class="vs-modal-row">
+              <div class="min-w-0">
+                <a href="/dossier/{{ site.site_id }}" class="vs-link vs-text-sm vs-focus">{{ site.name }}</a>
+                <div class="vs-text-dim tabular-nums">
+                  {{ site.city }} ({{ site.dept }}){% if site.deadline_date %} · Échéance {{ site.deadline_date.strftime('%d/%m/%Y') }}{% endif %}
+                </div>
+              </div>
+              <span class="vs-badge {% if site.status_code in ['OVERDUE', 'SANCTIONED'] %}vs-badge-crit{% elif site.status_code == 'OPEN' %}vs-badge-warn{% elif site.status_code == 'LIFTED' %}vs-badge-clear{% else %}vs-badge-neutral{% endif %}">
+                {{ site.status_label or site.status_code }}
+              </span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% else %}
+        <div class="vs-alert-box vs-alert-neutral">
+          Aucun établissement à signaler actuellement dans votre aperçu. Ajoutez des SIRET à votre portefeuille pour activer la synthèse.
+        </div>
+        {% endif %}
+
+        <div class="vs-text-dim tabular-nums">
+          Autres sites suivis : {{ digest_view.preview.remaining_active_count }} APMD active(s) · {{ digest_view.preview.remaining_lifted_count }} levée(s) · {{ digest_view.preview.remaining_clear_count }} sans APMD publiée.
+        </div>
+      </div>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,224 @@
+# VigilSite (`app.vigilsite.com`) — GCP Canary Deployment Runbook
+
+Deploy the VigilSite authenticated portal (Option A: FastAPI + Jinja2 + Firestore Native + read-only SQLite FTS5) in GCP project **`marble-fund`**, region **`europe-west1`**, with all resources strictly prefixed **`vigilsite-*`** and total Canary operating cost capped under **`10 EUR/mo`**.
+
+---
+
+## 1. Architecture & Resource Inventory (`marble-fund`)
+
+| Component | Resource Name | Region / Tier | Notes |
+|---|---|---|---|
+| Container registry | `vigilsite-app` (Artifact Registry) | `europe-west1` | Stores immutable container images |
+| Runtime service | `vigilsite-app` (Cloud Run) | `europe-west1` (`min-instances=0`) | `512Mi` RAM, `1` vCPU, non-root user |
+| Runtime identity | `vigilsite-app-sa@marble-fund.iam.gserviceaccount.com` | Project IAM | Least-privilege Firestore + GCS RO + 3 secrets |
+| Multi-tenant DB | Firestore Native `(default)` | `eur3` (Permanent Free Tier) | Atomic transactions + native TTL |
+| Read-only catalog | `gs://vigilsite-lakehouse/catalog/catalog.sqlite.gz` | `europe-west1` | Downloaded & verified into `/tmp` at boot |
+| Secrets | `vigilsite-session-hmac-key`, `vigilsite-csrf-secret`, `vigilsite-resend-api-key`, `vigilsite-cf-origin-secret` | Secret Manager | Injected at runtime, never baked into images |
+| Edge proxy & DNS | Cloudflare Proxied CNAME (`app.vigilsite.com`) | SSL/TLS **Full (Strict)** | Same-origin `__Host-session` + WAF |
+
+---
+
+## 2. One-Time Infrastructure Provisioning
+
+Set shell defaults (non-destructive):
+
+```bash
+export PROJECT_ID="marble-fund"
+export REGION="europe-west1"
+export SERVICE_NAME="vigilsite-app"
+export SA_NAME="vigilsite-app-sa"
+export SA_EMAIL="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+export BUCKET_NAME="vigilsite-lakehouse"
+```
+
+### 2.1 Enable Required APIs
+
+```bash
+gcloud services enable \
+  run.googleapis.com \
+  artifactregistry.googleapis.com \
+  firestore.googleapis.com \
+  storage.googleapis.com \
+  secretmanager.googleapis.com \
+  cloudbuild.googleapis.com \
+  --project="${PROJECT_ID}"
+```
+
+### 2.2 Create Artifact Registry Repository & GCS Catalog Bucket
+
+```bash
+gcloud artifacts repositories create "${SERVICE_NAME}" \
+  --repository-format=docker \
+  --location="${REGION}" \
+  --description="VigilSite Canary portal container images" \
+  --project="${PROJECT_ID}"
+
+gcloud storage buckets create "gs://${BUCKET_NAME}" \
+  --location="${REGION}" \
+  --uniform-bucket-level-access \
+  --public-access-prevention \
+  --project="${PROJECT_ID}"
+```
+
+### 2.3 Provision Least-Privilege Runtime Service Account
+
+```bash
+gcloud iam service-accounts create "${SA_NAME}" \
+  --display-name="VigilSite Portal Cloud Run Runtime" \
+  --project="${PROJECT_ID}"
+
+# Firestore Native read/write for tenant state
+gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+  --member="serviceAccount:${SA_EMAIL}" \
+  --role="roles/datastore.user"
+
+# Read-only access to the pre-indexed ICPE SQLite catalog bucket
+gcloud storage buckets add-iam-policy-binding "gs://${BUCKET_NAME}" \
+  --member="serviceAccount:${SA_EMAIL}" \
+  --role="roles/storage.objectViewer"
+```
+
+### 2.4 Create Firestore Native Database (`eur3`) & TTL Policies
+
+If Firestore Native is not yet initialized in `marble-fund`:
+
+```bash
+gcloud firestore databases create \
+  --location="eur3" \
+  --type="firestore-native" \
+  --project="${PROJECT_ID}"
+```
+
+Enable native TTL policies so expired tokens, sessions, and rolling 30-day swap records purge automatically at zero cost:
+
+```bash
+for collection in magic_tokens sessions swap_events; do
+  gcloud firestore fields ttls update expires_at \
+    --collection-group="${collection}" \
+    --enable-ttl \
+    --project="${PROJECT_ID}"
+done
+```
+
+### 2.5 Create Secrets in GCP Secret Manager
+
+Generate 256-bit CSPRNG cryptographic keys locally in memory (never written to disk or git) and store them alongside your Resend API key:
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(48), end='')" | \
+  gcloud secrets create vigilsite-session-hmac-key --data-file=- --project="${PROJECT_ID}"
+
+python3 -c "import secrets; print(secrets.token_urlsafe(48), end='')" | \
+  gcloud secrets create vigilsite-csrf-secret --data-file=- --project="${PROJECT_ID}"
+
+python3 -c "import secrets; print(secrets.token_urlsafe(48), end='')" | \
+  gcloud secrets create vigilsite-cf-origin-secret --data-file=- --project="${PROJECT_ID}"
+
+# Provide your Resend API key via stdin (avoid shell history exposure)
+read -rs RESEND_KEY && printf '%s' "${RESEND_KEY}" | \
+  gcloud secrets create vigilsite-resend-api-key --data-file=- --project="${PROJECT_ID}" && unset RESEND_KEY
+```
+
+Grant secret accessor permissions strictly on these four secrets:
+
+```bash
+for secret_name in vigilsite-session-hmac-key vigilsite-csrf-secret vigilsite-cf-origin-secret vigilsite-resend-api-key; do
+  gcloud secrets add-iam-policy-binding "${secret_name}" \
+    --member="serviceAccount:${SA_EMAIL}" \
+    --role="roles/secretmanager.secretAccessor" \
+    --project="${PROJECT_ID}"
+done
+```
+
+---
+
+## 3. Build & Upload the Pre-Indexed SQLite FTS5 Catalog
+
+Compile the read-only catalog atomically (with `.sqlite.gz` output) and upload to GCS:
+
+```bash
+PYTHONPATH=src uv run python -m vigilsite.catalog.builder \
+  --input sample/sandbox/data/sample_250.json \
+  --output /tmp/vigilsite-catalog.sqlite \
+  --gzip
+
+gcloud storage cp /tmp/vigilsite-catalog.sqlite.gz \
+  "gs://${BUCKET_NAME}/catalog/catalog.sqlite.gz" \
+  --project="${PROJECT_ID}"
+
+rm -f /tmp/vigilsite-catalog.sqlite /tmp/vigilsite-catalog.sqlite.gz
+```
+
+---
+
+## 4. Build Container & Deploy to Cloud Run
+
+Replace `FOUNDER_EMAIL` with your allowlisted corporate email address (required in `ENV=prod`; `/admin` fails closed if empty):
+
+```bash
+export IMAGE_URI="${REGION}-docker.pkg.dev/${PROJECT_ID}/${SERVICE_NAME}/app:$(git rev-parse --short HEAD)"
+export FOUNDER_EMAIL="founder@vigilsite.com"
+
+gcloud builds submit \
+  --tag "${IMAGE_URI}" \
+  --project="${PROJECT_ID}"
+
+gcloud run deploy "${SERVICE_NAME}" \
+  --image "${IMAGE_URI}" \
+  --region "${REGION}" \
+  --project="${PROJECT_ID}" \
+  --service-account "${SA_EMAIL}" \
+  --allow-unauthenticated \
+  --no-default-url \
+  --min-instances 0 \
+  --max-instances 3 \
+  --cpu 1 \
+  --memory 512Mi \
+  --concurrency 40 \
+  --timeout 30 \
+  --set-env-vars "ENV=prod,APP_BASE_URL=https://app.vigilsite.com,TENANT_BACKEND=firestore,EMAIL_BACKEND=resend,GCP_PROJECT_ID=${PROJECT_ID},FIRESTORE_DATABASE=(default),CATALOG_GCS_BUCKET=${BUCKET_NAME},CATALOG_GCS_OBJECT=catalog/catalog.sqlite.gz,RESEND_FROM_EMAIL=VigilSite <noreply@vigilsite.com>,FOUNDER_ADMIN_EMAILS=${FOUNDER_EMAIL},DEV_INSECURE_COOKIE=false,RATE_LIMIT_ENABLED=true" \
+  --set-secrets "SESSION_HMAC_KEY=vigilsite-session-hmac-key:latest,CSRF_SECRET=vigilsite-csrf-secret:latest,CF_ORIGIN_SECRET=vigilsite-cf-origin-secret:latest,RESEND_API_KEY=vigilsite-resend-api-key:latest"
+```
+
+---
+
+## 5. Custom Domain Mapping, Cloudflare Proxy & Resend DNS
+
+1. **Map `app.vigilsite.com` on Cloud Run:**
+   ```bash
+   gcloud beta run domain-mappings create \
+     --service "${SERVICE_NAME}" \
+     --domain "app.vigilsite.com" \
+     --region "${REGION}" \
+     --project="${PROJECT_ID}"
+   ```
+2. **Cloudflare DNS & TLS:**
+   - Point `app.vigilsite.com` (`CNAME` to `ghs.googlehosted.com` as reported by `domain-mappings describe`) with Cloudflare Proxy enabled (orange cloud) once Google-managed SSL certificate provisioning finishes.
+   - Set Cloudflare SSL/TLS mode strictly to **Full (Strict)** and enable **Always Use HTTPS**.
+   - Configure a **Cloudflare Transform Rule (Modify Request Header)** scoped to `Hostname equals app.vigilsite.com` that sets static header **`X-VigilSite-Origin-Secret`** to the exact secret value stored in `vigilsite-cf-origin-secret`. In `ENV=prod`, `vigilsite-app` accepts `CF-Connecting-IP` **only** when `X-VigilSite-Origin-Secret` matches `CF_ORIGIN_SECRET` in constant time (falling back to the rightmost Google Front End `X-Forwarded-For` IP otherwise), preventing direct-to-origin IP spoofing alongside `--no-default-url`.
+3. **Resend Transactional Email (`vigilsite.com`):**
+   - Configure SPF, DKIM, and DMARC records provided by Resend for `vigilsite.com` so Magic Links land cleanly in corporate inboxes.
+
+---
+
+## 6. Post-Deployment Verification & Budget Guardrails
+
+```bash
+# 1. Verify catalog readiness and strict HTTP security headers
+curl -si https://app.vigilsite.com/healthz
+
+# Expected:
+# HTTP/2 200
+# content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; ...
+# strict-transport-security: max-age=31536000; includeSubDomains
+# x-frame-options: DENY
+# x-content-type-options: nosniff
+# cache-control: no-store
+# {"status":"ok","catalog_ready":true}
+
+# 2. Verify unauthenticated access redirects to /connexion and /admin fails closed
+curl -si https://app.vigilsite.com/ | head -n 10
+curl -si https://app.vigilsite.com/admin | head -n 10
+```
+
+- **Monthly Budget Target (`< 10 EUR/mo`):** Cloud Run (`min-instances=0`, generous free tier: 2M requests/mo), Firestore Native (`eur3` permanent free tier: 1 GiB, 50k reads/day, 20k writes/day), GCS (`< 50 MB` catalog archive: `< 0.05 EUR/mo`), Resend free tier (`3,000` emails/mo), Cloudflare DNS/WAF free tier -> **`~0–3 EUR/mo`** during Canary validation.

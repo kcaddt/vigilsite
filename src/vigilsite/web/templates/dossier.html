@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+
+{% set georisques_prefix = 'https://www.georisques.gouv.fr/' %}
+{% set has_safe_pdf = dossier.pdf_url and dossier.pdf_url.startswith(georisques_prefix) %}
+{% set first_nc_page = dossier.non_conformities[0].source_pdf_page if (dossier.non_conformities and dossier.non_conformities[0].source_pdf_page) else none %}
+{% set swap_blocked = (not ctx.workspace.is_paid) and (not eligible_for_typo_grace) and swap_status and (swap_status.swaps_remaining_30d == 0) %}
+{% set cat_labels = {
+  'FIRE_SAFETY_SPRINKLER': 'Sécurité incendie et extinction',
+  'RETENTION_CONTAINMENT': 'Rétention et confinement',
+  'WATER_DISCHARGE_VLE': 'Rejets aqueux et eaux',
+  'AIR_EMISSIONS_VLE': 'Émissions atmosphériques',
+  'WASTE_MANAGEMENT': 'Gestion des déchets',
+  'UNLABELED_OR_ILLEGAL_STORAGE': 'État des stocks et entreposage',
+  'ADMINISTRATIVE_DECLARATION': 'Obligations déclaratives',
+  'NOISE_NUISANCE': 'Bruit et nuisances sonores',
+  'NOISE_VIBRATION': 'Bruit et vibrations',
+  'PFAS_HAZARDOUS_SUBSTANCES': 'Substances PFAS et produits dangereux',
+  'ATEX_ELECTRICAL': 'Installations électriques et ATEX',
+  'SOIL_GROUNDWATER': 'Sols et eaux souterraines',
+  'OTHER': 'Prescriptions techniques ICPE'
+} %}
+{% set seveso_labels = {
+  'SEUIL_HAUT': 'Seveso seuil haut',
+  'SEUIL_BAS': 'Seveso seuil bas'
+} %}
+{% set regime_labels = {
+  'AUTORISATION': 'Autorisation',
+  'ENREGISTREMENT': 'Enregistrement',
+  'DECLARATION': 'Déclaration',
+  'DECLARATION_CONTROLE': 'Déclaration avec contrôle'
+} %}
+{% set severity_labels = {
+  'CRITICAL': 'Critique',
+  'MAJOR': 'Majeure',
+  'MINOR': 'Mineure'
+} %}
+{% set act_type_labels = {
+  'APMD_FORMAL_NOTICE': 'APMD',
+  'LIFTING_ORDER': 'Levée',
+  'INSPECTION_REPORT': 'Inspection DREAL',
+  'APC_COMPLEMENTARY_ORDER': 'Arrêté complémentaire',
+  'AUTHORIZATION_ORDER': "Arrêté d'autorisation",
+  'SANCTION_FINE_OR_SUSPENSION': 'Sanction'
+} %}
+
+{% block topbar_left %}
+  <a href="/" class="vs-btn vs-btn-secondary vs-focus shrink-0">
+    <span aria-hidden="true">←</span>
+    <span class="vs-sm-hidden">Retour</span>
+    <span class="vs-sm-inline">Retour au portefeuille</span>
+  </a>
+  <nav aria-label="Fil d'Ariane" class="vs-breadcrumb">
+    <a href="/" class="vs-focus">Portefeuille</a>
+    <span aria-hidden="true">/</span>
+    <span class="vs-breadcrumb-current truncate">{{ dossier.name }}</span>
+  </nav>
+{% endblock %}
+
+{% block content %}
+  <!-- Top Summary Card -->
+  <section class="vs-card">
+    <div class="vs-card-pad vs-stack-sm">
+      <div class="vs-row-start">
+        <div class="min-w-0">
+          <div class="vs-section-heading">
+            {% if is_watched %}Établissement suivi{% else %}Catalogue Géorisques{% endif %}
+            {% if dossier.dreal %} · {{ dossier.dreal }}{% endif %}
+          </div>
+          <h1 class="vs-dossier-h1">{{ dossier.name }}</h1>
+          <div class="vs-text-xs vs-text-dim tabular-nums">
+            {% if dossier.siret %}SIRET {{ dossier.siret }} · {% endif %}Code AIOT {{ dossier.site_id }} · {{ dossier.city }} ({{ dossier.dept }})
+            {% if dossier.address %} · {{ dossier.address }}{% endif %}
+          </div>
+        </div>
+
+        <div class="vs-row shrink-0">
+          {% if has_safe_pdf %}
+          <a
+            href="{{ dossier.pdf_url }}{% if first_nc_page %}#page={{ first_nc_page }}{% endif %}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="vs-btn vs-btn-primary vs-focus"
+          >
+            Consulter l'arrêté PDF{% if first_nc_page %} (p. {{ first_nc_page }}){% endif %} ↗
+          </a>
+          {% endif %}
+
+          {% if is_watched %}
+          <div id="dossier-remove-wrap" class="vs-row">
+            <button id="dossier-remove-btn" type="button" class="vs-btn vs-btn-secondary vs-focus">Retirer du suivi</button>
+
+            <div id="dossier-remove-confirm" class="hidden">
+              {% if swap_blocked %}
+              <div role="alert" class="vs-confirm-bar vs-confirm-bar-warn">
+                <span>Plafond de {{ swap_status.swap_limit_30d }} remplacements / {{ swap_status.window_days }} j atteint.</span>
+                <a href="/offres?reason=swap_cap" class="vs-btn vs-btn-sm vs-btn-primary vs-btn-strong vs-focus">Voir Essentiel →</a>
+                <button id="dossier-remove-cancel" type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Fermer</button>
+              </div>
+              {% else %}
+              <div class="vs-confirm-bar" role="group" aria-label="Confirmer le retrait">
+                <span class="vs-text-crit">
+                  {% if ctx.workspace.is_paid %}
+                    Retirer ce site ?
+                  {% elif eligible_for_typo_grace %}
+                    Retirer ? (correction ≤ 2 min offerte)
+                  {% else %}
+                    Retirer ? (remplacement {{ swap_status.swaps_used_30d + 1 }} / {{ swap_status.swap_limit_30d }} sur {{ swap_status.window_days }} j)
+                  {% endif %}
+                </span>
+                <form method="post" action="/watchlist/remove" class="vs-inline-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="site_id" value="{{ dossier.site_id }}">
+                  <button type="submit" class="vs-btn vs-btn-sm vs-btn-danger-outline vs-btn-strong vs-focus">Confirmer</button>
+                </form>
+                <button id="dossier-remove-cancel" type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Annuler</button>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          {% else %}
+          <form method="post" action="/watchlist/add" class="vs-inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="site_id" value="{{ dossier.site_id }}">
+            <input type="hidden" name="next_url" value="/dossier/{{ dossier.site_id }}">
+            <button type="submit" class="vs-btn vs-btn-secondary vs-focus">+ Ajouter au portefeuille</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="vs-row">
+        {% if dossier.status_code == 'OVERDUE' %}
+          <span class="vs-badge vs-badge-crit">
+            <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><polygon points="5,1 9.5,9 0.5,9" fill="#991B1B"></polygon></svg>
+            Échéance dépassée
+          </span>
+        {% elif dossier.status_code == 'SANCTIONED' %}
+          <span class="vs-badge vs-badge-crit">
+            <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><polygon points="5,1 9.5,9 0.5,9" fill="#991B1B"></polygon></svg>
+            Sanction publiée
+          </span>
+        {% elif dossier.status_code == 'OPEN' %}
+          <span class="vs-badge vs-badge-warn">
+            <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><circle cx="5" cy="5" r="3.4" fill="none" stroke="#B45309" stroke-width="1.8"></circle></svg>
+            APMD en cours
+          </span>
+        {% elif dossier.status_code == 'LIFTED' %}
+          <span class="vs-badge vs-badge-clear">
+            <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="#15803D" stroke-width="1.8" stroke-linecap="square"></path></svg>
+            Levée publiée
+          </span>
+        {% else %}
+          <span class="vs-badge vs-badge-neutral">Aucune APMD active</span>
+        {% endif %}
+
+        {% if dossier.regime %}<span class="vs-badge vs-badge-neutral">{{ regime_labels.get(dossier.regime, dossier.regime) }}</span>{% endif %}
+        {% set seveso_display = seveso_labels.get(dossier.seveso, '' if dossier.seveso in ['NON_SEVESO', 'Non Seveso', ''] else dossier.seveso) %}
+        {% if seveso_display %}<span class="vs-badge vs-badge-neutral">{{ seveso_display }}</span>{% endif %}
+        {% if dossier.is_ied %}<span class="vs-badge vs-badge-neutral">Directive IED</span>{% endif %}
+        {% if dossier.suspension_risk %}<span class="vs-badge vs-badge-crit">Suspension visée (L.171-8 II)</span>{% endif %}
+        {% if dossier.deadline_date %}
+          <span class="vs-badge tabular-nums {% if dossier.status_code == 'OVERDUE' %}vs-badge-crit{% else %}vs-badge-warn{% endif %}">
+            Échéance {{ dossier.deadline_date.strftime('%d/%m/%Y') }}
+          </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="vs-dossier-stats">
+      <div class="vs-dossier-stat">
+        <div class="vs-text-xs vs-text-dim">Inspections DREAL</div>
+        <div class="vs-dossier-stat-val tabular-nums">{{ dossier.stats.inspections_total }}</div>
+      </div>
+      <div class="vs-dossier-stat">
+        <div class="vs-text-xs vs-text-dim">Actes publiés</div>
+        <div class="vs-dossier-stat-val tabular-nums">{{ dossier.stats.acts_total }}</div>
+      </div>
+      <div class="vs-dossier-stat">
+        <div class="vs-text-xs vs-text-dim">Mises en demeure</div>
+        <div class="vs-dossier-stat-val tabular-nums">{{ dossier.stats.apmd_total }}</div>
+      </div>
+      <div class="vs-dossier-stat">
+        <div class="vs-text-xs vs-text-dim">Levées publiées</div>
+        <div class="vs-dossier-stat-val tabular-nums">{{ dossier.stats.lifting_total }}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2-Column DREAL Dossier Grid -->
+  <div class="vs-grid-12">
+    <div class="vs-col-lg-8 vs-stack-lg min-w-0">
+      <!-- Neutral-Slate Pre-Computed AI Summary -->
+      <section class="vs-ai-card" aria-labelledby="dossier-ai-heading">
+        <div class="vs-ai-head">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#334155" stroke-width="1.7" class="shrink-0" aria-hidden="true">
+            <path d="M8 1.8 9.6 6.4 14.2 8 9.6 9.6 8 14.2 6.4 9.6 1.8 8 6.4 6.4 8 1.8Z"></path>
+          </svg>
+          <h2 id="dossier-ai-heading" class="vs-ai-title">Synthèse IA</h2>
+        </div>
+        <p class="vs-ai-text">
+          {{ dossier.ai_summary or "Historique pré-indexé depuis les actes publics Géorisques. Consultez les arrêtés officiels ci-dessous pour le détail opposable." }}
+        </p>
+      </section>
+
+      <!-- Prescriptions & Motifs -->
+      <section class="vs-card">
+        <div class="vs-card-header">
+          <h2 class="vs-section-heading">Prescriptions et motifs extraits ({{ dossier.non_conformities | length }})</h2>
+          {% if dossier.act_date %}
+          <span class="vs-text-xs vs-text-dim tabular-nums">Acte du {{ dossier.act_date.strftime('%d/%m/%Y') }}</span>
+          {% endif %}
+        </div>
+
+        <div class="vs-card-pad vs-stack-sm">
+          {% if dossier.non_conformities %}
+            {% for nc in dossier.non_conformities %}
+            {% set is_lifted = dossier.status_code == 'LIFTED' %}
+            {% set is_crit = (not is_lifted) and (nc.severity in ['CRITICAL', 'Critique'] or dossier.status_code == 'OVERDUE' or dossier.suspension_risk) %}
+            <article class="vs-nc-box {% if is_lifted %}vs-nc-clear{% elif is_crit %}vs-nc-crit{% else %}vs-nc-warn{% endif %}">
+              <div class="vs-row-between">
+                <div class="vs-row">
+                  <strong class="vs-text-sm">{{ cat_labels.get(nc.category, nc.category) }}</strong>
+                  <span class="vs-badge {% if is_lifted %}vs-badge-clear{% elif is_crit %}vs-badge-crit{% else %}vs-badge-warn{% endif %}">
+                    {% if is_lifted %}Levée{% else %}{{ severity_labels.get(nc.severity, nc.severity) }}{% endif %}
+                  </span>
+                </div>
+                <div class="vs-row tabular-nums">
+                  {% if nc.compliance_deadline_date %}
+                    <span class="{% if dossier.status_code == 'OVERDUE' %}vs-text-crit{% else %}vs-text-muted{% endif %}">
+                      Échéance : {{ nc.compliance_deadline_date.strftime('%d/%m/%Y') }}
+                    </span>
+                  {% elif nc.compliance_deadline_months %}
+                    <span class="vs-text-muted">Délai : {{ nc.compliance_deadline_months }} mois</span>
+                  {% endif %}
+                  {% if has_safe_pdf %}
+                    <a
+                      href="{{ dossier.pdf_url }}{% if nc.source_pdf_page %}#page={{ nc.source_pdf_page }}{% endif %}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="vs-link-underline vs-focus"
+                    >
+                      PDF officiel{% if nc.source_pdf_page %} p. {{ nc.source_pdf_page }}{% endif %} ↗
+                    </a>
+                  {% endif %}
+                </div>
+              </div>
+
+              <p class="vs-text-sm">{{ nc.summary }}</p>
+              {% if nc.referenced_article %}
+              <div class="vs-nc-article">Base réglementaire : {{ nc.referenced_article }}</div>
+              {% endif %}
+            </article>
+            {% endfor %}
+          {% else %}
+            <div class="vs-nc-box vs-nc-clear">
+              <div class="vs-row">
+                <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="#15803D" stroke-width="1.8" stroke-linecap="square"></path></svg>
+                <strong class="vs-text-sm vs-text-forest">Aucune mise en demeure publiée</strong>
+              </div>
+              <p class="vs-text-xs">
+                Aucune prescription de mise en demeure ouverte n'est publiée sur Géorisques pour cet établissement. L'absence d'arrêté publié ne vaut pas attestation de conformité réglementaire ; la veille quotidienne reste active.
+              </p>
+            </div>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- Chronologie DREAL -->
+      <section class="vs-card">
+        <div class="vs-card-header">
+          <h2 class="vs-section-heading">Historique des contrôles et arrêtés</h2>
+          <span class="vs-text-xs vs-text-dim">Ordre antéchronologique</span>
+        </div>
+
+        <div class="vs-card-pad">
+          {% if dossier.timeline %}
+          <div class="vs-timeline-rail">
+            {% for ev in dossier.timeline %}
+            <article class="vs-stack-xs vs-text-xs">
+              <div class="vs-row-between">
+                <div class="vs-row">
+                  <strong class="tabular-nums">{{ ev.date.strftime('%d/%m/%Y') }}</strong>
+                  <span class="vs-badge {% if 'APMD' in ev.act_type %}vs-badge-warn{% elif 'LEV' in ev.act_type or 'LIFT' in ev.act_type or 'Levée' in ev.act_type %}vs-badge-clear{% elif 'SANCTION' in ev.act_type %}vs-badge-crit{% else %}vs-badge-neutral{% endif %}">
+                    {{ act_type_labels.get(ev.act_type, ev.act_type) }}
+                  </span>
+                </div>
+                {% if ev.source_pdf_url and ev.source_pdf_url.startswith(georisques_prefix) %}
+                <a
+                  href="{{ ev.source_pdf_url }}{% if ev.source_pdf_page %}#page={{ ev.source_pdf_page }}{% endif %}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="vs-link-underline vs-focus"
+                >
+                  Consulter PDF ↗
+                </a>
+                {% endif %}
+              </div>
+              {% if ev.title %}<div class="vs-text-sm"><strong>{{ ev.title }}</strong></div>{% endif %}
+              {% if ev.summary %}<div class="vs-text-muted">{{ ev.summary }}</div>{% endif %}
+            </article>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="vs-text-xs vs-text-dim">Aucun événement chronologique publié sur Géorisques.</div>
+          {% endif %}
+        </div>
+      </section>
+    </div>
+
+    <!-- Right 4/12: Rubriques & Traceability -->
+    <div class="vs-col-lg-4 vs-stack-lg min-w-0">
+      <section class="vs-card">
+        <div class="vs-card-header">
+          <h2 class="vs-section-heading">Rubriques et capacités autorisées</h2>
+        </div>
+        {% if dossier.rubriques %}
+        <div class="vs-divide">
+          {% for rub in dossier.rubriques %}
+          <div class="vs-modal-row">
+            <div class="min-w-0">
+              <div><strong>Rubrique {{ rub.code }}{% if rub.alinea %}-{{ rub.alinea }}{% endif %}</strong></div>
+              <div class="vs-text-xs vs-text-muted">{{ rub.nature or regime_labels.get(rub.regime, rub.regime) }}</div>
+            </div>
+            {% if rub.quantity is not none %}
+            <span class="tabular-nums shrink-0">{{ rub.quantity }}{% if rub.unit %} {{ rub.unit }}{% endif %}</span>
+            {% elif rub.regime %}
+            <span class="vs-badge vs-badge-neutral shrink-0">{{ regime_labels.get(rub.regime, rub.regime) }}</span>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="vs-card-pad vs-text-xs vs-text-dim">Aucune rubrique détaillée publiée.</div>
+        {% endif %}
+      </section>
+
+      <section class="vs-card">
+        <div class="vs-card-header">
+          <h2 class="vs-section-heading">Traçabilité et veille active</h2>
+        </div>
+        <div class="vs-card-pad vs-stack-sm">
+          <div class="vs-kv-row">
+            <span class="vs-text-dim">Service instructeur</span>
+            <span>{{ dossier.dreal or 'DREAL / Géorisques' }}</span>
+          </div>
+          <div class="vs-kv-row">
+            <span class="vs-text-dim">Format source</span>
+            <span>
+              {% if dossier.is_scanned %}
+                PDF scanné{% if dossier.pdf_pages %} ({{ dossier.pdf_pages }} p. · extraction OCR){% endif %}
+              {% else %}
+                PDF texte natif{% if dossier.pdf_pages %} ({{ dossier.pdf_pages }} p.){% endif %}
+              {% endif %}
+            </span>
+          </div>
+          {% if dossier.georisques_date_maj %}
+          <div class="vs-kv-row">
+            <span class="vs-text-dim">Mise à jour Géorisques</span>
+            <span class="tabular-nums">{{ dossier.georisques_date_maj.strftime('%d/%m/%Y') }}</span>
+          </div>
+          {% endif %}
+          <div class="vs-kv-row">
+            <span class="vs-text-dim">Suivi email</span>
+            <span>
+              {% if not is_watched %}
+                Non suivi
+              {% elif ctx.workspace.digest_enabled %}
+                Inclus ({% if ctx.workspace.digest_freq == 'daily' %}quotidien J+1{% else %}lundi 08h00 CET{% endif %})
+              {% else %}
+                Alertes en pause
+              {% endif %}
+            </span>
+          </div>
+          <p class="vs-help">
+            Source publique Géorisques (Licence Ouverte Etalab v2.0). Synthèse extraite par OCR : seul l'arrêté préfectoral PDF officiel fait foi.
+          </p>
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}

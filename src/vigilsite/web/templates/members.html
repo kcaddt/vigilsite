@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <!-- Workspace Concept & Quota Summary -->
+  <section class="vs-card vs-card-pad vs-row-between">
+    <div class="vs-stack-xs min-w-0">
+      <div class="vs-row">
+        <h2 class="vs-h2">Membres autorisés sur cet espace</h2>
+        <span class="vs-badge vs-badge-neutral tabular-nums">
+          {{ members | length }} / {{ ctx.workspace.member_limit }} membre{% if ctx.workspace.member_limit > 1 %}s{% endif %}
+        </span>
+      </div>
+      <p class="vs-text-xs vs-text-muted">
+        Un espace VigilSite regroupe un portefeuille partagé de SIRET, strictement isolé des autres organisations. Il n'existe aucun rattachement automatique par domaine email : chaque collègue autorisé se connecte avec son propre lien magique.
+      </p>
+    </div>
+    <a href="/offres?reason=members" class="vs-btn vs-btn-secondary vs-focus shrink-0">Voir les limites par palier →</a>
+  </section>
+
+  <div class="vs-grid-12">
+    <!-- Left 6/12: Current Authorized Members List -->
+    <section class="vs-col-lg-6 vs-card">
+      <div class="vs-card-header vs-text-xs">
+        <strong>{{ ctx.workspace.name }}</strong>
+        <span class="vs-text-dim tabular-nums">Plafond : {{ ctx.workspace.member_limit }} membre{% if ctx.workspace.member_limit > 1 %}s{% endif %}</span>
+      </div>
+      <div class="vs-divide">
+        {% for member in members %}
+        <div class="vs-modal-row">
+          <div class="min-w-0">
+            <div class="vs-row">
+              <span class="font-mono">{{ member.email_masked }}</span>
+              {% if member.user_id == ctx.user.user_id %}
+                <span class="vs-badge vs-badge-clear">Vous</span>
+              {% endif %}
+            </div>
+            <div class="vs-text-xs vs-text-dim">Accès actif (Magic Link)</div>
+          </div>
+          <span class="vs-badge vs-badge-neutral shrink-0">Autorisé</span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="vs-card-footer">
+        Les membres d'un même espace consultent le même portefeuille SIRET et reçoivent les alertes configurées.
+      </div>
+    </section>
+
+    <!-- Right 6/12: Free Upgrade Bridge or Paid Member Modification Request -->
+    <section class="vs-col-lg-6 vs-card vs-card-pad vs-stack-md vs-text-xs">
+      {% if not ctx.workspace.is_paid %}
+      <div class="vs-stack-sm">
+        <div class="vs-section-heading vs-text-forest">Espace gratuit · 1 membre inclus</div>
+        <h3 class="vs-h2">Partagez cet espace avec votre équipe</h3>
+        <p class="vs-text-muted">
+          L'espace gratuit est strictement personnel (1 membre). Pour travailler à plusieurs sur ce même portefeuille sans facturation au siège, passez à un palier équipe : <strong>Essentiel (3 membres)</strong>, <strong>Portefeuille (5 membres)</strong> ou <strong>Entreprise (15 membres)</strong>.
+        </p>
+        <div class="vs-alert-box vs-alert-neutral">
+          Vos SIRET déjà suivis sont conservés tels quels lors du passage en espace équipe.
+        </div>
+        <div>
+          <a href="/offres?reason=members&amp;tier=essentiel" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Demander un espace équipe →</a>
+        </div>
+      </div>
+
+      {% else %}
+      <div class="vs-stack-xs">
+        <h3 class="vs-h2">Demander une modification des membres</h3>
+        <p class="vs-text-muted">
+          En v1, les ajouts et retraits d'accès sont vérifiés manuellement sous 24 h ouvrées afin de préserver la confidentialité de votre portefeuille sans gestion de rôles complexe.
+        </p>
+      </div>
+
+      <form method="post" action="/membres/demande" class="vs-stack-sm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div>
+          <label for="members-action-select" class="vs-label">Type de demande</label>
+          <select id="members-action-select" name="action_type" class="vs-select vs-focus">
+            <option value="add">Ajouter un ou plusieurs membres</option>
+            <option value="remove">Retirer un membre (départ ou changement d'équipe)</option>
+            <option value="replace">Remplacer un membre existant</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="members-emails-input" class="vs-label">Emails professionnels concernés (1 par ligne)</label>
+          <textarea
+            id="members-emails-input"
+            name="emails"
+            rows="3"
+            required
+            placeholder="nouveau.collegue@entreprise.fr"
+            class="vs-textarea font-mono vs-focus"
+          ></textarea>
+        </div>
+
+        <div>
+          <label for="members-note-input" class="vs-label">Précision (optionnelle)</label>
+          <input
+            id="members-note-input"
+            name="note"
+            type="text"
+            maxlength="400"
+            placeholder="Ex. intégration chef de projet SSP ou retrait suite départ"
+            class="vs-input vs-focus"
+          >
+        </div>
+
+        <button type="submit" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Envoyer la demande de modification</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- RGPD Space Deletion / Closure Card -->
+  <section class="vs-card vs-card-pad vs-stack-sm vs-text-xs">
+    {% if not ctx.workspace.is_paid %}
+    <div class="vs-row-between">
+      <div class="vs-stack-xs min-w-0">
+        <strong>Suppression de votre espace et effacement RGPD</strong>
+        <p class="vs-text-muted">
+          Vous pouvez supprimer immédiatement votre espace gratuit, votre liste de SIRET suivis et votre historique d'alertes. Action irréversible.
+        </p>
+      </div>
+      <button id="rgpd-open-delete-btn" type="button" class="vs-btn vs-btn-danger-outline vs-btn-strong vs-focus shrink-0">
+        Supprimer mon espace gratuit
+      </button>
+    </div>
+
+    <div id="rgpd-delete-confirm-box" class="vs-alert-box vs-alert-crit vs-stack-sm hidden">
+      <strong>Confirmer la suppression définitive de cet espace gratuit</strong>
+      <p>
+        Tapez <code class="font-mono">SUPPRIMER</code> pour effacer définitivement vos SIRET suivis, vos préférences d'alertes et votre accès Magic Link.
+      </p>
+      <form method="post" action="/membres/supprimer-espace" class="vs-row">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="rgpd-delete-input" class="sr-only">Tapez SUPPRIMER pour confirmer</label>
+        <input
+          id="rgpd-delete-input"
+          name="confirm_text"
+          type="text"
+          autocomplete="off"
+          placeholder="SUPPRIMER"
+          class="vs-input font-mono vs-focus"
+        >
+        <button id="rgpd-confirm-delete-btn" type="submit" disabled class="vs-btn vs-btn-danger-solid vs-btn-strong vs-focus">
+          Confirmer la suppression
+        </button>
+        <button id="rgpd-cancel-delete-btn" type="button" class="vs-btn vs-btn-secondary vs-focus">Annuler</button>
+      </form>
+    </div>
+
+    {% else %}
+    <div class="vs-row-between">
+      <div class="vs-stack-xs min-w-0">
+        <strong>Clôture d'un espace partagé et effacement RGPD</strong>
+        <p class="vs-text-muted">
+          Cet espace étant partagé ({{ members | length }} / {{ ctx.workspace.member_limit }} membres), la clôture définitive est vérifiée manuellement sous 24 h ouvrées afin d'éviter toute suppression accidentelle.
+        </p>
+      </div>
+      <form method="post" action="/membres/cloture" class="vs-inline-form shrink-0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="vs-btn vs-btn-secondary vs-focus">Demander la clôture de l'espace</button>
+      </form>
+    </div>
+    {% endif %}
+  </section>
+{% endblock %}

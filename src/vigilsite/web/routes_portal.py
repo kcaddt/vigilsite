@@ -1,0 +1,872 @@
+"""Authenticated workspace-scoped portal HTML, export, and search routes.
+
+Every handler resolves ``workspace_id`` strictly from ``AuthenticatedContext``
+(never from query strings or form fields), enforces CSRF on every ``POST``,
+rejects open redirects on ``next_url``, and serves strictly pre-indexed ICPE
+catalog records with zero live OCR.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from typing import Annotated, Final, cast
+
+from fastapi import APIRouter, Depends, Form, Query, Request, Response
+from fastapi.responses import JSONResponse, RedirectResponse
+
+from vigilsite.domain.models import AuthenticatedContext, DigestFrequency
+from vigilsite.domain.tiers import TIER_SPECS, TierCode
+from vigilsite.exceptions import (
+    ForbiddenError,
+    QuotaExceededError,
+    SwapCapExceededError,
+    ValidationError,
+    VigilSiteError,
+)
+from vigilsite.web.dependencies import (
+    build_portal_context,
+    clear_session_cookie,
+    enforce_api_rate_limit,
+    get_catalog_repo,
+    get_digest_service,
+    get_portfolio_service,
+    get_services,
+    require_authenticated_member,
+    require_csrf,
+    resolve_flash_message,
+)
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(tags=["portal"])
+
+SAFE_NEXT_URL_PATTERN: Final[re.Pattern[str]] = re.compile(r"^/[A-Za-z0-9/_-]*$")
+MAX_NEXT_URL_LENGTH: Final[int] = 128
+
+_ALLOWED_EXTENSION_REASONS: Final[frozenset[str]] = frozenset(
+    {
+        "",
+        "quota",
+        "swap_cap",
+        "csv_batch",
+        "daily_digest",
+        "daily_alerts",
+        "connectors",
+        "members",
+        "domain_cap",
+        "oem",
+    }
+)
+_ALLOWED_BILLING_PERIODS: Final[frozenset[str]] = frozenset({"annual", "monthly"})
+_ALLOWED_DIGEST_FREQS: Final[frozenset[str]] = frozenset({"weekly", "daily"})
+_ALLOWED_MEMBER_ACTIONS: Final[frozenset[str]] = frozenset(
+    {"add", "remove", "replace", "other", ""}
+)
+
+# Static read-only JSON schema preview for `/connecteurs` (never exposes real
+# customer SIRET lists or live API keys pre-GO_GRADUATE).
+_STATIC_API_PREVIEW_JSON: Final[str] = json.dumps(
+    {
+        "schema_version": "1.0",
+        "endpoint": "GET /v1/watchlist/acts",
+        "meta": {
+            "source": (
+                "Données publiques MTE / DREAL — API Géorisques (Licence Ouverte Etalab v2.0)"
+            ),
+            "disclaimer": (
+                "Synthèse extraite par OCR : seul l'arrêté préfectoral PDF officiel fait foi."
+            ),
+            "workspace_scope": "isolated",
+        },
+        "items": [
+            {
+                "site_id": "0005501234",
+                "siret": "00000000000000",
+                "establishment_name": "Établissement industriel exemple (schéma v1)",
+                "department": "59",
+                "regime": "AUTORISATION",
+                "seveso": "SEUIL_BAS",
+                "is_ied": True,
+                "enforcement_status": "OVERDUE",
+                "act_date": "2026-04-12",
+                "earliest_deadline_date": "2026-07-12",
+                "suspension_risk_l171_8_ii": True,
+                "primary_category": "FIRE_SAFETY_SPRINKLER",
+                "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/example.pdf#page=2",
+            }
+        ],
+    },
+    ensure_ascii=False,
+    indent=2,
+)
+
+
+def _resolve_safe_next_url(raw_next: str | None) -> str:
+    """Validate an optional redirect target strictly as a safe relative path.
+
+    Blocks protocol-relative URLs (``//evil.com``), full URLs, backslashes,
+    path traversal (``..``), control chars, and auth routes.
+
+    Args:
+        raw_next: Untrusted ``next_url`` form parameter.
+
+    Returns:
+        Validated relative path starting with ``/``, defaulting to ``"/"``.
+    """
+    if not raw_next:
+        return "/"
+    cleaned = raw_next.strip()
+    if (
+        not cleaned
+        or len(cleaned) > MAX_NEXT_URL_LENGTH
+        or cleaned.startswith("//")
+        or "//" in cleaned
+        or ".." in cleaned
+        or cleaned.startswith("/auth/")
+        or SAFE_NEXT_URL_PATTERN.fullmatch(cleaned) is None
+    ):
+        return "/"
+    return cleaned
+
+
+def _clean_form_text(value: str, *, max_length: int) -> str:
+    """Strip CR/LF and control characters from free-text form fields."""
+    if "\x00" in value:
+        raise ValidationError("Invalid control character in form input.")
+    collapsed = value.replace("\r", " ").replace("\n", " ").strip()
+    if len(collapsed) > max_length:
+        return collapsed[:max_length].rstrip()
+    return collapsed
+
+
+def _notify_founders_canary(
+    request: Request,
+    ctx: AuthenticatedContext,
+    *,
+    event_type: str,
+    summary: str,
+) -> None:
+    """Send a best-effort founder Canary email alert (never blocks user flows)."""
+    services = get_services(request)
+    founders = services.settings.founder_admin_email_set
+    if not founders:
+        return
+    try:
+        services.email_sender.send_canary_alert(
+            to_emails=founders,
+            event_type=event_type,
+            workspace_name=ctx.workspace.name,
+            summary=f"{summary} (Demandeur : {ctx.user.email_masked})",
+        )
+    except VigilSiteError as exc:
+        logger.warning("Founder Canary alert %s delivery failed (%s).", event_type, exc.error_code)
+
+
+def _select_recommended_tier(
+    *,
+    current_tier: TierCode,
+    reason: str,
+    requested_tier: str,
+) -> TierCode:
+    """Select the highlighted Scenario R tier on ``/offres``."""
+    cleaned_tier = requested_tier.strip().lower()
+    if cleaned_tier in TIER_SPECS and cleaned_tier != "free":
+        return cast(TierCode, cleaned_tier)
+    if reason == "oem":
+        return "oem"
+    if reason == "connectors":
+        return "enterprise"
+    if reason in {"quota", "swap_cap", "csv_batch", "daily_digest", "daily_alerts", "members"}:
+        return "portfolio" if current_tier == "essentiel" else "essentiel"
+    return "portfolio"
+
+
+@router.get("/")
+async def get_portfolio(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    q: Annotated[str, Query()] = "",
+    status: Annotated[str, Query()] = "ALL",
+    dept: Annotated[str, Query()] = "ALL",
+    sort: Annotated[str, Query()] = "URGENCY",
+    page: Annotated[int, Query(ge=1)] = 1,
+    flash: Annotated[str | None, Query()] = None,
+) -> Response:
+    """Render the workspace-scoped ICPE portfolio or 0-SIRET onboarding flow."""
+    services = get_services(request)
+    portfolio_service = get_portfolio_service(request)
+    catalog_repo = get_catalog_repo(request)
+
+    portfolio = portfolio_service.get_portfolio_view(
+        ctx,
+        query=q,
+        status_filter=status,
+        dept_filter=dept,
+        sort_by=sort,
+        page=page,
+    )
+    quick_suggestions = (
+        tuple(catalog_repo.search_sites("", limit=3)) if portfolio.kpis.total_watched == 0 else ()
+    )
+    flash_msg, flash_tone = resolve_flash_message(flash)
+
+    context = build_portal_context(
+        request,
+        ctx,
+        active_nav="portfolio",
+        page_title="Portefeuille ICPE",
+        page_subtitle="Suivi des arrêtés de mise en demeure et échéances de votre espace",
+        status_filter=portfolio.status_filter,
+        flash_message=flash_msg,
+        flash_tone=flash_tone,
+        portfolio_view=portfolio,
+    )
+    context.update(
+        {
+            "portfolio": portfolio,
+            "query": portfolio.query,
+            "status_filter": portfolio.status_filter,
+            "dept_filter": portfolio.dept_filter,
+            "sort_by": portfolio.sort_by,
+            "quick_suggestions": quick_suggestions,
+        }
+    )
+    return services.templates.TemplateResponse(
+        request=request,
+        name="portfolio.html",
+        context=context,
+    )
+
+
+@router.get("/api/catalog/search")
+async def api_catalog_search(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    q: Annotated[str, Query()] = "",
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> JSONResponse:
+    """Search the read-only pre-indexed ICPE catalog for the caller's workspace."""
+    enforce_api_rate_limit(
+        request,
+        scope="api:catalog_search",
+        subject=ctx.user.user_id,
+        limit=120,
+        window_seconds=60,
+    )
+    portfolio_service = get_portfolio_service(request)
+    result = portfolio_service.search_catalog_for_workspace(ctx, q, limit=limit)
+    return JSONResponse(result.model_dump(mode="json"))
+
+
+@router.post("/watchlist/add", dependencies=[Depends(require_csrf)])
+async def post_watchlist_add(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    site_id: Annotated[str, Form()],
+    next_url: Annotated[str | None, Form()] = None,
+) -> Response:
+    """Add a pre-indexed ICPE site to the authenticated workspace's watchlist."""
+    enforce_api_rate_limit(
+        request,
+        scope="mutation:watchlist_add",
+        subject=ctx.workspace.workspace_id,
+        limit=60,
+        window_seconds=60,
+    )
+    portfolio_service = get_portfolio_service(request)
+    safe_next = _resolve_safe_next_url(next_url)
+
+    try:
+        portfolio_service.add_site(ctx, site_id)
+    except QuotaExceededError:
+        return RedirectResponse(url="/offres?reason=quota", status_code=303)
+
+    return RedirectResponse(url=f"{safe_next}?flash=site_added", status_code=303)
+
+
+@router.post("/watchlist/remove", dependencies=[Depends(require_csrf)])
+async def post_watchlist_remove(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    site_id: Annotated[str, Form()],
+) -> Response:
+    """Remove a watched site from the caller's workspace enforcing swap caps."""
+    enforce_api_rate_limit(
+        request,
+        scope="mutation:watchlist_remove",
+        subject=ctx.workspace.workspace_id,
+        limit=30,
+        window_seconds=60,
+    )
+    portfolio_service = get_portfolio_service(request)
+    try:
+        swap_event = portfolio_service.remove_site(ctx, site_id)
+    except SwapCapExceededError:
+        return RedirectResponse(url="/offres?reason=swap_cap", status_code=303)
+
+    flash_key = "site_removed_grace" if swap_event.is_typo_grace else "site_removed"
+    return RedirectResponse(url=f"/?flash={flash_key}", status_code=303)
+
+
+@router.get("/dossier/{site_id}")
+async def get_site_dossier(
+    request: Request,
+    site_id: str,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    flash: Annotated[str | None, Query()] = None,
+) -> Response:
+    """Render the full-page DREAL establishment dossier from pre-indexed data."""
+    services = get_services(request)
+    portfolio_service = get_portfolio_service(request)
+
+    dossier, is_watched, eligible_for_typo_grace = portfolio_service.get_site_dossier(ctx, site_id)
+    flash_msg, flash_tone = resolve_flash_message(flash)
+
+    subtitle_loc = f"{dossier.city} ({dossier.dept})" if dossier.city else dossier.dept
+    context = build_portal_context(
+        request,
+        ctx,
+        active_nav="portfolio",
+        page_title=dossier.name,
+        page_subtitle=f"Fiche DREAL · {subtitle_loc}" if subtitle_loc else "Fiche DREAL",
+        flash_message=flash_msg,
+        flash_tone=flash_tone,
+    )
+    context.update(
+        {
+            "dossier": dossier,
+            "is_watched": is_watched,
+            "eligible_for_typo_grace": eligible_for_typo_grace,
+        }
+    )
+    return services.templates.TemplateResponse(
+        request=request,
+        name="dossier.html",
+        context=context,
+    )
+
+
+@router.get("/echeances")
+async def get_deadlines(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    horizon: Annotated[str, Query()] = "ALL",
+    dept: Annotated[str, Query()] = "ALL",
+    q: Annotated[str, Query()] = "",
+) -> Response:
+    """Render compliance deadlines scoped strictly to the caller's workspace."""
+    services = get_services(request)
+    portfolio_service = get_portfolio_service(request)
+
+    deadlines = portfolio_service.list_deadlines(ctx, horizon=horizon, dept=dept, query=q)
+    all_deadlines = portfolio_service.list_deadlines(ctx, horizon="ALL", dept="ALL", query="")
+    available_depts = sorted({entry.dept.strip().upper() for entry in all_deadlines if entry.dept})
+
+    normalized_horizon = horizon.strip().upper() or "ALL"
+    normalized_dept = dept.strip().upper() or "ALL"
+
+    context = build_portal_context(
+        request,
+        ctx,
+        active_nav="deadlines",
+        page_title="Échéances réglementaires",
+        page_subtitle="Calendrier des prescriptions issues des arrêtés de mise en demeure",
+    )
+    context.update(
+        {
+            "deadlines": deadlines,
+            "horizon": normalized_horizon,
+            "dept_filter": normalized_dept,
+            "query": q.strip(),
+            "available_depts": available_depts,
+        }
+    )
+    return services.templates.TemplateResponse(
+        request=request,
+        name="deadlines.html",
+        context=context,
+    )
+
+
+@router.get("/exports/sites.csv")
+async def export_sites_csv(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    q: Annotated[str, Query()] = "",
+    status: Annotated[str, Query()] = "ALL",
+    dept: Annotated[str, Query()] = "ALL",
+    sort: Annotated[str, Query()] = "URGENCY",
+) -> Response:
+    """Download the caller workspace's filtered portfolio as formula-safe CSV."""
+    enforce_api_rate_limit(
+        request,
+        scope="export:sites_csv",
+        subject=ctx.user.user_id,
+        limit=60,
+        window_seconds=60,
+    )
+    portfolio_service = get_portfolio_service(request)
+    csv_text = portfolio_service.export_portfolio_csv(
+        ctx,
+        query=q,
+        status_filter=status,
+        dept_filter=dept,
+        sort_by=sort,
+    )
+    return Response(
+        content=csv_text,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="vigilsite_sites.csv"'},
+    )
+
+
+@router.get("/exports/echeances.csv")
+async def export_deadlines_csv(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    horizon: Annotated[str, Query()] = "ALL",
+    dept: Annotated[str, Query()] = "ALL",
+    q: Annotated[str, Query()] = "",
+) -> Response:
+    """Download the caller workspace's filtered deadlines as formula-safe CSV."""
+    enforce_api_rate_limit(
+        request,
+        scope="export:deadlines_csv",
+        subject=ctx.user.user_id,
+        limit=60,
+        window_seconds=60,
+    )
+    portfolio_service = get_portfolio_service(request)
+    csv_text = portfolio_service.export_deadlines_csv(
+        ctx,
+        horizon=horizon,
+        dept=dept,
+        query=q,
+    )
+    return Response(
+        content=csv_text,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="vigilsite_echeances.csv"'},
+    )
+
+
+@router.post("/onboarding/team-request", dependencies=[Depends(require_csrf)])
+async def post_onboarding_team_request(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    emails: Annotated[str, Form()] = "",
+) -> Response:
+    """Record an optional Step 2 onboarding team-workspace request."""
+    enforce_api_rate_limit(
+        request,
+        scope="canary_submit",
+        subject=ctx.workspace.workspace_id,
+        limit=5,
+        window_seconds=900,
+    )
+    portfolio_service = get_portfolio_service(request)
+    cleaned_emails = _clean_form_text(emails, max_length=1000)
+    if not cleaned_emails:
+        raise ValidationError("Indiquez au moins une adresse email professionnelle.")
+
+    summary = f"Demande d'espace partagé (onboarding) — contacts : {cleaned_emails}"
+    portfolio_service.submit_canary_request(
+        ctx,
+        event_type="TEAM_ONBOARDING_REQUEST",
+        payload_summary=summary,
+        suggested_tier="essentiel",
+    )
+    _notify_founders_canary(
+        request,
+        ctx,
+        event_type="TEAM_ONBOARDING_REQUEST",
+        summary=summary,
+    )
+    return RedirectResponse(url="/?flash=team_req_ok", status_code=303)
+
+
+@router.get("/alertes")
+async def get_alerts(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    flash: Annotated[str | None, Query()] = None,
+) -> Response:
+    """Render workspace email digest settings and preview."""
+    services = get_services(request)
+    digest_service = get_digest_service(request)
+    digest_view = digest_service.get_digest_settings(ctx)
+    flash_msg, flash_tone = resolve_flash_message(flash)
+
+    context = build_portal_context(
+        request,
+        ctx,
+        active_nav="digest",
+        page_title="Alertes email",
+        page_subtitle="Synthèse périodique des arrêtés et échéances de votre espace",
+        flash_message=flash_msg,
+        flash_tone=flash_tone,
+    )
+    context["digest_view"] = digest_view
+    return services.templates.TemplateResponse(
+        request=request,
+        name="digest.html",
+        context=context,
+    )
+
+
+@router.post("/alertes", dependencies=[Depends(require_csrf)])
+async def post_alerts(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    digest_enabled: Annotated[str, Form()] = "false",
+    digest_freq: Annotated[str, Form()] = "weekly",
+) -> Response:
+    """Update workspace email digest activation and frequency."""
+    enforce_api_rate_limit(
+        request,
+        scope="mutation:digest_update",
+        subject=ctx.workspace.workspace_id,
+        limit=20,
+        window_seconds=300,
+    )
+    digest_service = get_digest_service(request)
+    enabled = digest_enabled.strip().lower() in {"true", "1", "on", "yes"}
+    freq_clean = digest_freq.strip().lower()
+    if freq_clean not in _ALLOWED_DIGEST_FREQS:
+        raise ValidationError("Fréquence d'alerte invalide.")
+
+    digest_service.update_digest_preferences(
+        ctx,
+        digest_enabled=enabled,
+        digest_freq=cast(DigestFrequency, freq_clean),
+    )
+    return RedirectResponse(url="/alertes?flash=digest_saved", status_code=303)
+
+
+@router.get("/connecteurs")
+async def get_connectors(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    flash: Annotated[str | None, Query()] = None,
+) -> Response:
+    """Render the gated Connectors and read-only JSON schema preview page."""
+    services = get_services(request)
+    flash_msg, flash_tone = resolve_flash_message(flash)
+
+    context = build_portal_context(
+        request,
+        ctx,
+        active_nav="connectors",
+        page_title="Connecter vos outils",
+        page_subtitle="Alertes Teams / Slack, flux CRM / EHS et accès API / MCP sur cadrage",
+        flash_message=flash_msg,
+        flash_tone=flash_tone,
+    )
+    context["api_preview_json"] = _STATIC_API_PREVIEW_JSON
+    return services.templates.TemplateResponse(
+        request=request,
+        name="connectors.html",
+        context=context,
+    )
+
+
+@router.post("/connecteurs", dependencies=[Depends(require_csrf)])
+async def post_connectors(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    mode: Annotated[str, Form()] = "",
+    volume: Annotated[str, Form()] = "",
+    tool_note: Annotated[str, Form()] = "",
+) -> Response:
+    """Record a commercial API / Webhook / Connector extension request."""
+    enforce_api_rate_limit(
+        request,
+        scope="canary_submit",
+        subject=ctx.workspace.workspace_id,
+        limit=5,
+        window_seconds=900,
+    )
+    portfolio_service = get_portfolio_service(request)
+    clean_mode = _clean_form_text(mode, max_length=120) or "Non précisé"
+    clean_volume = _clean_form_text(volume, max_length=120) or "Non précisé"
+    clean_note = _clean_form_text(tool_note, max_length=1200)
+
+    summary = f"Connecteurs — Mode : {clean_mode} · Volume : {clean_volume}"
+    if clean_note:
+        summary = f"{summary} · Besoin : {clean_note}"
+
+    lowered = f"{clean_mode} {clean_volume}".lower()
+    suggested: TierCode = "enterprise"
+    if "oem" in lowered or "500+" in lowered:
+        suggested = "oem"
+    elif "teams" in lowered or "slack" in lowered:
+        suggested = "portfolio"
+
+    portfolio_service.submit_canary_request(
+        ctx,
+        event_type="API_ACCESS_REQUEST",
+        payload_summary=summary,
+        suggested_tier=suggested,
+    )
+    _notify_founders_canary(
+        request,
+        ctx,
+        event_type="API_ACCESS_REQUEST",
+        summary=summary,
+    )
+    return RedirectResponse(url="/connecteurs?flash=connector_req_ok", status_code=303)
+
+
+@router.get("/membres")
+async def get_members(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    flash: Annotated[str | None, Query()] = None,
+) -> Response:
+    """Render authorized workspace members, team requests, and RGPD controls."""
+    services = get_services(request)
+    members = services.tenant_repo.list_workspace_members(ctx.workspace.workspace_id)
+    flash_msg, flash_tone = resolve_flash_message(flash)
+
+    context = build_portal_context(
+        request,
+        ctx,
+        active_nav="members",
+        page_title="Membres et espace",
+        page_subtitle="Accès nominatifs autorisés sur votre espace isolé",
+        flash_message=flash_msg,
+        flash_tone=flash_tone,
+    )
+    context["members"] = members
+    return services.templates.TemplateResponse(
+        request=request,
+        name="members.html",
+        context=context,
+    )
+
+
+@router.post("/membres/demande", dependencies=[Depends(require_csrf)])
+async def post_members_request(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    action_type: Annotated[str, Form()] = "",
+    emails: Annotated[str, Form()] = "",
+    note: Annotated[str, Form()] = "",
+) -> Response:
+    """Record a team member addition, removal, or replacement request."""
+    if not ctx.workspace.is_paid:
+        raise ForbiddenError("La gestion multi-membres est réservée aux espaces payants.")
+    enforce_api_rate_limit(
+        request,
+        scope="canary_submit",
+        subject=ctx.workspace.workspace_id,
+        limit=5,
+        window_seconds=900,
+    )
+    portfolio_service = get_portfolio_service(request)
+    clean_action = _clean_form_text(action_type, max_length=64).lower()
+    if clean_action not in _ALLOWED_MEMBER_ACTIONS:
+        clean_action = "other"
+    clean_emails = _clean_form_text(emails, max_length=800)
+    clean_note = _clean_form_text(note, max_length=800)
+    if not clean_emails and not clean_note:
+        raise ValidationError("Précisez les adresses email ou le motif de votre demande.")
+
+    summary = f"Gestion membres ({clean_action or 'demande'})"
+    if clean_emails:
+        summary = f"{summary} — Emails : {clean_emails}"
+    if clean_note:
+        summary = f"{summary} — Note : {clean_note}"
+
+    portfolio_service.submit_canary_request(
+        ctx,
+        event_type="TEAM_MEMBERS_REQUEST",
+        payload_summary=summary,
+    )
+    _notify_founders_canary(
+        request,
+        ctx,
+        event_type="TEAM_MEMBERS_REQUEST",
+        summary=summary,
+    )
+    return RedirectResponse(url="/membres?flash=members_req_ok", status_code=303)
+
+
+@router.post("/membres/cloture", dependencies=[Depends(require_csrf)])
+async def post_workspace_close_request(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+) -> Response:
+    """Record a verified manual workspace closure request for shared/paid spaces."""
+    if not ctx.workspace.is_paid:
+        raise ForbiddenError(
+            "La demande de clôture vérifiée est réservée aux espaces partagés payants."
+        )
+    enforce_api_rate_limit(
+        request,
+        scope="canary_submit",
+        subject=ctx.workspace.workspace_id,
+        limit=5,
+        window_seconds=900,
+    )
+    portfolio_service = get_portfolio_service(request)
+    summary = (
+        f"Demande de clôture vérifiée de l'espace '{ctx.workspace.name}' "
+        f"(palier : {ctx.workspace.tier})."
+    )
+    portfolio_service.submit_canary_request(
+        ctx,
+        event_type="WORKSPACE_CLOSE_REQUEST",
+        payload_summary=summary,
+    )
+    _notify_founders_canary(
+        request,
+        ctx,
+        event_type="WORKSPACE_CLOSE_REQUEST",
+        summary=summary,
+    )
+    return RedirectResponse(url="/membres?flash=close_req_ok", status_code=303)
+
+
+@router.post("/membres/supprimer-espace", dependencies=[Depends(require_csrf)])
+async def post_delete_free_workspace(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    confirm_text: Annotated[str, Form()] = "",
+) -> Response:
+    """Self-serve RGPD deletion strictly restricted to Free workspaces (``SUPPRIMER``)."""
+    enforce_api_rate_limit(
+        request,
+        scope="mutation:rgpd_delete",
+        subject=ctx.workspace.workspace_id,
+        limit=5,
+        window_seconds=900,
+    )
+    services = get_services(request)
+    portfolio_service = get_portfolio_service(request)
+
+    try:
+        portfolio_service.delete_own_free_workspace(ctx, confirm_text=confirm_text)
+    except ValidationError:
+        members = services.tenant_repo.list_workspace_members(ctx.workspace.workspace_id)
+        flash_msg, flash_tone = resolve_flash_message("rgpd_confirm_invalid")
+        context = build_portal_context(
+            request,
+            ctx,
+            active_nav="members",
+            page_title="Membres et espace",
+            page_subtitle="Accès nominatifs autorisés sur votre espace isolé",
+            flash_message=flash_msg,
+            flash_tone=flash_tone,
+        )
+        context["members"] = members
+        return services.templates.TemplateResponse(
+            request=request,
+            name="members.html",
+            context=context,
+            status_code=400,
+        )
+
+    response = RedirectResponse(url="/connexion?notice=deleted_rgpd", status_code=303)
+    clear_session_cookie(response, services.settings)
+    return response
+
+
+@router.get("/offres")
+async def get_extension(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    reason: Annotated[str, Query()] = "",
+    tier: Annotated[str, Query()] = "",
+    flash: Annotated[str | None, Query()] = None,
+) -> Response:
+    """Render the Scenario R extension and pilot request page (zero online billing)."""
+    services = get_services(request)
+    clean_reason = reason.strip().lower()
+    if clean_reason not in _ALLOWED_EXTENSION_REASONS:
+        clean_reason = ""
+
+    recommended_tier = _select_recommended_tier(
+        current_tier=ctx.workspace.tier,
+        reason=clean_reason,
+        requested_tier=tier,
+    )
+    flash_msg, flash_tone = resolve_flash_message(flash)
+
+    context = build_portal_context(
+        request,
+        ctx,
+        active_nav="extension",
+        page_title="Extension et tarifs",
+        page_subtitle="Capacité SIRET, alertes J+1, import CSV en lot et intégrations",
+        flash_message=flash_msg,
+        flash_tone=flash_tone,
+    )
+    context.update(
+        {
+            "context_reason": clean_reason,
+            "recommended_tier": recommended_tier,
+        }
+    )
+    return services.templates.TemplateResponse(
+        request=request,
+        name="extension.html",
+        context=context,
+    )
+
+
+@router.post("/offres", dependencies=[Depends(require_csrf)])
+async def post_extension(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    tier: Annotated[str, Form()] = "portfolio",
+    volume: Annotated[str, Form()] = "",
+    need: Annotated[str, Form()] = "",
+    billing: Annotated[str, Form()] = "annual",
+    context_note: Annotated[str, Form()] = "",
+) -> Response:
+    """Record a commercial extension or 60-day pilot request (no online checkout)."""
+    enforce_api_rate_limit(
+        request,
+        scope="canary_submit",
+        subject=ctx.workspace.workspace_id,
+        limit=5,
+        window_seconds=900,
+    )
+    portfolio_service = get_portfolio_service(request)
+
+    tier_clean = tier.strip().lower()
+    if tier_clean not in TIER_SPECS or tier_clean == "free":
+        raise ValidationError("Palier d'extension invalide.")
+    selected_tier = cast(TierCode, tier_clean)
+
+    billing_clean = billing.strip().lower()
+    if billing_clean not in _ALLOWED_BILLING_PERIODS:
+        billing_clean = "annual"
+
+    clean_volume = _clean_form_text(volume, max_length=120) or "Non précisé"
+    clean_need = _clean_form_text(need, max_length=160) or "Extension de veille"
+    clean_note = _clean_form_text(context_note, max_length=1000)
+
+    summary = (
+        f"Demande d'extension — Palier : {selected_tier} ({billing_clean}) "
+        f"· Volume : {clean_volume} · Besoin : {clean_need}"
+    )
+    if clean_note:
+        summary = f"{summary} · Contexte : {clean_note}"
+
+    portfolio_service.submit_canary_request(
+        ctx,
+        event_type="UPGRADE_REQUEST",
+        payload_summary=summary,
+        suggested_tier=selected_tier,
+    )
+    _notify_founders_canary(
+        request,
+        ctx,
+        event_type="UPGRADE_REQUEST",
+        summary=summary,
+    )
+    return RedirectResponse(url="/offres?flash=upgrade_req_ok", status_code=303)

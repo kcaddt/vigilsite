@@ -1,0 +1,257 @@
+{% extends "admin/base_admin.html" %}
+
+{% set active_segment = segment | default('ALL') %}
+
+{% block admin_doc_title %}Espaces · Admin{% endblock %}
+{% block admin_heading %}Espaces{% endblock %}
+{% block admin_subtitle %}Abonnements par espace (Workspace), quotas SIRET et membres autorisés{% endblock %}
+
+{% block admin_content %}
+  <section class="vs-card">
+    <div class="vs-card-header">
+      <div class="vs-toolbar-filters w-full">
+        <div class="vs-row shrink-0" role="group" aria-label="Filtrer les espaces">
+          <a href="/admin/espaces?segment=ALL&amp;q={{ query | default('') | urlencode }}" class="vs-chip vs-focus {% if active_segment == 'ALL' %}is-active{% endif %}">Tous</a>
+          <a href="/admin/espaces?segment=FREE&amp;q={{ query | default('') | urlencode }}" class="vs-chip vs-focus {% if active_segment == 'FREE' %}is-active{% endif %}">Gratuit</a>
+          <a href="/admin/espaces?segment=QUOTA_80&amp;q={{ query | default('') | urlencode }}" class="vs-chip vs-focus {% if active_segment == 'QUOTA_80' %}is-active{% endif %}">Quota ≥ 80 %</a>
+          <a href="/admin/espaces?segment=PAID&amp;q={{ query | default('') | urlencode }}" class="vs-chip vs-focus {% if active_segment == 'PAID' %}is-active{% endif %}">Payant / Pilote</a>
+          <a href="/admin/espaces?segment=GATE_J90&amp;q={{ query | default('') | urlencode }}" class="vs-chip vs-focus {% if active_segment == 'GATE_J90' %}is-active{% endif %}">Gate J+90</a>
+          <a href="/admin/espaces?segment=SUSPENDED&amp;q={{ query | default('') | urlencode }}" class="vs-chip vs-focus {% if active_segment == 'SUSPENDED' %}is-active{% endif %}">Suspendus</a>
+        </div>
+
+        <form method="get" action="/admin/espaces" class="vs-row vs-toolbar-search">
+          <input type="hidden" name="segment" value="{{ active_segment }}">
+          <label for="workspaces-search-input" class="sr-only">Rechercher par espace, domaine ou membre</label>
+          <input
+            id="workspaces-search-input"
+            name="q"
+            type="search"
+            value="{{ query | default('') }}"
+            placeholder="Filtrer par espace, domaine ou membre…"
+            class="vs-input vs-focus vs-toolbar-search"
+          >
+          <button type="submit" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Filtrer</button>
+          <span role="status" aria-live="polite" class="vs-text-xs vs-text-dim tabular-nums nowrap">
+            {{ workspaces | length }} espace{% if workspaces | length > 1 %}s{% endif %}
+          </span>
+        </form>
+      </div>
+    </div>
+
+    {% if workspaces %}
+    <!-- Desktop Table (>= 768px) -->
+    <div class="vs-desktop-only vs-table-wrap">
+      <table class="vs-table">
+        <caption class="sr-only">Espaces clients VigilSite, paliers et membres autorisés</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="vs-w-ws-name">Espace et membres</th>
+            <th scope="col" class="vs-w-ws-tier">Palier</th>
+            <th scope="col" class="vs-w-ws-quota">SIRET suivis</th>
+            <th scope="col" class="vs-w-ws-date">Mise à jour</th>
+            <th scope="col" class="vs-w-ws-act vs-col-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in workspaces %}
+          {% set ws = item.workspace %}
+          {% set pct = (item.watched_count * 100 // ws.siret_limit) if ws.siret_limit else 0 %}
+          {% set prog_cls = 'vs-progress-crit' if pct >= 100 else ('vs-progress-warn' if pct >= 80 else '') %}
+          <tr class="{% if not ws.is_active %}is-suspended{% endif %}">
+            <td>
+              <div class="vs-row">
+                <strong>{{ ws.name }}</strong>
+                {% if not ws.is_active %}
+                  <span class="vs-badge vs-badge-crit">Suspendu</span>
+                {% endif %}
+              </div>
+              <div class="vs-text-xs vs-text-dim">
+                {{ item.member_count }} / {{ ws.member_limit }} membre{% if ws.member_limit > 1 %}s{% endif %}
+                {% if item.masked_member_emails %} · {{ item.masked_member_emails | join(', ') }}{% endif %}
+                {% if ws.internal_note %} · {{ ws.internal_note }}{% endif %}
+              </div>
+            </td>
+            <td>
+              <div class="vs-row">
+                <span class="vs-badge {% if ws.is_paid %}vs-badge-clear{% else %}vs-badge-neutral{% endif %}">
+                  {{ tiers[ws.tier].short_label_fr if (tiers is defined and ws.tier in tiers) else ws.tier }}
+                </span>
+                {% if ws.gate_j90_qualified and ws.is_active %}
+                  <span class="vs-badge vs-badge-info">Gate</span>
+                {% endif %}
+              </div>
+            </td>
+            <td>
+              <div class="vs-stack-xs">
+                <strong class="tabular-nums">{{ item.watched_count }} / {{ ws.siret_limit }}</strong>
+                <progress class="vs-progress vs-progress-compact {{ prog_cls }}" value="{{ item.watched_count }}" max="{{ ws.siret_limit }}" aria-label="Quota SIRET de {{ ws.name }}"></progress>
+              </div>
+            </td>
+            <td class="tabular-nums vs-text-dim">{{ ws.updated_at.strftime('%d/%m/%Y') }}</td>
+            <td class="vs-col-right">
+              <button
+                type="button"
+                data-admin-edit-ws="true"
+                data-ws-id="{{ ws.workspace_id }}"
+                data-ws-name="{{ ws.name }}"
+                data-ws-tier="{{ ws.tier }}"
+                data-ws-siret-limit="{{ ws.siret_limit }}"
+                data-ws-member-limit="{{ ws.member_limit }}"
+                data-ws-status="{{ ws.status }}"
+                data-ws-gate="{{ '1' if ws.gate_j90_qualified else '0' }}"
+                data-ws-note="{{ ws.internal_note }}"
+                data-ws-members-masked="{{ item.masked_member_emails | join(', ') }}"
+                class="vs-btn vs-btn-sm vs-btn-secondary vs-focus"
+              >
+                Modifier
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Stacked Cards (< 768px) -->
+    <div class="vs-mobile-only vs-divide">
+      {% for item in workspaces %}
+      {% set ws = item.workspace %}
+      <article class="vs-mobile-card {% if not ws.is_active %}is-suspended{% endif %}">
+        <div class="vs-row-start">
+          <div class="min-w-0">
+            <strong class="vs-text-sm">{{ ws.name }}</strong>
+            <div class="vs-text-xs vs-text-dim">{{ ws.domain }} · {{ item.member_count }} / {{ ws.member_limit }} membre{% if ws.member_limit > 1 %}s{% endif %}</div>
+          </div>
+          <span class="vs-badge {% if ws.is_paid %}vs-badge-clear{% else %}vs-badge-neutral{% endif %}">
+            {{ tiers[ws.tier].short_label_fr if (tiers is defined and ws.tier in tiers) else ws.tier }}
+          </span>
+        </div>
+        <div class="vs-row-between tabular-nums">
+          <strong>{{ item.watched_count }} / {{ ws.siret_limit }} SIRET</strong>
+          <span class="vs-text-dim">{{ ws.updated_at.strftime('%d/%m/%Y') }}</span>
+        </div>
+        {% if ws.internal_note %}
+        <div class="vs-text-muted">{{ ws.internal_note }}</div>
+        {% endif %}
+        <div class="vs-row-between">
+          {% if not ws.is_active %}
+            <span class="vs-badge vs-badge-crit">Espace suspendu</span>
+          {% else %}
+            <span class="font-mono vs-text-dim truncate">{{ item.masked_member_emails[0] if item.masked_member_emails else ws.domain }}</span>
+          {% endif %}
+          <button
+            type="button"
+            data-admin-edit-ws="true"
+            data-ws-id="{{ ws.workspace_id }}"
+            data-ws-name="{{ ws.name }}"
+            data-ws-tier="{{ ws.tier }}"
+            data-ws-siret-limit="{{ ws.siret_limit }}"
+            data-ws-member-limit="{{ ws.member_limit }}"
+            data-ws-status="{{ ws.status }}"
+            data-ws-gate="{{ '1' if ws.gate_j90_qualified else '0' }}"
+            data-ws-note="{{ ws.internal_note }}"
+            data-ws-members-masked="{{ item.masked_member_emails | join(', ') }}"
+            class="vs-btn vs-btn-sm vs-btn-secondary vs-focus"
+          >
+            Modifier l'espace
+          </button>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="vs-empty-box">Aucun espace trouvé pour ce filtre.</div>
+    {% endif %}
+
+    <div class="vs-card-footer">
+      Isolation stricte par espace (aucun rattachement automatique par domaine) · les listes de SIRET individuelles ne sont jamais affichées ici.
+    </div>
+  </section>
+{% endblock %}
+
+{% block admin_modals %}
+  <!-- SINGLE MODAL: UPDATE WORKSPACE TIER, LIMITS, MEMBERS & STATUS -->
+  <div id="admin-edit-modal" class="vs-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+    <div class="vs-modal">
+      <div class="vs-modal-head">
+        <div class="min-w-0">
+          <h2 id="admin-modal-title" class="vs-h2">Modifier l'espace · <span id="admin-modal-ws-name"></span></h2>
+          <div class="vs-text-xs vs-text-muted">Palier, quota SIRET, membres autorisés et statut (sans paiement en ligne)</div>
+        </div>
+        <button id="close-admin-modal" type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus shrink-0">Fermer</button>
+      </div>
+
+      <form id="admin-edit-form" method="post" action="/admin/espaces/" class="vs-modal-body">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div>
+          <label for="admin-tier-select" class="vs-label">Palier (Scénario R)</label>
+          <select id="admin-tier-select" name="tier" class="vs-select vs-focus">
+            {% for code in tier_order %}
+            {% set spec = tiers[code] %}
+            <option
+              value="{{ code }}"
+              data-default-siret="{{ spec.siret_limit }}"
+              data-default-members="{{ spec.member_limit }}"
+              data-default-gate="{{ '1' if spec.default_gate_j90_qualified else '0' }}"
+            >
+              {{ spec.label_fr }} · {{ spec.siret_limit }} SIRET · {{ spec.member_limit }} membre{% if spec.member_limit > 1 %}s{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="vs-grid-2">
+          <div>
+            <label for="admin-siret-limit" class="vs-label">Plafond SIRET</label>
+            <input id="admin-siret-limit" name="siret_limit" type="number" min="1" max="50000" required class="vs-input tabular-nums vs-focus">
+          </div>
+          <div>
+            <label for="admin-member-limit" class="vs-label">Plafond membres</label>
+            <input id="admin-member-limit" name="member_limit" type="number" min="1" max="200" required class="vs-input tabular-nums vs-focus">
+          </div>
+        </div>
+
+        <div>
+          <label for="admin-status-select" class="vs-label">Statut de l'espace</label>
+          <select id="admin-status-select" name="status" class="vs-select vs-focus">
+            <option value="active">Actif</option>
+            <option value="suspended">Suspendu (révoque immédiatement les sessions actives)</option>
+          </select>
+        </div>
+
+        <div class="vs-stack-xs">
+          <div class="vs-text-xs vs-text-muted">Membres actuels (masqués) : <span id="admin-current-members" class="font-mono"></span></div>
+          <label for="admin-members-textarea" class="vs-label">Remplacer la liste des membres autorisés (optionnel, 1 email pro par ligne)</label>
+          <textarea
+            id="admin-members-textarea"
+            name="member_emails"
+            rows="3"
+            placeholder="Laisser vide pour conserver les membres actuels"
+            class="vs-textarea font-mono vs-focus"
+          ></textarea>
+          <p class="vs-help">Si renseigné, remplace la liste complète et révoque immédiatement les sessions de tout membre retiré.</p>
+        </div>
+
+        <label class="vs-alert-box vs-alert-neutral vs-check-row">
+          <input id="admin-gate-checkbox" name="gate_j90_qualified" type="checkbox" value="true" class="vs-checkbox vs-focus">
+          <span class="vs-stack-xs min-w-0">
+            <strong>Compter dans l'objectif Gate J+90</strong>
+            <span class="vs-help">Pilote payant ou LOI tarifée (≥ 1 500 € HT/an ou ≥ 300 € HT/mois)</span>
+          </span>
+        </label>
+
+        <div>
+          <label for="admin-note-input" class="vs-label">Note interne (optionnelle)</label>
+          <input id="admin-note-input" name="internal_note" type="text" maxlength="1000" placeholder="Ex. BC reçu, activation 100 SIRET et alertes Teams" class="vs-input vs-focus">
+        </div>
+
+        <div class="vs-row-between">
+          <button id="cancel-admin-modal" type="button" class="vs-btn vs-btn-secondary vs-focus">Annuler</button>
+          <button type="submit" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}
