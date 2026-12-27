@@ -171,7 +171,6 @@ gcloud run deploy "${SERVICE_NAME}" \
   --project="${PROJECT_ID}" \
   --service-account "${SA_EMAIL}" \
   --allow-unauthenticated \
-  --no-default-url \
   --min-instances 0 \
   --max-instances 3 \
   --cpu 1 \
@@ -181,6 +180,8 @@ gcloud run deploy "${SERVICE_NAME}" \
   --set-env-vars "ENV=prod,APP_BASE_URL=https://app.vigilsite.com,TENANT_BACKEND=firestore,EMAIL_BACKEND=resend,GCP_PROJECT_ID=${PROJECT_ID},FIRESTORE_DATABASE=(default),CATALOG_GCS_BUCKET=${BUCKET_NAME},CATALOG_GCS_OBJECT=catalog/catalog.sqlite.gz,RESEND_FROM_EMAIL=VigilSite <noreply@auth.vigilsite.com>,FOUNDER_ADMIN_EMAILS=${FOUNDER_EMAIL},ALLOWED_LOGIN_DOMAINS=${ALLOWED_LOGIN_DOMAINS},DEV_INSECURE_COOKIE=false,RATE_LIMIT_ENABLED=true" \
   --set-secrets "SESSION_HMAC_KEY=vigilsite-session-hmac-key:latest,CSRF_SECRET=vigilsite-csrf-secret:latest,CF_ORIGIN_SECRET=vigilsite-cf-origin-secret:latest,RESEND_API_KEY=vigilsite-resend-api-key:latest"
 ```
+
+*(Keep the default `.run.app` URL enabled until `app.vigilsite.com` TLS certificate provisioning reaches `Ready: True` in Section 5, then disable it with `--no-default-url`.)*
 
 When opening the portal publicly (alongside the `vigilsite.com` landing-page switch), lift the temporary pre-launch domain restriction with a zero-rebuild config update:
 
@@ -203,9 +204,15 @@ gcloud run services update "${SERVICE_NAME}" \
      --region "${REGION}" \
      --project="${PROJECT_ID}"
    ```
-2. **Cloudflare DNS & TLS:**
-   - Point `app.vigilsite.com` (`CNAME` to `ghs.googlehosted.com` as reported by `domain-mappings describe`) with Cloudflare Proxy enabled (orange cloud) once Google-managed SSL certificate provisioning finishes.
-   - Set Cloudflare SSL/TLS mode strictly to **Full (Strict)** and enable **Always Use HTTPS**.
+2. **Cloudflare DNS, TLS & Lock Down Default URL:**
+   - Point `app.vigilsite.com` (`CNAME` to `ghs.googlehosted.com` as reported by `domain-mappings describe`) initially in **DNS only (grey cloud)** until Google-managed SSL certificate provisioning finishes (`Ready: True`), then switch to **Proxied (orange cloud)** with SSL/TLS mode **Full (Strict)** and **Always Use HTTPS**.
+   - Once `https://app.vigilsite.com/healthz` returns `200 OK`, disable the direct `.run.app` endpoint:
+     ```bash
+     gcloud run services update "${SERVICE_NAME}" \
+       --no-default-url \
+       --region "${REGION}" \
+       --project="${PROJECT_ID}"
+     ```
    - Configure a **Cloudflare Transform Rule (Modify Request Header)** scoped to `Hostname equals app.vigilsite.com` that sets static header **`X-VigilSite-Origin-Secret`** to the exact secret value stored in `vigilsite-cf-origin-secret`. In `ENV=prod`, `vigilsite-app` accepts `CF-Connecting-IP` **only** when `X-VigilSite-Origin-Secret` matches `CF_ORIGIN_SECRET` in constant time (falling back to the rightmost Google Front End `X-Forwarded-For` IP otherwise), preventing direct-to-origin IP spoofing alongside `--no-default-url`.
 3. **Resend Transactional Email (`vigilsite.com`):**
    - Configure SPF, DKIM, and DMARC records provided by Resend for `vigilsite.com` so Magic Links land cleanly in corporate inboxes.
