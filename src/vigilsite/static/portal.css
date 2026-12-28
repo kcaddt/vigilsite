@@ -1036,6 +1036,7 @@ button:disabled {
 }
 
 .vs-ai-head {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1044,7 +1045,7 @@ button:disabled {
 }
 
 .vs-ai-head-left {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
 }

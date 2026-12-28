@@ -7,6 +7,7 @@ allow-listing, and non-leaking 403/404/500 error responses.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -247,12 +248,22 @@ class AllowedMethodsMiddleware:
         await self._app(scope, receive, send)
 
 
+def _compute_static_asset_version(filename: str) -> str:
+    """Return a deterministic 10-char SHA-256 content hash for cache busting."""
+    asset_path = STATIC_DIR / filename
+    if not asset_path.is_file():
+        return ""
+    return hashlib.sha256(asset_path.read_bytes()).hexdigest()[:10]
+
+
 def _create_templates() -> Jinja2Templates:
     """Create ``Jinja2Templates`` with explicit ``autoescape=True`` verified."""
     env = jinja2.Environment(
         loader=jinja2.FileSystemLoader(str(TEMPLATES_DIR)),
         autoescape=True,
     )
+    env.globals["static_css_v"] = _compute_static_asset_version("portal.css")
+    env.globals["static_js_v"] = _compute_static_asset_version("portal.js")
     return Jinja2Templates(env=env)
 
 

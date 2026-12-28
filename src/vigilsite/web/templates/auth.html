@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Connexion · VIGILSITE</title>
-  <link rel="stylesheet" href="/static/portal.css">
+  <link rel="stylesheet" href="/static/portal.css{% if static_css_v %}?v={{ static_css_v }}{% endif %}">
 </head>
 <body>
   <a id="skip-to-content" href="#main-content" class="vs-skip-link">Aller au contenu principal</a>

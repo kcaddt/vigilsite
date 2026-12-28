@@ -120,7 +120,7 @@ class _TagAuditor(HTMLParser):
         attr_map = dict(attrs)
         if tag == "script":
             src = attr_map.get("src") or ""
-            if src != "/static/portal.js":
+            if not re.fullmatch(r"/static/portal\.js(?:\?v=[0-9a-f]{10})?", src):
                 self.inline_scripts.append(attr_map)
         elif tag == "style":
             self.style_tags += 1
@@ -453,7 +453,11 @@ def test_templates_static_csp_and_jinja_hygiene(rel_path: str) -> None:
     # Zero inline <style> or <script> blocks (only external /static/portal.js allowed).
     assert "<style" not in raw.lower(), f"Forbidden <style> tag in {rel_path}"
     for script_tag in re.findall(r"<script\b[^>]*>", raw, flags=re.IGNORECASE):
-        assert 'src="/static/portal.js"' in script_tag, f"Forbidden script tag in {rel_path}"
+        assert (
+            'src="/static/portal.js"' in script_tag
+            or 'src="/static/portal.js{% if static_js_v %}?v={{ static_js_v }}{% endif %}"'
+            in script_tag
+        ), f"Forbidden script tag in {rel_path}"
 
     # Zero inline style="..." attributes or on*= handlers.
     assert not re.search(r"\sstyle\s*=", raw, flags=re.IGNORECASE), (

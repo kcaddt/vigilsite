@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token }}">
   <title>{{ page_title }} · VIGILSITE</title>
-  <link rel="stylesheet" href="/static/portal.css">
-  <script src="/static/portal.js" defer></script>
+  <link rel="stylesheet" href="/static/portal.css{% if static_css_v %}?v={{ static_css_v }}{% endif %}">
+  <script src="/static/portal.js{% if static_js_v %}?v={{ static_js_v }}{% endif %}" defer></script>
 </head>
 <body>
   <a id="skip-to-content" href="#main-content" class="vs-skip-link">Aller au contenu principal</a>
