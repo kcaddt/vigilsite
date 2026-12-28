@@ -379,6 +379,82 @@ def test_should_mirror_document_s1_vs_s2_policy() -> None:
     # S2: all recent inspections mirrored regardless of enforcement status.
     assert should_mirror_document(insp_2026, scope="s2", site_has_recent_enforcement=False) is True
 
+    # Enforcement year floor: pre-2025 enforcement acts are excluded from mirroring/OCR.
+    apmd_2023 = SiteDocumentRef(
+        "id7",
+        "apmd",
+        "APMD_FORMAL_NOTICE",
+        "AP mise en demeure",
+        "2023-04-01",
+        base_url,
+        "document_hors_inspection",
+    )
+    apmd_undated = SiteDocumentRef(
+        "id8",
+        "apmd",
+        "APMD_FORMAL_NOTICE",
+        "AP mise en demeure",
+        None,
+        base_url,
+        "document_hors_inspection",
+    )
+    assert should_mirror_document(apmd_2023, scope="s1", site_has_recent_enforcement=True) is False
+    assert (
+        should_mirror_document(apmd_undated, scope="s1", site_has_recent_enforcement=True) is False
+    )
+    assert (
+        should_mirror_document(
+            apmd_2023,
+            scope="s1",
+            site_has_recent_enforcement=True,
+            min_enforcement_year=2022,
+        )
+        is True
+    )
+
+
+def test_should_ocr_document_enforcement_only_vs_s1_full() -> None:
+    """Option A (enforcement-only) skips LLM OCR on inspections; s1-full includes them."""
+    from vigilsite.pipeline.pdf_mirror import should_ocr_document
+
+    base_url = "https://www.georisques.gouv.fr/webappReport/ws/installations/doc.pdf"
+    apmd = SiteDocumentRef(
+        "id1",
+        "apmd",
+        "APMD_FORMAL_NOTICE",
+        "AP mise en demeure",
+        "2026-04-01",
+        base_url,
+        "document_hors_inspection",
+    )
+    levee = SiteDocumentRef(
+        "id2",
+        "levee",
+        "LIFTING_ORDER",
+        "AP levée",
+        "2026-06-01",
+        base_url,
+        "document_hors_inspection",
+    )
+    insp = SiteDocumentRef(
+        "id3", "inspection", "INSPECTION_REPORT", "Rapport", "2026-05-01", base_url, "inspection"
+    )
+    apc = SiteDocumentRef(
+        "id4",
+        "operating_decree",
+        "APC_COMPLEMENTARY_ORDER",
+        "APC",
+        "2026-05-01",
+        base_url,
+        "document_hors_inspection",
+    )
+
+    assert should_ocr_document(apmd, ocr_scope="enforcement-only") is True
+    assert should_ocr_document(levee, ocr_scope="enforcement-only") is True
+    assert should_ocr_document(insp, ocr_scope="enforcement-only") is False
+    assert should_ocr_document(apc, ocr_scope="enforcement-only") is False
+    assert should_ocr_document(insp, ocr_scope="s1-full") is True
+
 
 def test_gcs_pdf_mirror_idempotent_upload_and_path_contract() -> None:
     """First mirror uploads once with Etalab metadata; second call skips download & upload."""

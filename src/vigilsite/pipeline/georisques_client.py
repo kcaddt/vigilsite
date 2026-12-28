@@ -250,6 +250,8 @@ class GeorisquesClient:
         date_maj: str | None = None,
         page_size: int = 10,
         max_pages_per_regime: int | None = None,
+        start_page: int = 1,
+        progress_every_pages: int = 100,
     ) -> list[dict[str, Any]]:
         """Crawl all A/E ICPE establishments updated on or after ``date_maj``.
 
@@ -261,14 +263,16 @@ class GeorisquesClient:
             date_maj: Optional ``YYYY-MM-DD`` incremental modification cursor.
             page_size: Results per page (default 10 for F5 proxy stability).
             max_pages_per_regime: Optional safety cap on pages crawled per regime.
+            start_page: 1-based starting page per regime (default 1).
+            progress_every_pages: Emit an INFO progress log every N pages.
 
         Returns:
             Deduplicated list of raw Géorisques establishment dictionaries.
         """
         seen: dict[str, dict[str, Any]] = {}
         for regime in regimes:
-            page = 1
-            total_pages = 1
+            page = max(1, start_page)
+            total_pages = page
             while page <= total_pages:
                 if max_pages_per_regime is not None and page > max_pages_per_regime:
                     break
@@ -281,8 +285,8 @@ class GeorisquesClient:
                 raw_total = payload.get("total_pages")
                 if isinstance(raw_total, int) and raw_total >= 0:
                     total_pages = raw_total
-                elif page == 1:
-                    total_pages = 1
+                elif page == start_page:
+                    total_pages = start_page
 
                 rows = payload.get("data")
                 if isinstance(rows, list):
@@ -292,6 +296,17 @@ class GeorisquesClient:
                         code_aiot = str(row.get("codeAIOT") or "").strip()
                         if code_aiot and code_aiot not in seen:
                             seen[code_aiot] = row
+
+                if progress_every_pages > 0 and (
+                    page == start_page or page % progress_every_pages == 0 or page >= total_pages
+                ):
+                    logger.info(
+                        "Géorisques crawl regime=%s page=%d/%d unique_sites=%d",
+                        regime,
+                        page,
+                        total_pages,
+                        len(seen),
+                    )
 
                 if total_pages == 0 or not rows:
                     break

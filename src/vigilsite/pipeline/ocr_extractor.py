@@ -501,13 +501,27 @@ def compute_site_history_fingerprint(record: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def is_site_eligible_for_llm_summary(record: dict[str, Any]) -> bool:
-    """Return True under Option A when a site has >= 1 ICPE Enforcement act.
+def _extract_iso_year(raw: Any) -> int | None:
+    """Return 4-digit year from an ISO date prefix or ``None``."""
+    if not isinstance(raw, str) or len(raw.strip()) < 4:
+        return None
+    head = raw.strip()[:4]
+    return int(head) if head.isdigit() else None
 
-    Sites with zero enforcement acts keep the free deterministic summary.
+
+def is_site_eligible_for_llm_summary(
+    record: dict[str, Any],
+    *,
+    min_enforcement_year: int = 2025,
+) -> bool:
+    """Return True under Option A when a site has >= 1 recent ICPE Enforcement act.
+
+    Sites with zero enforcement acts (or only historical acts strictly older
+    than ``min_enforcement_year``) keep the free deterministic summary.
 
     Args:
         record: Raw or merged site dictionary.
+        min_enforcement_year: Earliest enforcement year triggering LLM synthesis.
 
     Returns:
         True when the site qualifies for ``gemini-helium`` synthesis.
@@ -518,17 +532,118 @@ def is_site_eligible_for_llm_summary(record: dict[str, Any]) -> bool:
         and str(enf.get("code") or "").upper() in _ENFORCEMENT_STATUS_CODES_FOR_SUMMARY
     ):
         return True
-    if str(record.get("act_type") or "").upper() in _ENFORCEMENT_ACT_TYPES_FOR_SUMMARY:
-        return True
-    if record.get("non_conformities"):
+    act_type = str(record.get("act_type") or "").upper()
+    act_year = _extract_iso_year(record.get("act_date"))
+    if act_type in _ENFORCEMENT_ACT_TYPES_FOR_SUMMARY:
+        if act_year is None or act_year >= min_enforcement_year:
+            return True
+    if record.get("non_conformities") and (act_year is None or act_year >= min_enforcement_year):
         return True
     for ev in record.get("timeline") or []:
-        if (
-            isinstance(ev, dict)
-            and str(ev.get("act_type") or "").upper() in _ENFORCEMENT_ACT_TYPES_FOR_SUMMARY
-        ):
+        if not isinstance(ev, dict):
+            continue
+        if str(ev.get("act_type") or "").upper() not in _ENFORCEMENT_ACT_TYPES_FOR_SUMMARY:
+            continue
+        ev_year = _extract_iso_year(ev.get("date"))
+        if ev_year is None or ev_year >= min_enforcement_year:
             return True
     return False
+
+
+def build_helium_filedata_ocr_payload(
+    *,
+    site_name: str,
+    site_id: str,
+    act_type: str,
+    act_date: str | None,
+    gcs_uri: str,
+    thinking_level: str = DEFAULT_THINKING_LEVEL,
+    mode: Literal["primary", "l2"] = "primary",
+) -> dict[str, Any]:
+    """Build a Vertex AI Batch OCR request referencing a GCS PDF via ``fileData``.
+
+    Reuses the exact production system prompts, ``maxOutputTokens=8192``, and
+    ``thinkingConfig`` from ``build_helium_ocr_payload``.
+    """
+    normalized_level = thinking_level.strip().upper()
+    if normalized_level not in _ALLOWED_THINKING_LEVELS:
+        raise OcrExtractionError(f"Unsupported thinkingLevel: {thinking_level!r}.")
+    if not gcs_uri.startswith("gs://"):
+        raise OcrExtractionError(f"Invalid GCS URI for fileData: {gcs_uri!r}.")
+
+    system_prompt = _PRIMARY_SYSTEM_PROMPT if mode == "primary" else _L2_SYSTEM_PROMPT
+    user_header = (
+        f"Établissement: {site_name} (Code AIOT: {site_id})\n"
+        f"Type d'acte attendu: {act_type}\n"
+        f"Date d'acte Géorisques: {act_date or 'inconnue'}\n"
+        "Document: PDF officiel Géorisques (analyser chaque page et indiquer source_pdf_page).\n"
+    )
+    return {
+        "systemInstruction": {"parts": [{"text": system_prompt}]},
+        "contents": [
+            {
+                "role": "user",
+                "parts": [
+                    {"text": user_header},
+                    {"fileData": {"mimeType": "application/pdf", "fileUri": gcs_uri}},
+                ],
+            }
+        ],
+        "generationConfig": {
+            "temperature": 0.0,
+            "responseMimeType": "application/json",
+            "maxOutputTokens": 8192,
+            "thinkingConfig": {"thinkingLevel": normalized_level},
+        },
+    }
+
+
+def parse_and_validate_ocr_response(
+    response_json: dict[str, Any],
+    *,
+    mode: Literal["primary", "l2"] = "primary",
+) -> dict[str, Any]:
+    """Parse and PII-sanitize a Vertex AI ``generateContent`` or Batch response."""
+    try:
+        parts = response_json["candidates"][0]["content"]["parts"]
+        text_chunks = [
+            str(part["text"])
+            for part in parts
+            if isinstance(part, dict) and isinstance(part.get("text"), str)
+        ]
+        parsed = json.loads(_strip_json_fences("".join(text_chunks)))
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
+        raise OcrExtractionError(f"Unparseable Gemini Helium response: {exc}") from exc
+
+    if not isinstance(parsed, dict):
+        raise OcrExtractionError("Gemini Helium output root must be a JSON object.")
+    if mode == "primary":
+        return _sanitize_primary_extraction(parsed)
+    return _sanitize_l2_extraction(parsed)
+
+
+def parse_and_validate_summary_response(response_json: dict[str, Any]) -> str:
+    """Parse and PII-sanitize a Vertex AI site-summary response."""
+    try:
+        parts = response_json["candidates"][0]["content"]["parts"]
+        text_chunks = [
+            str(part["text"])
+            for part in parts
+            if isinstance(part, dict) and isinstance(part.get("text"), str)
+        ]
+        parsed = json.loads(_strip_json_fences("".join(text_chunks)))
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
+        raise OcrExtractionError(f"Unparseable Gemini Helium summary response: {exc}") from exc
+
+    if not isinstance(parsed, dict):
+        raise OcrExtractionError("Gemini Helium summary root must be a JSON object.")
+    raw_summary = parsed.get("summary")
+    if not isinstance(raw_summary, str) or not raw_summary.strip():
+        raise OcrExtractionError("Gemini Helium returned an empty site summary.")
+    cleaned = strip_pii(" ".join(raw_summary.split()))
+    if len(cleaned) > MAX_AI_SUMMARY_CHARS:
+        cleaned = cleaned[: MAX_AI_SUMMARY_CHARS - 1].rstrip() + "…"
+    return cleaned
 
 
 def build_site_summary_payload(

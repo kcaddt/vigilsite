@@ -40,6 +40,8 @@ DocumentKind = Literal[
     "ignored",
 ]
 MirrorScope = Literal["s1", "s2"]
+OcrScope = Literal["enforcement-only", "s1-full"]
+DEFAULT_MIN_ENFORCEMENT_YEAR: Final[int] = 2025
 
 ENFORCEMENT_KINDS: Final[frozenset[DocumentKind]] = frozenset(
     {"apmd", "levee", "urgence", "conservatoire", "sanction"}
@@ -282,14 +284,15 @@ def should_mirror_document(
     site_has_recent_enforcement: bool,
     site_is_watched: bool = False,
     min_inspection_year: int = 2025,
+    min_enforcement_year: int = DEFAULT_MIN_ENFORCEMENT_YEAR,
 ) -> bool:
     """Decide whether ``doc`` should be downloaded and mirrored in GCS under ``scope``.
 
-    - **Scope S1 (Canary default):** 100% of the 5 Enforcement kinds + recent
-      DREAL inspection reports only on sites with recent enforcement or active
+    - **Scope S1 (Canary default):** Enforcement acts dated ``>= min_enforcement_year``
+      plus recent DREAL inspection reports on sites with recent enforcement or active
       watchlist monitoring.
-    - **Scope S2 (Extended):** 100% of Enforcement + 100% of recent DREAL
-      inspection reports.
+    - **Scope S2 (Extended):** Enforcement acts dated ``>= min_enforcement_year`` plus
+      all recent DREAL inspection reports.
     - Operating decrees (APA/APE/APC/SUP) and ignored docs are never mirrored as
       PDFs in v1 (HTML-first in v2 via Arrêtify).
 
@@ -297,24 +300,45 @@ def should_mirror_document(
         doc: Classified Géorisques document reference.
         scope: Mirroring scope (``"s1"`` or ``"s2"``).
         site_has_recent_enforcement: True if the parent site has an enforcement
-            act dated ``>= min_inspection_year``.
+            act dated ``>= min_enforcement_year``.
         site_is_watched: True if a tenant actively watches this site.
         min_inspection_year: Earliest inspection year eligible for mirroring.
+        min_enforcement_year: Earliest enforcement year eligible for mirroring.
 
     Returns:
         True when the PDF should be mirrored in GCS.
     """
+    year = _extract_year(doc.act_date)
     if doc.kind in ENFORCEMENT_KINDS:
-        return True
+        return year is not None and year >= min_enforcement_year
     if doc.kind != "inspection":
         return False
 
-    year = _extract_year(doc.act_date)
     if year is None or year < min_inspection_year:
         return False
     if scope == "s2":
         return True
     return site_has_recent_enforcement or site_is_watched
+
+
+def should_ocr_document(
+    doc: SiteDocumentRef,
+    *,
+    ocr_scope: OcrScope = "enforcement-only",
+) -> bool:
+    """Decide whether a mirrored document qualifies for Gemini Helium OCR.
+
+    Args:
+        doc: Classified Géorisques document reference.
+        ocr_scope: ``"enforcement-only"`` (Option A: APMD, lifting, sanction,
+            urgence, conservatoire) or ``"s1-full"`` (adds DREAL inspections).
+
+    Returns:
+        True when the document should be sent through Gemini Helium OCR.
+    """
+    if doc.kind in ENFORCEMENT_KINDS:
+        return True
+    return ocr_scope == "s1-full" and doc.kind == "inspection"
 
 
 def build_gcs_pdf_object_path(

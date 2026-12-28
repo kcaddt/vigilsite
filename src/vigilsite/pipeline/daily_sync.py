@@ -63,19 +63,29 @@ from vigilsite.pipeline.ocr_extractor import (
     is_site_eligible_for_llm_summary,
 )
 from vigilsite.pipeline.pdf_mirror import (
+    DEFAULT_MIN_ENFORCEMENT_YEAR,
     ENFORCEMENT_KINDS,
     DocumentKind,
     GcsPdfMirror,
     MirrorScope,
+    OcrScope,
     SiteDocumentRef,
     classify_georisques_document,
     extract_site_documents,
     should_mirror_document,
+    should_ocr_document,
 )
 
 logger = logging.getLogger(__name__)
 
-SyncMode = Literal["incremental", "reconcile", "seed-from-sample"]
+SyncMode = Literal[
+    "incremental",
+    "reconcile",
+    "seed-from-sample",
+    "crawl-metadata",
+    "mirror-pdfs",
+    "rebuild-catalog",
+]
 
 STATE_SYNC_OBJECT: Final[str] = "state/sync_state.json"
 STATE_SITES_OBJECT: Final[str] = "state/sites_state.json.gz"
@@ -103,6 +113,10 @@ class DailySyncConfig:
     summary_thinking_level: str = DEFAULT_SUMMARY_THINKING_LEVEL
     endpoint_mode: Literal["vertex-adc", "vertex-express"] = "vertex-adc"
     mirror_scope: MirrorScope = "s1"
+    ocr_scope: OcrScope = "enforcement-only"
+    min_enforcement_year: int = DEFAULT_MIN_ENFORCEMENT_YEAR
+    max_timeline_entries: int = 25
+    checkpoint_every: int = 250
     max_cost_usd: float = 2.0
     max_summary_calls: int = 100
     summary_workers: int = 4
@@ -382,33 +396,95 @@ def _lifting_matches_apmd(ev: dict[str, Any], parsed_act_date: date | None) -> b
     return ev_date is not None and ev_date >= parsed_act_date
 
 
+def _extract_year_prefix(raw: Any) -> int | None:
+    """Return 4-digit integer year from an ISO date prefix or ``None``."""
+    if not isinstance(raw, str) or len(raw.strip()) < 4:
+        return None
+    head = raw.strip()[:4]
+    return int(head) if head.isdigit() else None
+
+
+def _compact_timeline_entries(
+    entries: Sequence[dict[str, Any]],
+    *,
+    min_enforcement_year: int = DEFAULT_MIN_ENFORCEMENT_YEAR,
+    max_entries: int = 25,
+) -> list[dict[str, Any]]:
+    """Keep all recent enforcement acts first, then newest remaining events up to cap."""
+    if max_entries <= 0 or len(entries) <= max_entries:
+        return sorted(
+            entries,
+            key=lambda ev: (str(ev.get("date") or ""), str(ev.get("act_type") or "")),
+            reverse=True,
+        )
+
+    enf_types = {"APMD_FORMAL_NOTICE", "SANCTION_FINE_OR_SUSPENSION", "LIFTING_ORDER"}
+    priority: list[dict[str, Any]] = []
+    other: list[dict[str, Any]] = []
+    for ev in entries:
+        yr = _extract_year_prefix(ev.get("date"))
+        if (
+            str(ev.get("act_type") or "") in enf_types
+            and yr is not None
+            and yr >= min_enforcement_year
+        ):
+            priority.append(ev)
+        else:
+            other.append(ev)
+
+    priority.sort(key=lambda ev: str(ev.get("date") or ""), reverse=True)
+    other.sort(key=lambda ev: str(ev.get("date") or ""), reverse=True)
+    kept = priority[:max_entries] + other[: max(0, max_entries - len(priority))]
+    kept.sort(
+        key=lambda ev: (str(ev.get("date") or ""), str(ev.get("act_type") or "")),
+        reverse=True,
+    )
+    return kept
+
+
 def _compute_enforcement_status(
     *,
     act_date: str | None,
     non_conformities: Sequence[dict[str, Any]],
     timeline: Sequence[dict[str, Any]],
     today: date,
+    min_enforcement_year: int = DEFAULT_MIN_ENFORCEMENT_YEAR,
 ) -> dict[str, Any]:
-    """Deterministically compute ``SANCTIONED > LIFTED > OVERDUE > OPEN > NONE``."""
+    """Deterministically compute ``SANCTIONED > LIFTED > OVERDUE > OPEN > NONE``.
+
+    Restricts active status calculation strictly to enforcement acts dated
+    ``>= min_enforcement_year`` so resolved pre-2025 acts remain visible in the
+    historical timeline without generating false-positive ``OVERDUE`` alerts.
+    """
     parsed_act_date = _parse_iso_date_safe(act_date)
+    if parsed_act_date is not None and parsed_act_date.year < min_enforcement_year:
+        parsed_act_date = None
+        active_act_date: str | None = None
+    else:
+        active_act_date = act_date
+
+    recent_timeline = [
+        ev for ev in timeline if (_extract_year_prefix(ev.get("date")) or 0) >= min_enforcement_year
+    ]
 
     sanction_dates = sorted(
         str(ev["date"])
-        for ev in timeline
+        for ev in recent_timeline
         if ev.get("act_type") == "SANCTION_FINE_OR_SUSPENSION"
         and isinstance(ev.get("date"), str)
-        and (act_date is None or str(ev["date"]) >= act_date)
+        and (active_act_date is None or str(ev["date"]) >= active_act_date)
     )
     lifted_dates = sorted(
         str(ev["date"])
-        for ev in timeline
+        for ev in recent_timeline
         if ev.get("act_type") == "LIFTING_ORDER"
         and isinstance(ev.get("date"), str)
         and _lifting_matches_apmd(ev, parsed_act_date)
     )
 
+    active_ncs = non_conformities if (active_act_date is not None or not act_date) else ()
     deadlines: list[date] = []
-    for nc in non_conformities:
+    for nc in active_ncs:
         raw_dl = nc.get("compliance_deadline_date")
         parsed_dl = _parse_iso_date_safe(raw_dl)
         if parsed_dl is not None:
@@ -424,14 +500,14 @@ def _compute_enforcement_status(
             deadlines.append(_add_months(parsed_act_date, raw_months))
 
     earliest_dl = min(deadlines) if deadlines else None
-    has_apmd = any(ev.get("act_type") == "APMD_FORMAL_NOTICE" for ev in timeline)
+    has_apmd = any(ev.get("act_type") == "APMD_FORMAL_NOTICE" for ev in recent_timeline)
 
     code: EnforcementStatusCode
     if sanction_dates and (not lifted_dates or lifted_dates[-1] <= sanction_dates[-1]):
         code = "SANCTIONED"
     elif lifted_dates:
         code = "LIFTED"
-    elif has_apmd or non_conformities:
+    elif has_apmd or active_ncs:
         if earliest_dl is not None and earliest_dl < today:
             code = "OVERDUE"
         else:
@@ -485,53 +561,64 @@ def _merge_raw_georisques_site(
         return None, 0, False
 
     docs = extract_site_documents(raw_site)
-    has_recent_enf = _site_has_recent_enforcement(docs)
+    has_recent_enf = _site_has_recent_enforcement(docs, min_year=config.min_enforcement_year)
 
     uploaded_count = 0
     budget_exhausted = False
     pdf_bytes_cache: dict[str, bytes] = {}
     ocr_by_url: dict[str, dict[str, Any]] = {}
+    allow_download = config.download_missing_pdfs and config.mode != "crawl-metadata"
+    allow_ocr = (
+        config.enable_ocr
+        and config.mode != "crawl-metadata"
+        and ocr_client is not None
+        and not config.dry_run
+    )
 
     for doc in docs:
         if not should_mirror_document(
             doc,
             scope=config.mirror_scope,
             site_has_recent_enforcement=has_recent_enf,
+            min_enforcement_year=config.min_enforcement_year,
         ):
             continue
 
-        def _make_provider(url: str) -> Any:
-            def _fetch() -> bytes:
-                if url not in pdf_bytes_cache:
-                    pdf_bytes_cache[url] = georisques_client.download_pdf_bytes(url)
-                return pdf_bytes_cache[url]
+        mirror_res = None
+        if allow_download:
 
-            return _fetch
+            def _make_provider(url: str) -> Any:
+                def _fetch() -> bytes:
+                    if url not in pdf_bytes_cache:
+                        pdf_bytes_cache[url] = georisques_client.download_pdf_bytes(url)
+                    return pdf_bytes_cache[url]
 
-        try:
-            mirror_res = mirror.ensure_mirrored(
-                doc.canonical_url,
-                kind=doc.kind,
-                act_date=doc.act_date,
-                pdf_bytes_provider=_make_provider(doc.canonical_url),
-                dry_run=config.dry_run,
-            )
-            if mirror_res.status == "uploaded":
-                uploaded_count += 1
-            if mirror_res.status != "dry_run":
-                pdf_index[doc.canonical_url] = mirror_res.gcs_object
-        except (PdfValidationError, GeorisquesUpstreamError) as exc:
-            logger.warning("Skipping PDF mirror for %s (%s): %s", site_id, doc.identifiant, exc)
-            continue
+                return _fetch
 
-        # Run or load cached Gemini Helium OCR for mirrored documents.
-        if config.enable_ocr and ocr_client is not None and not config.dry_run:
+            try:
+                mirror_res = mirror.ensure_mirrored(
+                    doc.canonical_url,
+                    kind=doc.kind,
+                    act_date=doc.act_date,
+                    pdf_bytes_provider=_make_provider(doc.canonical_url),
+                    dry_run=config.dry_run,
+                )
+                if mirror_res.status == "uploaded":
+                    uploaded_count += 1
+                if mirror_res.status != "dry_run":
+                    pdf_index[doc.canonical_url] = mirror_res.gcs_object
+            except (PdfValidationError, GeorisquesUpstreamError) as exc:
+                logger.warning("Skipping PDF mirror for %s (%s): %s", site_id, doc.identifiant, exc)
+                continue
+
+        # Run or load cached Gemini Helium OCR for mirrored documents allowed by ocr_scope.
+        if allow_ocr and should_ocr_document(doc, ocr_scope=config.ocr_scope):
             url_sha256 = hashlib.sha256(doc.canonical_url.encode("utf-8")).hexdigest()
             cached = state_store.load_cached_extraction(url_sha256)
             if cached is not None:
                 ocr_by_url[doc.canonical_url] = cached
                 continue
-            if budget_exhausted:
+            if budget_exhausted or mirror_res is None or ocr_client is None:
                 continue
 
             try:
@@ -638,13 +725,25 @@ def _merge_raw_georisques_site(
     }
     base["georisques_date_maj"] = parse_georisques_date(raw_site.get("date_maj"))
 
+    # Preserve prior L2 OCR annotations from existing timeline entries during metadata crawls.
+    existing_timeline_by_url: dict[str, dict[str, Any]] = {}
+    for prev_ev in base.get("timeline") or []:
+        if isinstance(prev_ev, dict) and isinstance(prev_ev.get("source_pdf_url"), str):
+            existing_timeline_by_url[prev_ev["source_pdf_url"]] = prev_ev
+
     # Merge timeline entries from upstream docs and cached OCR.
-    timeline: list[dict[str, Any]] = []
+    full_timeline: list[dict[str, Any]] = []
     primary_doc: SiteDocumentRef | None = None
     for doc in docs:
-        if doc.kind in {"apmd", "sanction", "urgence", "conservatoire"}:
+        doc_year = _extract_year_prefix(doc.act_date)
+        if (
+            doc.kind in {"apmd", "sanction", "urgence", "conservatoire"}
+            and doc_year is not None
+            and doc_year >= config.min_enforcement_year
+        ):
             if primary_doc is None or (doc.act_date or "") > (primary_doc.act_date or ""):
                 primary_doc = doc
+        prev_ev = existing_timeline_by_url.get(doc.canonical_url)
         ev_entry: dict[str, Any] = {
             "date": doc.act_date,
             "act_type": doc.act_type,
@@ -657,8 +756,15 @@ def _merge_raw_georisques_site(
             ev_entry["ocr_summary"] = ext
             ev_entry["source_pdf_pages"] = ext.get("_meta", {}).get("pages")
             ev_entry["source_pdf_is_scanned"] = ext.get("_meta", {}).get("is_scanned")
+        elif prev_ev is not None and isinstance(prev_ev.get("ocr_summary"), dict):
+            ev_entry["ocr_status"] = str(prev_ev.get("ocr_status") or "EXTRACTED")
+            ev_entry["ocr_summary"] = prev_ev["ocr_summary"]
+            if prev_ev.get("source_pdf_pages") is not None:
+                ev_entry["source_pdf_pages"] = prev_ev["source_pdf_pages"]
+            if prev_ev.get("source_pdf_is_scanned") is not None:
+                ev_entry["source_pdf_is_scanned"] = prev_ev["source_pdf_is_scanned"]
         if doc.act_date:
-            timeline.append(ev_entry)
+            full_timeline.append(ev_entry)
 
     if primary_doc is not None:
         base["act_type"] = primary_doc.act_type
@@ -671,31 +777,36 @@ def _merge_raw_georisques_site(
             base["verbatim_excerpt"] = primary_ext.get("verbatim_excerpt") or ""
             base["source_pdf_pages"] = primary_ext.get("_meta", {}).get("pages")
             base["source_pdf_is_scanned"] = primary_ext.get("_meta", {}).get("is_scanned")
+    else:
+        for stale_key in (
+            "act_type",
+            "act_date",
+            "source_pdf_url",
+            "non_conformities",
+            "financial_exposure",
+            "verbatim_excerpt",
+        ):
+            base.pop(stale_key, None)
 
-    if timeline or not base.get("timeline"):
-        base["timeline"] = timeline
+    stats_timeline = full_timeline if full_timeline else (base.get("timeline") or [])
+    if full_timeline or not base.get("timeline"):
+        base["timeline"] = _compact_timeline_entries(
+            full_timeline,
+            min_enforcement_year=config.min_enforcement_year,
+            max_entries=config.max_timeline_entries,
+        )
 
-    # Recompute site_stats and deterministic enforcement lifecycle status.
-    insp_total = sum(
-        1 for ev in base.get("timeline") or [] if ev.get("act_type") == "INSPECTION_REPORT"
-    )
-    apmd_total = sum(
-        1 for ev in base.get("timeline") or [] if ev.get("act_type") == "APMD_FORMAL_NOTICE"
-    )
-    lift_total = sum(
-        1 for ev in base.get("timeline") or [] if ev.get("act_type") == "LIFTING_ORDER"
-    )
+    # Recompute full multi-year site_stats; active status uses >= min_enforcement_year only.
+    insp_total = sum(1 for ev in stats_timeline if ev.get("act_type") == "INSPECTION_REPORT")
+    apmd_total = sum(1 for ev in stats_timeline if ev.get("act_type") == "APMD_FORMAL_NOTICE")
+    lift_total = sum(1 for ev in stats_timeline if ev.get("act_type") == "LIFTING_ORDER")
     sanc_total = sum(
-        1
-        for ev in base.get("timeline") or []
-        if ev.get("act_type") == "SANCTION_FINE_OR_SUSPENSION"
+        1 for ev in stats_timeline if ev.get("act_type") == "SANCTION_FINE_OR_SUSPENSION"
     )
-    apc_total = sum(
-        1 for ev in base.get("timeline") or [] if ev.get("act_type") == "APC_COMPLEMENTARY_ORDER"
-    )
+    apc_total = sum(1 for ev in stats_timeline if ev.get("act_type") == "APC_COMPLEMENTARY_ORDER")
     base["site_stats"] = {
         "inspections_total": insp_total,
-        "acts_total": max(0, len(base.get("timeline") or []) - insp_total),
+        "acts_total": max(0, len(stats_timeline) - insp_total),
         "apmd_total": apmd_total,
         "lifting_total": lift_total,
         "sanction_total": sanc_total,
@@ -706,6 +817,7 @@ def _merge_raw_georisques_site(
         non_conformities=base.get("non_conformities") or [],
         timeline=base.get("timeline") or [],
         today=today,
+        min_enforcement_year=config.min_enforcement_year,
     )
     return base, uploaded_count, budget_exhausted
 
@@ -752,7 +864,10 @@ def _refresh_summaries_for_sites(
         if not SITE_ID_PATTERN.fullmatch(site_id):
             continue
 
-        if not is_site_eligible_for_llm_summary(rec):
+        if not is_site_eligible_for_llm_summary(
+            rec,
+            min_enforcement_year=config.min_enforcement_year,
+        ):
             rec.pop("ai_summary", None)
             rec.pop("ai_summary_generated_at", None)
             rec.pop("ai_summary_fingerprint", None)
@@ -1036,6 +1151,13 @@ def _publish_state_and_catalog(
             write_gzip=True,
         )
         state_store.upload_catalog_gzip(out_sqlite.with_suffix(".sqlite.gz"))
+        logger.info(
+            "Published catalog: uncompressed=%d bytes (%.2f MiB), gzipped=%d bytes (%.2f MiB)",
+            out_sqlite.stat().st_size,
+            out_sqlite.stat().st_size / (1024 * 1024),
+            out_sqlite.with_suffix(".sqlite.gz").stat().st_size,
+            out_sqlite.with_suffix(".sqlite.gz").stat().st_size / (1024 * 1024),
+        )
     else:
         with tempfile.TemporaryDirectory(prefix="vigilsite-sync-") as tmp_dir:
             out_sqlite = Path(tmp_dir) / "catalog.sqlite"
@@ -1047,7 +1169,289 @@ def _publish_state_and_catalog(
                 pdf_index=pdf_index,
                 write_gzip=True,
             )
-            state_store.upload_catalog_gzip(out_sqlite.with_suffix(".sqlite.gz"))
+            gz_path = out_sqlite.with_suffix(".sqlite.gz")
+            logger.info(
+                "Published catalog: uncompressed=%d bytes (%.2f MiB), gzipped=%d bytes (%.2f MiB)",
+                out_sqlite.stat().st_size,
+                out_sqlite.stat().st_size / (1024 * 1024),
+                gz_path.stat().st_size,
+                gz_path.stat().st_size / (1024 * 1024),
+            )
+            state_store.upload_catalog_gzip(gz_path)
+
+
+def _site_docs_from_timeline(rec: dict[str, Any]) -> list[SiteDocumentRef]:
+    """Reconstruct validated ``SiteDocumentRef`` objects from a stored site record."""
+    refs: list[SiteDocumentRef] = []
+    seen: set[str] = set()
+    for ev in rec.get("timeline") or []:
+        if not isinstance(ev, dict):
+            continue
+        raw_url = ev.get("source_pdf_url")
+        if not isinstance(raw_url, str) or not raw_url.strip():
+            continue
+        try:
+            canonical = validate_georisques_pdf_url(raw_url)
+        except PdfValidationError:
+            continue
+        if canonical in seen:
+            continue
+        seen.add(canonical)
+        act_type = str(ev.get("act_type") or "")
+        title = str(ev.get("title") or "")
+        kind = _classify_sample_entry(act_type, title)
+        refs.append(
+            SiteDocumentRef(
+                identifiant="state",
+                kind=kind,
+                act_type=act_type or "OTHER",
+                type_fichier=title,
+                act_date=str(ev.get("date")) if isinstance(ev.get("date"), str) else None,
+                canonical_url=canonical,
+                source_kind="inspection" if kind == "inspection" else "document_hors_inspection",
+            )
+        )
+    return refs
+
+
+def _run_mirror_pdfs(
+    config: DailySyncConfig,
+    *,
+    state_store: SyncStateStore,
+    mirror: GcsPdfMirror,
+    georisques_client: GeorisquesClient,
+    today: date,
+) -> DailySyncResult:
+    """Download and mirror all eligible ``>= min_enforcement_year`` S1 PDFs from GCS state."""
+    sites_by_id = state_store.load_sites_state()
+    pdf_index = state_store.load_pdf_index()
+
+    candidates: list[tuple[str, SiteDocumentRef]] = []
+    seen_urls: set[str] = set()
+    for site_id, rec in sites_by_id.items():
+        docs = _site_docs_from_timeline(rec)
+        has_recent = _site_has_recent_enforcement(docs, min_year=config.min_enforcement_year)
+        for doc in docs:
+            if doc.canonical_url in seen_urls or doc.canonical_url in pdf_index:
+                continue
+            if not should_mirror_document(
+                doc,
+                scope=config.mirror_scope,
+                site_has_recent_enforcement=has_recent,
+                min_enforcement_year=config.min_enforcement_year,
+            ):
+                continue
+            seen_urls.add(doc.canonical_url)
+            candidates.append((site_id, doc))
+
+    logger.info(
+        "mirror-pdfs: total_sites=%d already_indexed=%d candidates_to_mirror=%d",
+        len(sites_by_id),
+        len(pdf_index),
+        len(candidates),
+    )
+
+    uploaded = 0
+    errors = 0
+    checkpoint_every = max(1, config.checkpoint_every)
+    for idx, (site_id, doc) in enumerate(candidates, start=1):
+
+        def _make_provider(url: str) -> Any:
+            def _fetch() -> bytes:
+                return georisques_client.download_pdf_bytes(url)
+
+            return _fetch
+
+        try:
+            res = mirror.ensure_mirrored(
+                doc.canonical_url,
+                kind=doc.kind,
+                act_date=doc.act_date,
+                pdf_bytes_provider=_make_provider(doc.canonical_url),
+                dry_run=config.dry_run,
+            )
+            if res.status == "uploaded":
+                uploaded += 1
+            if res.status != "dry_run":
+                pdf_index[doc.canonical_url] = res.gcs_object
+        except (PdfValidationError, GeorisquesUpstreamError) as exc:
+            errors += 1
+            logger.warning("mirror-pdfs skipped %s (%s): %s", site_id, doc.kind, exc)
+
+        if not config.dry_run and idx % checkpoint_every == 0:
+            state_store.save_pdf_index(pdf_index)
+            logger.info(
+                "mirror-pdfs checkpoint %d/%d: uploaded=%d indexed=%d errors=%d",
+                idx,
+                len(candidates),
+                uploaded,
+                len(pdf_index),
+                errors,
+            )
+
+    if not config.dry_run:
+        state_store.save_pdf_index(pdf_index)
+
+    return DailySyncResult(
+        mode=config.mode,
+        georisques_upstream_ok=True,
+        sites_crawled=0,
+        sites_total=len(sites_by_id),
+        mirrored_pdfs_uploaded=uploaded,
+        mirrored_pdfs_total=len(pdf_index),
+        ocr_calls_made=0,
+        ocr_cost_usd=0.0,
+        budget_exhausted=False,
+        catalog_published=False,
+        summaries_generated=0,
+    )
+
+
+def _run_rebuild_catalog(
+    config: DailySyncConfig,
+    *,
+    state_store: SyncStateStore,
+    today: date,
+) -> DailySyncResult:
+    """Apply cached GCS extractions & summaries to ``sites_state`` and publish catalog."""
+    prev_state = state_store.load_sync_state()
+    sites_by_id = state_store.load_sites_state()
+    pdf_index = state_store.load_pdf_index()
+    now_iso = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+
+    ocr_applied = 0
+    summaries_applied = 0
+    for site_id, rec in sites_by_id.items():
+        docs = _site_docs_from_timeline(rec)
+        has_recent = _site_has_recent_enforcement(docs, min_year=config.min_enforcement_year)
+
+        if has_recent:
+            primary_doc: SiteDocumentRef | None = None
+            for doc in docs:
+                yr = _extract_year_prefix(doc.act_date)
+                if (
+                    doc.kind in {"apmd", "sanction", "urgence", "conservatoire"}
+                    and yr is not None
+                    and yr >= config.min_enforcement_year
+                ):
+                    if primary_doc is None or (doc.act_date or "") > (primary_doc.act_date or ""):
+                        primary_doc = doc
+
+            ocr_by_url: dict[str, dict[str, Any]] = {}
+            for doc in docs:
+                if not should_mirror_document(
+                    doc,
+                    scope=config.mirror_scope,
+                    site_has_recent_enforcement=True,
+                    min_enforcement_year=config.min_enforcement_year,
+                ):
+                    continue
+                url_sha = hashlib.sha256(doc.canonical_url.encode("utf-8")).hexdigest()
+                cached_ext = state_store.load_cached_extraction(url_sha)
+                if cached_ext is not None:
+                    ocr_by_url[doc.canonical_url] = cached_ext
+
+            for ev in rec.get("timeline") or []:
+                if not isinstance(ev, dict):
+                    continue
+                ev_url = ev.get("source_pdf_url")
+                if not isinstance(ev_url, str):
+                    continue
+                try:
+                    canonical = validate_georisques_pdf_url(ev_url)
+                except PdfValidationError:
+                    continue
+                ext = ocr_by_url.get(canonical)
+                if ext is not None and ext.get("_meta", {}).get("mode") == "l2":
+                    ev["ocr_status"] = "EXTRACTED"
+                    ev["ocr_summary"] = {k: v for k, v in ext.items() if k != "_meta"}
+                    if ext.get("_meta", {}).get("pages") is not None:
+                        ev["source_pdf_pages"] = ext["_meta"]["pages"]
+                    if ext.get("_meta", {}).get("is_scanned") is not None:
+                        ev["source_pdf_is_scanned"] = ext["_meta"]["is_scanned"]
+
+            if primary_doc is not None:
+                rec["act_type"] = primary_doc.act_type
+                rec["act_date"] = primary_doc.act_date
+                rec["source_pdf_url"] = primary_doc.canonical_url
+                p_ext = ocr_by_url.get(primary_doc.canonical_url)
+                if p_ext is not None and p_ext.get("_meta", {}).get("mode") == "primary":
+                    rec["non_conformities"] = p_ext.get("non_conformities") or []
+                    rec["financial_exposure"] = p_ext.get("financial_exposure") or {}
+                    rec["verbatim_excerpt"] = p_ext.get("verbatim_excerpt") or ""
+                    if p_ext.get("_meta", {}).get("pages") is not None:
+                        rec["source_pdf_pages"] = p_ext["_meta"]["pages"]
+                    if p_ext.get("_meta", {}).get("is_scanned") is not None:
+                        rec["source_pdf_is_scanned"] = p_ext["_meta"]["is_scanned"]
+                    ocr_applied += 1
+
+            rec["enforcement_status"] = _compute_enforcement_status(
+                act_date=rec.get("act_date"),
+                non_conformities=rec.get("non_conformities") or [],
+                timeline=rec.get("timeline") or [],
+                today=today,
+                min_enforcement_year=config.min_enforcement_year,
+            )
+
+            cached_sum = state_store.load_cached_summary(site_id)
+            if cached_sum and cached_sum.get("summary"):
+                rec["ai_summary"] = str(cached_sum["summary"])
+                rec["ai_summary_generated_at"] = cached_sum.get("generated_at") or now_iso
+                rec["ai_summary_model"] = str(cached_sum.get("model") or "gemini-helium:minimal")
+                rec["ai_summary_fingerprint"] = str(cached_sum.get("fingerprint") or "")
+                summaries_applied += 1
+        else:
+            rec["enforcement_status"] = _compute_enforcement_status(
+                act_date=None,
+                non_conformities=[],
+                timeline=rec.get("timeline") or [],
+                today=today,
+                min_enforcement_year=config.min_enforcement_year,
+            )
+            rec.pop("ai_summary", None)
+            rec.pop("ai_summary_generated_at", None)
+            rec.pop("ai_summary_fingerprint", None)
+            rec["ai_summary_model"] = "deterministic"
+
+    new_state = dict(prev_state)
+    new_state.update(
+        {
+            "last_successful_sync_date": prev_state.get("last_successful_sync_date")
+            or today.isoformat(),
+            "last_run_at": now_iso,
+            "georisques_upstream_ok": True,
+            "mode": config.mode,
+            "sites_total": len(sites_by_id),
+            "mirrored_pdfs_total": len(pdf_index),
+            "ocr_applied_count": ocr_applied,
+            "summaries_applied_count": summaries_applied,
+        }
+    )
+    catalog_published = False
+    if not config.dry_run and sites_by_id:
+        _publish_state_and_catalog(
+            sites_by_id=sites_by_id,
+            pdf_index=pdf_index,
+            state_store=state_store,
+            sync_state=new_state,
+            georisques_upstream_ok=True,
+            work_dir=config.work_dir,
+        )
+        catalog_published = True
+
+    return DailySyncResult(
+        mode=config.mode,
+        georisques_upstream_ok=True,
+        sites_crawled=0,
+        sites_total=len(sites_by_id),
+        mirrored_pdfs_uploaded=0,
+        mirrored_pdfs_total=len(pdf_index),
+        ocr_calls_made=0,
+        ocr_cost_usd=0.0,
+        budget_exhausted=False,
+        catalog_published=catalog_published,
+        summaries_generated=summaries_applied,
+    )
 
 
 def run_daily_sync(
@@ -1069,9 +1473,10 @@ def run_daily_sync(
 
     owns_ocr = False
     resolved_ocr = ocr_client
-    needs_llm = (
-        config.enable_ocr and config.mode != "seed-from-sample"
-    ) or config.enable_ai_summaries
+    no_llm_modes = {"crawl-metadata", "mirror-pdfs", "rebuild-catalog"}
+    needs_llm = config.mode not in no_llm_modes and (
+        (config.enable_ocr and config.mode != "seed-from-sample") or config.enable_ai_summaries
+    )
     if resolved_ocr is None and needs_llm and not config.dry_run:
         resolved_ocr = VertexGeminiOcrClient(
             project_id=config.gcp_project_id,
@@ -1091,6 +1496,20 @@ def run_daily_sync(
                 mirror=mirror,
                 georisques_client=geo,
                 ocr_client=resolved_ocr,
+                today=ref_today,
+            )
+        if config.mode == "mirror-pdfs":
+            return _run_mirror_pdfs(
+                config,
+                state_store=state_store,
+                mirror=mirror,
+                georisques_client=geo,
+                today=ref_today,
+            )
+        if config.mode == "rebuild-catalog":
+            return _run_rebuild_catalog(
+                config,
+                state_store=state_store,
                 today=ref_today,
             )
 
@@ -1175,13 +1594,16 @@ def run_daily_sync(
                 touched_records.append(merged)
 
         now_iso = datetime.now(UTC).isoformat().replace("+00:00", "Z")
-        summaries_generated, summary_budget_hit = _refresh_summaries_for_sites(
-            touched_records,
-            ocr_client=resolved_ocr,
-            state_store=state_store,
-            config=config,
-            now_iso=now_iso,
-        )
+        summaries_generated = 0
+        summary_budget_hit = False
+        if config.mode != "crawl-metadata":
+            summaries_generated, summary_budget_hit = _refresh_summaries_for_sites(
+                touched_records,
+                ocr_client=resolved_ocr,
+                state_store=state_store,
+                config=config,
+                now_iso=now_iso,
+            )
         budget_exhausted = budget_exhausted or summary_budget_hit
 
         new_state = {
@@ -1240,7 +1662,14 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--mode",
-        choices=("incremental", "reconcile", "seed-from-sample"),
+        choices=(
+            "incremental",
+            "reconcile",
+            "seed-from-sample",
+            "crawl-metadata",
+            "mirror-pdfs",
+            "rebuild-catalog",
+        ),
         default=os.environ.get("SYNC_MODE", "incremental"),
     )
     parser.add_argument(
@@ -1276,6 +1705,26 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--scope",
         choices=("s1", "s2"),
         default=os.environ.get("MIRROR_SCOPE", "s1"),
+    )
+    parser.add_argument(
+        "--ocr-scope",
+        choices=("enforcement-only", "s1-full"),
+        default=os.environ.get("OCR_SCOPE", "enforcement-only"),
+    )
+    parser.add_argument(
+        "--min-enforcement-year",
+        type=int,
+        default=int(os.environ.get("MIN_ENFORCEMENT_YEAR", str(DEFAULT_MIN_ENFORCEMENT_YEAR))),
+    )
+    parser.add_argument(
+        "--max-timeline-entries",
+        type=int,
+        default=int(os.environ.get("MAX_TIMELINE_ENTRIES", "25")),
+    )
+    parser.add_argument(
+        "--checkpoint-every",
+        type=int,
+        default=int(os.environ.get("CHECKPOINT_EVERY", "250")),
     )
     parser.add_argument(
         "--max-cost-usd",
@@ -1322,6 +1771,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         summary_thinking_level=args.summary_thinking_level,
         endpoint_mode=args.endpoint_mode,
         mirror_scope=args.scope,
+        ocr_scope=args.ocr_scope,
+        min_enforcement_year=args.min_enforcement_year,
+        max_timeline_entries=args.max_timeline_entries,
+        checkpoint_every=args.checkpoint_every,
         max_cost_usd=args.max_cost_usd,
         max_summary_calls=args.max_summary_calls,
         summary_workers=args.summary_workers,

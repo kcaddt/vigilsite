@@ -838,3 +838,280 @@ def test_compute_enforcement_status_sanctioned_unless_strictly_later_matching_li
     )
     assert lifted_after["code"] == "LIFTED"
     assert lifted_after["lifted_date"] == "2026-09-01"
+
+
+def test_pre_2025_enforcement_excluded_from_active_status_and_llm_summary() -> None:
+    """Historical pre-2025 APMD stays in timeline/stats but never triggers OVERDUE or LLM spend."""
+    old_status = _compute_enforcement_status(
+        act_date="2023-05-10",
+        non_conformities=[],
+        timeline=[{"date": "2023-05-10", "act_type": "APMD_FORMAL_NOTICE"}],
+        today=date(2026, 12, 28),
+        min_enforcement_year=2025,
+    )
+    assert old_status["code"] == "NONE"
+
+    old_rec = {
+        "site_id": "0005509999",
+        "act_type": "APMD_FORMAL_NOTICE",
+        "act_date": "2023-05-10",
+        "enforcement_status": {"code": "NONE"},
+        "timeline": [{"date": "2023-05-10", "act_type": "APMD_FORMAL_NOTICE"}],
+    }
+    assert is_site_eligible_for_llm_summary(old_rec, min_enforcement_year=2025) is False
+
+    recent_rec = {
+        "site_id": "0005509998",
+        "act_type": "APMD_FORMAL_NOTICE",
+        "act_date": "2025-02-15",
+        "enforcement_status": {"code": "OPEN"},
+        "timeline": [{"date": "2025-02-15", "act_type": "APMD_FORMAL_NOTICE"}],
+    }
+    assert is_site_eligible_for_llm_summary(recent_rec, min_enforcement_year=2025) is True
+
+
+def test_crawl_metadata_preserves_seed_ocr_caps_timeline_and_skips_pre2025_status(
+    tmp_path: Path,
+) -> None:
+    """crawl-metadata performs zero PDF/OCR calls, keeps seed OCR, and caps timeline at 25."""
+    storage = _InMemoryStorageClient()
+    state_store = SyncStateStore("vigilsite-lakehouse", storage_client=storage)
+    state_store.save_sites_state(
+        {
+            "0005501111": {
+                "site_id": "0005501111",
+                "establishment_name": "SEED SITE",
+                "act_type": "APMD_FORMAL_NOTICE",
+                "act_date": "2026-04-01",
+                "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/apmd26.pdf",
+                "non_conformities": [
+                    {
+                        "category": "FIRE_SAFETY_SPRINKLER",
+                        "severity": "CRITICAL",
+                        "summary": "Sprinklage HS.",
+                        "compliance_deadline_date": "2026-07-01",
+                    }
+                ],
+                "financial_exposure": {"suspension_risk": True},
+                "ai_summary": "Synthèse existante conservée.",
+                "ai_summary_generated_at": "2026-12-28T10:00:00Z",
+                "ai_summary_model": "gemini-helium:minimal",
+                "ai_summary_fingerprint": "fp-old",
+            }
+        }
+    )
+
+    many_docs = [
+        {
+            "identifiantFichier": f"d{idx}",
+            "typeFichier": "Arrêté préfectoral complémentaire",
+            "dateFichier": f"2024-01-{idx + 1:02d}",
+            "urlFichier": f"https://www.georisques.gouv.fr/webappReport/ws/installations/apc_{idx}.pdf",
+        }
+        for idx in range(28)
+    ]
+    many_docs.append(
+        {
+            "identifiantFichier": "old_apmd",
+            "typeFichier": "AP mise en demeure",
+            "dateFichier": "2022-06-15",
+            "urlFichier": "https://www.georisques.gouv.fr/webappReport/ws/installations/old22.pdf",
+        }
+    )
+
+    def _geo_handler(request: httpx.Request) -> httpx.Response:
+        regime = request.url.params.get("regime")
+        if regime == "A":
+            return httpx.Response(
+                200,
+                json={
+                    "total_pages": 1,
+                    "data": [
+                        {
+                            "codeAIOT": "0005501111",
+                            "siret": "12345678900011",
+                            "raisonSociale": "SEED SITE",
+                            "commune": "Lyon",
+                            "codePostal": "69001",
+                            "regime": "Autorisation",
+                            "documentsHorsInspection": [
+                                {
+                                    "identifiantFichier": "apmd26",
+                                    "typeFichier": "AP mise en demeure",
+                                    "dateFichier": "2026-04-01",
+                                    "urlFichier": "https://www.georisques.gouv.fr/webappReport/ws/installations/apmd26.pdf",
+                                }
+                            ],
+                            "inspections": [],
+                        },
+                        {
+                            "codeAIOT": "0005502222",
+                            "siret": "98765432100022",
+                            "raisonSociale": "OLD APMD SITE",
+                            "commune": "Lille",
+                            "codePostal": "59000",
+                            "regime": "Autorisation",
+                            "documentsHorsInspection": many_docs,
+                            "inspections": [],
+                        },
+                    ],
+                },
+            )
+        return httpx.Response(200, json={"total_pages": 0, "data": []})
+
+    geo = GeorisquesClient(
+        http_client=httpx.Client(transport=httpx.MockTransport(_geo_handler)),
+        request_delay_seconds=0.0,
+        pdf_delay_seconds=0.0,
+    )
+    try:
+        res = run_daily_sync(
+            DailySyncConfig(
+                mode="crawl-metadata",
+                gcs_bucket="vigilsite-lakehouse",
+                min_enforcement_year=2025,
+                max_timeline_entries=25,
+                work_dir=tmp_path / "crawl",
+            ),
+            storage_client=storage,
+            georisques_client=geo,
+            today=date(2026, 12, 28),
+        )
+    finally:
+        geo.close()
+
+    assert res.sites_total == 2
+    assert res.mirrored_pdfs_uploaded == 0
+    assert res.ocr_calls_made == 0
+    assert res.catalog_published is True
+
+    saved = state_store.load_sites_state()
+    assert len(saved["0005501111"]["non_conformities"]) == 1
+    assert saved["0005501111"]["enforcement_status"]["code"] == "OVERDUE"
+    assert saved["0005502222"]["enforcement_status"]["code"] == "NONE"
+    assert saved["0005502222"]["site_stats"]["apmd_total"] == 1
+    assert len(saved["0005502222"]["timeline"]) == 25
+
+
+def test_mirror_pdfs_and_rebuild_catalog_from_cached_gcs_state(tmp_path: Path) -> None:
+    """mirror-pdfs downloads only >=2025 S1 PDFs; rebuild-catalog applies cached extractions."""
+    import hashlib
+
+    storage = _InMemoryStorageClient()
+    state_store = SyncStateStore("vigilsite-lakehouse", storage_client=storage)
+    apmd_url = "https://www.georisques.gouv.fr/webappReport/ws/installations/apmd25.pdf"
+    old_url = "https://www.georisques.gouv.fr/webappReport/ws/installations/apmd22.pdf"
+    state_store.save_sites_state(
+        {
+            "0005503333": {
+                "site_id": "0005503333",
+                "siret": "11122233300033",
+                "establishment_name": "BACKFILL SITE",
+                "location": {"municipality": "Paris", "department": "75", "postal_code": "75001"},
+                "classification": {"regime": "AUTORISATION", "seveso_status": "NON_SEVESO"},
+                "act_type": "APMD_FORMAL_NOTICE",
+                "act_date": "2025-11-01",
+                "source_pdf_url": apmd_url,
+                "timeline": [
+                    {
+                        "date": "2025-11-01",
+                        "act_type": "APMD_FORMAL_NOTICE",
+                        "title": "AP mise en demeure",
+                        "source_pdf_url": apmd_url,
+                    },
+                    {
+                        "date": "2022-04-01",
+                        "act_type": "APMD_FORMAL_NOTICE",
+                        "title": "AP mise en demeure",
+                        "source_pdf_url": old_url,
+                    },
+                ],
+            }
+        }
+    )
+
+    downloaded: list[str] = []
+
+    def _pdf_handler(request: httpx.Request) -> httpx.Response:
+        downloaded.append(str(request.url))
+        return httpx.Response(200, content=b"%PDF-1.7\nbody\n%%EOF\n")
+
+    geo = GeorisquesClient(
+        http_client=httpx.Client(transport=httpx.MockTransport(_pdf_handler)),
+        request_delay_seconds=0.0,
+        pdf_delay_seconds=0.0,
+    )
+    try:
+        mirror_res = run_daily_sync(
+            DailySyncConfig(
+                mode="mirror-pdfs",
+                gcs_bucket="vigilsite-lakehouse",
+                min_enforcement_year=2025,
+                work_dir=tmp_path / "m",
+            ),
+            storage_client=storage,
+            georisques_client=geo,
+            today=date(2026, 12, 28),
+        )
+    finally:
+        geo.close()
+
+    assert downloaded == [apmd_url]
+    assert mirror_res.mirrored_pdfs_uploaded == 1
+
+    url_sha = hashlib.sha256(apmd_url.encode("utf-8")).hexdigest()
+    state_store.save_cached_extraction(
+        url_sha,
+        {
+            "act_type": "APMD_FORMAL_NOTICE",
+            "act_date": "2025-11-01",
+            "non_conformities": [
+                {
+                    "category": "RETENTION_CONTAINMENT",
+                    "severity": "MAJOR",
+                    "summary": "Rétention absente.",
+                    "compliance_deadline_date": "2026-02-01",
+                    "compliance_deadline_months": 3,
+                    "referenced_article": "Art. 1",
+                    "source_pdf_page": 2,
+                }
+            ],
+            "financial_exposure": {"suspension_risk": False},
+            "verbatim_excerpt": "Article 1er",
+            "_meta": {"mode": "primary", "pages": 3, "is_scanned": True},
+        },
+    )
+    state_store.save_cached_summary(
+        "0005503333",
+        {
+            "site_id": "0005503333",
+            "summary": "Établissement sous APMD du 01/11/2025 pour défaut de rétention.",
+            "generated_at": "2026-12-28T20:00:00Z",
+            "model": "gemini-helium:minimal",
+            "fingerprint": "any",
+        },
+    )
+
+    rebuild_res = run_daily_sync(
+        DailySyncConfig(
+            mode="rebuild-catalog",
+            gcs_bucket="vigilsite-lakehouse",
+            min_enforcement_year=2025,
+            work_dir=tmp_path / "r",
+        ),
+        storage_client=storage,
+        georisques_client=GeorisquesClient(
+            http_client=httpx.Client(transport=httpx.MockTransport(lambda _r: httpx.Response(500)))
+        ),
+        today=date(2026, 12, 28),
+    )
+    assert rebuild_res.catalog_published is True
+    repo = SqliteCatalogRepository(tmp_path / "r" / "catalog.sqlite")
+    try:
+        dossier = repo.get_site_dossier("0005503333")
+        assert dossier is not None
+        assert dossier.status_code == "OVERDUE"
+        assert dossier.primary_category == "RETENTION_CONTAINMENT"
+        assert dossier.ai_summary.startswith("Établissement sous APMD")
+    finally:
+        repo.close()

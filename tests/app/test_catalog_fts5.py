@@ -264,8 +264,8 @@ def test_exact_site_dossier_and_siret_lookup(catalog_repo: SqliteCatalogReposito
     extracted_events = [ev for ev in dossier.timeline if ev.summary]
     assert len(extracted_events) >= 3
     assert dossier.ai_summary
-    assert "Autorisation" in dossier.ai_summary
-    assert "ne vaut pas attestation de conformité" in dossier.ai_summary.lower()
+    assert "autorisation" in dossier.ai_summary.lower()
+    assert "conforme" not in dossier.ai_summary.lower()
 
     susp_dossier = catalog_repo.get_site_dossier("0003700143")
     assert susp_dossier is not None
