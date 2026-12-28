@@ -646,6 +646,7 @@ class PortfolioService:
                 signal = CanaryRequest(
                     request_id=f"req-{secrets.token_hex(8)}",
                     workspace_id=workspace_id,
+                    user_email=ctx.user.email_canonical,
                     user_masked_email=ctx.user.email_masked,
                     event_type="QUOTA_80PCT",
                     status="new",
@@ -945,6 +946,7 @@ class PortfolioService:
         request = CanaryRequest(
             request_id=f"req-{secrets.token_hex(8)}",
             workspace_id=workspace_id,
+            user_email=ctx.user.email_canonical,
             user_masked_email=ctx.user.email_masked,
             event_type=event_type,
             status="new",

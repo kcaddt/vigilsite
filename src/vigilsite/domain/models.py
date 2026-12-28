@@ -260,12 +260,18 @@ class CanaryRequest(BaseModel):
     request_id: str = Field(min_length=1, max_length=128)
     workspace_id: str = Field(min_length=1, max_length=128)
     user_masked_email: str = Field(min_length=3, max_length=254)
+    user_email: str | None = Field(default=None, max_length=254)
     event_type: CanaryEventType
     status: CanaryRequestStatus = "new"
     payload_summary: str = Field(min_length=1, max_length=2000)
     suggested_tier: TierCode | None = None
     created_at: UtcDateTime
     updated_at: UtcDateTime | None = None
+
+    @property
+    def display_email(self) -> str:
+        """Return clear email for founder admin views, falling back to masked email."""
+        return self.user_email or self.user_masked_email
 
 
 class AuditLogEntry(BaseModel):

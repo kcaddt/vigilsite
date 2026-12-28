@@ -57,7 +57,7 @@
             <span class="vs-badge {% if req.event_type == 'UPGRADE_REQUEST' %}vs-badge-crit{% elif req.event_type == 'QUOTA_80PCT' %}vs-badge-warn{% elif req.event_type == 'SIGNUP_PRO' %}vs-badge-clear{% else %}vs-badge-info{% endif %}">
               {{ event_labels.get(req.event_type, req.event_type) }}
             </span>
-            <span class="font-mono vs-text-muted">{{ req.user_masked_email }}</span>
+            <span class="font-mono vs-text-muted">{{ req.display_email }}</span>
             <span class="vs-text-dim font-mono">{{ req.workspace_id }}</span>
             {% if req.status == 'done' %}
               <span class="vs-badge vs-badge-neutral">Traité</span>

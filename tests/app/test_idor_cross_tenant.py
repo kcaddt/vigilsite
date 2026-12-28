@@ -747,15 +747,21 @@ def test_admin_routes_require_founder_and_never_expose_customer_sirets(
         == 403
     )
 
-    # Authorized founder can inspect all 3 admin views, and ZERO customer SIRETs leak.
+    # Authorized founder can inspect all 3 admin views, see clear emails, and ZERO SIRETs leak.
     founder_client = TestClient(app, base_url=DEFAULT_TEST_BASE_URL)
     founder_csrf = _login_client(founder_client, email_sender, "founder@vigilsite.com")
+
+    # Authenticated user sees their own clear email in the bottom-left portal sidebar.
+    assert "client@secret-ma.fr" in cust_client.get("/").text
+    assert "founder@vigilsite.com" in founder_client.get("/").text
 
     for admin_path in ("/admin", "/admin/demandes", "/admin/espaces"):
         resp = founder_client.get(admin_path)
         assert resp.status_code == 200
         assert watched_site.siret not in resp.text
         assert watched_site.site_id not in resp.text
+        assert "founder@vigilsite.com" in resp.text
+        assert "client@secret-ma.fr" in resp.text
 
     mark_done = founder_client.post(
         f"/admin/demandes/{req_id}/statut",

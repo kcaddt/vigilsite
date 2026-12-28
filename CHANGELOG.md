@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 - Default transactional sender updated to `VigilSite <noreply@auth.vigilsite.com>` aligned with the isolated Resend sending subdomain on Cloudflare (`90c672b`).
+- Display clear corporate emails in the founder `/admin` console (sidebar, pending requests, workspace member lists, edit modal, and founder Canary alerts, with backward-compatible resolution for existing Firestore records) and in the authenticated user's bottom-left portal sidebar and quote confirmation banner, while keeping logs, audit trails, and unauthenticated `/connexion` views masked.
 
 ---
 

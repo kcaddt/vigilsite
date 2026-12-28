@@ -62,14 +62,15 @@ _RECENT_WORKSPACES_LIMIT: Final[int] = 5
 
 
 class AdminWorkspaceSummary(BaseModel):
-    """Aggregate workspace metadata for ``/admin`` (never includes SIRET lists or raw emails)."""
+    """Aggregate workspace metadata for ``/admin`` (never includes customer SIRET lists)."""
 
     model_config = ConfigDict(frozen=True)
 
     workspace: Workspace
     watched_count: int = Field(ge=0)
     member_count: int = Field(ge=0)
-    masked_member_emails: tuple[str, ...]
+    member_emails: tuple[str, ...] = ()
+    masked_member_emails: tuple[str, ...] = ()
 
 
 class AdminOverview(BaseModel):
@@ -200,7 +201,8 @@ class AdminService:
         """
         self._require_founder(ctx)
         all_summaries = self._build_workspace_summaries()
-        pending_requests = self._tenant_repo.list_canary_requests(status="new")
+        raw_pending = self._tenant_repo.list_canary_requests(status="new")
+        pending_requests = self._enrich_requests_with_emails(raw_pending, summaries=all_summaries)
 
         active_summaries = [s for s in all_summaries if s.workspace.is_active]
         suspended_count = len(all_summaries) - len(active_summaries)
@@ -261,7 +263,8 @@ class AdminService:
         if event_type is not None and event_type not in ALLOWED_CANARY_TYPES:
             msg = f"Unsupported Canary event type filter: '{event_type}'."
             raise ValidationError(msg)
-        return self._tenant_repo.list_canary_requests(status=status, event_type=event_type)
+        raw_requests = self._tenant_repo.list_canary_requests(status=status, event_type=event_type)
+        return self._enrich_requests_with_emails(raw_requests)
 
     def mark_request_status(
         self,
@@ -365,6 +368,7 @@ class AdminService:
                         ws.name,
                         ws.domain,
                         ws.internal_note,
+                        " ".join(item.member_emails),
                         " ".join(item.masked_member_emails),
                     )
                 ).casefold()
@@ -498,10 +502,50 @@ class AdminService:
                     workspace=ws,
                     watched_count=counts_by_ws.get(ws.workspace_id, 0),
                     member_count=len(members),
+                    member_emails=tuple(m.email_canonical for m in members),
                     masked_member_emails=tuple(m.email_masked for m in members),
                 )
             )
         return summaries
+
+    def _enrich_requests_with_emails(
+        self,
+        requests: Sequence[CanaryRequest],
+        *,
+        summaries: Sequence[AdminWorkspaceSummary] | None = None,
+    ) -> list[CanaryRequest]:
+        """Backfill clear ``user_email`` on legacy Canary records from workspace members."""
+        members_by_ws: dict[str, list[tuple[str, str]]] = {}
+        if summaries is not None:
+            for item in summaries:
+                members_by_ws[item.workspace.workspace_id] = list(
+                    zip(item.member_emails, item.masked_member_emails, strict=False)
+                )
+
+        enriched: list[CanaryRequest] = []
+        for req in requests:
+            if req.user_email:
+                enriched.append(req)
+                continue
+            pairs = members_by_ws.get(req.workspace_id)
+            if pairs is None:
+                ws_members = self._tenant_repo.list_workspace_members(req.workspace_id)
+                pairs = [(m.email_canonical, m.email_masked) for m in ws_members]
+                members_by_ws[req.workspace_id] = pairs
+
+            resolved: str | None = None
+            for canonical, masked in pairs:
+                if masked == req.user_masked_email:
+                    resolved = canonical
+                    break
+            if resolved is None and len(pairs) == 1:
+                resolved = pairs[0][0]
+
+            if resolved is not None:
+                enriched.append(req.model_copy(update={"user_email": resolved}))
+            else:
+                enriched.append(req)
+        return enriched
 
     def _matches_segment(self, item: AdminWorkspaceSummary, *, segment: str) -> bool:
         """Evaluate allow-listed admin workspace segment predicates."""

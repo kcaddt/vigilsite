@@ -317,6 +317,7 @@ class AuthService:
                 workspace_id=workspace.workspace_id,
                 workspace_name=workspace.name,
                 domain=domain,
+                user_email=user.email_canonical,
                 user_masked_email=user.email_masked,
                 now=current_now,
             )
@@ -485,6 +486,7 @@ class AuthService:
         workspace_id: str,
         workspace_name: str,
         domain: str,
+        user_email: str,
         user_masked_email: str,
         now: datetime,
     ) -> None:
@@ -493,6 +495,7 @@ class AuthService:
         canary_request = CanaryRequest(
             request_id=f"req_{generate_opaque_token(16)}",
             workspace_id=workspace_id,
+            user_email=user_email,
             user_masked_email=user_masked_email,
             event_type="SIGNUP_PRO",
             status="new",
@@ -510,7 +513,7 @@ class AuthService:
                 to_emails=founder_emails,
                 event_type="SIGNUP_PRO",
                 workspace_name=workspace_name,
-                summary=f"{summary} Utilisateur : {user_masked_email}",
+                summary=f"{summary} Utilisateur : {user_email}",
             )
         except VigilSiteError as exc:
             # Never block user sign-in if the secondary founder notification fails.

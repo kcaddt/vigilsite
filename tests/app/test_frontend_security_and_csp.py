@@ -347,6 +347,7 @@ def _sample_context(*, is_paid: bool = False, xss: bool = False) -> dict[str, ob
     req = CanaryRequest(
         request_id="req_1",
         workspace_id=workspace.workspace_id,
+        user_email=user.email_canonical,
         user_masked_email=user.email_masked,
         event_type="UPGRADE_REQUEST",
         status="new",
@@ -358,6 +359,7 @@ def _sample_context(*, is_paid: bool = False, xss: bool = False) -> dict[str, ob
         workspace=workspace,
         watched_count=1,
         member_count=1,
+        member_emails=(user.email_canonical,),
         masked_member_emails=(user.email_masked,),
     )
     overview = AdminOverview(
@@ -560,10 +562,16 @@ def test_rendered_templates_escape_xss_hide_raw_pii_and_have_zero_ampersands(
     assert XSS_CANARY not in html, f"Unescaped XSS canary in {template_name}"
     assert "<script>alert(" not in html
 
-    # Raw canonical email must NEVER leak in rendered HTML.
-    assert "alice.secret@cabinet-ssp-demo.fr" not in html, (
-        f"Raw PII email leaked in {template_name}"
-    )
+    # Unauthenticated pages must NEVER leak raw canonical emails; authenticated portal
+    # sidebar and founder /admin views intentionally display clear corporate emails.
+    if template_name in {"auth.html", "error.html"}:
+        assert "alice.secret@cabinet-ssp-demo.fr" not in html, (
+            f"Raw PII email leaked on unauthenticated {template_name}"
+        )
+    else:
+        assert "alice.secret@cabinet-ssp-demo.fr" in html, (
+            f"Expected clear email in authenticated/admin {template_name}"
+        )
 
     # Inspect rendered DOM tags for CSP, CSRF tokens on POST forms, and safe target=_blank links.
     auditor = _TagAuditor()

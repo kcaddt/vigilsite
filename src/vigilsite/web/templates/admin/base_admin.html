@@ -88,7 +88,7 @@
           </div>
 
           <div class="vs-account-stack">
-            <div class="truncate" title="Fondateur autorisé">{{ ctx.user.email_masked }}</div>
+            <div class="truncate" title="{{ ctx.user.email_canonical }}">{{ ctx.user.email_canonical }}</div>
             <div class="vs-account-links">
               <a href="/" class="vs-link-light vs-focus-light">Portail client</a>
               <form method="post" action="/auth/logout" class="vs-inline-form">

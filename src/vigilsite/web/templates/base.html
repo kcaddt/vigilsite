@@ -179,7 +179,7 @@
           </div>
 
           <div class="vs-account-row">
-            <span class="truncate" title="Compte connecté">{{ ctx.user.email_masked }}</span>
+            <span class="truncate" title="{{ ctx.user.email_canonical }}">{{ ctx.user.email_canonical }}</span>
             <form method="post" action="/auth/logout" class="vs-inline-form shrink-0">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <button type="submit" class="vs-link-light vs-focus-light">Déconnexion</button>

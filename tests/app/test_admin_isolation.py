@@ -489,11 +489,11 @@ class TestAdminFailClosedGuards:
 class TestAdminZeroSiretIsolationAndMutations:
     """Verify zero customer SIRET exposure, accurate KPIs, email validation, and revocations."""
 
-    def test_overview_and_summaries_never_touch_watchlists_or_expose_raw_emails(
+    def test_overview_and_summaries_never_touch_watchlists_and_expose_clear_emails(
         self,
         seeded_admin_env: tuple[PoisonedAdminTenantRepo, Settings, AuthenticatedContext],
     ) -> None:
-        """Admin overview and workspace list never read watchlists or leak raw PII/SIRETs."""
+        """Admin overview and workspace list never read watchlists, while showing clear emails."""
         repo, settings, founder_ctx = seeded_admin_env
         svc = AdminService(repo, settings)
 
@@ -509,18 +509,21 @@ class TestAdminZeroSiretIsolationAndMutations:
         serialized_overview = str(overview.model_dump())
         assert "89058387500020" not in serialized_overview
         assert "31963279000048" not in serialized_overview
-        assert "alice@fonciere-log-demo.fr" not in serialized_overview
-        assert "claire@cabinet-ssp-demo.fr" not in serialized_overview
+        assert "alice@fonciere-log-demo.fr" in serialized_overview
+        assert "claire@cabinet-ssp-demo.fr" in serialized_overview
+        # Legacy CanaryRequest without user_email is enriched from workspace members.
+        assert overview.pending_requests[0].display_email == "claire@cabinet-ssp-demo.fr"
 
         quota_80 = svc.list_workspaces_summary(founder_ctx, segment="QUOTA_80")
         assert [s.workspace.workspace_id for s in quota_80] == ["ws-02"]
         assert quota_80[0].watched_count == 4
+        assert quota_80[0].member_emails == ("claire@cabinet-ssp-demo.fr",)
         assert quota_80[0].masked_member_emails == ("c***@cabinet-ssp-demo.fr",)
 
         paid_only = svc.list_workspaces_summary(founder_ctx, segment="PAID")
         assert [s.workspace.workspace_id for s in paid_only] == ["ws-01"]
 
-        query_hit = svc.list_workspaces_summary(founder_ctx, query="fonciere")
+        query_hit = svc.list_workspaces_summary(founder_ctx, query="alice@fonciere")
         assert [s.workspace.workspace_id for s in query_hit] == ["ws-01"]
 
         with pytest.raises(ValidationError):

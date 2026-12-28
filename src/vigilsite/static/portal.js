@@ -431,7 +431,7 @@
         if ($("admin-gate-checkbox")) $("admin-gate-checkbox").checked = btn.getAttribute("data-ws-gate") === "1";
         setVal("admin-note-input", btn.getAttribute("data-ws-note") || "");
         setVal("admin-members-textarea", "");
-        setText("admin-current-members", btn.getAttribute("data-ws-members-masked") || "Aucun membre");
+        setText("admin-current-members", btn.getAttribute("data-ws-members") || "Aucun membre");
         openModal(adminModal, "#admin-tier-select", e.currentTarget);
       });
     });

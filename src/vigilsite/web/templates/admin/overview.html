@@ -97,7 +97,7 @@
             <span class="vs-badge {% if req.event_type == 'UPGRADE_REQUEST' %}vs-badge-crit{% elif req.event_type == 'QUOTA_80PCT' %}vs-badge-warn{% elif req.event_type == 'SIGNUP_PRO' %}vs-badge-clear{% else %}vs-badge-info{% endif %}">
               {{ event_labels.get(req.event_type, req.event_type) }}
             </span>
-            <span class="font-mono vs-text-muted">{{ req.user_masked_email }}</span>
+            <span class="font-mono vs-text-muted">{{ req.display_email }}</span>
             <span class="vs-text-dim tabular-nums">{{ req.created_at.strftime('%d/%m · %Hh%M') }}</span>
           </div>
           <div class="vs-text-xs">{{ req.payload_summary }}</div>
@@ -140,7 +140,7 @@
           </div>
           <div class="vs-text-xs vs-text-dim">
             {{ item.workspace.domain }}
-            {% if item.masked_member_emails %} · {{ item.masked_member_emails[0] }}{% endif %}
+            {% if item.member_emails %} · {{ item.member_emails[0] }}{% elif item.masked_member_emails %} · {{ item.masked_member_emails[0] }}{% endif %}
           </div>
         </div>
         <div class="vs-row shrink-0">

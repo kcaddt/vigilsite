@@ -158,7 +158,7 @@ def _notify_founders_canary(
             to_emails=founders,
             event_type=event_type,
             workspace_name=ctx.workspace.name,
-            summary=f"{summary} (Demandeur : {ctx.user.email_masked})",
+            summary=f"{summary} (Demandeur : {ctx.user.email_canonical})",
         )
     except VigilSiteError as exc:
         logger.warning("Founder Canary alert %s delivery failed (%s).", event_type, exc.error_code)
