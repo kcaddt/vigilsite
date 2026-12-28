@@ -59,6 +59,7 @@ MAX_FTS_TOKENS: Final[int] = 16
 MAX_FTS_TOKEN_LEN: Final[int] = 64
 MAX_SEARCH_LIMIT: Final[int] = 100
 MAX_MIRROR_PDF_BYTES: Final[int] = 15 * 1024 * 1024
+DEFAULT_MAX_CATALOG_BYTES: Final[int] = 450 * 1024 * 1024
 PDF_MAGIC_BYTES: Final[bytes] = b"%PDF-"
 GZIP_MAGIC_BYTES: Final[bytes] = b"\x1f\x8b"
 ACTIVE_DEADLINE_STATUSES: Final[frozenset[str]] = frozenset({"OVERDUE", "OPEN", "SANCTIONED"})
@@ -413,7 +414,7 @@ def download_catalog_from_gcs_with_generation(
     object_name: str,
     dest_path: Path | str,
     *,
-    max_bytes: int = 200 * 1024 * 1024,
+    max_bytes: int = DEFAULT_MAX_CATALOG_BYTES,
     allowed_dir: Path | None = None,
     storage_client: Any | None = None,
 ) -> tuple[Path, str | None]:
@@ -497,6 +498,8 @@ def download_catalog_from_gcs_with_generation(
                             msg = "Decompressed catalog exceeds max_bytes limit."
                             raise CatalogUnavailableError(msg)
                         out_handle.write(chunk)
+            raw_tmp.unlink(missing_ok=True)
+            raw_tmp = None
         else:
             sqlite_tmp = raw_tmp
             raw_tmp = None
@@ -523,7 +526,7 @@ def download_catalog_from_gcs(
     object_name: str,
     dest_path: Path | str,
     *,
-    max_bytes: int = 200 * 1024 * 1024,
+    max_bytes: int = DEFAULT_MAX_CATALOG_BYTES,
     allowed_dir: Path | None = None,
     storage_client: Any | None = None,
 ) -> Path:
