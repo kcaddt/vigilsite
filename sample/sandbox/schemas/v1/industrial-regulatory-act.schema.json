@@ -155,6 +155,16 @@
       "type": ["string", "null"],
       "description": "Exact short verbatim quote from the administrative order backing the structured extraction (zero personal PII)."
     },
+    "ai_summary": {
+      "type": ["string", "null"],
+      "maxLength": 700,
+      "description": "Concise factual French regulatory history synthesis generated strictly from structured Georisques metadata and extracted acts (zero personal PII, non-certifying)."
+    },
+    "ai_summary_generated_at": {
+      "type": ["string", "null"],
+      "format": "date",
+      "description": "ISO YYYY-MM-DD generation date of the ai_summary synthesis."
+    },
     "extracted_at": {
       "type": "string",
       "format": "date-time"

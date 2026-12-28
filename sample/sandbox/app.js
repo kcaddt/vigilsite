@@ -423,20 +423,76 @@ function buildEnforcementStatusBadge(enforcementStatus) {
     return null;
   }
   const code = String(enforcementStatus.code || "OPEN");
-  const label =
+  const fullLabel =
     enforcementStatus.label_fr ||
     ENFORCEMENT_FALLBACK_LABELS_FR[code] ||
     ENFORCEMENT_FALLBACK_LABELS_FR.OPEN;
+  const shortLabels = {
+    OVERDUE: "Échéance dépassée",
+    OPEN: "APMD en cours",
+    SANCTIONED: "Sanction publiée",
+    LIFTED: "Levée publiée",
+  };
+  const label = shortLabels[code] || fullLabel;
   if (code === "LIFTED") {
-    return buildOkStatusBadge(label);
+    const badge = buildOkStatusBadge(label);
+    badge.title = fullLabel;
+    return badge;
   }
   if (code === "SANCTIONED") {
-    return el("span", { class: "badge badge-danger" }, label);
+    return el("span", { class: "badge badge-danger", title: fullLabel }, label);
   }
   if (code === "OVERDUE") {
-    return el("span", { class: "badge badge-warn" }, label);
+    return el("span", { class: "badge badge-warn", title: fullLabel }, label);
   }
-  return el("span", { class: "badge badge-brand" }, label);
+  return el("span", { class: "badge badge-brand", title: fullLabel }, label);
+}
+
+/**
+ * Format an ISO YYYY-MM-DD timestamp/date into DD/MM/YYYY for French UI display.
+ * @param {string | null | undefined} raw
+ * @returns {string}
+ */
+function formatFrDateShort(raw) {
+  if (typeof raw !== "string") {
+    return "";
+  }
+  const m = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
+}
+
+/**
+ * Build the app-parity Synthèse IA card strictly via safe DOM / SVG APIs.
+ * @param {Record<string, any>} rec
+ * @returns {HTMLElement | null}
+ */
+function buildAiSummaryCard(rec) {
+  const text = typeof rec.ai_summary === "string" ? rec.ai_summary.trim() : "";
+  if (!text) {
+    return null;
+  }
+  const card = el("section", { class: "ai-summary-card", "aria-label": "Synthèse IA" });
+  const head = el("div", { class: "ai-summary-head" });
+  const left = el("div", { class: "ai-summary-head-left" });
+  const icon = svgEl("svg", {
+    width: 14,
+    height: 14,
+    viewBox: "0 0 16 16",
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": "1.5",
+    class: "ai-summary-icon",
+    "aria-hidden": "true",
+  });
+  icon.append(svgEl("path", { d: "M8 1.5l1.6 4.9L14.5 8l-4.9 1.6L8 14.5l-1.6-4.9L1.5 8l4.9-1.6L8 1.5z" }));
+  left.append(icon, el("h4", { class: "ai-summary-title" }, "Synthèse IA"));
+  head.append(left);
+  const dateStr = formatFrDateShort(rec.ai_summary_generated_at);
+  if (dateStr) {
+    head.append(el("span", { class: "ai-summary-date" }, `Mise à jour le ${dateStr}`));
+  }
+  card.append(head, el("p", { class: "ai-summary-text" }, text));
+  return card;
 }
 
 /**
@@ -2325,6 +2381,10 @@ function renderSiteDetail() {
   if (statsStrip) {
     children.push(statsStrip);
   }
+  const aiSummaryCard = buildAiSummaryCard(selected);
+  if (aiSummaryCard) {
+    children.push(aiSummaryCard);
+  }
   children.push(ncSection);
   const timelineSection = renderSiteTimeline(selected);
   if (timelineSection) {
@@ -2665,7 +2725,12 @@ function renderMapDetailPanel(selected) {
   if (miniStatsEl) {
     panelChildren.push(miniStatsEl);
   }
-  panelChildren.push(badges, ncHeading, ncList, ...ocrPreviewNodes, actions);
+  panelChildren.push(badges);
+  const aiSummaryCard = buildAiSummaryCard(selected);
+  if (aiSummaryCard) {
+    panelChildren.push(aiSummaryCard);
+  }
+  panelChildren.push(ncHeading, ncList, ...ocrPreviewNodes, actions);
   panel.replaceChildren(...panelChildren);
 }
 
@@ -3302,17 +3367,19 @@ function wireMapInteractions() {
 
 function wireEventListeners() {
   const searchInput = document.getElementById("search-input");
-  searchInput.addEventListener("input", (event) => {
-    state.query = event.target.value;
-    renderAllViews();
-    if (state.filtered.length === 1) {
-      focusMapOnRecord(state.filtered[0], 10);
-      renderFranceMap();
-    } else if (!state.query.trim()) {
-      resetMapView();
-      renderFranceMap();
-    }
-  });
+  if (searchInput) {
+    searchInput.addEventListener("input", (event) => {
+      state.query = event.target.value;
+      renderAllViews();
+      if (state.filtered.length === 1) {
+        focusMapOnRecord(state.filtered[0], 10);
+        renderFranceMap();
+      } else if (!state.query.trim()) {
+        resetMapView();
+        renderFranceMap();
+      }
+    });
+  }
 
   const clearSearchBtn = document.getElementById("clear-search-btn");
   if (clearSearchBtn) {
@@ -3323,6 +3390,10 @@ function wireEventListeners() {
   }
 
   const applyQuickFilter = (filterCode) => {
+    if (filterCode === "ALL") {
+      state.query = "";
+      resetMapView();
+    }
     state.activeFilter = filterCode;
     document.querySelectorAll(".filter-chip").forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.filter === filterCode);
@@ -3344,26 +3415,33 @@ function wireEventListeners() {
   });
 
   const presetsContainer = document.getElementById("preset-buttons");
-  PRESET_QUERIES.forEach((preset, idx) => {
-    if (idx > 0) {
-      presetsContainer.append(el("span", { class: "preset-sep", "aria-hidden": "true" }, "·"));
-    }
-    const btn = el("button", { type: "button", class: "preset-link" }, preset.label);
-    btn.addEventListener("click", () => {
-      state.query = preset.query;
-      state.activeFilter = "ALL";
-      searchInput.value = preset.query;
-      document.querySelectorAll(".filter-chip").forEach((chip) => {
-        chip.classList.toggle("is-active", chip.dataset.filter === "ALL");
-      });
-      renderAllViews();
-      if (state.filtered.length === 1) {
-        focusMapOnRecord(state.filtered[0], 10);
-        renderFranceMap();
+  if (presetsContainer) {
+    PRESET_QUERIES.forEach((preset, idx) => {
+      if (idx > 0) {
+        presetsContainer.append(el("span", { class: "preset-sep", "aria-hidden": "true" }, "·"));
       }
+      const btn = el("button", { type: "button", class: "preset-link" }, preset.label);
+      btn.addEventListener("click", () => {
+        state.query = "";
+        state.activeFilter = "ALL";
+        if (searchInput) {
+          searchInput.value = preset.query;
+        }
+        document.querySelectorAll(".filter-chip").forEach((chip) => {
+          chip.classList.toggle("is-active", chip.dataset.filter === "ALL");
+        });
+        const match = state.records.find((rec) =>
+          normalizeText(rec.establishment_name || "").includes(normalizeText(preset.query))
+        );
+        if (match) {
+          state.selectedSiteId = match.site_id;
+          focusMapOnRecord(match, 9);
+        }
+        renderAllViews();
+      });
+      presetsContainer.append(btn);
     });
-    presetsContainer.append(btn);
-  });
+  }
 
   wireMapInteractions();
 

@@ -124,9 +124,9 @@ def test_app_js_avoids_unsafe_dom_sinks_and_validates_urls_and_csv() -> None:
 
 
 def test_sandbox_dataset_has_250_verified_enforcement_acts_with_zero_pii() -> None:
-    """sample_250.json holds 250 schema-valid enriched SIRET records (<= 1.8 MB, 0 PII)."""
+    """sample_250.json holds 250 schema-valid enriched SIRET records (<= 2.0 MB, 0 PII)."""
     raw_text = DATA_JSON.read_text(encoding="utf-8")
-    assert DATA_JSON.stat().st_size <= 1_800_000
+    assert DATA_JSON.stat().st_size <= 2_000_000
     assert _EMAIL_RE.findall(raw_text) == []
     assert _CIVILITY_WORD_RE.findall(raw_text) == []
     assert _MONSIEUR_ABBR_RE.findall(raw_text) == []
@@ -148,6 +148,8 @@ def test_sandbox_dataset_has_250_verified_enforcement_acts_with_zero_pii() -> No
             )
             redacted_ei_seen.add(rec["site_id"])
         assert rec["act_type"] in {"APMD_FORMAL_NOTICE", "SANCTION_FINE_OR_SUSPENSION"}
+        assert isinstance(rec.get("ai_summary"), str) and len(rec["ai_summary"].strip()) >= 40
+        assert isinstance(rec.get("ai_summary_generated_at"), str)
         assert len(rec.get("non_conformities") or []) >= 1
         assert rec["source_pdf_url"].startswith(
             ("https://www.georisques.gouv.fr/", "https://georisques.gouv.fr/")
@@ -255,7 +257,12 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
         in normalized_html
     )
     assert "Intégrer les actes structurés dans votre flux de travail." in normalized_html
-    assert "Recherche par SIRET et suivi de portefeuille" in normalized_html
+    assert "Carte des arrêtés et suivi de portefeuille" in normalized_html
+    assert "Fiche établissement" in normalized_html
+    assert 'id="search-input"' not in html
+    assert 'id="clear-search-btn"' not in html
+    assert "buildAiSummaryCard" in js
+    assert ".ai-summary-card" in STYLES_CSS.read_text(encoding="utf-8")
     assert (
         "Consultez les arrêtés en ligne, exportez vos lots (Excel, Power BI, QGIS)"
         in normalized_html
