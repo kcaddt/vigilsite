@@ -240,7 +240,12 @@ def test_exact_site_dossier_and_siret_lookup(catalog_repo: SqliteCatalogReposito
     assert summary.siren == "890583875"
     assert summary.dept == "59"
     assert summary.is_ied is True
-    assert summary.suspension_risk is True
+    assert summary.suspension_risk is False
+
+    susp_site = catalog_repo.get_site_by_siret("80782657300014")
+    assert susp_site is not None
+    assert susp_site.site_id == "0003700143"
+    assert susp_site.suspension_risk is True
     assert summary.pdf_url is not None
     assert summary.pdf_url.startswith(GEORISQUES_PDF_URL_PREFIX)
 
@@ -252,7 +257,7 @@ def test_exact_site_dossier_and_siret_lookup(catalog_repo: SqliteCatalogReposito
     assert dossier.stats.inspections_total == 15
     assert dossier.stats.apmd_total == 10
     assert len(dossier.rubriques) == 9
-    assert len(dossier.non_conformities) == 1
+    assert len(dossier.non_conformities) == 4
     assert dossier.non_conformities[0].category == "FIRE_SAFETY_SPRINKLER"
     assert len(dossier.timeline) > 10
     # Verify nested ocr_summary was flattened cleanly into TimelineEvent.
@@ -260,8 +265,11 @@ def test_exact_site_dossier_and_siret_lookup(catalog_repo: SqliteCatalogReposito
     assert len(extracted_events) >= 3
     assert dossier.ai_summary
     assert "Autorisation" in dossier.ai_summary
-    assert "L.171-8 II" in dossier.ai_summary
     assert "ne vaut pas attestation de conformité" in dossier.ai_summary.lower()
+
+    susp_dossier = catalog_repo.get_site_dossier("0003700143")
+    assert susp_dossier is not None
+    assert "L.171-8 II" in susp_dossier.ai_summary
 
     batch_sirets = catalog_repo.get_sites_by_sirets(
         ["89058387500020", "54207327500050", "00000000000000"]

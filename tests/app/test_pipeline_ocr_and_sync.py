@@ -26,6 +26,7 @@ from vigilsite.domain.models import compute_pdf_doc_id
 from vigilsite.pipeline.daily_sync import (
     DailySyncConfig,
     SyncStateStore,
+    _compute_enforcement_status,
     compute_incremental_since_date,
     run_daily_sync,
 )
@@ -727,3 +728,113 @@ def test_event_driven_ai_summary_fingerprint_option_a_and_minimal_thinking(
         assert res3.summaries_generated == 1
         assert llm_calls == 2
         geo.close()
+
+
+def test_build_helium_ocr_payload_sets_8192_tokens_and_locked_prompt_rules() -> None:
+    """Primary payload uses 8192 maxOutputTokens and enforces strict suspension/corporate rules."""
+    payload = build_helium_ocr_payload(
+        site_name="SITE DENSE",
+        site_id="0003012614",
+        act_type="APMD_FORMAL_NOTICE",
+        act_date="2026-11-27",
+        page_count=6,
+        native_text="",
+        pdf_bytes=b"%PDF-1.7\nscan\n%%EOF\n",
+        use_native_text=False,
+        mode="primary",
+    )
+    assert payload["generationConfig"]["maxOutputTokens"] == 8192
+    sys_prompt = payload["systemInstruction"]["parts"][0]["text"]
+    assert "L.171-8-II 3" in sys_prompt or "L. 171-8-II 3" in sys_prompt
+    assert "corporate" in sys_prompt.lower()
+    assert "sans délai" in sys_prompt.lower()
+
+
+def test_compute_enforcement_status_ignores_lifting_of_older_apmd() -> None:
+    """A same-day LIFTING_ORDER targeting an older APMD must NOT mark a newer APMD LIFTED."""
+    result = _compute_enforcement_status(
+        act_date="2026-12-03",
+        non_conformities=[
+            {
+                "category": "OTHER",
+                "severity": "MAJOR",
+                "summary": "Nouvelle prescription.",
+                "compliance_deadline_months": 3,
+            }
+        ],
+        timeline=[
+            {
+                "date": "2026-12-03",
+                "act_type": "APMD_FORMAL_NOTICE",
+                "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/new",
+            },
+            {
+                "date": "2026-12-03",
+                "act_type": "LIFTING_ORDER",
+                "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/old_lift",
+                "ocr_summary": {
+                    "summary": "Abrogation de la mise en demeure du 25 mars 2026.",
+                    "lifted_apmd_date": "2026-03-25",
+                },
+            },
+        ],
+        today=date(2026, 12, 28),
+    )
+    assert result["code"] == "OPEN"
+    assert result["lifted_date"] is None
+
+
+def test_compute_enforcement_status_matches_lifting_within_14d_tolerance() -> None:
+    """LIFTING_ORDER referencing lifted_apmd_date within +/-14d of act_date marks site LIFTED."""
+    result = _compute_enforcement_status(
+        act_date="2026-06-15",
+        non_conformities=[{"compliance_deadline_months": 3}],
+        timeline=[
+            {"date": "2026-06-15", "act_type": "APMD_FORMAL_NOTICE"},
+            {
+                "date": "2026-09-20",
+                "act_type": "LIFTING_ORDER",
+                "ocr_summary": {"lifted_apmd_date": "2026-06-08"},
+            },
+        ],
+        today=date(2026, 12, 28),
+    )
+    assert result["code"] == "LIFTED"
+    assert result["lifted_date"] == "2026-09-20"
+
+
+def test_compute_enforcement_status_sanctioned_unless_strictly_later_matching_lifting() -> None:
+    """SANCTIONED wins unless a matching LIFTING_ORDER is dated strictly after the sanction."""
+    sanctioned = _compute_enforcement_status(
+        act_date="2026-03-01",
+        non_conformities=[{"compliance_deadline_months": 2}],
+        timeline=[
+            {"date": "2026-03-01", "act_type": "APMD_FORMAL_NOTICE"},
+            {"date": "2026-07-01", "act_type": "SANCTION_FINE_OR_SUSPENSION"},
+            {
+                "date": "2026-06-01",
+                "act_type": "LIFTING_ORDER",
+                "ocr_summary": {"lifted_apmd_date": "2026-03-01"},
+            },
+        ],
+        today=date(2026, 12, 28),
+    )
+    assert sanctioned["code"] == "SANCTIONED"
+    assert sanctioned["sanction_date"] == "2026-07-01"
+
+    lifted_after = _compute_enforcement_status(
+        act_date="2026-03-01",
+        non_conformities=[{"compliance_deadline_months": 2}],
+        timeline=[
+            {"date": "2026-03-01", "act_type": "APMD_FORMAL_NOTICE"},
+            {"date": "2026-07-01", "act_type": "SANCTION_FINE_OR_SUSPENSION"},
+            {
+                "date": "2026-09-01",
+                "act_type": "LIFTING_ORDER",
+                "ocr_summary": {"lifted_apmd_date": "2026-03-01"},
+            },
+        ],
+        today=date(2026, 12, 28),
+    )
+    assert lifted_after["code"] == "LIFTED"
+    assert lifted_after["lifted_date"] == "2026-09-01"

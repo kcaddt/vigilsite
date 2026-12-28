@@ -28,7 +28,7 @@
       "corrupted_tounicode_dreal_pdf_pct": 6.8,
       "corrupted_tounicode_dreal_pdf_ratio": "21/308",
       "corrupted_tounicode_dreal_pdf_source": "Analyse des documents complémentaires Géorisques (21/308 rapports d'inspection DREAL natifs ; 21/311 documents PDF natifs en incluant 3 arrêtés de levée)",
-      "structured_non_conformities_extracted": 544,
+      "structured_non_conformities_extracted": 656,
       "l2_ocr_documents_extracted": 426,
       "overdue_without_published_lifting_pct": 68.0,
       "suspension_risk_l171_8_pct": 24.0

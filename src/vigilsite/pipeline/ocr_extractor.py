@@ -137,7 +137,17 @@ Return ONLY a single JSON object with these exact keys:
 }
 Rules:
 - Never hallucinate non-conformities, fines, or deadlines not explicitly stated in the PDF.
-- Strip all personal names (inspectors, prefects, residents), emails, and phone numbers.
+- For immediate or sub-month deadlines ("sans délai", "immédiatement", "sous N jours",
+  "sous 1 semaine"), set compliance_deadline_months to 0 (or exact compliance_deadline_date
+  when explicitly stated or directly calculable from act_date) rather than omitting them.
+- Set financial_exposure.suspension_risk to true ONLY when the PDF explicitly mentions
+  suspension ("suspendre", "suspension", "suspension du fonctionnement", or
+  "article L. 171-8-II 3°" / "3° du II de l'article L. 171-8"). Do NOT set suspension_risk
+  to true on generic boilerplate citing only "l'article L. 171-8" or "les sanctions prévues
+  au II de l'article L. 171-8".
+- Strip strictly natural-person PII (inspectors, prefects, residents, personal emails, and
+  phone numbers). NEVER redact corporate legal entity names (e.g., "La société ACME") or
+  replace company names with "[nom masqué]" / "[REDACTED]".
 """
 
 _L2_SYSTEM_PROMPT: Final[
@@ -375,7 +385,7 @@ def build_helium_ocr_payload(
         "generationConfig": {
             "temperature": 0.0,
             "responseMimeType": "application/json",
-            "maxOutputTokens": 4096,
+            "maxOutputTokens": 8192,
             "thinkingConfig": {"thinkingLevel": normalized_level},
         },
     }

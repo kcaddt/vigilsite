@@ -28,7 +28,7 @@
           "label": "de SIRET renseignés sur 2 700 sites ICPE sondés"
         },
         {
-          "value": "544 / 544",
+          "value": "656 / 656",
           "label": "non-conformités reliées au numéro de page exact du PDF"
         }
       ],
@@ -50,38 +50,38 @@
         {
           "heading": "Répartition empirique des signaux sols, eaux et déchets (échantillon de 250 établissements)",
           "paragraphs": [
-            "Les 544 non-conformités structurées dans l'échantillon 2025–2026 font apparaître quatre catégories directement corrélées aux investigations environnementales et au dimensionnement d'un programme de sondages SSP : rétention et confinement (60 griefs), rejets aqueux et surveillance eau (46 griefs), gestion des déchets (40 griefs) et substances PFAS (6 griefs), complétés par 33 cas de stockages irréguliers et 28 dépassements air."
+            "Les 656 non-conformités structurées dans l'échantillon 2025–2026 font apparaître quatre catégories directement corrélées aux investigations environnementales et au dimensionnement d'un programme de sondages SSP : rétention et confinement (68 griefs), gestion des déchets (66 griefs), rejets aqueux et surveillance eau (54 griefs) et substances PFAS (7 griefs), complétés par 37 dépassements air et 22 cas de stockages irréguliers."
           ],
           "table": {
             "headers": [
               "Catégorie structurée VigilSite",
-              "Volume observé (sur 544 NC)",
+              "Volume observé (sur 656 NC)",
               "Exemples de constats utiles en Phase 1 SSP"
             ],
             "rows": [
               [
                 "RETENTION_CONTAINMENT",
-                "60 non-conformités",
+                "68 non-conformités",
                 "Capacité de rétention insuffisante, liquides inflammables hors rétention, défaut d'étanchéité d'ouvrages de confinement."
               ],
               [
                 "WATER_DISCHARGE_VLE",
-                "46 non-conformités",
+                "54 non-conformités",
                 "Surveillance des eaux souterraines absente, piézomètres non conformes, dépassements VLE rejets aqueux, gestion des lixiviats."
               ],
               [
                 "WASTE_MANAGEMENT",
-                "40 non-conformités",
+                "66 non-conformités",
                 "Accumulation de déchets dangereux exposés aux intempéries, remise à un prestataire non autorisé, défaut de traçabilité."
               ],
               [
                 "UNLABELED_OR_ILLEGAL_STORAGE",
-                "33 non-conformités",
+                "22 non-conformités",
                 "Stockages hors emprise ou sur parcelles cadastrales non autorisées, dépassements de volumes de substances dangereuses."
               ],
               [
                 "AIR_EMISSIONS_VLE et PFAS_HAZARDOUS_SUBSTANCES",
-                "28 air · 6 PFAS",
+                "37 air · 7 PFAS",
                 "Dépassements VLE poussières ou composés organiques volatils, absence de campagne de prélèvement ou suivi PFAS."
               ]
             ]
@@ -91,7 +91,7 @@
           "heading": "Lecture longitudinale des inspections DREAL et des arrêtés de levée",
           "paragraphs": [
             "Une mise en demeure isolée ne suffit pas à apprécier la matérialité actuelle d'un passif environnemental. VigilSite consolide pour chaque SIRET la chronologie complète publiée sur Géorisques : 3 136 événements recensés sur les 250 sites suivis (1 202 inspections DREAL et services déconcentrés assimilés, 1 934 actes administratifs), enrichis par 426 synthèses complémentaires (290 extraites de la couche texte native, 136 par OCR) couvrant les rapports de contrôle récents, arrêtés de levée et sanctions.",
-            "Cette approche évite de confondre une prescription levée après travaux vérifiés (15 sites sur 250, soit 6,0 %) avec une mise en demeure dont l'échéance est dépassée sans arrêté de levée publié (170 sites, soit 68,0 % de l'échantillon)."
+            "Cette approche évite de confondre une prescription levée après travaux vérifiés (15 sites sur 250, soit 6,0 %) avec une mise en demeure dont l'échéance est dépassée sans arrêté de levée publié (186 sites, soit 74,4 % de l'échantillon)."
           ],
           "bullets": [
             "Compteurs synthétiques par établissement : total des inspections DREAL, activité 2025–2026, nombre de mises en demeure, de levées et d'arrêtés complémentaires (APC).",
@@ -178,16 +178,16 @@
       "published_date": "2026-12-15",
       "kpis": [
         {
-          "value": "151 + 60",
-          "label": "non-conformités incendie (151) et rétention (60) sur 544 extraites"
+          "value": "189 + 68",
+          "label": "non-conformités incendie (189) et rétention (68) sur 656 extraites"
         },
         {
-          "value": "24,0 %",
-          "label": "des sites (60 sur 250) citent un risque de suspension L.171-8"
+          "value": "5,2 %",
+          "label": "des sites (13 sur 250) citent explicitement une suspension L.171-8"
         },
         {
-          "value": "68,0 %",
-          "label": "des sites (170 sur 250) à échéance dépassée sans levée publiée"
+          "value": "74,4 %",
+          "label": "des sites (186 sur 250) à échéance dépassée sans levée publiée"
         },
         {
           "value": "47 sites",
@@ -199,7 +199,7 @@
           "heading": "L'incendie et la rétention dominent les mises en demeure ICPE",
           "paragraphs": [
             "Pour les équipes de souscription Dommages aux Biens, Pertes d'Exploitation, RC Atteinte à l'Environnement et d'ingénierie prévention, la visibilité sur la conformité réelle d'un site assuré dépend habituellement des visites de prévention périodiques et des déclarations au renouvellement. Une mise en demeure préfectorale prise entre deux échéances reste souvent invisible si personne ne relève manuellement les PDF publiés sur Géorisques.",
-            "Dans l'échantillon exploratoire VigilSite (250 établissements ICPE répartis sur 66 départements métropolitains, dont 30 établissements Seveso et 94 classés Priorité nationale), la défense incendie et le confinement des eaux d'extinction forment le premier bloc de non-conformités : 151 griefs incendie et sprinklage ainsi que 60 griefs rétention et confinement, soit 211 non-conformités sur 544, réparties sur 129 sites distincts."
+            "Dans l'échantillon exploratoire VigilSite (250 établissements ICPE répartis sur 66 départements métropolitains, dont 30 établissements Seveso et 94 classés Priorité nationale), la défense incendie et le confinement des eaux d'extinction forment le premier bloc de non-conformités : 189 griefs incendie et sprinklage ainsi que 68 griefs rétention et confinement, soit 257 non-conformités sur 656, réparties sur 127 sites distincts."
           ],
           "bullets": [
             "Systèmes d'extinction automatique (sprinklage, mousse haut foisonnement), attestations APSAD manquantes ou non transmises et réseaux de détection incendie incomplets.",
@@ -212,7 +212,7 @@
           "heading": "Continuité d'exploitation et aggravation du risque : suspension L.171-8 et dérive des délais",
           "paragraphs": [
             "Si un arrêté de mise en demeure reste non régularisé à l'échéance, l'exploitant s'expose aux sanctions administratives de l'article L.171-8 du Code de l'environnement : consignation financière, travaux d'office, amende administrative, astreinte journalière et suspension du fonctionnement de l'installation.",
-            "Sur les 250 établissements de cet échantillon exploratoire (tous retenus sur un APMD 2025–2026, donc non représentatif de l'ensemble du parc assuré), 60 arrêtés (24,0 %) rappellent explicitement la possibilité de suspension d'exploitation sans qu'aucun site ne soit classé sanctionné (0 sur 250). En parallèle, 170 sites (68,0 %) affichent une échéance dépassée sans arrêté de levée publié sur Géorisques. La distinction entre un arrêté en cours (65 sites, 26,0 %), une échéance dépassée sans levée publiée (170 sites) et une levée formellement publiée (15 sites, 6,0 %) fournit un indicateur factuel immédiat pour prioriser les relances de prévention."
+            "Sur les 250 établissements de cet échantillon exploratoire (tous retenus sur un APMD 2025–2026, donc non représentatif de l'ensemble du parc assuré), 13 arrêtés (5,2 %) mentionnent explicitement la possibilité de suspension d'exploitation (hors formule générique L.171-8), sans qu'aucun site ne soit classé sanctionné (0 sur 250). En parallèle, 186 sites (74,4 %) affichent une échéance dépassée sans arrêté de levée publié sur Géorisques. La distinction entre un arrêté en cours (49 sites, 19,6 %), une échéance dépassée sans levée publiée (186 sites) et une levée formellement publiée (15 sites, 6,0 %) fournit un indicateur factuel immédiat pour prioriser les relances de prévention."
           ],
           "table": {
             "headers": [
@@ -223,22 +223,22 @@
             "rows": [
               [
                 "Non-conformités incendie et sprinklage",
-                "151 griefs sur 544",
+                "189 griefs sur 656",
                 "Priorisation des visites prévention, vérification APSAD et moyens de secours."
               ],
               [
                 "Non-conformités rétention et confinement",
-                "60 griefs sur 544",
+                "68 griefs sur 656",
                 "Évaluation du risque RC Environnement et confinement des eaux d'extinction."
               ],
               [
-                "Mention de suspension L.171-8",
-                "60 sites (24,0 %)",
+                "Mention explicite de suspension L.171-8",
+                "13 sites (5,2 %)",
                 "Alerte sur le risque d'interruption administrative et de suivi court terme."
               ],
               [
                 "Échéance dépassée sans levée publiée",
-                "170 sites (68,0 %)",
+                "186 sites (74,4 %)",
                 "Demande de justificatif d'exécution ou d'arrêté de levée auprès de l'assuré."
               ],
               [
@@ -297,7 +297,7 @@
         {
           "label": "Observatoire Incendie, APSAD et Rétention",
           "href": "/fr/icpe/motif/incendie-apsad-retention/",
-          "description": "Analyse agrégée des 151 non-conformités incendie et 60 griefs rétention observés."
+          "description": "Analyse agrégée des 189 non-conformités incendie et 68 griefs rétention observés."
         },
         {
           "label": "Guide rubrique 1510 et défense incendie",
@@ -307,7 +307,7 @@
         {
           "label": "Étude exploratoire APMD ICPE 2025–2026",
           "href": "/fr/etudes/barometre-apmd-icpe-2026/",
-          "description": "Synthèse statistique exploratoire sur 250 établissements suivis et 544 non-conformités."
+          "description": "Synthèse statistique exploratoire sur 250 établissements suivis et 656 non-conformités."
         }
       ],
       "cta": {
@@ -344,12 +344,12 @@
           "label": "APMD rubrique 1510 publiés en PDF scanné image"
         },
         {
-          "value": "29 / 47",
+          "value": "31 / 47",
           "label": "entrepôts 1510 à échéance dépassée sans levée publiée"
         },
         {
-          "value": "38 + 12",
-          "label": "griefs incendie (38) et rétention (12) relevés en rubrique 1510"
+          "value": "48 + 11",
+          "label": "griefs incendie (48) et rétention (11) relevés en rubrique 1510"
         }
       ],
       "sections": [
@@ -357,7 +357,7 @@
           "heading": "L'asymétrie d'information entre propriétaire foncier et locataire exploitant",
           "paragraphs": [
             "En immobilier logistique et industriel, l'exploitant ICPE est fréquemment le preneur à bail (logisticien 3PL, distributeur ou industriel), tandis que le bailleur supporte le risque patrimonial à long terme : dégradation des ouvrages de sécurité incendie, travaux structurels non déclarés, perte d'assurabilité ou découvertes tardives lors d'une cession d'actif.",
-            "Dans l'échantillon exploratoire VigilSite de 250 établissements ICPE (France métropolitaine, non probabiliste), la rubrique 1510 (entrepôts couverts de matières combustibles) compte 47 établissements. Parmi ces 47 arrêtés, 41 sont des PDF scannés inaccessibles à une recherche texte classique, et 6 mentionnent explicitement un risque de suspension d'exploitation au titre de l'article L.171-8."
+            "Dans l'échantillon exploratoire VigilSite de 250 établissements ICPE (France métropolitaine, non probabiliste), la rubrique 1510 (entrepôts couverts de matières combustibles) compte 47 établissements. Parmi ces 47 arrêtés, 41 sont des PDF scannés inaccessibles à une recherche texte classique, et 31 affichent une échéance dépassée sans arrêté de levée publié."
           ],
           "bullets": [
             "Non-conformités à l'arrêté ministériel du 11 avril 2017 : débits simultanés des poteaux incendie insuffisants, systèmes de sprinklage indisponibles, plans de défense incendie incomplets et absence d'exercices triennaux de défense incendie (en Autorisation et Enregistrement).",
@@ -369,7 +369,7 @@
         {
           "heading": "Profil factuel des 47 sites rubrique 1510 observés dans l'échantillon",
           "paragraphs": [
-            "Sur les 47 établissements 1510 de l'échantillon (28 en Autorisation, 19 en Enregistrement), les statuts publiés montrent un fort décalage entre l'échéance et la levée formelle. Seuls 4 dossiers sur 47 disposent d'un arrêté de levée publié sur Géorisques, contre 14 en cours et 29 dont l'échéance fixée par le préfet est dépassée sans levée publiée."
+            "Sur les 47 établissements 1510 de l'échantillon (28 en Autorisation, 19 en Enregistrement), les statuts publiés montrent un fort décalage entre l'échéance et la levée formelle. Seuls 4 dossiers sur 47 disposent d'un arrêté de levée publié sur Géorisques, contre 12 en cours et 31 dont l'échéance fixée par le préfet est dépassée sans levée publiée."
           ],
           "table": {
             "headers": [
@@ -390,17 +390,17 @@
               ],
               [
                 "Motifs incendie et sprinklage",
-                "38 non-conformités",
+                "48 non-conformités",
                 "Affecte directement la conformité AM 11/04/2017 et les conditions d'assurance."
               ],
               [
                 "Motifs rétention et confinement",
-                "12 non-conformités",
+                "11 non-conformités",
                 "Travaux d'étanchéité ou de dimensionnement susceptibles d'impliquer le bailleur."
               ],
               [
                 "Statut échéance dépassée sans levée publiée",
-                "29 sites (14 en cours, 4 levées)",
+                "31 sites (12 en cours, 4 levées)",
                 "Point de vigilance prioritaire avant comité de gestion, refinancement ou arbitrage."
               ]
             ]
@@ -439,7 +439,7 @@
         },
         {
           "question": "Quelles obligations de l'arrêté ministériel du 11 avril 2017 reviennent le plus souvent dans les APMD ?",
-          "answer": "Sur les 47 sites classés 1510 de l'échantillon (tous textes confondus, dont l'arrêté du 11 avril 2017 cité sur 17 sites), les non-conformités dominantes concernent la défense incendie et le sprinklage (38 griefs), la rétention et le confinement des eaux d'extinction (12 griefs), puis la catégorie administrative et documentaire (9 griefs : état des matières stockées, justificatifs de situation, modifications notables non déclarées ou obligations de suivi)."
+          "answer": "Sur les 47 sites classés 1510 de l'échantillon (tous textes confondus), les non-conformités dominantes concernent la défense incendie et le sprinklage (48 griefs), les autres prescriptions techniques transverses (13 griefs), la rétention et le confinement des eaux d'extinction (11 griefs), puis la catégorie administrative et documentaire (11 griefs : état des matières stockées, justificatifs de situation, modifications notables non déclarées ou obligations de suivi)."
         },
         {
           "question": "VigilSite signale-t-il lorsqu'une mise en demeure a finalement été levée par la préfecture ?",
@@ -493,11 +493,11 @@
       "published_date": "2026-12-15",
       "kpis": [
         {
-          "value": "543 / 544",
+          "value": "646 / 656",
           "label": "non-conformités reliées à un article réglementaire visé"
         },
         {
-          "value": "544 / 544",
+          "value": "656 / 656",
           "label": "griefs adossés au numéro de page exact dans l'arrêté PDF"
         },
         {
@@ -505,8 +505,8 @@
           "label": "événements chronologiques (1 202 inspections et 1 934 actes)"
         },
         {
-          "value": "24,0 %",
-          "label": "d'arrêtés (60 sur 250) visant un risque de suspension L.171-8"
+          "value": "5,2 %",
+          "label": "d'arrêtés (13 sur 250) mentionnant explicitement une suspension L.171-8"
         }
       ],
       "sections": [
@@ -514,13 +514,13 @@
           "heading": "Vérifiabilité à la page pour les audits d'acquisition et le contentieux ICPE",
           "paragraphs": [
             "Lors d'une due diligence environnementale d'acquisition industrielle (cessions d'actifs ou prises de participation) ou d'un suivi contentieux devant les juridictions administratives, vérifier les actes préfectoraux sur Géorisques bute sur un frein concret : 90,4 % des mises en demeure analysées (226 sur 250) sont des PDF scannés sans recherche plein texte.",
-            "VigilSite structure chaque arrêté sans interpréter le droit à la place du conseil : chaque non-conformité extraite associe la catégorie technique, le résumé factuel, la base textuelle citée dans l'arrêté (543 griefs sur 544), le délai imparti, le numéro de page exact (544 sur 544) et le lien HTTPS vers le document original publié sur georisques.gouv.fr."
+            "VigilSite structure chaque arrêté sans interpréter le droit à la place du conseil : chaque non-conformité extraite associe la catégorie technique, le résumé factuel, la base textuelle citée dans l'arrêté (646 griefs sur 656), le délai imparti, le numéro de page exact (656 sur 656) et le lien HTTPS vers le document original publié sur georisques.gouv.fr."
           ],
           "bullets": [
             "Extraction du fondement textuel cité (champ non_conformities[].referenced_article et catégorie ADMINISTRATIVE_DECLARATION), pour repérer lors de la revue les arrêtés visant L.171-7 (exploitation sans titre) ou L.171-8 (inobservation de prescriptions), sans qualification juridique automatisée.",
-            "Repérage immédiat des actes mentionnant une exposition aux sanctions administratives : consignation, travaux d'office, amende, astreinte journalière ou suspension d'activité (60 sites sur 250).",
+            "Repérage immédiat des actes mentionnant une exposition aux sanctions administratives : consignation, travaux d'office, amende, astreinte journalière ou mention explicite de suspension d'activité (13 sites sur 250).",
             "Reconstitution de la séquence complète : visites d'inspection DREAL, DRIEAT et services déconcentrés (1 202 rapports sur 250 sites), arrêtés préfectoraux complémentaires (APC), mises en demeure, arrêtés de levée et arrêtés de sanction.",
-            "Identification des dossiers à échéance dépassée sans arrêté de levée publié (170 sur 250, soit 68,0 %) afin d'alimenter les demandes de pièces complémentaires vendeur et les clauses de garantie de passif."
+            "Identification des dossiers à échéance dépassée sans arrêté de levée publié (186 sur 250, soit 74,4 %) afin d'alimenter les demandes de pièces complémentaires vendeur et les clauses de garantie de passif."
           ]
         },
         {

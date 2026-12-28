@@ -87,6 +87,7 @@ CATALOG_GCS_OBJECT: Final[str] = "catalog/catalog.sqlite.gz"
 DEFAULT_OVERLAP_DAYS: Final[int] = 3
 DEFAULT_INITIAL_LOOKBACK_DAYS: Final[int] = 7
 DEFAULT_MIN_INSPECTION_YEAR: Final[int] = 2025
+LIFTED_APMD_DATE_TOLERANCE_DAYS: Final[int] = 14
 
 
 @dataclass(frozen=True)
@@ -347,6 +348,40 @@ def _add_months(base_date: date, months: int) -> date:
     return date(year, month, min(base_date.day, last_day))
 
 
+def _parse_iso_date_safe(raw: Any) -> date | None:
+    """Parse an ISO date prefix ``YYYY-MM-DD`` or return ``None``."""
+    if not isinstance(raw, str) or len(raw.strip()) < 10:
+        return None
+    try:
+        return date.fromisoformat(raw.strip()[:10])
+    except ValueError:
+        return None
+
+
+def _lifting_matches_apmd(ev: dict[str, Any], parsed_act_date: date | None) -> bool:
+    """Return True when a ``LIFTING_ORDER`` applies to the site's primary APMD.
+
+    Mirrors ``sample/enrich_history.py``: when OCR extracted ``lifted_apmd_date``,
+    requires it to match ``parsed_act_date`` within ``±14`` days so a lifting of
+    an older APMD published on or after a newer APMD never falsely marks the new
+    APMD as ``LIFTED``.
+    """
+    ev_date = _parse_iso_date_safe(ev.get("date"))
+    ocr_summary = ev.get("ocr_summary")
+    raw_lifted_ref = (
+        ocr_summary.get("lifted_apmd_date")
+        if isinstance(ocr_summary, dict)
+        else ev.get("lifted_apmd_date")
+    )
+    lifted_ref = _parse_iso_date_safe(raw_lifted_ref)
+
+    if parsed_act_date is None:
+        return ev_date is not None or lifted_ref is not None
+    if lifted_ref is not None:
+        return abs((lifted_ref - parsed_act_date).days) <= LIFTED_APMD_DATE_TOLERANCE_DAYS
+    return ev_date is not None and ev_date >= parsed_act_date
+
+
 def _compute_enforcement_status(
     *,
     act_date: str | None,
@@ -355,6 +390,8 @@ def _compute_enforcement_status(
     today: date,
 ) -> dict[str, Any]:
     """Deterministically compute ``SANCTIONED > LIFTED > OVERDUE > OPEN > NONE``."""
+    parsed_act_date = _parse_iso_date_safe(act_date)
+
     sanction_dates = sorted(
         str(ev["date"])
         for ev in timeline
@@ -367,25 +404,16 @@ def _compute_enforcement_status(
         for ev in timeline
         if ev.get("act_type") == "LIFTING_ORDER"
         and isinstance(ev.get("date"), str)
-        and (act_date is None or str(ev["date"]) >= act_date)
+        and _lifting_matches_apmd(ev, parsed_act_date)
     )
 
     deadlines: list[date] = []
-    parsed_act_date: date | None = None
-    if act_date:
-        try:
-            parsed_act_date = date.fromisoformat(act_date[:10])
-        except ValueError:
-            parsed_act_date = None
-
     for nc in non_conformities:
         raw_dl = nc.get("compliance_deadline_date")
-        if isinstance(raw_dl, str):
-            try:
-                deadlines.append(date.fromisoformat(raw_dl[:10]))
-                continue
-            except ValueError:
-                pass
+        parsed_dl = _parse_iso_date_safe(raw_dl)
+        if parsed_dl is not None:
+            deadlines.append(parsed_dl)
+            continue
         raw_months = nc.get("compliance_deadline_months")
         if (
             parsed_act_date is not None
@@ -399,9 +427,9 @@ def _compute_enforcement_status(
     has_apmd = any(ev.get("act_type") == "APMD_FORMAL_NOTICE" for ev in timeline)
 
     code: EnforcementStatusCode
-    if sanction_dates:
+    if sanction_dates and (not lifted_dates or lifted_dates[-1] <= sanction_dates[-1]):
         code = "SANCTIONED"
-    elif lifted_dates and (not act_date or lifted_dates[-1] >= act_date):
+    elif lifted_dates:
         code = "LIFTED"
     elif has_apmd or non_conformities:
         if earliest_dl is not None and earliest_dl < today:

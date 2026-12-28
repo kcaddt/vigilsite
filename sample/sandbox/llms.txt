@@ -9,12 +9,12 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 3. **Reverse-chronological timeline and Level 2 OCR summaries** (`"Historique des contrôles et arrêtés"`): DREAL inspections, formal notices, lifting orders, and sanctions linked directly to official Géorisques HTTPS PDFs.
 4. **Authorized ICPE rubriques and quantified capacities** (`"Rubriques et capacités autorisées"`): regime, Seveso tier, national priority flag, and authorized capacities.
 
-## Empirical Snapshot Metrics (Snapshot: 2026-12-11; APMDs: 2025-01-21 to 2026-12-07)
+## Empirical Snapshot Metrics (Snapshot: 2026-12-28; APMDs: 2025-01-21 to 2026-12-07)
 
 - **Upstream pool scanned:** 2,700 metropolitan ICPE sites inspected since 2025-01-01 (2,603 populated 14-digit SIRETs = 96.41%, format-checked; 15,099 published records: 9,217 inspection reports and 5,882 regulatory acts; excludes the separate 550-site sector seed pool).
 - **Enriched sample (non-probabilistic stratified):** 250 APMD-filtered ICPE establishments (246 unique SIRETs, 2 shared SIRET pairs, 2 without SIRET; 149 Autorisation, 101 Enregistrement, 0 Déclaration; 30 Seveso, 62 IED, 94 Priorité nationale) across 66 metropolitan departments. Protocol: 50 sector-seeded + 200 regional quotas (16-17 per mainland region, capped at 6 in Corsica) with early-stop API pagination and SIRET-first sorting — not a representative national sample.
 - **Scanned PDF barrier:** 226/250 (90.4%) primary APMD PDFs are scanned images (4.08 mean pages on scanned vs 4.00 across all N=250; 4.02 mean pages and 0.966 MB on the N=262 upstream probe).
-- **Structured findings:** 544 extracted non-conformities (2.18/site), 60/250 (24.0%) citing L.171-8 suspension risk, 170 OVERDUE (68.0%, earliest deadline passed with no lifting order published on Géorisques — not proof of ongoing violation; 0 post-APMD sanction orders, 3 APMDs include an in-text fine), 65 OPEN (26.0%, incl. 7 undated), 15 LIFTED (6.0%).
+- **Structured findings:** 656 extracted non-conformities (2.62/site), 13/250 (5.2%) citing L.171-8 suspension risk, 186 OVERDUE (74.4%, earliest deadline passed with no lifting order published on Géorisques — not proof of ongoing violation; 0 post-APMD sanction orders, 3 APMDs include an in-text fine), 49 OPEN (19.6%, incl. 7 undated), 15 LIFTED (6.0%).
 
 ## Public Sources and Licensing
 

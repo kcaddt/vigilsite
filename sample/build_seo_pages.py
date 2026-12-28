@@ -65,7 +65,7 @@ DATAGOUV_TIDY_CSV_SPECS: tuple[tuple[str, str], ...] = (
     ),
     (
         "barometre_icpe_2026_categories_nc.csv",
-        "Catégories de non-conformités : 544 constats et établissements touchés (UTF-8 sans BOM)",
+        "Catégories de non-conformités : constats et établissements touchés (UTF-8 sans BOM)",
     ),
     (
         "barometre_icpe_2026_delais_nc.csv",
@@ -993,10 +993,10 @@ RUBRIQUE_SPECS: dict[str, RubriqueSpec] = {
             "suspension L.171-8 ?"
         ),
         faq_operational_a=(
-            "Sur 30 sites classés 2713, 11 arrêtés (36,7 %, contre 24,0 % sur le panel) "
-            "évoquent un risque de suspension L.171-8. Ces chantiers de métaux cumulent souvent "
-            "défauts d'incendie (22 non-conformités), de rétention (13) et stockages non "
-            "conformes (12), avec 61 délais exprimés en mois sur 83 fixés à 3 mois ou moins."
+            "Sur 30 sites classés 2713, 3 arrêtés (10,0 %, contre 5,2 % sur le panel) "
+            "mentionnent explicitement une suspension L.171-8. Ces chantiers de métaux cumulent "
+            "souvent défauts d'incendie (31 non-conformités), de gestion des déchets (22) et de "
+            "rétention (15), avec 77 délais exprimés en mois sur 96 fixés à 3 mois ou moins."
         ),
         filter_param="WASTE",
         related_motif_slug="dechets-stockage",
@@ -1792,18 +1792,15 @@ _DEPT_EDITORIAL_PROFILES: dict[str, DeptEditorialProfile] = {
             "rejets atmosphériques."
         ),
         enforcement_reading_fr=(
-            "Sur 9 dossiers suivis dans le Finistère, 6 mentionnent un risque de suspension "
-            "L.171-8 (les 4 sites comportant des rubriques déchets 2712 à 2716 et 2 des 5 "
-            "autres sites), contre 24,0 % sur le panel de 250 sites, avec 4 échéances "
-            "dépassées sans levée publiée."
+            "Sur 9 dossiers suivis dans le Finistère, 1 mentionne explicitement un risque de "
+            "suspension L.171-8 (11,1 %, contre 5,2 % sur le panel de 250 sites), avec 4 "
+            "échéances dépassées sans levée publiée et 5 procédures encore en cours."
         ),
-        faq_q1=(
-            "Pourquoi la mention de suspension L.171-8 est-elle si fréquente dans le Finistère ?"
-        ),
+        faq_q1=("Quels types de dossiers ICPE dominent l'échantillon dans le Finistère ?"),
         faq_a1=(
-            "Sur cet effectif réduit de 9 sites, les 4 établissements comportant une rubrique "
-            "déchets (2712 à 2716) et 2 des 5 autres sites comportent un rappel explicite du "
-            "risque de suspension administrative L.171-8 dans l'arrêté préfectoral."
+            "Sur cet effectif réduit de 9 sites, 4 établissements comportent des rubriques "
+            "déchets (2712 à 2716), 3 portent la rubrique 1510 (entrepôts) et 3 la rubrique "
+            "2921 (refroidissement), avec 22 non-conformités extraites et 4 échéances dépassées."
         ),
         faq_q2="Quels points de contrôle dominent les inspections DREAL Bretagne dans le 29 ?",
         faq_a2=(
@@ -1853,8 +1850,8 @@ _DEPT_EDITORIAL_PROFILES: dict[str, DeptEditorialProfile] = {
         ),
         enforcement_reading_fr=(
             "Ce sous-échantillon compte 3 sites Seveso sur 8 et une moyenne de 7,6 inspections "
-            "archivées par établissement (médiane à 8,5), tandis que 1 arrêté sur 8 évoque un "
-            "risque de suspension L.171-8 (contre 24,0 % sur le panel de 250 sites)."
+            "archivées par établissement (médiane à 8,5), avec 7 échéances dépassées sur 8 "
+            "et aucune mention explicite de suspension L.171-8 (contre 5,2 % sur le panel)."
         ),
         faq_q1="Quelles rubriques caractérisent les dossiers ICPE dans les Alpes-Maritimes ?",
         faq_a1=(
@@ -4841,7 +4838,8 @@ def render_barometre_page(
             "description": (
                 "Agrégats statistiques anonymisés issus d'un échantillon stratifié non "
                 "probabiliste de 250 établissements ICPE (246 SIRET uniques, instantané du "
-                f"{snapshot_fr}) : lisibilité des PDF, 544 non-conformités, délais et composition "
+                f"{snapshot_fr}) : lisibilité des PDF, "
+                f"{metrics.total_non_conformities} non-conformités, délais et composition "
                 "par rubrique et département (zéro nom d'entreprise, zéro SIRET, zéro donnée "
                 "personnelle)."
             ),
@@ -6653,7 +6651,10 @@ def export_datagouv_tidy_csvs(
             "unit": "pourcent",
             "denominator_label": f"non_conformites_{metrics.total_non_conformities}",
             "snapshot_date": snap,
-            "scope_note": "Calculé sur l'ensemble des 544 non-conformités extraites",
+            "scope_note": (
+                f"Calculé sur l'ensemble des {metrics.total_non_conformities} "
+                "non-conformités extraites"
+            ),
         },
         {
             "metric_code": "STATUS_OVERDUE_SITES",

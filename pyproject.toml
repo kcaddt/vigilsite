@@ -43,6 +43,7 @@ select = ["E", "F", "I", "UP", "B", "S"]
 # Legacy discovery/sample scripts (frozen out of portal scope) use allowlisted
 # https:// urllib requests and hardcoded pdftotext/pdfinfo binaries.
 "discovery/seo_probe.py" = ["S310"]
+"sample/audit_ocr.py" = ["S603"]
 "sample/census_2026.py" = ["S101", "S310"]
 "sample/extract_sample.py" = ["S310", "S603"]
 "sample/probe_and_fetch.py" = ["S310", "S603"]

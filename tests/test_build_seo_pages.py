@@ -422,7 +422,7 @@ def test_compute_observatory_metrics_matches_sample_250_ground_truth(
     """Computed metrics match every verified empirical figure in sample_250.json with zero leaks."""
     metrics = bsp.compute_observatory_metrics(real_bundle)
 
-    assert metrics.snapshot_date == "2026-12-11"
+    assert metrics.snapshot_date == "2026-12-28"
     assert metrics.pool_sites_scanned == 2700
     assert metrics.pool_sites_with_valid_siret == 2603
     assert metrics.pool_siret_fill_rate_pct == 96.41
@@ -431,8 +431,8 @@ def test_compute_observatory_metrics_matches_sample_250_ground_truth(
     assert metrics.unique_sirets == 246
     assert metrics.missing_siret_sites == 2
     assert metrics.shared_siret_pairs == 2
-    assert metrics.explicit_calendar_deadline_ncs_count == 29
-    assert metrics.truly_unspecified_deadline_ncs_count == 30
+    assert metrics.explicit_calendar_deadline_ncs_count == 17
+    assert metrics.truly_unspecified_deadline_ncs_count == 15
     assert metrics.departments_covered == 66
     assert metrics.autorisation_count == 149
     assert metrics.enregistrement_count == 101
@@ -447,33 +447,33 @@ def test_compute_observatory_metrics_matches_sample_250_ground_truth(
     assert metrics.probe_pdf_count == 262
     assert metrics.pdf_mean_pages == 4.02
     assert metrics.pdf_mean_mb == 0.966
-    assert metrics.ncs_per_site == 2.18
-    assert metrics.short_deadline_ncs_count == 333
-    assert metrics.short_deadline_ncs_pct == 61.2
+    assert metrics.ncs_per_site == 2.62
+    assert metrics.short_deadline_ncs_count == 447
+    assert metrics.short_deadline_ncs_pct == 68.1
     assert metrics.timeline_events_total == 3136
     assert metrics.timeline_inspections_total == 1202
     assert metrics.timeline_acts_total == 1934
     assert metrics.l2_ocr_documents_extracted == 426
     assert metrics.l2_ocr_sites_covered == 248
-    assert metrics.total_non_conformities == 544
-    assert metrics.suspension_risk_count == 60
-    assert metrics.suspension_risk_pct == 24.0
-    assert metrics.overdue_count == 170
-    assert metrics.open_count == 65
+    assert metrics.total_non_conformities == 656
+    assert metrics.suspension_risk_count == 13
+    assert metrics.suspension_risk_pct == 5.2
+    assert metrics.overdue_count == 186
+    assert metrics.open_count == 49
     assert metrics.lifted_count == 15
     assert metrics.sanctioned_count == 0
 
     expected_cat_stats = {
-        "FIRE_SAFETY_SPRINKLER": ("FIRE", 151, 27.8, 99, 39.6),
-        "OTHER": ("AUTRES_TECHNIQUES", 96, 17.6, 62, 24.8),
-        "ADMINISTRATIVE_DECLARATION": ("ADMIN", 75, 13.8, 71, 28.4),
-        "RETENTION_CONTAINMENT": ("FIRE", 60, 11.0, 53, 21.2),
-        "WATER_DISCHARGE_VLE": ("WATER_AIR", 46, 8.5, 37, 14.8),
-        "WASTE_MANAGEMENT": ("WASTE", 40, 7.4, 37, 14.8),
-        "UNLABELED_OR_ILLEGAL_STORAGE": ("WASTE", 33, 6.1, 32, 12.8),
-        "AIR_EMISSIONS_VLE": ("WATER_AIR", 28, 5.1, 21, 8.4),
-        "NOISE_NUISANCE": ("ADMIN", 9, 1.7, 9, 3.6),
-        "PFAS_HAZARDOUS_SUBSTANCES": ("WATER_AIR", 6, 1.1, 6, 2.4),
+        "FIRE_SAFETY_SPRINKLER": ("FIRE", 189, 28.8, 99, 39.6),
+        "OTHER": ("AUTRES_TECHNIQUES", 128, 19.5, 69, 27.6),
+        "ADMINISTRATIVE_DECLARATION": ("ADMIN", 76, 11.6, 61, 24.4),
+        "RETENTION_CONTAINMENT": ("FIRE", 68, 10.4, 50, 20.0),
+        "WASTE_MANAGEMENT": ("WASTE", 66, 10.1, 48, 19.2),
+        "WATER_DISCHARGE_VLE": ("WATER_AIR", 54, 8.2, 39, 15.6),
+        "AIR_EMISSIONS_VLE": ("WATER_AIR", 37, 5.6, 24, 9.6),
+        "UNLABELED_OR_ILLEGAL_STORAGE": ("WASTE", 22, 3.4, 20, 8.0),
+        "NOISE_NUISANCE": ("ADMIN", 9, 1.4, 8, 3.2),
+        "PFAS_HAZARDOUS_SUBSTANCES": ("WATER_AIR", 7, 1.1, 6, 2.4),
     }
     actual_cat_stats = {
         item.code: (
@@ -495,20 +495,20 @@ def test_compute_observatory_metrics_matches_sample_250_ground_truth(
     motif_by_key = {m.key: m for m in metrics.motifs}
     assert set(motif_by_key) == {"FIRE", "WATER_AIR", "WASTE", "ADMIN"}
     assert (motif_by_key["FIRE"].sites_count, motif_by_key["FIRE"].non_conformities_count) == (
-        129,
-        211,
+        127,
+        257,
     )
     assert (
         motif_by_key["WATER_AIR"].sites_count,
         motif_by_key["WATER_AIR"].non_conformities_count,
-    ) == (63, 80)
+    ) == (66, 98)
     assert (motif_by_key["WASTE"].sites_count, motif_by_key["WASTE"].non_conformities_count) == (
-        63,
-        73,
+        60,
+        88,
     )
     assert (motif_by_key["ADMIN"].sites_count, motif_by_key["ADMIN"].non_conformities_count) == (
-        122,
-        180,
+        124,
+        213,
     )
 
     assert tuple(r.code for r in metrics.top_rubriques) == _EXPECTED_RUBRIQUE_CODES
@@ -525,11 +525,11 @@ def test_compute_observatory_metrics_matches_sample_250_ground_truth(
     assert other_depts.departments_count == 49
     assert other_depts.sites_count == 114
     assert other_depts.sites_share_pct == 45.6
-    assert other_depts.non_conformities_count == 244
-    assert other_depts.overdue_sites_count == 78
-    assert other_depts.open_sites_count == 26
+    assert other_depts.non_conformities_count == 303
+    assert other_depts.overdue_sites_count == 85
+    assert other_depts.open_sites_count == 19
     assert other_depts.lifted_sites_count == 10
-    assert other_depts.suspension_risk_sites_count == 25
+    assert other_depts.suspension_risk_sites_count == 6
     assert other_depts.seveso_sites_count == 9
     assert other_depts.ied_sites_count == 24
 
@@ -698,11 +698,11 @@ def test_barometre_svg_charts_are_csp_safe_and_accessible(real_bundle: dict[str,
         assert "&" not in svg_html
 
     assert "bar-svg-fill-fire" in cat_svg
-    assert "151" in cat_svg
-    assert "60" in cat_svg
+    assert "189" in cat_svg
+    assert "68" in cat_svg
     assert "bar-svg-fill-ok" in status_svg
-    assert "170" in status_svg
-    assert "65" in status_svg
+    assert "186" in status_svg
+    assert "49" in status_svg
     assert "15" in status_svg
 
 
@@ -791,15 +791,15 @@ def _assert_valid_datagouv_tidy_csvs(datagouv_dir: Path, real_bundle: dict[str, 
     assert int(float(ind_by_code["SAMPLE_VALID_SIRET_SITES"]["value"])) == 248
     assert int(float(ind_by_code["SAMPLE_UNIQUE_SIRETS"]["value"])) == 246
     assert int(float(ind_by_code["SAMPLE_MISSING_SIRET_SITES"]["value"])) == 2
-    assert int(float(ind_by_code["NON_CONFORMITIES_TOTAL"]["value"])) == 544
-    assert int(float(ind_by_code["STATUS_OVERDUE_SITES"]["value"])) == 170
-    assert int(float(ind_by_code["STATUS_OPEN_SITES"]["value"])) == 65
+    assert int(float(ind_by_code["NON_CONFORMITIES_TOTAL"]["value"])) == 656
+    assert int(float(ind_by_code["STATUS_OVERDUE_SITES"]["value"])) == 186
+    assert int(float(ind_by_code["STATUS_OPEN_SITES"]["value"])) == 49
     assert int(float(ind_by_code["STATUS_LIFTED_SITES"]["value"])) == 15
     assert int(float(ind_by_code["STATUS_POST_APMD_SANCTIONED_SITES"]["value"])) == 0
     assert int(float(ind_by_code["APMD_TEXT_FINE_OR_ASTREINTE_SITES"]["value"])) == 3
-    assert int(float(ind_by_code["SUSPENSION_RISK_L171_8_SITES"]["value"])) == 60
+    assert int(float(ind_by_code["SUSPENSION_RISK_L171_8_SITES"]["value"])) == 13
 
-    # 2. categories_nc.csv: exact 10 rows summing to 544 NCs, OTHER -> AUTRES_TECHNIQUES.
+    # 2. categories_nc.csv: exact 10 rows summing to 656 NCs, OTHER -> AUTRES_TECHNIQUES.
     cat_headers, cat_rows = parsed_tables["barometre_icpe_2026_categories_nc.csv"]
     assert cat_headers == [
         "category_code",
@@ -811,19 +811,19 @@ def _assert_valid_datagouv_tidy_csvs(datagouv_dir: Path, real_bundle: dict[str, 
         "sites_affected_pct",
     ]
     assert len(cat_rows) == 10
-    assert sum(int(r["nc_count"]) for r in cat_rows) == 544
+    assert sum(int(r["nc_count"]) for r in cat_rows) == 656
     cat_by_code = {r["category_code"]: r for r in cat_rows}
     assert cat_by_code["OTHER"]["motif_group"] == "AUTRES_TECHNIQUES"
-    assert cat_by_code["OTHER"]["nc_count"] == "96"
-    assert cat_by_code["OTHER"]["sites_affected_count"] == "62"
-    assert float(cat_by_code["OTHER"]["sites_affected_pct"]) == 24.8
+    assert cat_by_code["OTHER"]["nc_count"] == "128"
+    assert cat_by_code["OTHER"]["sites_affected_count"] == "69"
+    assert float(cat_by_code["OTHER"]["sites_affected_pct"]) == 27.6
     assert cat_by_code["FIRE_SAFETY_SPRINKLER"]["sites_affected_count"] == "99"
 
-    # 3. delais_nc.csv: exact 6 rows summing to 544 NCs.
+    # 3. delais_nc.csv: exact 6 rows summing to 656 NCs.
     del_headers, del_rows = parsed_tables["barometre_icpe_2026_delais_nc.csv"]
     assert del_headers == ["deadline_bucket", "label_fr", "nc_count", "nc_share_pct"]
     assert len(del_rows) == 6
-    assert sum(int(r["nc_count"]) for r in del_rows) == 544
+    assert sum(int(r["nc_count"]) for r in del_rows) == 656
 
     # 4. rubriques_echantillon.csv: exact 10 rows with multi_label_note.
     rub_headers, rub_rows = parsed_tables["barometre_icpe_2026_rubriques_echantillon.csv"]
@@ -873,11 +873,11 @@ def _assert_valid_datagouv_tidy_csvs(datagouv_dir: Path, real_bundle: dict[str, 
     assert int(dep_rows[-1]["sites_count"]) == 114
     assert sum(int(r["sites_count"]) for r in dep_rows) == 250
     assert round(sum(float(r["sites_share_pct"]) for r in dep_rows), 1) == 100.0
-    assert sum(int(r["nc_count"]) for r in dep_rows) == 544
-    assert sum(int(r["overdue_sites_count"]) for r in dep_rows) == 170
-    assert sum(int(r["open_sites_count"]) for r in dep_rows) == 65
+    assert sum(int(r["nc_count"]) for r in dep_rows) == 656
+    assert sum(int(r["overdue_sites_count"]) for r in dep_rows) == 186
+    assert sum(int(r["open_sites_count"]) for r in dep_rows) == 49
     assert sum(int(r["lifted_sites_count"]) for r in dep_rows) == 15
-    assert sum(int(r["suspension_risk_sites_count"]) for r in dep_rows) == 60
+    assert sum(int(r["suspension_risk_sites_count"]) for r in dep_rows) == 13
     assert sum(int(r["seveso_sites_count"]) for r in dep_rows) == 30
     assert sum(int(r["ied_sites_count"]) for r in dep_rows) == 62
 
@@ -1165,14 +1165,14 @@ def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invarian
     global_map = {row["code"]: row for row in csv_rows if row["section"] == "GLOBAL"}
     assert "NON_CONFORMITIES_TOTAL" not in global_map
     assert global_map["ENRICHED_SAMPLE_ESTABLISHMENTS"]["sites_count"] == "250"
-    assert global_map["ENRICHED_SAMPLE_ESTABLISHMENTS"]["non_conformities_count"] == "544"
+    assert global_map["ENRICHED_SAMPLE_ESTABLISHMENTS"]["non_conformities_count"] == "656"
     for row in csv_rows:
         if row["section"] in {"CATEGORY", "DEADLINE_BUCKET"}:
-            assert row["share_denominator"] == "non_conformities_544"
+            assert row["share_denominator"] == "non_conformities_656"
     dept_csv_rows = [row for row in csv_rows if row["section"] == "DEPARTMENT"]
     assert any(row["code"] == "AUTRES" and row["sites_count"] == "114" for row in dept_csv_rows)
     assert sum(int(row["sites_count"]) for row in dept_csv_rows) == 250
-    assert sum(int(row["non_conformities_count"]) for row in dept_csv_rows) == 544
+    assert sum(int(row["non_conformities_count"]) for row in dept_csv_rows) == 656
     unspec_row = next(
         row
         for row in csv_rows
@@ -1193,7 +1193,7 @@ def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invarian
     assert agg_json["global_metrics"]["valid_siret_sites"] == 248
     assert agg_json["global_metrics"]["unique_sirets"] == 246
     assert agg_json["global_metrics"]["missing_siret_sites"] == 2
-    assert agg_json["global_metrics"]["total_non_conformities"] == 544
+    assert agg_json["global_metrics"]["total_non_conformities"] == 656
     methodology = agg_json["methodology"]
     sampling = agg_json["sampling_design"]
     assert sampling["total_establishments"] == 250
