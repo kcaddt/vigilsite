@@ -1248,11 +1248,17 @@ def _run_mirror_pdfs(
             seen_urls.add(doc.canonical_url)
             candidates.append((site_id, doc))
 
+    if config.ocr_scope == "enforcement-only":
+        candidates = [(sid, doc) for sid, doc in candidates if doc.kind in ENFORCEMENT_KINDS]
+    else:
+        candidates.sort(key=lambda pair: 0 if pair[1].kind in ENFORCEMENT_KINDS else 1)
+
     logger.info(
-        "mirror-pdfs: total_sites=%d already_indexed=%d candidates_to_mirror=%d",
+        "mirror-pdfs: total_sites=%d already_indexed=%d candidates_to_mirror=%d ocr_scope=%s",
         len(sites_by_id),
         len(pdf_index),
         len(candidates),
+        config.ocr_scope,
     )
 
     uploaded = 0
