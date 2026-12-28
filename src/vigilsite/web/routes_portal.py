@@ -15,6 +15,7 @@ from typing import Annotated, Final, cast
 
 from fastapi import APIRouter, Depends, Form, Query, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 from vigilsite.domain.models import AuthenticatedContext, DigestFrequency
 from vigilsite.domain.tiers import TIER_SPECS, TierCode
@@ -25,6 +26,7 @@ from vigilsite.exceptions import (
     ValidationError,
     VigilSiteError,
 )
+from vigilsite.services.portfolio_service import MAX_MODAL_BATCH_ADD_SITES
 from vigilsite.web.dependencies import (
     build_portal_context,
     clear_session_cookie,
@@ -258,6 +260,42 @@ async def api_catalog_search(
     portfolio_service = get_portfolio_service(request)
     result = portfolio_service.search_catalog_for_workspace(ctx, q, limit=limit)
     return JSONResponse(result.model_dump(mode="json"))
+
+
+class WatchlistBatchAddPayload(BaseModel):
+    """Strict JSON payload for atomic multi-select catalog watchlist addition."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    site_ids: list[str] = Field(min_length=1, max_length=MAX_MODAL_BATCH_ADD_SITES)
+
+
+@router.post("/api/watchlist/add-batch", dependencies=[Depends(require_csrf)])
+async def api_watchlist_add_batch(
+    request: Request,
+    payload: WatchlistBatchAddPayload,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+) -> JSONResponse:
+    """Atomically add multiple selected pre-indexed ICPE sites to the workspace."""
+    enforce_api_rate_limit(
+        request,
+        scope="mutation:watchlist_add_batch",
+        subject=ctx.workspace.workspace_id,
+        limit=30,
+        window_seconds=60,
+    )
+    portfolio_service = get_portfolio_service(request)
+    added_entries, total_watched = portfolio_service.add_sites_batch(
+        ctx,
+        payload.site_ids,
+    )
+    return JSONResponse(
+        {
+            "added_count": len(added_entries),
+            "total_watched": total_watched,
+            "siret_limit": ctx.workspace.siret_limit,
+        }
+    )
 
 
 @router.post("/watchlist/add", dependencies=[Depends(require_csrf)])

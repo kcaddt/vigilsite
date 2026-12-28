@@ -1546,3 +1546,93 @@ def test_prelaunch_allowed_login_domains_blocks_external_and_allows_vigilsite(
     _login_client(client, email_sender, "lucien@vigilsite.com")
     assert client.get("/").status_code == 200
     assert client.get("/admin").status_code == 200
+
+
+def test_watchlist_batch_add_api_auth_csrf_quota_and_tenant_isolation(
+    catalog_repo: SqliteCatalogRepository,
+    sample_sites: list[SiteSummary],
+) -> None:
+    """POST /api/watchlist/add-batch enforces auth, CSRF, schema, atomic quota, and isolation."""
+    tenant_repo, email_sender, _, app, client_a = _make_stack(
+        catalog_repo,
+        rate_limit_enabled=False,
+    )
+    site_ids = [s.site_id for s in sample_sites[:6]]
+
+    # 1. Unauthenticated request returns 401 JSON.
+    unauth = client_a.post("/api/watchlist/add-batch", json={"site_ids": [site_ids[0]]})
+    assert unauth.status_code == 401
+
+    csrf_a = _login_client(client_a, email_sender, "alice@usine-batch-a.fr")
+
+    # 2. Missing or invalid CSRF token fails closed with 403.
+    no_csrf = client_a.post(
+        "/api/watchlist/add-batch",
+        json={"site_ids": [site_ids[0]]},
+    )
+    assert no_csrf.status_code == 403
+    bad_csrf = client_a.post(
+        "/api/watchlist/add-batch",
+        headers={"X-CSRF-Token": "invalid-csrf-token"},
+        json={"site_ids": [site_ids[0]]},
+    )
+    assert bad_csrf.status_code == 403
+
+    # 3. Extra forbidden payload keys rejected (strict extra="forbid").
+    extra_field = client_a.post(
+        "/api/watchlist/add-batch",
+        headers={"X-CSRF-Token": csrf_a},
+        json={"site_ids": [site_ids[0]], "workspace_id": "ws_attacker"},
+    )
+    assert extra_field.status_code == 400
+
+    # 4. Valid multi-select batch add on Free workspace (3 of 5 SIRET).
+    resp_ok = client_a.post(
+        "/api/watchlist/add-batch",
+        headers={"X-CSRF-Token": csrf_a},
+        json={"site_ids": site_ids[:3]},
+    )
+    assert resp_ok.status_code == 200
+    assert resp_ok.json() == {"added_count": 3, "total_watched": 3, "siret_limit": 5}
+
+    home_flash = client_a.get("/?flash=sites_added_batch")
+    assert home_flash.status_code == 200
+    assert "Établissements ajoutés à votre veille ICPE." in home_flash.text
+    for sid in site_ids[:3]:
+        assert sid in home_flash.text
+
+    # 5. Re-submitting an existing site + 1 new site adds only the new site and emits QUOTA_80PCT.
+    resp_mix = client_a.post(
+        "/api/watchlist/add-batch",
+        headers={"X-CSRF-Token": csrf_a},
+        json={"site_ids": [site_ids[0], site_ids[3]]},
+    )
+    assert resp_mix.status_code == 200
+    assert resp_mix.json() == {"added_count": 1, "total_watched": 4, "siret_limit": 5}
+    assert len(tenant_repo.list_canary_requests(event_type="QUOTA_80PCT")) == 1
+
+    # 6. Over-quota batch (2 new sites vs 1 remaining slot) returns 409 JSON with 0 partial writes.
+    resp_over = client_a.post(
+        "/api/watchlist/add-batch",
+        headers={"X-CSRF-Token": csrf_a},
+        json={"site_ids": [site_ids[4], site_ids[5]]},
+    )
+    assert resp_over.status_code == 409
+    assert resp_over.json()["code"] == "QUOTA_EXCEEDED"
+    assert resp_over.json()["limit"] == 5
+
+    # 7. Unknown pre-indexed site_id returns 404 JSON without modifying watchlist.
+    resp_missing = client_a.post(
+        "/api/watchlist/add-batch",
+        headers={"X-CSRF-Token": csrf_a},
+        json={"site_ids": ["9999999999"]},
+    )
+    assert resp_missing.status_code == 404
+
+    # 8. Cross-tenant isolation: Workspace B sees 0 of Workspace A's sites.
+    client_b = TestClient(app, base_url=DEFAULT_TEST_BASE_URL)
+    _login_client(client_b, email_sender, "bob@usine-batch-b.fr")
+    home_b = client_b.get("/")
+    assert home_b.status_code == 200
+    assert "portfolio-empty-onboarding" in home_b.text
+    assert site_ids[3] not in home_b.text

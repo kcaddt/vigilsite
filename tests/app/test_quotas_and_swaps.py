@@ -816,6 +816,73 @@ class TestQuotasAndSwaps:
         with pytest.raises(NotFoundError):
             svc.add_site(ctx, "9999999999", now=BASE_NOW + timedelta(minutes=11))
 
+    def test_add_sites_batch_atomic_dedup_quota_and_80pct_signal(
+        self, sample_catalog: FakeCatalogRepository
+    ) -> None:
+        """Batch modal add deduplicates, enforces quota atomically, and fires QUOTA_80PCT once."""
+        tenant = FakeTenantRepository()
+        ctx = tenant.seed_workspace(
+            _make_workspace("ws-free-batch", tier="free", siret_limit=5),
+            _make_user("usr-b", "batch@cabinet-ssp-demo.fr"),
+        )
+        svc = PortfolioService(tenant, sample_catalog)
+
+        # Duplicate ID in payload is deduplicated; reaching 4/5 fires QUOTA_80PCT once.
+        added, total = svc.add_sites_batch(
+            ctx,
+            ["0003800001", "0003800002", "0003800002", "0003800003", "0003800004"],
+            now=BASE_NOW,
+        )
+        assert [entry.site_id for entry in added] == [
+            "0003800001",
+            "0003800002",
+            "0003800003",
+            "0003800004",
+        ]
+        assert total == 4
+        signals = tenant.list_canary_requests(event_type="QUOTA_80PCT")
+        assert len(signals) == 1
+        assert signals[0].workspace_id == "ws-free-batch"
+        assert "11111111100011" not in signals[0].payload_summary
+
+        # Batch exceeding remaining quota (2 new vs 1 slot) fails atomically with 0 writes.
+        with pytest.raises(QuotaExceededError) as exc_info:
+            svc.add_sites_batch(
+                ctx,
+                ["0003800005", "0003800006"],
+                now=BASE_NOW + timedelta(minutes=1),
+            )
+        assert exc_info.value.limit == 5
+        assert tenant.count_watchlist("ws-free-batch") == 4
+
+        # Batch mixing an already-watched site + 1 new site succeeds without duplicating signal.
+        added_next, total_next = svc.add_sites_batch(
+            ctx,
+            ["0003800001", "0003800005"],
+            now=BASE_NOW + timedelta(minutes=2),
+        )
+        assert [entry.site_id for entry in added_next] == ["0003800005"]
+        assert total_next == 5
+        assert len(tenant.list_canary_requests(event_type="QUOTA_80PCT")) == 1
+
+        # Validation & catalog checks.
+        with pytest.raises(ValidationError):
+            svc.add_sites_batch(ctx, [], now=BASE_NOW)
+        with pytest.raises(ValidationError):
+            svc.add_sites_batch(ctx, ["bad/id"], now=BASE_NOW)
+        with pytest.raises(ValidationError):
+            svc.add_sites_batch(ctx, [f"000380{i:04d}" for i in range(51)], now=BASE_NOW)
+        with pytest.raises(NotFoundError):
+            svc.add_sites_batch(ctx, ["9999999999"], now=BASE_NOW)
+
+        # Suspended workspace rejected before touching catalog or tenant store.
+        susp_ctx = tenant.seed_workspace(
+            _make_workspace("ws-susp-batch", status="suspended"),
+            _make_user("usr-sb", "susp-batch@cabinet-ssp-demo.fr"),
+        )
+        with pytest.raises(WorkspaceSuspendedError):
+            svc.add_sites_batch(susp_ctx, ["0003800001"], now=BASE_NOW)
+
     def test_two_swaps_per_30d_and_two_minute_typo_grace(
         self, sample_catalog: FakeCatalogRepository
     ) -> None:

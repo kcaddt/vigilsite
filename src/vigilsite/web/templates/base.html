@@ -251,15 +251,23 @@
   </div>
 
   <!-- MODAL: ADD SITE FROM PRE-INDEXED CATALOG -->
-  <div id="add-site-modal" class="vs-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-site-title">
+  <div
+    id="add-site-modal"
+    class="vs-modal-backdrop hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="add-site-title"
+    data-watched-count="{{ kpis.total_watched }}"
+    data-siret-limit="{{ ctx.workspace.siret_limit }}"
+  >
     <div class="vs-modal">
       <div class="vs-modal-head">
-        <h2 id="add-site-title" class="vs-h2">Ajouter un établissement pré-indexé (Géorisques)</h2>
+        <h2 id="add-site-title" class="vs-h2">Ajouter des établissements pré-indexés (Géorisques)</h2>
         <button id="close-add-modal" type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Fermer</button>
       </div>
       <div class="vs-modal-body">
         <p class="vs-text-muted">
-          Sélectionnez un établissement issu de la base Géorisques pré-indexée (<strong class="tabular-nums">{{ kpis.total_watched }} / {{ ctx.workspace.siret_limit }} SIRET</strong>).
+          Cochez un ou plusieurs établissements issus de la base Géorisques pré-indexée (<strong class="tabular-nums">{{ kpis.total_watched }} / {{ ctx.workspace.siret_limit }} SIRET</strong>). Vous pouvez enchaîner plusieurs recherches avant de valider.
         </p>
 
         {% if not ctx.workspace.is_paid and swap_status %}
@@ -291,18 +299,37 @@
         </div>
 
         <div id="catalog-list" class="vs-modal-list vs-divide"></div>
+
+        <div id="catalog-selected-tray" class="vs-selected-tray hidden" aria-live="polite">
+          <div class="vs-row-between">
+            <strong id="catalog-selected-label" class="vs-text-xs tabular-nums">0 établissement sélectionné</strong>
+            <button id="catalog-clear-selection" type="button" class="vs-link-underline vs-link-btn vs-focus">Tout effacer</button>
+          </div>
+          <div id="catalog-selected-chips" class="vs-selected-chips"></div>
+        </div>
+
+        <div id="catalog-quota-alert" role="alert" class="vs-alert-box vs-alert-warn vs-alert-compact vs-row-between hidden">
+          <span id="catalog-quota-alert-text">Quota de l'espace atteint.</span>
+          <a href="/offres?reason=quota" class="vs-link-underline vs-focus shrink-0">Voir les offres →</a>
+        </div>
+
+        <p id="catalog-batch-error" role="alert" class="hidden vs-text-xs vs-text-crit"></p>
       </div>
 
       <div class="vs-modal-foot">
-        <span class="vs-text-muted">Plusieurs établissements à suivre ?</span>
-        {% if ctx.workspace.is_paid %}
-          <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Importer CSV (lot)</button>
-        {% else %}
-          <a href="/offres?reason=csv_batch" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">
-            <span>Importer CSV (lot)</span>
-            <span class="vs-badge vs-badge-neutral">Extension</span>
-          </a>
-        {% endif %}
+        <div class="vs-row">
+          {% if ctx.workspace.is_paid %}
+            <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Importer CSV (lot)</button>
+          {% else %}
+            <a href="/offres?reason=csv_batch" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">
+              <span>Importer CSV (lot)</span>
+              <span class="vs-badge vs-badge-neutral">Extension</span>
+            </a>
+          {% endif %}
+        </div>
+        <button id="catalog-batch-add-btn" type="button" class="vs-btn vs-btn-sm vs-btn-primary vs-btn-strong vs-focus" disabled>
+          Ajouter la sélection
+        </button>
       </div>
     </div>
   </div>

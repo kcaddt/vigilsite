@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **Multi-Select SIRET Picker & Atomic Batch Add (`POST /api/watchlist/add-batch`)**: Replaced single-submit `+ Suivre` forms inside `#add-site-modal` and the `0 / 5` first-access onboarding search (`#portfolio-empty-onboarding`) with left-aligned checkboxes, a cross-query persistent selection tray with removable chips, live client-side + atomic server-side quota enforcement across all tiers, and idempotent `QUOTA_80PCT` signaling (while preserving SSR single-add fallback when JS is disabled).
 - **Pre-Launch Domain Gate (`ALLOWED_LOGIN_DOMAINS`)**: Added optional comma-separated corporate login allowlist (`ALLOWED_LOGIN_DOMAINS=vigilsite.com` during pre-launch, cleared via zero-rebuild Cloud Run env update on public launch) enforced across Magic Link issuance, read-only inspection, atomic verification, and active session validation (`90c672b`).
 - **Search Engine Non-Indexation (`X-Robots-Tag`)**: Added `X-Robots-Tag: noindex, nofollow` to all non-static portal HTTP responses in `SecurityHeadersMiddleware` so `app.vigilsite.com` never competes with `vigilsite.com` SEO (`90c672b`).
 - **Documentation**: Updated `README.md` for full Option A portal coverage and added this `CHANGELOG.md`.

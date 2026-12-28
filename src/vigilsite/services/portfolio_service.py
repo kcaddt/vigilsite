@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 import re
 import secrets
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Final
 
@@ -85,6 +86,7 @@ ALLOWED_CANARY_EVENT_TYPES: Final[frozenset[str]] = frozenset(
 MAX_QUERY_LENGTH: Final[int] = 200
 MAX_PAGE_SIZE: Final[int] = 200
 MAX_SEARCH_LIMIT: Final[int] = 100
+MAX_MODAL_BATCH_ADD_SITES: Final[int] = 50
 MAX_CANARY_PAYLOAD_LENGTH: Final[int] = 2000
 RGPD_DELETE_CONFIRMATION: Final[str] = "SUPPRIMER"
 
@@ -632,34 +634,107 @@ class PortfolioService:
             now=now_utc,
         )
 
-        # Emit at most one QUOTA_80PCT Canary signal per Free workspace without SIRET data.
-        if (
-            ctx.workspace.tier == "free"
-            and ctx.workspace.siret_limit > 0
-            and (new_count / ctx.workspace.siret_limit) >= QUOTA_ALERT_THRESHOLD_RATIO
-        ):
-            existing = self._tenant_repo.list_canary_requests(
-                event_type="QUOTA_80PCT",
-                workspace_id=workspace_id,
-            )
-            if not existing:
-                signal = CanaryRequest(
-                    request_id=f"req-{secrets.token_hex(8)}",
-                    workspace_id=workspace_id,
-                    user_email=ctx.user.email_canonical,
-                    user_masked_email=ctx.user.email_masked,
-                    event_type="QUOTA_80PCT",
-                    status="new",
-                    payload_summary=(
-                        f"Free workspace reached {new_count}/{ctx.workspace.siret_limit} "
-                        "watched SIRET quota threshold."
-                    ),
-                    suggested_tier="essentiel",
-                    created_at=now_utc,
-                )
-                self._tenant_repo.create_canary_request(signal)
-
+        self._maybe_emit_quota_80pct_signal(ctx, new_count=new_count, now_utc=now_utc)
         return entry, new_count
+
+    def add_sites_batch(
+        self,
+        ctx: AuthenticatedContext,
+        site_ids: Sequence[str],
+        *,
+        now: datetime | None = None,
+    ) -> tuple[list[WatchlistEntry], int]:
+        """Atomically add multiple pre-indexed ICPE sites to the caller's workspace.
+
+        Available across all tiers (including Free, subject to ``siret_limit``)
+        to power multi-select addition in the catalog search modal and 0-SIRET
+        onboarding without triggering live scraping or OCR.
+
+        Args:
+            ctx: Authenticated caller context.
+            site_ids: Sequence of pre-indexed ICPE site identifiers to add.
+            now: Optional UTC timestamp.
+
+        Returns:
+            Tuple of ``(newly_added_entries, new_watchlist_count)``.
+
+        Raises:
+            WorkspaceSuspendedError: If the caller's workspace is suspended.
+            ValidationError: If ``site_ids`` is empty, exceeds
+                ``MAX_MODAL_BATCH_ADD_SITES``, or contains invalid site IDs.
+            NotFoundError: If any requested site is absent from the catalog.
+            QuotaExceededError: If adding the batch would exceed ``siret_limit``.
+        """
+        workspace_id, user_id = _require_active_workspace(ctx)
+        if len(site_ids) > MAX_MODAL_BATCH_ADD_SITES:
+            msg = f"Cannot add more than {MAX_MODAL_BATCH_ADD_SITES} sites in a single selection."
+            raise ValidationError(msg)
+
+        unique_ids: list[str] = []
+        seen: set[str] = set()
+        for raw_id in site_ids:
+            validated_id = _validate_site_id(raw_id)
+            if validated_id not in seen:
+                seen.add(validated_id)
+                unique_ids.append(validated_id)
+
+        if not unique_ids:
+            msg = "At least one valid ICPE site_id is required."
+            raise ValidationError(msg)
+
+        found_sites = self._catalog_repo.get_sites_by_ids(unique_ids)
+        found_ids = {site.site_id for site in found_sites}
+        missing = [sid for sid in unique_ids if sid not in found_ids]
+        if missing:
+            msg = f"ICPE site(s) not found in pre-indexed catalog: {', '.join(missing[:5])}."
+            raise NotFoundError(msg)
+
+        now_utc = _utc_now(now)
+        added_entries, new_count = self._tenant_repo.add_watchlist_entries_atomic(
+            workspace_id,
+            unique_ids,
+            user_id,
+            now=now_utc,
+        )
+        self._maybe_emit_quota_80pct_signal(ctx, new_count=new_count, now_utc=now_utc)
+        return added_entries, new_count
+
+    def _maybe_emit_quota_80pct_signal(
+        self,
+        ctx: AuthenticatedContext,
+        *,
+        new_count: int,
+        now_utc: datetime,
+    ) -> None:
+        """Idempotently emit a zero-SIRET ``QUOTA_80PCT`` signal on Free workspaces."""
+        workspace_id = ctx.workspace.workspace_id
+        if (
+            ctx.workspace.tier != "free"
+            or ctx.workspace.siret_limit <= 0
+            or (new_count / ctx.workspace.siret_limit) < QUOTA_ALERT_THRESHOLD_RATIO
+        ):
+            return
+        existing = self._tenant_repo.list_canary_requests(
+            event_type="QUOTA_80PCT",
+            workspace_id=workspace_id,
+        )
+        if existing:
+            return
+        signal = CanaryRequest(
+            request_id=f"req-{secrets.token_hex(8)}",
+            workspace_id=workspace_id,
+            user_email=ctx.user.email_canonical,
+            user_masked_email=ctx.user.email_masked,
+            event_type="QUOTA_80PCT",
+            status="new",
+            payload_summary=(
+                f"Free workspace reached {new_count}/{ctx.workspace.siret_limit} "
+                "watched SIRET quota threshold."
+            ),
+            suggested_tier="essentiel",
+            created_at=now_utc,
+        )
+        self._tenant_repo.create_canary_request(signal)
 
     def remove_site(
         self,

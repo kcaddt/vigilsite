@@ -46,13 +46,6 @@
     if (text !== undefined && text !== null) node.textContent = String(text);
     return node;
   }
-  function hiddenInput(name, value) {
-    var inp = document.createElement("input");
-    inp.type = "hidden";
-    inp.name = name;
-    inp.value = String(value || "");
-    return inp;
-  }
   function showToast(msg) {
     var toast = $("toast");
     if (!toast) return;
@@ -120,7 +113,7 @@
     else if (sidebar && sidebar.classList.contains("is-open")) setMobileNav(false);
   });
 
-  /* 3. Pre-Indexed Catalog Live Search (Add-Site Modal & 0/5 Onboarding) */
+  /* 3. Pre-Indexed Catalog Multi-Select Search (Add-Site Modal & 0/5 Onboarding) */
   function statusBadgeNode(site) {
     var code = site.status_code || "NONE";
     if (code === "OVERDUE" || code === "SANCTIONED") return el("span", "vs-badge vs-badge-crit", site.status_label || "APMD");
@@ -128,44 +121,158 @@
     if (code === "LIFTED") return el("span", "vs-badge vs-badge-clear", "Levée publiée");
     return el("span", "vs-badge vs-badge-neutral", "Aucune APMD active");
   }
-  function buildCatalogRow(hit, nextUrl) {
-    var site = hit.site || {};
-    var row = el("div", "vs-modal-row");
-    var left = el("div", "min-w-0");
-    var head = el("div", "vs-row");
-    head.appendChild(el("span", "vs-text-sm", site.name || site.site_id || ""));
-    head.appendChild(statusBadgeNode(site));
-    var bits = [];
-    if (site.siret) bits.push("SIRET " + site.siret);
-    if (site.site_id) bits.push("AIOT " + site.site_id);
-    if (site.city) bits.push(site.city + (site.dept ? " (" + site.dept + ")" : ""));
-    left.appendChild(head);
-    left.appendChild(el("div", "vs-text-xs vs-text-dim tabular-nums", bits.join(" · ")));
-    row.appendChild(left);
-    if (hit.is_watched) {
-      row.appendChild(el("span", "vs-badge vs-badge-clear shrink-0", "Déjà suivi"));
-      return row;
-    }
-    var form = el("form", "vs-inline-form shrink-0");
-    form.method = "post";
-    form.action = "/watchlist/add";
-    form.appendChild(hiddenInput("csrf_token", getCsrfToken()));
-    form.appendChild(hiddenInput("site_id", site.site_id || ""));
-    if (nextUrl && /^\/[A-Za-z0-9/_-]*$/.test(nextUrl)) form.appendChild(hiddenInput("next_url", nextUrl));
-    var btn = el("button", "vs-btn vs-btn-sm vs-btn-primary vs-focus", "+ Suivre");
-    btn.type = "submit";
-    form.appendChild(btn);
-    row.appendChild(form);
-    return row;
-  }
-  function attachCatalogSearch(inputEl, listEl, countEl, nextUrl) {
-    if (!inputEl || !listEl) return null;
+
+  function createCatalogPicker(cfg) {
+    if (!cfg || !cfg.hostEl || !cfg.inputEl || !cfg.listEl) return null;
+    var watchedCount = Math.max(0, parseInt(cfg.hostEl.getAttribute("data-watched-count") || "0", 10) || 0);
+    var siretLimit = Math.max(0, parseInt(cfg.hostEl.getAttribute("data-siret-limit") || "0", 10) || 0);
+    var remainingQuota = Math.max(0, siretLimit - watchedCount);
+    var selectedMap = {};
+    var submitting = false;
     var timer = null;
     var reqSeq = 0;
+
+    function setPickerError(msg) {
+      if (!cfg.errorEl) return;
+      cfg.errorEl.textContent = String(msg || "");
+      cfg.errorEl.classList.toggle("hidden", !msg);
+    }
+
+    function syncSelectionUI() {
+      var ids = Object.keys(selectedMap);
+      var count = ids.length;
+      var remAfter = Math.max(0, remainingQuota - count);
+
+      if (cfg.trayEl && cfg.trayLabelEl && cfg.chipsEl) {
+        cfg.trayEl.classList.toggle("hidden", count === 0);
+        cfg.trayLabelEl.textContent = count + (count > 1 ? " établissements sélectionnés" : " établissement sélectionné") + " · " + remAfter + (remAfter > 1 ? " places restantes" : " place restante");
+        var chipFrag = document.createDocumentFragment();
+        ids.forEach(function (sid) {
+          var item = selectedMap[sid];
+          var chip = el("span", "vs-selected-chip");
+          chip.appendChild(el("span", "truncate", item.name || sid));
+          var rm = el("button", "vs-selected-chip-remove vs-focus", "✕");
+          rm.type = "button";
+          rm.setAttribute("aria-label", "Retirer " + (item.name || sid) + " de la sélection");
+          rm.addEventListener("click", function () {
+            delete selectedMap[sid];
+            setPickerError("");
+            syncSelectionUI();
+          });
+          chip.appendChild(rm);
+          chipFrag.appendChild(chip);
+        });
+        cfg.chipsEl.replaceChildren(chipFrag);
+      }
+
+      if (cfg.quotaAlertEl && cfg.quotaAlertTextEl) {
+        var atCap = remainingQuota === 0 || (count > 0 && count >= remainingQuota);
+        cfg.quotaAlertEl.classList.toggle("hidden", !atCap);
+        if (remainingQuota === 0) {
+          cfg.quotaAlertTextEl.textContent = "Plafond atteint (" + watchedCount + " / " + siretLimit + " SIRET). Passez à une offre supérieure pour ajouter d'autres établissements.";
+        } else if (atCap) {
+          cfg.quotaAlertTextEl.textContent = "Plafond atteint avec cette sélection (" + (watchedCount + count) + " / " + siretLimit + " SIRET). Validez ou retirez un établissement.";
+        }
+      }
+
+      if (cfg.submitBtnEl) {
+        cfg.submitBtnEl.disabled = submitting || count === 0 || count > remainingQuota;
+        cfg.submitBtnEl.textContent = submitting
+          ? "Ajout en cours…"
+          : (count > 0 ? "Ajouter la sélection (" + count + ")" : "Ajouter la sélection");
+      }
+
+      cfg.listEl.querySelectorAll("input[data-pick-site-id]").forEach(function (cb) {
+        var sid = cb.getAttribute("data-pick-site-id") || "";
+        var isChecked = Boolean(selectedMap[sid]);
+        var isBlocked = !isChecked && count >= remainingQuota;
+        cb.checked = isChecked;
+        cb.disabled = submitting || isBlocked;
+        var row = cb.closest(".vs-modal-pick-row");
+        if (row) {
+          row.classList.toggle("is-selected", isChecked);
+          row.classList.toggle("is-disabled", submitting || isBlocked);
+        }
+      });
+    }
+
+    function toggleSite(siteId, siteName, siteSiret, checked) {
+      if (!siteId) return;
+      if (checked) {
+        if (!selectedMap[siteId] && Object.keys(selectedMap).length >= remainingQuota) {
+          syncSelectionUI();
+          return;
+        }
+        selectedMap[siteId] = { site_id: siteId, name: siteName || siteId, siret: siteSiret || "" };
+      } else {
+        delete selectedMap[siteId];
+      }
+      setPickerError("");
+      syncSelectionUI();
+    }
+
+    function buildSelectableRow(hit) {
+      var site = hit.site || {};
+      var bits = [];
+      if (site.siret) bits.push("SIRET " + site.siret);
+      if (site.site_id) bits.push("AIOT " + site.site_id);
+      if (site.city) bits.push(site.city + (site.dept ? " (" + site.dept + ")" : ""));
+
+      var content = el("div", "vs-modal-pick-content");
+      var head = el("div", "vs-row");
+      head.appendChild(el("span", "vs-text-sm", site.name || site.site_id || ""));
+      head.appendChild(statusBadgeNode(site));
+      content.appendChild(head);
+      content.appendChild(el("div", "vs-text-xs vs-text-dim tabular-nums", bits.join(" · ")));
+
+      if (hit.is_watched) {
+        var watchedRow = el("div", "vs-modal-row");
+        watchedRow.appendChild(content);
+        watchedRow.appendChild(el("span", "vs-badge vs-badge-clear shrink-0", "Déjà suivi"));
+        return watchedRow;
+      }
+
+      var label = el("label", "vs-modal-pick-row");
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.className = "vs-checkbox vs-focus";
+      cb.setAttribute("data-pick-site-id", site.site_id || "");
+      cb.addEventListener("change", function () {
+        toggleSite(site.site_id || "", site.name || site.site_id || "", site.siret || "", cb.checked);
+      });
+      label.appendChild(cb);
+      label.appendChild(content);
+      return label;
+    }
+
+    function hydrateSsrRows() {
+      var ssrRows = cfg.listEl.querySelectorAll("[data-onboarding-ssr-row]");
+      ssrRows.forEach(function (row) {
+        var siteId = row.getAttribute("data-site-id") || "";
+        var siteName = row.getAttribute("data-site-name") || siteId;
+        var siteSiret = row.getAttribute("data-site-siret") || "";
+        var infoNode = row.querySelector(".min-w-0");
+        if (!siteId || !infoNode) return;
+        var label = el("label", "vs-modal-pick-row");
+        var cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.className = "vs-checkbox vs-focus";
+        cb.setAttribute("data-pick-site-id", siteId);
+        cb.addEventListener("change", function () {
+          toggleSite(siteId, siteName, siteSiret, cb.checked);
+        });
+        infoNode.className = "vs-modal-pick-content";
+        label.appendChild(cb);
+        label.appendChild(infoNode);
+        row.replaceWith(label);
+      });
+      if (cfg.barEl) cfg.barEl.classList.remove("hidden");
+    }
+
     function runSearch() {
       var mySeq = ++reqSeq;
-      if (countEl) countEl.textContent = "Recherche dans le catalogue pré-indexé…";
-      var qs = new URLSearchParams({ q: inputEl.value.trim(), limit: "20" }).toString();
+      if (cfg.countEl) cfg.countEl.textContent = "Recherche dans le catalogue pré-indexé…";
+      var qs = new URLSearchParams({ q: cfg.inputEl.value.trim(), limit: "20" }).toString();
       fetchJson("/api/catalog/search?" + qs, {
         credentials: "same-origin",
         headers: { "Accept": "application/json" }
@@ -176,31 +283,109 @@
           var hqList = Array.isArray(data.hq_suggestions) ? data.hq_suggestions : [];
           var frag = document.createDocumentFragment();
           if (results.length > 0) {
-            if (countEl) countEl.textContent = results.length + (results.length > 1 ? " établissements trouvés" : " établissement trouvé");
-            results.forEach(function (h) { frag.appendChild(buildCatalogRow(h, nextUrl)); });
+            if (cfg.countEl) cfg.countEl.textContent = results.length + (results.length > 1 ? " établissements trouvés" : " établissement trouvé");
+            results.forEach(function (h) { frag.appendChild(buildSelectableRow(h)); });
           } else if (hqList.length > 0) {
-            if (countEl) countEl.textContent = "Siège social non ICPE · " + hqList.length + " site(s) sur le SIREN " + (data.hq_siren || "");
+            if (cfg.countEl) cfg.countEl.textContent = "Siège social non ICPE · " + hqList.length + " site(s) sur le SIREN " + (data.hq_siren || "");
             frag.appendChild(el("div", "vs-alert-box vs-alert-warn", "Ce SIRET correspond probablement à un siège social non ICPE. Établissements industriels pré-indexés sous le même SIREN :"));
-            hqList.forEach(function (h) { frag.appendChild(buildCatalogRow(h, nextUrl)); });
+            hqList.forEach(function (h) { frag.appendChild(buildSelectableRow(h)); });
           } else {
-            if (countEl) countEl.textContent = "0 établissement trouvé";
+            if (cfg.countEl) cfg.countEl.textContent = "0 établissement trouvé";
             frag.appendChild(el("div", "vs-empty-box", "Aucun établissement ICPE pré-indexé ne correspond à cette recherche."));
           }
-          listEl.replaceChildren(frag);
+          cfg.listEl.replaceChildren(frag);
+          syncSelectionUI();
         })
-        .catch(function () { if (mySeq === reqSeq && countEl) countEl.textContent = "Impossible de charger les résultats."; });
+        .catch(function () { if (mySeq === reqSeq && cfg.countEl) cfg.countEl.textContent = "Impossible de charger les résultats."; });
     }
-    inputEl.addEventListener("input", function () { window.clearTimeout(timer); timer = window.setTimeout(runSearch, 200); });
-    return runSearch;
+
+    cfg.inputEl.addEventListener("input", function () { window.clearTimeout(timer); timer = window.setTimeout(runSearch, 200); });
+    on(cfg.clearBtnEl, "click", function () {
+      selectedMap = {};
+      setPickerError("");
+      syncSelectionUI();
+    });
+    on(cfg.submitBtnEl, "click", function () {
+      var ids = Object.keys(selectedMap);
+      if (submitting || ids.length === 0 || ids.length > remainingQuota) return;
+      submitting = true;
+      setPickerError("");
+      syncSelectionUI();
+      fetchJson("/api/watchlist/add-batch", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": getCsrfToken() },
+        body: JSON.stringify({ site_ids: ids })
+      }, "Ajout impossible.")
+        .then(function (body) {
+          var target = /^\/[A-Za-z0-9/_-]*$/.test(cfg.nextUrl || "") ? cfg.nextUrl : "/";
+          var flashKey = Number((body && body.added_count) || 0) === 1 ? "site_added" : "sites_added_batch";
+          window.location.href = target + "?flash=" + flashKey;
+        })
+        .catch(function (err) {
+          submitting = false;
+          setPickerError(err && err.message ? err.message : "Ajout impossible.");
+          syncSelectionUI();
+        });
+    });
+
+    if (cfg.hydrateSsr) hydrateSsrRows();
+    syncSelectionUI();
+
+    return {
+      runSearch: runSearch,
+      reset: function () {
+        selectedMap = {};
+        submitting = false;
+        if (cfg.inputEl) cfg.inputEl.value = "";
+        setPickerError("");
+        syncSelectionUI();
+      }
+    };
   }
 
   var addModal = $("add-site-modal");
-  var runModalSearch = attachCatalogSearch($("catalog-search-input"), $("catalog-list"), $("catalog-results-count"), window.location.pathname);
+  var modalPicker = createCatalogPicker({
+    hostEl: addModal,
+    inputEl: $("catalog-search-input"),
+    listEl: $("catalog-list"),
+    countEl: $("catalog-results-count"),
+    trayEl: $("catalog-selected-tray"),
+    trayLabelEl: $("catalog-selected-label"),
+    chipsEl: $("catalog-selected-chips"),
+    clearBtnEl: $("catalog-clear-selection"),
+    quotaAlertEl: $("catalog-quota-alert"),
+    quotaAlertTextEl: $("catalog-quota-alert-text"),
+    errorEl: $("catalog-batch-error"),
+    submitBtnEl: $("catalog-batch-add-btn"),
+    nextUrl: window.location.pathname
+  });
   document.querySelectorAll("[data-open-add-modal]").forEach(function (btn) {
-    btn.addEventListener("click", function (e) { openModal(addModal, "#catalog-search-input", e.currentTarget); if (runModalSearch) runModalSearch(); });
+    btn.addEventListener("click", function (e) {
+      if (modalPicker) modalPicker.reset();
+      openModal(addModal, "#catalog-search-input", e.currentTarget);
+      if (modalPicker) modalPicker.runSearch();
+    });
   });
   bindModalClose(addModal, ["close-add-modal"]);
-  attachCatalogSearch($("empty-onboarding-search"), $("empty-onboarding-results"), $("empty-onboarding-count"), "/");
+
+  createCatalogPicker({
+    hostEl: $("portfolio-empty-onboarding"),
+    inputEl: $("empty-onboarding-search"),
+    listEl: $("empty-onboarding-results"),
+    countEl: $("empty-onboarding-count"),
+    trayEl: $("onboarding-selected-tray"),
+    trayLabelEl: $("onboarding-selected-label"),
+    chipsEl: $("onboarding-selected-chips"),
+    clearBtnEl: $("onboarding-clear-selection"),
+    quotaAlertEl: $("onboarding-quota-alert"),
+    quotaAlertTextEl: $("onboarding-quota-alert-text"),
+    errorEl: $("onboarding-batch-error"),
+    submitBtnEl: $("onboarding-batch-add-btn"),
+    barEl: $("onboarding-batch-bar"),
+    hydrateSsr: true,
+    nextUrl: "/"
+  });
 
   /* 4. Two-Step Paid Batch CSV Drag-and-Drop Modal */
   var csvModal = $("batch-csv-modal");

@@ -86,13 +86,18 @@
 
   {% if kpis.total_watched == 0 %}
   <!-- 2-Step Empty Portfolio Onboarding (0 / 5 SIRET) -->
-  <section id="portfolio-empty-onboarding" class="vs-card">
+  <section
+    id="portfolio-empty-onboarding"
+    class="vs-card"
+    data-watched-count="{{ kpis.total_watched }}"
+    data-siret-limit="{{ ctx.workspace.siret_limit }}"
+  >
     <div class="vs-card-pad vs-stack-lg">
       <div class="vs-stack-xs">
         <div class="vs-section-heading vs-text-forest">Étape 1 · 0 / {{ ctx.workspace.siret_limit }} SIRET</div>
-        <h2 class="vs-h2-lg">Ajoutez votre premier établissement ICPE à surveiller</h2>
+        <h2 class="vs-h2-lg">Ajoutez vos premiers établissements ICPE à surveiller</h2>
         <p class="vs-text-xs vs-text-muted">
-          Recherchez un site dans la base Géorisques pré-indexée (régimes Autorisation et Enregistrement) par SIRET, SIREN, code AIOT, raison sociale ou commune.
+          Recherchez dans la base Géorisques pré-indexée (régimes Autorisation et Enregistrement) par SIRET, SIREN, code AIOT, raison sociale ou commune, cochez un ou plusieurs sites, puis validez en une fois.
         </p>
       </div>
 
@@ -111,7 +116,13 @@
         <div id="empty-onboarding-results" class="vs-modal-list vs-divide">
           {% if quick_suggestions %}
             {% for site in quick_suggestions %}
-            <div class="vs-modal-row">
+            <div
+              class="vs-modal-row"
+              data-onboarding-ssr-row="true"
+              data-site-id="{{ site.site_id }}"
+              data-site-name="{{ site.name }}"
+              data-site-siret="{{ site.siret or '' }}"
+            >
               <div class="min-w-0">
                 <div class="vs-row">
                   <span class="vs-text-sm">{{ site.name }}</span>
@@ -130,8 +141,30 @@
             </div>
             {% endfor %}
           {% else %}
-            <div class="vs-empty-box">Utilisez la barre de recherche ci-dessus pour sélectionner votre premier établissement.</div>
+            <div class="vs-empty-box">Utilisez la barre de recherche ci-dessus pour sélectionner vos premiers établissements.</div>
           {% endif %}
+        </div>
+
+        <div id="onboarding-selected-tray" class="vs-selected-tray hidden" aria-live="polite">
+          <div class="vs-row-between">
+            <strong id="onboarding-selected-label" class="vs-text-xs tabular-nums">0 établissement sélectionné</strong>
+            <button id="onboarding-clear-selection" type="button" class="vs-link-underline vs-link-btn vs-focus">Tout effacer</button>
+          </div>
+          <div id="onboarding-selected-chips" class="vs-selected-chips"></div>
+        </div>
+
+        <div id="onboarding-quota-alert" role="alert" class="vs-alert-box vs-alert-warn vs-alert-compact vs-row-between hidden">
+          <span id="onboarding-quota-alert-text">Quota de l'espace atteint.</span>
+          <a href="/offres?reason=quota" class="vs-link-underline vs-focus shrink-0">Voir les offres →</a>
+        </div>
+
+        <p id="onboarding-batch-error" role="alert" class="hidden vs-text-xs vs-text-crit"></p>
+
+        <div id="onboarding-batch-bar" class="vs-onboarding-bar hidden">
+          <span class="vs-text-xs vs-text-dim">Vous pouvez enchaîner plusieurs recherches avant de valider votre sélection.</span>
+          <button id="onboarding-batch-add-btn" type="button" class="vs-btn vs-btn-primary vs-btn-strong vs-focus" disabled>
+            Ajouter la sélection
+          </button>
         </div>
       </div>
 

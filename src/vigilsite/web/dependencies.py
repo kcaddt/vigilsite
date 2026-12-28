@@ -52,6 +52,7 @@ ANON_CSRF_COOKIE_MAX_AGE_SECONDS: Final[int] = 3_600
 # Arbitrary query strings are never reflected to prevent content spoofing.
 FLASH_MESSAGES: Final[dict[str, tuple[str, str]]] = {
     "site_added": ("Établissement ajouté à votre veille ICPE.", "success"),
+    "sites_added_batch": ("Établissements ajoutés à votre veille ICPE.", "success"),
     "csv_imported": ("Import CSV en lot enregistré dans votre veille ICPE.", "success"),
     "site_removed": ("Établissement retiré de votre veille.", "info"),
     "site_removed_grace": (

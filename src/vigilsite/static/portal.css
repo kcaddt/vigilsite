@@ -1965,8 +1965,14 @@ button:disabled {
 .vs-modal-list {
   border: 1px solid var(--vs-border);
   border-radius: var(--vs-radius);
-  max-height: 320px;
+  min-height: 120px;
+  max-height: 280px;
   overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.vs-alert-compact {
+  padding: 8px 12px;
 }
 
 .vs-modal-row {
@@ -1980,8 +1986,114 @@ button:disabled {
   background-color: var(--vs-surface);
 }
 
+.vs-modal-row > .min-w-0 {
+  flex: 1;
+}
+
 .vs-modal-row:hover {
   background-color: var(--vs-subtle);
+}
+
+.vs-modal-pick-row {
+  padding: 10px 12px;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12px;
+  background-color: var(--vs-surface);
+  cursor: pointer;
+}
+
+.vs-modal-pick-row:hover {
+  background-color: var(--vs-subtle);
+}
+
+.vs-modal-pick-row.is-selected {
+  background-color: var(--vs-forest-tint);
+}
+
+.vs-modal-pick-row.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.vs-modal-pick-row .vs-checkbox {
+  margin-top: 2px;
+}
+
+.vs-modal-pick-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vs-selected-tray {
+  padding: 10px 12px;
+  border-radius: var(--vs-radius);
+  border: 1px solid var(--vs-forest-tint-border);
+  background-color: var(--vs-forest-tint);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vs-selected-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vs-selected-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 6px 3px 8px;
+  border-radius: var(--vs-radius-sm);
+  border: 1px solid var(--vs-forest-tint-border);
+  background-color: var(--vs-surface);
+  color: var(--vs-text);
+  font-size: 12px;
+}
+
+.vs-selected-chip-remove {
+  border: 0;
+  background: transparent;
+  color: var(--vs-text-dim);
+  padding: 0;
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: var(--vs-radius-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.vs-selected-chip-remove:hover {
+  background-color: var(--vs-crit-bg);
+  color: var(--vs-crit);
+}
+
+.vs-link-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.vs-onboarding-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
 }
 
 .vs-modal-foot {
