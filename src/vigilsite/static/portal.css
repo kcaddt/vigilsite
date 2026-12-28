@@ -934,6 +934,17 @@ button:disabled {
   font-size: 12px;
 }
 
+.vs-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 34px;
+  background-image: url("/static/chevron-down.svg");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 12px;
+  cursor: pointer;
+}
+
 .vs-textarea {
   min-height: 76px;
   resize: vertical;
@@ -1240,6 +1251,14 @@ button:disabled {
   gap: 8px 12px;
 }
 
+.vs-row-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .vs-row-start {
   display: flex;
   flex-wrap: wrap;
@@ -1363,6 +1382,18 @@ button:disabled {
   gap: 8px;
 }
 
+.vs-toolbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.vs-toolbar-controls .vs-select {
+  width: auto;
+}
+
 .vs-chip {
   display: inline-flex;
   align-items: center;
@@ -1426,6 +1457,7 @@ button:disabled {
 .vs-table th {
   padding: 10px 10px;
   font-weight: 500;
+  vertical-align: middle;
 }
 
 .vs-table th:first-child,
@@ -1457,7 +1489,7 @@ button:disabled {
 
 .vs-table td {
   padding: 12px 10px;
-  vertical-align: top;
+  vertical-align: middle;
   overflow-wrap: break-word;
 }
 
@@ -2266,10 +2298,13 @@ button:disabled {
     min-height: 30px;
     padding: 5px 10px;
   }
-  .vs-input,
-  .vs-select {
+  .vs-input {
     min-height: 34px;
     padding: 6px 10px;
+  }
+  .vs-select {
+    min-height: 34px;
+    padding: 6px 34px 6px 10px;
   }
   .vs-chip,
   .vs-billing-btn {
@@ -2295,10 +2330,16 @@ button:disabled {
   .vs-col-lg-8 { grid-column: span 8 / span 8; }
   .vs-toolbar-filters {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
   }
   .vs-toolbar-search {
-    flex: 1;
+    flex: 1 1 220px;
+    min-width: 200px;
+  }
+  .vs-toolbar-form {
+    flex: 1 1 420px;
     min-width: 0;
   }
   .vs-toolbar-selects {

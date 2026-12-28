@@ -44,28 +44,32 @@
             <a href="/echeances?horizon=SOON_90&amp;dept={{ dept_filter | default('ALL') | urlencode }}&amp;q={{ query | default('') | urlencode }}" class="vs-chip vs-focus {% if horizon == 'SOON_90' %}is-active{% endif %}">≤ 90 j</a>
           </div>
 
-          <form method="get" action="/echeances" class="vs-toolbar-filters vs-toolbar-search">
+          <form method="get" action="/echeances" class="vs-toolbar-filters vs-toolbar-form">
             <input type="hidden" name="horizon" value="{{ horizon | default('ALL') }}">
-            <label for="deadlines-search-input" class="sr-only">Filtrer les échéances par site, SIRET ou motif</label>
-            <input
-              id="deadlines-search-input"
-              name="q"
-              type="search"
-              value="{{ query | default('') }}"
-              placeholder="Filtrer par site, SIRET ou motif…"
-              class="vs-input vs-focus vs-toolbar-search"
-            >
-            <label for="deadlines-dept-filter" class="sr-only">Filtrer les échéances par département</label>
-            <select id="deadlines-dept-filter" name="dept" class="vs-select vs-focus">
-              <option value="ALL" {% if dept_filter == 'ALL' %}selected{% endif %}>Tous les dép.</option>
-              {% for code in available_depts %}
-              <option value="{{ code }}" {% if dept_filter == code %}selected{% endif %}>Dép. {{ code }}</option>
-              {% endfor %}
-            </select>
-            <button type="submit" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Filtrer</button>
-            {% if horizon != 'ALL' or dept_filter != 'ALL' or query %}
-              <a href="/echeances" class="vs-link-underline vs-text-xs vs-focus nowrap">Réinitialiser</a>
-            {% endif %}
+            <div class="vs-toolbar-search">
+              <label for="deadlines-search-input" class="sr-only">Filtrer les échéances par site, SIRET ou motif</label>
+              <input
+                id="deadlines-search-input"
+                name="q"
+                type="search"
+                value="{{ query | default('') }}"
+                placeholder="Filtrer par site, SIRET ou motif…"
+                class="vs-input vs-focus"
+              >
+            </div>
+            <div class="vs-toolbar-controls">
+              <label for="deadlines-dept-filter" class="sr-only">Filtrer les échéances par département</label>
+              <select id="deadlines-dept-filter" name="dept" class="vs-select vs-focus">
+                <option value="ALL" {% if dept_filter == 'ALL' %}selected{% endif %}>Tous les dép.</option>
+                {% for code in available_depts %}
+                <option value="{{ code }}" {% if dept_filter == code %}selected{% endif %}>Dép. {{ code }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Filtrer</button>
+              {% if horizon != 'ALL' or dept_filter != 'ALL' or query %}
+                <a href="/echeances" class="vs-link-underline vs-text-xs vs-focus nowrap">Réinitialiser</a>
+              {% endif %}
+            </div>
           </form>
         </div>
       </div>

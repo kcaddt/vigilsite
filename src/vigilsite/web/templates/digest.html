@@ -133,8 +133,11 @@
                   {{ site.city }} ({{ site.dept }}){% if site.deadline_date %} · Échéance {{ site.deadline_date.strftime('%d/%m/%Y') }}{% endif %}
                 </div>
               </div>
-              <span class="vs-badge {% if site.status_code in ['OVERDUE', 'SANCTIONED'] %}vs-badge-crit{% elif site.status_code == 'OPEN' %}vs-badge-warn{% elif site.status_code == 'LIFTED' %}vs-badge-clear{% else %}vs-badge-neutral{% endif %}">
-                {{ site.status_label or site.status_code }}
+              <span
+                class="vs-badge {% if site.status_code in ['OVERDUE', 'SANCTIONED'] %}vs-badge-crit{% elif site.status_code == 'OPEN' %}vs-badge-warn{% elif site.status_code == 'LIFTED' %}vs-badge-clear{% else %}vs-badge-neutral{% endif %}"
+                {% if site.status_label %}title="{{ site.status_label }}"{% endif %}
+              >
+                {% if site.status_code == 'OVERDUE' %}Échéance dépassée{% elif site.status_code == 'SANCTIONED' %}Sanction publiée{% elif site.status_code == 'OPEN' %}APMD en cours{% elif site.status_code == 'LIFTED' %}Levée publiée{% else %}Aucune APMD active{% endif %}
               </span>
             </div>
             {% endfor %}

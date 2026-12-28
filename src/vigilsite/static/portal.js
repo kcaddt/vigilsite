@@ -116,10 +116,14 @@
   /* 3. Pre-Indexed Catalog Multi-Select Search (Add-Site Modal & 0/5 Onboarding) */
   function statusBadgeNode(site) {
     var code = site.status_code || "NONE";
-    if (code === "OVERDUE" || code === "SANCTIONED") return el("span", "vs-badge vs-badge-crit", site.status_label || "APMD");
-    if (code === "OPEN") return el("span", "vs-badge vs-badge-warn", site.status_label || "APMD en cours");
-    if (code === "LIFTED") return el("span", "vs-badge vs-badge-clear", "Levée publiée");
-    return el("span", "vs-badge vs-badge-neutral", "Aucune APMD active");
+    var badge;
+    if (code === "OVERDUE") badge = el("span", "vs-badge vs-badge-crit", "Échéance dépassée");
+    else if (code === "SANCTIONED") badge = el("span", "vs-badge vs-badge-crit", "Sanction publiée");
+    else if (code === "OPEN") badge = el("span", "vs-badge vs-badge-warn", "APMD en cours");
+    else if (code === "LIFTED") badge = el("span", "vs-badge vs-badge-clear", "Levée publiée");
+    else badge = el("span", "vs-badge vs-badge-neutral", "Aucune APMD active");
+    if (site.status_label) badge.title = site.status_label;
+    return badge;
   }
 
   function createCatalogPicker(cfg) {

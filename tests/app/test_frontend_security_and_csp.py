@@ -750,3 +750,35 @@ def test_french_enum_localization_and_ui_polish() -> None:
 
     ws_html = env.get_template("admin/workspaces.html").render(**context)
     assert "vs-check-row" in ws_html
+
+
+def test_portal_ui_polish_and_toolbar_regressions() -> None:
+    """Lock in table vertical centering, custom select chevron, toolbar layout, and copy."""
+    css_text = (STATIC_DIR / "portal.css").read_text(encoding="utf-8")
+    js_text = (STATIC_DIR / "portal.js").read_text(encoding="utf-8")
+    chevron_path = STATIC_DIR / "chevron-down.svg"
+
+    assert chevron_path.is_file()
+    assert 'url("/static/chevron-down.svg")' in css_text
+    assert "padding-right: 34px;" in css_text
+    assert "padding: 6px 34px 6px 10px;" in css_text
+    assert "vertical-align: middle;" in css_text
+    assert "vertical-align: top;" not in css_text
+
+    # Short modal/digest badges match portfolio/dossier wording while preserving tooltip detail.
+    assert (
+        'if (code === "OVERDUE") badge = el("span", "vs-badge vs-badge-crit", "Échéance dépassée");'
+        in js_text
+    )
+    assert "if (site.status_label) badge.title = site.status_label;" in js_text
+
+    members_raw = (TEMPLATES_DIR / "members.html").read_text(encoding="utf-8")
+    assert "En v1," not in members_raw
+    assert "Les ajouts et retraits d'accès sont vérifiés manuellement" in members_raw
+
+    base_raw = (TEMPLATES_DIR / "base.html").read_text(encoding="utf-8")
+    assert "zéro OCR à la demande" not in base_raw
+
+    for rel in ("deadlines.html", "admin/requests.html", "admin/workspaces.html"):
+        raw = (TEMPLATES_DIR / rel).read_text(encoding="utf-8")
+        assert "vs-toolbar-controls" in raw

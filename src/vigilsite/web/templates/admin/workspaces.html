@@ -19,21 +19,25 @@
           <a href="/admin/espaces?segment=SUSPENDED&amp;q={{ query | default('') | urlencode }}" class="vs-chip vs-focus {% if active_segment == 'SUSPENDED' %}is-active{% endif %}">Suspendus</a>
         </div>
 
-        <form method="get" action="/admin/espaces" class="vs-row vs-toolbar-search">
+        <form method="get" action="/admin/espaces" class="vs-toolbar-filters vs-toolbar-form">
           <input type="hidden" name="segment" value="{{ active_segment }}">
-          <label for="workspaces-search-input" class="sr-only">Rechercher par espace, domaine ou membre</label>
-          <input
-            id="workspaces-search-input"
-            name="q"
-            type="search"
-            value="{{ query | default('') }}"
-            placeholder="Filtrer par espace, domaine ou membre…"
-            class="vs-input vs-focus vs-toolbar-search"
-          >
-          <button type="submit" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Filtrer</button>
-          <span role="status" aria-live="polite" class="vs-text-xs vs-text-dim tabular-nums nowrap">
-            {{ workspaces | length }} espace{% if workspaces | length > 1 %}s{% endif %}
-          </span>
+          <div class="vs-toolbar-search">
+            <label for="workspaces-search-input" class="sr-only">Rechercher par espace, domaine ou membre</label>
+            <input
+              id="workspaces-search-input"
+              name="q"
+              type="search"
+              value="{{ query | default('') }}"
+              placeholder="Filtrer par espace, domaine ou membre…"
+              class="vs-input vs-focus"
+            >
+          </div>
+          <div class="vs-toolbar-controls">
+            <button type="submit" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Filtrer</button>
+            <span role="status" aria-live="polite" class="vs-text-xs vs-text-dim tabular-nums nowrap">
+              {{ workspaces | length }} espace{% if workspaces | length > 1 %}s{% endif %}
+            </span>
+          </div>
         </form>
       </div>
     </div>

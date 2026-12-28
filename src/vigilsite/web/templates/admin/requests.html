@@ -30,7 +30,7 @@
           <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=SIGNUP_PRO" class="vs-chip vs-focus {% if active_type == 'SIGNUP_PRO' %}is-active{% endif %}">Inscriptions pro</a>
         </div>
 
-        <form method="get" action="/admin/demandes" class="vs-row shrink-0">
+        <form method="get" action="/admin/demandes" class="vs-toolbar-controls">
           {% if active_type and active_type != 'ALL' %}
             <input type="hidden" name="event_type" value="{{ active_type }}">
           {% endif %}
