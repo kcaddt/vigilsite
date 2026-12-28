@@ -37,6 +37,7 @@ SITE_BASE_URL = "https://vigilsite.com"
 DEFAULT_PUBLISHED_DATE = "2026-12-15"
 MIN_DEPARTMENT_SITES = 6
 MIN_INDEXABLE_DEPARTMENT_SITES = 8
+NATIONAL_INDEXABLE_DEPARTMENT_SITES = 25
 MIN_CROSSTAB_SITES = 3
 INDEX_ROBOTS = "index, follow, max-image-preview:large"
 NOINDEX_ROBOTS = "noindex, follow"
@@ -1528,6 +1529,11 @@ EXTRA_RUBRIQUE_LABELS: dict[str, str] = {
     "1532": "Stockage de bois ou matériaux combustibles analogues",
     "1630": "Emploi ou stockage de lessives de soude ou potasse",
     "1978": "Solvants organiques",
+    "2101": "Élevage, transit et vente de bovins",
+    "2102": "Élevage, vente et transit de porcs",
+    "2110": "Élevage de lapins",
+    "2111": "Élevage et vente de volailles et gibier à plumes",
+    "2120": "Élevage, vente et transit de chiens",
     "2160": "Silos et installations de stockage en vrac de céréales",
     "2170": "Fabrication d'engrais et supports de culture à partir de matières organiques",
     "2171": "Dépôt de fumiers, engrais et supports de culture",
@@ -1539,101 +1545,312 @@ EXTRA_RUBRIQUE_LABELS: dict[str, str] = {
     "2240": "Extraction ou traitement des huiles végétales et corps gras",
     "2250": "Production par distillation d'alcools d'origine agricole et eaux-de-vie",
     "2251": "Préparation et conditionnement de vins",
+    "2253": "Préparation et conditionnement de boissons (bières, jus, sodas)",
     "2260": "Broyage, concassage, criblage de substances végétales",
+    "2261": "Broyage, concassage et criblage de substances végétales et produits organiques",
+    "2340": "Blanchisseries et laveries de linge",
+    "2345": "Nettoyage à sec",
+    "2410": "Ateliers où l'on travaille le bois ou matériaux combustibles analogues",
+    "2415": "Mise en œuvre de produits de préservation du bois",
+    "2445": "Transformation du papier et du carton",
     "2510": "Exploitation de carrières",
+    "2511": "Extraction de matériaux minéraux",
     "2516": "Station de transit de produits minéraux pulvérulents non ensachés",
     "2517": "Station de transit de produits minéraux ou inertes",
     "2518": "Installation de production de béton prêt à l'emploi",
     "2520": "Fabrication de ciments, chaux et plâtres",
     "2521": "Centrale d'enrobage au bitume de matériaux routiers",
+    "2530": "Fabrication et travail du verre",
+    "2551": "Fonderie de métaux et alliages ferreux",
     "2552": "Fonderie de métaux et alliages non ferreux",
     "2560": "Travail mécanique des métaux et alliages",
     "2561": "Production industrielle par trempe, recuit ou revenu",
+    "2562": "Chauffage et traitements industriels par bains de sels fondus",
     "2563": "Nettoyage-dégraissage de surface par procédés aqueux",
     "2564": "Nettoyage-dégraissage de surfaces par solvants organiques",
     "2565": "Revêtement métallique ou traitement de surfaces électrolytique ou chimique",
     "2566": "Nettoyage ou décapage des métaux par traitement thermique",
     "2567": "Galvanisation, étamage ou revêtement métallique par immersion",
     "2575": "Emploi de matières abrasives",
+    "2610": "Fabrication de papier, carton ou pâte à papier",
+    "2630": "Fabrication industrielle de détergents et savons",
+    "2640": "Fabrication ou emploi de colorants et pigments",
     "2660": "Fabrication industrielle ou régénération de polymères",
     "2661": "Transformation de polymères (plastiques, caoutchouc, élastomères)",
     "2662": "Stockage de polymères",
+    "2680": "Installations utilisant des organismes génétiquement modifiés",
     "2710": "Installations de collecte de déchets apportés par le producteur initial",
     "2711": "Transit, regroupement ou tri de déchets d'équipements électriques (DEEE)",
     "2712": "Entreposage et dépollution de véhicules hors d'usage (VHU)",
+    "2715": "Transit, regroupement ou tri de déchets non dangereux de verre",
     "2716": "Transit de déchets non dangereux non inertes",
     "2718": "Transit, regroupement ou tri de déchets dangereux",
+    "2730": "Traitement de sous-produits d'origine animale",
+    "2731": "Dépôt ou transit de sous-produits d'origine animale",
+    "2740": "Incinération de cadavres d'animaux",
+    "2760": "Installation de stockage de déchets (ISDND / ISDD / ISDI)",
     "2770": "Traitement thermique de déchets dangereux",
     "2771": "Traitement thermique de déchets non dangereux",
+    "2780": "Installations de compostage de déchets non dangereux",
     "2781": "Installations de méthanisation de déchets non dangereux",
+    "2782": "Autres traitements biologiques de déchets non dangereux",
+    "2783": "Déconditionnement de biodéchets",
     "2790": "Installation de traitement de déchets dangereux",
     "2791": "Installation de traitement de déchets non dangereux",
+    "2792": "Traitement de déchets contenant des PCB ou PCT",
+    "2794": "Broyage de déchets végétaux non dangereux",
     "2795": "Lavage de fûts, conteneurs et citernes de transport",
     "2910": "Installations de combustion (chaudières, moteurs, turbines)",
     "2915": "Procédés de chauffage par fluides caloporteurs",
+    "2920": "Installation de compression fonctionnant à des pressions effectives",
+    "2930": "Ateliers de réparation et d'entretien de véhicules à moteur",
     "2940": "Application, cuisson et séchage de vernis, peinture ou colle",
+    "2950": "Traitement et développement de surfaces photosensibles",
+    "2980": (
+        "Installation terrestre de production d'électricité à partir de l'énergie mécanique du vent"
+    ),
     "3110": "Combustion de combustibles (directive IED)",
+    "3250": "Transformation des métaux non ferreux (directive IED)",
+    "3260": "Traitement de surface de métaux ou matières plastiques (directive IED)",
     "3410": "Fabrication industrielle de produits chimiques organiques (IED)",
+    "3420": "Fabrication industrielle de produits chimiques inorganiques (IED)",
+    "3510": "Élimination ou valorisation de déchets dangereux (directive IED)",
     "3520": "Élimination ou valorisation de déchets (incinération IED)",
+    "3531": "Élimination de déchets non dangereux (directive IED)",
     "3532": "Valorisation de déchets non dangereux (directive IED)",
+    "3540": "Installation de stockage de déchets (directive IED)",
+    "3550": "Stockage temporaire de déchets dangereux (directive IED)",
+    "3610": "Fabrication industrielle de pâte à papier, papier ou carton (IED)",
     "3642": "Traitement et transformation alimentaire (directive IED)",
+    "3650": "Élimination ou recyclage de carcasses ou déchets animaux (IED)",
+    "3660": "Élevage intensif de volailles ou de porcs (directive IED)",
+    "3710": "Traitement des eaux résiduaires (directive IED)",
     "4001": "Installations présentant un grand nombre de substances",
     "4110": "Substances de toxicité aiguë catégorie 1",
     "4120": "Substances et mélanges de toxicité aiguë catégorie 2",
     "4130": "Substances de toxicité aiguë catégorie 3 (inhalation)",
     "4140": "Substances de toxicité aiguë catégorie 3 (voie orale)",
     "4150": "Substances de toxicité spécifique pour certains organes cibles (STOT)",
+    "4310": "Gaz inflammables catégorie 1 et 2",
     "4320": "Aérosols extrêmement inflammables ou inflammables",
     "4330": "Liquides inflammables de catégorie 1",
+    "4410": "Substances et mélanges autoréactifs type A ou B",
+    "4420": "Peroxydes organiques type A ou B",
+    "4421": "Peroxydes organiques type C ou D",
     "4422": "Peroxydes organiques type E ou F",
     "4440": "Solides comburants catégorie 1, 2 ou 3",
     "4441": "Liquides comburants catégorie 1, 2 ou 3",
     "4511": "Substances dangereuses pour l'environnement aquatique (chronique 2)",
     "4702": "Engrais solides simples et composés à base de nitrate",
+    "4710": "Chlore",
+    "4715": "Hydrogène",
+    "4719": "Formaldéhyde",
+    "4725": "Oxygène",
     "4734": "Produits pétroliers spécifiques et carburants de substitution",
     "4735": "Ammoniac",
+    "4741": "Mélanges d'hypochlorite de sodium",
+    "4755": "Alcools de bouche d'origine agricole",
+    "4801": "Houille, coke, lignite, charbon de bois et matières bitumineuses",
 }
 
-# Verified French locative/genitive grammar for all 17 top departments (+ common French rules).
+# Verified French locative/genitive grammar for all 96 metropolitan departments.
 _DEPT_GRAMMAR_OVERRIDES: dict[str, tuple[str, str]] = {
+    "01": ("dans l'Ain", "de l'Ain"),
+    "02": ("dans l'Aisne", "de l'Aisne"),
+    "03": ("dans l'Allier", "de l'Allier"),
+    "04": ("dans les Alpes-de-Haute-Provence", "des Alpes-de-Haute-Provence"),
+    "05": ("dans les Hautes-Alpes", "des Hautes-Alpes"),
     "06": ("dans les Alpes-Maritimes", "des Alpes-Maritimes"),
+    "07": ("en Ardèche", "de l'Ardèche"),
+    "08": ("dans les Ardennes", "des Ardennes"),
+    "09": ("en Ariège", "de l'Ariège"),
+    "10": ("dans l'Aube", "de l'Aube"),
     "11": ("dans l'Aude", "de l'Aude"),
+    "12": ("dans l'Aveyron", "de l'Aveyron"),
+    "13": ("dans les Bouches-du-Rhône", "des Bouches-du-Rhône"),
+    "14": ("dans le Calvados", "du Calvados"),
+    "15": ("dans le Cantal", "du Cantal"),
+    "16": ("en Charente", "de la Charente"),
+    "17": ("en Charente-Maritime", "de la Charente-Maritime"),
     "18": ("dans le Cher", "du Cher"),
+    "19": ("en Corrèze", "de la Corrèze"),
+    "2A": ("en Corse-du-Sud", "de la Corse-du-Sud"),
+    "2B": ("en Haute-Corse", "de la Haute-Corse"),
     "21": ("en Côte-d'Or", "de la Côte-d'Or"),
+    "22": ("dans les Côtes-d'Armor", "des Côtes-d'Armor"),
+    "23": ("dans la Creuse", "de la Creuse"),
+    "24": ("en Dordogne", "de la Dordogne"),
+    "25": ("dans le Doubs", "du Doubs"),
+    "26": ("dans la Drôme", "de la Drôme"),
+    "27": ("dans l'Eure", "de l'Eure"),
     "28": ("en Eure-et-Loir", "d'Eure-et-Loir"),
     "29": ("dans le Finistère", "du Finistère"),
+    "30": ("dans le Gard", "du Gard"),
     "31": ("en Haute-Garonne", "de la Haute-Garonne"),
+    "32": ("dans le Gers", "du Gers"),
     "33": ("en Gironde", "de la Gironde"),
+    "34": ("dans l'Hérault", "de l'Hérault"),
+    "35": ("en Ille-et-Vilaine", "d'Ille-et-Vilaine"),
+    "36": ("dans l'Indre", "de l'Indre"),
+    "37": ("en Indre-et-Loire", "d'Indre-et-Loire"),
     "38": ("en Isère", "de l'Isère"),
+    "39": ("dans le Jura", "du Jura"),
+    "40": ("dans les Landes", "des Landes"),
+    "41": ("en Loir-et-Cher", "du Loir-et-Cher"),
+    "42": ("dans la Loire", "de la Loire"),
+    "43": ("en Haute-Loire", "de la Haute-Loire"),
+    "44": ("en Loire-Atlantique", "de la Loire-Atlantique"),
+    "45": ("dans le Loiret", "du Loiret"),
+    "46": ("dans le Lot", "du Lot"),
+    "47": ("en Lot-et-Garonne", "du Lot-et-Garonne"),
+    "48": ("en Lozère", "de la Lozère"),
+    "49": ("en Maine-et-Loire", "du Maine-et-Loire"),
+    "50": ("dans la Manche", "de la Manche"),
+    "51": ("dans la Marne", "de la Marne"),
+    "52": ("en Haute-Marne", "de la Haute-Marne"),
+    "53": ("en Mayenne", "de la Mayenne"),
+    "54": ("en Meurthe-et-Moselle", "de Meurthe-et-Moselle"),
+    "55": ("dans la Meuse", "de la Meuse"),
     "56": ("dans le Morbihan", "du Morbihan"),
+    "57": ("en Moselle", "de la Moselle"),
+    "58": ("dans la Nièvre", "de la Nièvre"),
     "59": ("dans le Nord", "du Nord"),
     "60": ("dans l'Oise", "de l'Oise"),
+    "61": ("dans l'Orne", "de l'Orne"),
     "62": ("dans le Pas-de-Calais", "du Pas-de-Calais"),
+    "63": ("dans le Puy-de-Dôme", "du Puy-de-Dôme"),
+    "64": ("dans les Pyrénées-Atlantiques", "des Pyrénées-Atlantiques"),
+    "65": ("dans les Hautes-Pyrénées", "des Hautes-Pyrénées"),
+    "66": ("dans les Pyrénées-Orientales", "des Pyrénées-Orientales"),
+    "67": ("dans le Bas-Rhin", "du Bas-Rhin"),
+    "68": ("dans le Haut-Rhin", "du Haut-Rhin"),
+    "69": ("dans le Rhône", "du Rhône"),
+    "70": ("en Haute-Saône", "de la Haute-Saône"),
+    "71": ("en Saône-et-Loire", "de Saône-et-Loire"),
+    "72": ("dans la Sarthe", "de la Sarthe"),
+    "73": ("en Savoie", "de la Savoie"),
+    "74": ("en Haute-Savoie", "de la Haute-Savoie"),
+    "75": ("à Paris", "de Paris"),
     "76": ("en Seine-Maritime", "de la Seine-Maritime"),
     "77": ("en Seine-et-Marne", "de la Seine-et-Marne"),
+    "78": ("dans les Yvelines", "des Yvelines"),
+    "79": ("dans les Deux-Sèvres", "des Deux-Sèvres"),
     "80": ("dans la Somme", "de la Somme"),
+    "81": ("dans le Tarn", "du Tarn"),
+    "82": ("en Tarn-et-Garonne", "du Tarn-et-Garonne"),
     "83": ("dans le Var", "du Var"),
+    "84": ("dans le Vaucluse", "du Vaucluse"),
+    "85": ("en Vendée", "de la Vendée"),
+    "86": ("dans la Vienne", "de la Vienne"),
+    "87": ("en Haute-Vienne", "de la Haute-Vienne"),
+    "88": ("dans les Vosges", "des Vosges"),
+    "89": ("dans l'Yonne", "de l'Yonne"),
+    "90": ("dans le Territoire de Belfort", "du Territoire de Belfort"),
+    "91": ("en Essonne", "de l'Essonne"),
+    "92": ("dans les Hauts-de-Seine", "des Hauts-de-Seine"),
+    "93": ("en Seine-Saint-Denis", "de la Seine-Saint-Denis"),
+    "94": ("dans le Val-de-Marne", "du Val-de-Marne"),
+    "95": ("dans le Val-d'Oise", "du Val-d'Oise"),
 }
 
-# Definite-article noun phrases for the 17 top departments (used in TPL-R04 sentences).
+# Definite-article noun phrases for all 96 metropolitan departments.
 _DEPT_ARTICLE_OVERRIDES: dict[str, str] = {
+    "01": "l'Ain",
+    "02": "l'Aisne",
+    "03": "l'Allier",
+    "04": "les Alpes-de-Haute-Provence",
+    "05": "les Hautes-Alpes",
     "06": "les Alpes-Maritimes",
+    "07": "l'Ardèche",
+    "08": "les Ardennes",
+    "09": "l'Ariège",
+    "10": "l'Aube",
     "11": "l'Aude",
+    "12": "l'Aveyron",
+    "13": "les Bouches-du-Rhône",
+    "14": "le Calvados",
+    "15": "le Cantal",
+    "16": "la Charente",
+    "17": "la Charente-Maritime",
     "18": "le Cher",
+    "19": "la Corrèze",
+    "2A": "la Corse-du-Sud",
+    "2B": "la Haute-Corse",
     "21": "la Côte-d'Or",
+    "22": "les Côtes-d'Armor",
+    "23": "la Creuse",
+    "24": "la Dordogne",
+    "25": "le Doubs",
+    "26": "la Drôme",
+    "27": "l'Eure",
     "28": "l'Eure-et-Loir",
     "29": "le Finistère",
+    "30": "le Gard",
     "31": "la Haute-Garonne",
+    "32": "le Gers",
     "33": "la Gironde",
+    "34": "l'Hérault",
+    "35": "l'Ille-et-Vilaine",
+    "36": "l'Indre",
+    "37": "l'Indre-et-Loire",
     "38": "l'Isère",
+    "39": "le Jura",
+    "40": "les Landes",
+    "41": "le Loir-et-Cher",
+    "42": "la Loire",
+    "43": "la Haute-Loire",
+    "44": "la Loire-Atlantique",
+    "45": "le Loiret",
+    "46": "le Lot",
+    "47": "le Lot-et-Garonne",
+    "48": "la Lozère",
+    "49": "le Maine-et-Loire",
+    "50": "la Manche",
+    "51": "la Marne",
+    "52": "la Haute-Marne",
+    "53": "la Mayenne",
+    "54": "la Meurthe-et-Moselle",
+    "55": "la Meuse",
     "56": "le Morbihan",
+    "57": "la Moselle",
+    "58": "la Nièvre",
     "59": "le Nord",
     "60": "l'Oise",
+    "61": "l'Orne",
     "62": "le Pas-de-Calais",
+    "63": "le Puy-de-Dôme",
+    "64": "les Pyrénées-Atlantiques",
+    "65": "les Hautes-Pyrénées",
+    "66": "les Pyrénées-Orientales",
+    "67": "le Bas-Rhin",
+    "68": "le Haut-Rhin",
+    "69": "le Rhône",
+    "70": "la Haute-Saône",
+    "71": "la Saône-et-Loire",
+    "72": "la Sarthe",
+    "73": "la Savoie",
+    "74": "la Haute-Savoie",
+    "75": "Paris",
     "76": "la Seine-Maritime",
     "77": "la Seine-et-Marne",
+    "78": "les Yvelines",
+    "79": "les Deux-Sèvres",
     "80": "la Somme",
+    "81": "le Tarn",
+    "82": "le Tarn-et-Garonne",
     "83": "le Var",
+    "84": "le Vaucluse",
+    "85": "la Vendée",
+    "86": "la Vienne",
+    "87": "la Haute-Vienne",
+    "88": "les Vosges",
+    "89": "l'Yonne",
+    "90": "le Territoire de Belfort",
+    "91": "l'Essonne",
+    "92": "les Hauts-de-Seine",
+    "93": "la Seine-Saint-Denis",
+    "94": "le Val-de-Marne",
+    "95": "le Val-d'Oise",
 }
 
 # Bespoke territorial editorial profiles and FAQs (strictly sectoral, zero named companies).
@@ -2613,6 +2830,9 @@ class ObservatoryMetrics:
     other_departments_summary: OtherDepartmentsSummary
     primary_pdf_scanned_mean_pages: float = 0.0
     short_calendar_deadline_ncs_count: int = 0
+    is_exhaustive_census: bool = False
+    national_ae_sites_total: int = 0
+    indexable_dept_min_sites: int = MIN_INDEXABLE_DEPARTMENT_SITES
 
 
 @dataclass(frozen=True)
@@ -2760,12 +2980,14 @@ def _require_no_ampersand(value: str, *, field_name: str) -> str:
     return value
 
 
-def _rubrique_label(code: str) -> str:
+def _rubrique_label(code: str, *, allow_fallback: bool = False) -> str:
     """Return an authoritative French label for an ICPE rubrique code."""
     if code in RUBRIQUE_SPECS:
         return RUBRIQUE_SPECS[code].short_label_fr
     if code in EXTRA_RUBRIQUE_LABELS:
         return EXTRA_RUBRIQUE_LABELS[code]
+    if allow_fallback:
+        return f"Activité ICPE (code {code})"
     raise SeoBuildError(
         f"Missing authoritative French ICPE nomenclature label for rubrique {code!r}."
     )
@@ -2944,6 +3166,13 @@ def compute_observatory_metrics(
         raise SeoBuildError("Dataset bundle contains zero records.")
 
     probe = dict(bundle.get("probe_summary") or {})
+    census_meta = dict(bundle.get("census_metadata") or {})
+    is_exhaustive = bool(
+        bundle.get("is_exhaustive_census") or census_meta.get("is_exhaustive_census")
+    )
+    indexable_dept_min = (
+        NATIONAL_INDEXABLE_DEPARTMENT_SITES if is_exhaustive else MIN_INDEXABLE_DEPARTMENT_SITES
+    )
     generated_at = str(bundle.get("generated_at") or DEFAULT_PUBLISHED_DATE)
     snapshot_date = (
         generated_at[:10] if _ISO_DATE_RE.match(generated_at[:10]) else DEFAULT_PUBLISHED_DATE
@@ -3046,10 +3275,26 @@ def compute_observatory_metrics(
         for code in _record_rubrique_codes(rec):
             rub_records[code].append(rec)
 
-    valid_siret_sites = sum(siret_counts.values())
-    unique_sirets = len(siret_counts)
-    missing_siret_sites = total_sites - valid_siret_sites
-    shared_siret_pairs = sum(1 for count in siret_counts.values() if count > 1)
+    if siret_counts:
+        valid_siret_sites = sum(siret_counts.values())
+        unique_sirets = len(siret_counts)
+        missing_siret_sites = total_sites - valid_siret_sites
+        shared_siret_pairs = sum(1 for count in siret_counts.values() if count > 1)
+    elif is_exhaustive and probe:
+        valid_siret_sites = int(probe.get("valid_siret_sites") or 0)
+        unique_sirets = int(probe.get("unique_sirets") or 0)
+        raw_missing = probe.get("missing_siret_sites")
+        missing_siret_sites = (
+            int(raw_missing)
+            if isinstance(raw_missing, int | float | str)
+            else max(0, total_sites - valid_siret_sites)
+        )
+        shared_siret_pairs = int(probe.get("shared_siret_pairs") or 0)
+    else:
+        valid_siret_sites = 0
+        unique_sirets = 0
+        missing_siret_sites = total_sites
+        shared_siret_pairs = 0
 
     total_ncs = sum(global_cats.values())
     categories_all = _build_category_stats(global_cats, total_ncs, global_cat_sites, total_sites)
@@ -3217,8 +3462,13 @@ def compute_observatory_metrics(
                 top_departments=tuple(sorted(r_depts.items(), key=lambda kv: (-kv[1], kv[0]))[:8]),
             )
         )
-    # Keep top_rubriques strictly frozen to TOP_RUBRIQUE_CODES (10) for data.gouv.fr CSV parity.
-    top_rubriques = [r for r in observatory_rubriques if r.code in TOP_RUBRIQUE_CODES]
+    # Keep top_rubriques strictly frozen to TOP_RUBRIQUE_CODES (10) on sample_250 for
+    # data.gouv.fr CSV parity; on an exhaustive national census, rank dynamically by volume.
+    if is_exhaustive:
+        observatory_rubriques.sort(key=lambda item: (-item.sites_count, item.code))
+        top_rubriques = observatory_rubriques[:10]
+    else:
+        top_rubriques = [r for r in observatory_rubriques if r.code in TOP_RUBRIQUE_CODES]
 
     # Build metrics for departments meeting the minimum distinct-site threshold (>= 6).
     qualifying_depts = [
@@ -3354,6 +3604,23 @@ def compute_observatory_metrics(
     pool_acts_total = (
         sum(int(v) for v in act_type_counts.values()) if isinstance(act_type_counts, dict) else 0
     )
+    timeline_inspections_total = int(
+        probe.get("timeline_inspections_total")
+        or sum(int((r.get("site_stats") or {}).get("inspections_total") or 0) for r in records)
+    )
+    timeline_acts_total = int(
+        probe.get("timeline_acts_total")
+        or sum(int((r.get("site_stats") or {}).get("acts_total") or 0) for r in records)
+    )
+    timeline_events_total = int(
+        probe.get("timeline_events_total") or (timeline_inspections_total + timeline_acts_total)
+    )
+    national_ae_sites_total = int(
+        probe.get("national_ae_sites_total")
+        or census_meta.get("national_ae_sites_total")
+        or probe.get("pool_sites_scanned")
+        or total_sites
+    )
     overdue_count = statuses.get("OVERDUE", 0)
     open_count = statuses.get("OPEN", 0)
     lifted_count = statuses.get("LIFTED", 0)
@@ -3364,9 +3631,11 @@ def compute_observatory_metrics(
         source_attribution=source_attribution,
         act_date_min=act_date_min,
         act_date_max=act_date_max,
-        pool_sites_scanned=int(probe.get("pool_sites_scanned") or total_sites),
-        pool_sites_with_valid_siret=int(probe.get("sites_with_valid_siret") or total_sites),
-        pool_siret_fill_rate_pct=float(probe.get("siret_fill_rate_pct") or 100.0),
+        pool_sites_scanned=int(probe.get("pool_sites_scanned") or national_ae_sites_total),
+        pool_sites_with_valid_siret=int(probe.get("sites_with_valid_siret") or valid_siret_sites),
+        pool_siret_fill_rate_pct=float(
+            probe.get("siret_fill_rate_pct") or _pct(valid_siret_sites, total_sites, 2)
+        ),
         pool_acts_total=pool_acts_total,
         total_sites=total_sites,
         valid_siret_sites=valid_siret_sites,
@@ -3391,9 +3660,9 @@ def compute_observatory_metrics(
         ),
         pdf_mean_pages=float(probe.get("pdf_mean_pages") or primary_mean_pages),
         pdf_mean_mb=float(probe.get("pdf_mean_mb") or 0.0),
-        timeline_events_total=int(probe.get("timeline_events_total") or 0),
-        timeline_inspections_total=int(probe.get("timeline_inspections_total") or 0),
-        timeline_acts_total=int(probe.get("timeline_acts_total") or 0),
+        timeline_events_total=timeline_events_total,
+        timeline_inspections_total=timeline_inspections_total,
+        timeline_acts_total=timeline_acts_total,
         avg_inspections_per_site=avg_insp_all,
         l2_ocr_documents_extracted=int(probe.get("l2_ocr_documents_extracted") or 0),
         l2_ocr_sites_covered=int(probe.get("l2_ocr_sites_covered") or 0),
@@ -3422,6 +3691,9 @@ def compute_observatory_metrics(
         other_departments_summary=other_departments_summary,
         primary_pdf_scanned_mean_pages=scanned_primary_mean_pages,
         short_calendar_deadline_ncs_count=short_calendar_deadline_ncs,
+        is_exhaustive_census=is_exhaustive,
+        national_ae_sites_total=national_ae_sites_total,
+        indexable_dept_min_sites=indexable_dept_min,
     )
 
 
@@ -4248,11 +4520,530 @@ def render_content_page(page_data: dict[str, Any]) -> tuple[PageMeta, str]:
     return meta, render_page_shell(meta, body_html, cta_html=_render_cta(cta))
 
 
+def _render_national_barometre_page(
+    metrics: ObservatoryMetrics,
+    published_date: str,
+) -> tuple[PageMeta, str]:
+    """Generate the exhaustive national 2025-2026 Baromètre /fr/etudes/barometre-apmd-icpe-2026/."""
+    slug = "fr/etudes/barometre-apmd-icpe-2026"
+    canonical_url = f"{SITE_BASE_URL}/{slug}/"
+    title = "Baromètre national APMD ICPE 2025-2026 · VIGILSITE"
+    meta_description = (
+        f"Recensement national 2025-2026 : {_fmt_int(metrics.total_sites)} établissements ICPE "
+        f"sous APMD ({_fmt_int(metrics.departments_covered)} départements), "
+        f"{_fmt_int(metrics.total_non_conformities)} non-conformités et exports ouverts."
+    )
+    if len(meta_description) > MAX_DESCRIPTION_LENGTH:
+        meta_description = (
+            f"Baromètre ICPE 2025-2026 : {_fmt_int(metrics.total_sites)} sites sous APMD, "
+            f"{_fmt_int(metrics.total_non_conformities)} non-conformités et exports Etalab v2.0."
+        )
+    breadcrumbs = (
+        BreadcrumbItem("Accueil", "/"),
+        BreadcrumbItem("Observatoire ICPE", "/fr/icpe/"),
+        BreadcrumbItem("Baromètre APMD ICPE 2025-2026", None),
+    )
+
+    snapshot_fr = format_french_date(metrics.snapshot_date)
+    date_min_fr = format_french_date(metrics.act_date_min)
+    date_max_fr = format_french_date(metrics.act_date_max)
+    cat_svg, status_svg = render_barometre_svg_charts(metrics)
+
+    unspecified_total_ncs = (
+        metrics.explicit_calendar_deadline_ncs_count + metrics.truly_unspecified_deadline_ncs_count
+    )
+    month_expressed_ncs = metrics.total_non_conformities - unspecified_total_ncs
+    short_month_of_month_pct = _pct(metrics.short_deadline_ncs_count, month_expressed_ncs)
+    other_depts = metrics.other_departments_summary
+
+    kpis = (
+        KpiItem(
+            _fmt_int(metrics.total_sites),
+            f"Établissements sous APMD 2025-2026 ({_fmt_int(metrics.departments_covered)} dép.)",
+        ),
+        KpiItem(
+            _fmt_int(metrics.total_non_conformities),
+            f"Non-conformités structurées ({_fmt_dec(metrics.ncs_per_site, 2)} / site)",
+        ),
+        KpiItem(
+            _fmt_pct(metrics.overdue_pct),
+            f"Échéances dépassées sans levée publiée ({_fmt_int(metrics.overdue_count)}/"
+            f"{_fmt_int(metrics.total_sites)})",
+        ),
+        KpiItem(
+            _fmt_pct(metrics.suspension_risk_pct),
+            f"Mentions de suspension L.171-8 "
+            f"({fr_count(metrics.suspension_risk_count, 'établissement', 'établissements')})",
+        ),
+    )
+
+    top_cats = metrics.categories[:3]
+    top_cat_summary = _format_french_list(
+        [
+            f"{_lowercase_sentence_start(c.label_fr)} ({_fmt_int(c.count)} constats, "
+            f"{_fmt_pct(c.share_pct)})"
+            for c in top_cats
+        ]
+    )
+
+    pool_table = _render_table(
+        headers=("Indicateur observé", "Valeur mesurée", "Portée du recensement national"),
+        rows=(
+            (
+                "Parc national ICPE recensé (Autorisation et Enregistrement)",
+                _fmt_int(metrics.national_ae_sites_total),
+                f"France métropolitaine, hors DROM-COM (instantané Géorisques du {snapshot_fr})",
+            ),
+            (
+                "Établissements visés par un APMD 2025-2026",
+                _fmt_int(metrics.total_sites),
+                f"{_fmt_int(metrics.unique_sirets)} SIRET uniques, "
+                f"{_fmt_int(metrics.missing_siret_sites)} sans SIRET renseigné ; "
+                f"{_fmt_int(metrics.autorisation_count)} Autorisation, "
+                f"{_fmt_int(metrics.enregistrement_count)} Enregistrement, "
+                f"{fr_count(metrics.seveso_total_count, 'site Seveso', 'sites Seveso')}, "
+                f"{_fmt_int(metrics.ied_count)} IED",
+            ),
+            (
+                "Part de PDF APMD principaux scannés image",
+                _fmt_pct(metrics.primary_pdf_scanned_pct),
+                f"{_fmt_int(metrics.primary_pdf_scanned_count)} sur "
+                f"{_fmt_int(metrics.total_sites)} arrêtés "
+                f"({_fmt_dec(metrics.primary_pdf_mean_pages, 2)} pages en moyenne)",
+            ),
+            (
+                "Historique documentaire consolidé sur la cohorte APMD",
+                f"{_fmt_int(metrics.timeline_events_total)} événements",
+                f"{_fmt_int(metrics.timeline_inspections_total)} inspections DREAL et "
+                f"{_fmt_int(metrics.timeline_acts_total)} actes administratifs publiés",
+            ),
+        ),
+    )
+
+    deadline_table = _render_table(
+        headers=("Délai prescrit par l'arrêté", "Non-conformités", "Part des prescriptions"),
+        rows=[
+            (bucket.label_fr, _fmt_int(bucket.count), _fmt_pct(bucket.share_pct))
+            for bucket in metrics.deadline_buckets
+        ],
+    )
+
+    rub_rows = [
+        (
+            f'<a href="/fr/icpe/rubrique/{_esc_attr(r.code)}/">Rubrique {_esc_text(r.code)}</a>',
+            _esc_text(r.short_label_fr),
+            _esc_text(_fmt_int(r.sites_count)),
+            _esc_text(_fmt_int(r.non_conformities_count)),
+            _esc_text(_fmt_int(r.overdue_sites_count)),
+            _esc_text(_fmt_int(r.suspension_risk_sites_count)),
+        )
+        for r in metrics.top_rubriques
+    ]
+    rub_table = _render_table(
+        headers=(
+            "Rubrique",
+            "Activité ICPE",
+            "Établissements",
+            "Non-conformités",
+            "Échéance dépassée",
+            "Risque L.171-8",
+        ),
+        rows=rub_rows,
+        raw_html_cells=True,
+    )
+
+    dept_rows = [
+        (
+            f'<a href="/fr/icpe/departement/{_esc_attr(d.slug)}/">'
+            f"{_esc_text(d.name_fr)} ({_esc_text(d.code)})</a>",
+            _esc_text(d.dreal_authority),
+            _esc_text(_fmt_int(d.sites_count)),
+            _esc_text(_fmt_int(d.non_conformities_count)),
+            _esc_text(_fmt_int(d.overdue_sites_count)),
+            _esc_text(_fmt_int(d.suspension_risk_sites_count)),
+        )
+        for d in metrics.top_departments
+    ]
+    dept_table = _render_table(
+        headers=(
+            "Département",
+            "Autorité d'inspection",
+            "Établissements",
+            "Non-conformités",
+            "Échéance dépassée",
+            "Risque L.171-8",
+        ),
+        rows=dept_rows,
+        raw_html_cells=True,
+    )
+
+    tidy_csv_links_html = "\n".join(
+        f'            <li><a href="/data/datagouv/{_esc_attr(fname)}">'
+        f"{_esc_text(fname)}</a> — {_esc_text(desc)}</li>"
+        for fname, desc in DATAGOUV_TIDY_CSV_SPECS
+    )
+
+    faqs = (
+        FaqItem(
+            question=(
+                f"Pourquoi {_fmt_pct(metrics.primary_pdf_scanned_pct)} des arrêtés recensés "
+                "échappent-ils aux recherches plein texte ?"
+            ),
+            answer=(
+                f"Sur les {_fmt_int(metrics.total_sites)} arrêtés préfectoraux 2025-2026 "
+                f"analysés, {_fmt_int(metrics.primary_pdf_scanned_count)} "
+                f"({_fmt_pct(metrics.primary_pdf_scanned_pct)}) sont diffusés sur Géorisques sous "
+                "forme de PDF scannés image sans couche texte exploitable. Une extraction OCR "
+                "est indispensable pour structurer motifs, délais et références légales."
+            ),
+        ),
+        FaqItem(
+            question=(
+                "Un statut « Échéance dépassée (sans levée publiée) » signifie-t-il que "
+                "l'exploitant reste en infraction ?"
+            ),
+            answer=(
+                "Non. Cet indicateur constate uniquement que la date limite mentionnée dans "
+                "l'arrêté est échue sans qu'un arrêté préfectoral de levée ait été publié sur "
+                "Géorisques à la date de l'instantané. Cet écart peut résulter d'un délai de mise "
+                "en ligne ou d'une clôture constatée par simple rapport d'inspection. Seul "
+                "l'arrêté PDF officiel fait foi."
+            ),
+        ),
+        FaqItem(
+            question=(
+                "Les fichiers CSV et JSON publiés contiennent-ils des noms d'entreprises ou des "
+                "SIRET ?"
+            ),
+            answer=(
+                "Non. Les cinq tables CSV normalisées et les synthèses combinées CSV et JSON "
+                "exposent exclusivement des agrégats statistiques anonymisés par indicateur, "
+                "catégorie, délai, rubrique et département (regroupement AUTRES sous "
+                f"{MIN_DEPARTMENT_SITES} établissements), sans nom d'exploitant ni SIRET."
+            ),
+        ),
+        FaqItem(
+            question="Sous quelle licence peut-on réutiliser ces agrégats nationaux ?",
+            answer=(
+                "Les agrégats sont issus des données publiques MTE / DREAL / BRGM (API "
+                "Géorisques) publiées sous Licence Ouverte Etalab v2.0. Ils peuvent être cités "
+                "et réutilisés librement avec mention de la source et de la date d'instantané "
+                f"({snapshot_fr})."
+            ),
+        ),
+        FaqItem(
+            question="Quel est le périmètre exact du recensement national 2025-2026 ?",
+            answer=(
+                "Le recensement couvre l'ensemble des "
+                f"{_fmt_int(metrics.national_ae_sites_total)} installations classées sous régime "
+                "d'Autorisation ou d'Enregistrement publiées sur l'API Géorisques en France "
+                f"métropolitaine (hors DROM-COM). Les {_fmt_int(metrics.total_sites)} "
+                "établissements ayant reçu au moins un APMD entre le "
+                f"{date_min_fr} et le {date_max_fr} ont été extraits et structurés par OCR."
+            ),
+        ),
+    )
+
+    related_links = (
+        RelatedLink(
+            label="Observatoire ICPE (vues agrégées)",
+            href="/fr/icpe/",
+            description="Navigation agrégée par motif de risque, rubrique et département.",
+        ),
+        RelatedLink(
+            label="Guide juridique mise en demeure L.171-8",
+            href="/fr/guides/mise-en-demeure-icpe-l171-8/",
+            description="Procédure contradictoire, astreintes, suspension et arrêtés de levée.",
+        ),
+        RelatedLink(
+            label="Documentation API REST et webhooks",
+            href="/fr/api/",
+            description="Endpoints, OpenAPI 3.1, schéma JSON et webhooks signés.",
+        ),
+    )
+
+    cta = CtaBlock(
+        eyebrow="VEILLE NATIONALE PAR SIRET",
+        heading="Surveiller automatiquement votre portefeuille d'établissements ICPE",
+        copy=(
+            "Consultez la carte interactive sur le site vitrine ou transmettez votre liste de "
+            "SIRET pour tester la détection des arrêtés et le suivi des échéances."
+        ),
+        primary_label="Tester sur une liste de SIRET",
+        primary_href="/?from=barometre#audit-request-box",
+        secondary_label="Explorer la carte interactive",
+        secondary_href="/?tab=map#sandbox",
+    )
+
+    other_depts_note = (
+        "Tous les départements métropolitains couverts comptent au moins "
+        f"{MIN_DEPARTMENT_SITES} établissements sous APMD dans ce recensement."
+        if other_depts.departments_count == 0
+        else (
+            "Par précaution contre la ré-identification indirecte, les "
+            f"{_fmt_int(other_depts.departments_count)} départements comptant moins de "
+            f"{MIN_DEPARTMENT_SITES} établissements ({_fmt_int(other_depts.sites_count)} "
+            f"établissements, {_fmt_int(other_depts.non_conformities_count)} non-conformités) "
+            "sont regroupés dans la ligne AUTRES du fichier "
+            "barometre_icpe_2026_departements_echantillon.csv."
+        )
+    )
+
+    body_html = "\n\n".join(
+        (
+            _render_breadcrumbs(breadcrumbs),
+            _render_top_band(
+                _render_hero(
+                    eyebrow="BAROMÈTRE NATIONAL · DONNÉES OUVERTES GÉORISQUES",
+                    h1="Baromètre national des mises en demeure ICPE (2025-2026)",
+                    lead=(
+                        f"Recensement national exhaustif de {_fmt_int(metrics.total_sites)} "
+                        "établissements ICPE (Autorisation et Enregistrement) visés par un arrêté "
+                        f"préfectoral de mise en demeure entre le {date_min_fr} et le "
+                        f"{date_max_fr}, identifiés parmi "
+                        f"{_fmt_int(metrics.national_ae_sites_total)} installations recensées sur "
+                        f"l'API Géorisques sur {_fmt_int(metrics.departments_covered)} "
+                        f"départements métropolitains (instantané du {snapshot_fr})."
+                    ),
+                    published_date=published_date,
+                    meta_extra=f"Instantané Géorisques du {snapshot_fr} · Etalab v2.0",
+                ),
+                _render_kpi_strip(kpis),
+            ),
+            (
+                '      <article class="prose-article">\n'
+                '        <section class="seo-section">\n'
+                '          <h2 class="seo-section-heading">'
+                "1. Couverture nationale Géorisques et verrou des PDF scannés</h2>\n"
+                "          <p>"
+                "L'article R.171-1 du Code de l'environnement prévoit la publication des arrêtés "
+                "de mise en demeure sur le site internet des services de l'État dans le "
+                "département pendant au moins deux mois. Sur "
+                f"{_fmt_int(metrics.total_sites)} arrêtés préfectoraux 2025-2026 analysés "
+                f"({_fmt_dec(metrics.primary_pdf_mean_pages, 2)} pages en moyenne), "
+                f"{_fmt_int(metrics.primary_pdf_scanned_count)} "
+                f"({_fmt_pct(metrics.primary_pdf_scanned_pct)}) sont diffusés en PDF scannés "
+                "image sans couche texte exploitable."
+                "</p>\n"
+                f"{pool_table}\n"
+                '          <aside class="callout-rail"><p>'
+                "Seuls les arrêtés préfectoraux publiés sur Géorisques pour les installations "
+                "en Autorisation et Enregistrement en France métropolitaine (hors DROM-COM) "
+                "entrent dans ce périmètre ; les établissements uniquement soumis à Déclaration "
+                "ne sont pas couverts exhaustivement par la base amont."
+                "</p></aside>\n"
+                "        </section>\n\n"
+                '        <section class="seo-section">\n'
+                '          <h2 class="seo-section-heading">'
+                "2. Typologie nationale des non-conformités extraites</h2>\n"
+                "          <p>"
+                f"L'extraction OCR structure {_fmt_int(metrics.total_non_conformities)} "
+                f"non-conformités distinctes sur {_fmt_int(metrics.total_sites)} établissements "
+                f"({_fmt_dec(metrics.ncs_per_site, 2)} prescriptions par site en moyenne). "
+                f"Les trois catégories dominantes sont {top_cat_summary}."
+                "</p>\n"
+                f"{cat_svg}\n"
+                "        </section>\n\n"
+                '        <section class="seo-section">\n'
+                '          <h2 class="seo-section-heading">'
+                "3. Échéances publiées, délais prescrits et mentions L.171-8</h2>\n"
+                "          <p>"
+                f"À la date de l'instantané ({snapshot_fr}), "
+                f"{_fmt_int(metrics.overdue_count)} des {_fmt_int(metrics.total_sites)} dossiers "
+                f"({_fmt_pct(metrics.overdue_pct)}) affichent une échéance dépassée sans arrêté "
+                f"de levée publié sur Géorisques, contre "
+                f"{fr_count(metrics.open_count, 'dossier en cours', 'dossiers en cours')} "
+                f"({_fmt_pct(metrics.open_pct)}) et "
+                f"{fr_count(metrics.lifted_count, 'levée publiée', 'levées publiées')} "
+                f"({_fmt_pct(metrics.lifted_pct)}). Ce statut mesure uniquement l'état de "
+                "publication sur Géorisques et ne prouve jamais une infraction persistante."
+                "</p>\n"
+                "          <p>"
+                f"En complément, {fr_count(metrics.suspension_risk_count, 'arrêté', 'arrêtés')} "
+                f"({_fmt_pct(metrics.suspension_risk_pct)}) mentionnent explicitement un risque "
+                "de suspension d'exploitation au titre de l'article L.171-8 II, et "
+                + fr_count(metrics.fine_or_astreinte_count, "arrêté prononce", "arrêtés prononcent")
+                + " une amende ou une astreinte administrative dans leur dispositif."
+                "</p>\n"
+                f"{status_svg}\n"
+                '          <p class="muted-note">'
+                "Lecture : les statuts exclusifs (échéance dépassée, en cours, levée publiée, "
+                f"sanction) totalisent {_fmt_int(metrics.total_sites)} établissements. La "
+                "mention d'un risque de suspension L.171-8 est un attribut transversal."
+                "</p>\n"
+                '          <h3 class="seo-subsection-heading">'
+                "Distribution nationale des délais prescrits</h3>\n"
+                f"{deadline_table}\n"
+                '          <p class="muted-note">'
+                "Note méthodologique : tous les pourcentages du tableau sont calculés sur les "
+                f"{_fmt_int(metrics.total_non_conformities)} non-conformités. Sur les "
+                f"{_fmt_int(month_expressed_ncs)} délais exprimés en mois, "
+                f"{_fmt_int(metrics.short_deadline_ncs_count)} "
+                f"({_fmt_pct(metrics.short_deadline_ncs_pct)} du total ; "
+                f"{_fmt_pct(short_month_of_month_pct)} des délais mensuels) sont fixés à 3 mois "
+                "ou moins. La ligne « Date calendaire fixe ou non précisé » "
+                f"({_fmt_int(unspecified_total_ncs)} constats) regroupe "
+                f"{_fmt_int(metrics.explicit_calendar_deadline_ncs_count)} dates calendaires "
+                f"explicites (dont {_fmt_int(metrics.short_calendar_deadline_ncs_count)} à 92 "
+                "jours ou moins) et "
+                f"{_fmt_int(metrics.truly_unspecified_deadline_ncs_count)} prescriptions sans "
+                "délai chiffré."
+                "</p>\n"
+                "        </section>\n\n"
+                '        <section class="seo-section">\n'
+                '          <h2 class="seo-section-heading">'
+                "4. Répartition nationale par rubrique ICPE et par département</h2>\n"
+                "          <p>"
+                "Les tables ci-dessous synthétisent les principales rubriques de la nomenclature "
+                "ICPE et les départements métropolitains comptant au moins "
+                f"{MIN_DEPARTMENT_SITES} établissements sous APMD 2025-2026 (un même "
+                "établissement pouvant relever de plusieurs rubriques)."
+                "</p>\n"
+                '          <h3 class="seo-subsection-heading">'
+                "Dix principales rubriques ICPE observées au niveau national</h3>\n"
+                f"{rub_table}\n"
+                '          <p class="muted-note">'
+                "Effectifs non additifs (un établissement peut cumuler plusieurs rubriques)."
+                "</p>\n"
+                '          <h3 class="seo-subsection-heading">'
+                f"Départements comptant au moins {MIN_DEPARTMENT_SITES} établissements "
+                f"({len(metrics.top_departments)} sur {_fmt_int(metrics.departments_covered)})"
+                "</h3>\n"
+                f"{dept_table}\n"
+                f'          <p class="muted-note">{_esc_text(other_depts_note)}</p>\n'
+                "        </section>\n\n"
+                '        <section class="seo-section">\n'
+                '          <h2 class="seo-section-heading">'
+                "5. Protocole de collecte et téléchargement open data (Etalab v2.0)</h2>\n"
+                "          <p>"
+                f"Les agrégats proviennent d'un recensement national daté du {snapshot_fr} "
+                "réalisé sur l'API Géorisques (MTE / DREAL / BRGM) sous Licence Ouverte "
+                "Etalab v2.0. L'ensemble du parc Autorisation et Enregistrement en France "
+                f"métropolitaine ({_fmt_int(metrics.national_ae_sites_total)} installations) est "
+                "indexé, puis tous les arrêtés préfectoraux d'exécution publiés en 2025-2026 "
+                "(mises en demeure, levées, sanctions, mesures d'urgence) sont structurés par "
+                "OCR. Les tables ouvertes ci-dessous contiennent exclusivement des agrégats "
+                "anonymisés sans nom d'entreprise, sans SIRET et sans donnée personnelle."
+                "</p>\n"
+                '          <h3 class="seo-subsection-heading">'
+                "Tables CSV normalisées (UTF-8 sans BOM, compatibles data.gouv.fr)</h3>\n"
+                '          <ul class="prose-list">\n'
+                f"{tidy_csv_links_html}\n"
+                "          </ul>\n"
+                '          <h3 class="seo-subsection-heading">'
+                "Synthèses combinées et documentation des sources</h3>\n"
+                '          <ul class="prose-list">\n'
+                '            <li><a href="/data/barometre_icpe_2026_agregat.csv">'
+                "barometre_icpe_2026_agregat.csv</a> — Table combinée (UTF-8 sans BOM)</li>\n"
+                '            <li><a href="/data/barometre_icpe_2026_agregat.json">'
+                "barometre_icpe_2026_agregat.json</a> — Synthèse JSON et métadonnées</li>\n"
+                f'            <li><a href="{DATAGOUV_ORG_URL}" target="_blank" '
+                'rel="noopener noreferrer">Organisation VigilSite sur data.gouv.fr</a></li>\n'
+                '            <li><a href="/sources">'
+                "Consulter le détail des sources officielles et de la licence Etalab v2.0"
+                "</a></li>\n"
+                "          </ul>\n"
+                '          <aside class="callout-rail"><p>'
+                "Clause de non-opposabilité : VigilSite est un service privé indépendant, non "
+                "affilié à l'État français. Pour toute analyse juridique, assurantielle ou "
+                "foncière, seul l'arrêté PDF officiel publié sur Géorisques (art. R.171-1) "
+                "fait foi."
+                "</p></aside>\n"
+                "        </section>\n"
+                "      </article>"
+            ),
+            _render_faqs(faqs),
+            _render_related_links(related_links),
+        )
+    )
+
+    dataset_distributions = [
+        {
+            "@type": "DataDownload",
+            "encodingFormat": "text/csv",
+            "name": desc,
+            "contentUrl": f"{SITE_BASE_URL}/data/datagouv/{fname}",
+        }
+        for fname, desc in DATAGOUV_TIDY_CSV_SPECS
+    ] + [
+        {
+            "@type": "DataDownload",
+            "encodingFormat": "text/csv",
+            "name": "Synthèse combinée CSV (UTF-8 sans BOM)",
+            "contentUrl": f"{SITE_BASE_URL}/data/barometre_icpe_2026_agregat.csv",
+        },
+        {
+            "@type": "DataDownload",
+            "encodingFormat": "application/json",
+            "name": "Synthèse structurée JSON et métadonnées méthodologiques",
+            "contentUrl": f"{SITE_BASE_URL}/data/barometre_icpe_2026_agregat.json",
+        },
+    ]
+
+    graph: tuple[dict[str, Any], ...] = (
+        _organization_node(),
+        {
+            "@type": "Article",
+            "@id": f"{canonical_url}#article",
+            "url": canonical_url,
+            "headline": "Baromètre national des mises en demeure ICPE (2025-2026)",
+            "description": meta_description,
+            "image": BAROMETRE_COVER_URL,
+            "inLanguage": "fr-FR",
+            "datePublished": published_date,
+            "dateModified": published_date,
+            "author": {"@id": f"{SITE_BASE_URL}/#organization"},
+            "publisher": {"@id": f"{SITE_BASE_URL}/#organization"},
+            "mainEntityOfPage": canonical_url,
+        },
+        {
+            "@type": "Dataset",
+            "@id": f"{canonical_url}#dataset",
+            "name": (
+                "Baromètre national APMD ICPE 2025-2026 — "
+                f"{_fmt_int(metrics.total_sites)} établissements (agrégats anonymisés)"
+            ),
+            "description": (
+                "Agrégats statistiques nationaux anonymisés issus du recensement exhaustif "
+                f"des installations classées A et E ({_fmt_int(metrics.total_sites)} "
+                f"établissements sous APMD 2025-2026, instantané du {snapshot_fr}) : "
+                f"{_fmt_int(metrics.total_non_conformities)} non-conformités, délais, rubriques "
+                "et départements (zéro nom d'entreprise, zéro SIRET)."
+            ),
+            "inLanguage": "fr-FR",
+            "spatialCoverage": "France métropolitaine",
+            "isAccessibleForFree": True,
+            "license": ETALAB_LICENSE_URL,
+            "sameAs": DATAGOUV_ORG_URL,
+            "isBasedOn": DATAGOUV_BRGM_ICPE_DATASET_URL,
+            "creator": {"@id": f"{SITE_BASE_URL}/#organization"},
+            "distribution": dataset_distributions,
+        },
+        _breadcrumb_ld_node(breadcrumbs, canonical_url),
+        _faq_ld_node(faqs),
+    )
+
+    meta = PageMeta(
+        slug=slug,
+        title=title,
+        meta_description=meta_description,
+        schema_type="Article",
+        published_date=published_date,
+        breadcrumbs=breadcrumbs,
+        json_ld_graph=graph,
+        canonical_url=canonical_url,
+        og_image=BAROMETRE_COVER_URL,
+    )
+    return meta, render_page_shell(meta, body_html, cta_html=_render_cta(cta))
+
+
 def render_barometre_page(
     metrics: ObservatoryMetrics,
     published_date: str = DEFAULT_PUBLISHED_DATE,
 ) -> tuple[PageMeta, str]:
-    """Generate the flagship exploratory open-data study /fr/etudes/barometre-apmd-icpe-2026/."""
+    """Generate the flagship open-data study /fr/etudes/barometre-apmd-icpe-2026/."""
+    if metrics.is_exhaustive_census:
+        return _render_national_barometre_page(metrics, published_date=published_date)
     slug = "fr/etudes/barometre-apmd-icpe-2026"
     canonical_url = f"{SITE_BASE_URL}/{slug}/"
     title = "Étude APMD ICPE (250 établissements, 2025-2026) · VIGILSITE"
@@ -4847,7 +5638,7 @@ def render_barometre_page(
             "spatialCoverage": "France métropolitaine",
             "isAccessibleForFree": True,
             "license": ETALAB_LICENSE_URL,
-            "sameAs": DATAGOUV_DATASET_URL,
+            "sameAs": DATAGOUV_ORG_URL if metrics.is_exhaustive_census else DATAGOUV_DATASET_URL,
             "isBasedOn": DATAGOUV_BRGM_ICPE_DATASET_URL,
             "creator": {"@id": f"{SITE_BASE_URL}/#organization"},
             "distribution": dataset_distributions,
@@ -4938,9 +5729,16 @@ def _render_observatory_master(
     guide_cards = "\n".join(
         (
             '          <a class="hub-card" href="/fr/etudes/barometre-apmd-icpe-2026/">\n'
-            '            <span class="hub-card-eyebrow">ÉTUDE EMPIRIQUE</span>\n'
-            '            <span class="hub-card-title">Étude exploratoire APMD ICPE 2025-2026'
+            '            <span class="hub-card-eyebrow">'
+            f"{'BAROMÈTRE NATIONAL' if metrics.is_exhaustive_census else 'ÉTUDE EMPIRIQUE'}"
             "</span>\n"
+            '            <span class="hub-card-title">'
+            + (
+                "Baromètre national APMD ICPE 2025-2026"
+                if metrics.is_exhaustive_census
+                else "Étude exploratoire APMD ICPE 2025-2026"
+            )
+            + "</span>\n"
             '            <span class="hub-card-meta">Graphiques SVG, statistiques OCR et exports '
             "CSV/JSON ouverts</span>\n"
             "          </a>",
@@ -5028,13 +5826,25 @@ def _render_observatory_master(
                 "disposant d'une page dédiée ?"
             ),
             answer=(
-                "Par précaution contre la ré-identification indirecte, seuls les départements "
-                f"comptant au moins {MIN_DEPARTMENT_SITES} établissements dans l'échantillon "
-                f"disposent d'une page dédiée ({_fmt_int(top_dept_sites_sum)} sites au total). "
-                f"Les {_fmt_int(other_depts.departments_count)} autres départements "
-                f"({_fmt_int(other_depts.sites_count)} sites) sont regroupés sous AUTRES dans "
-                "l'export ouvert. Ces petits effectifs restent descriptifs et ne forment pas un "
-                "classement territorial."
+                (
+                    "Par précaution contre la ré-identification indirecte, tous les "
+                    "départements comptant au moins "
+                    f"{MIN_DEPARTMENT_SITES} établissements sous APMD 2025-2026 disposent "
+                    f"d'une page dédiée ({_fmt_int(top_dept_sites_sum)} sites). Les "
+                    f"{_fmt_int(other_depts.departments_count)} départements sous ce seuil "
+                    f"({_fmt_int(other_depts.sites_count)} sites) figurent sous AUTRES dans "
+                    "l'export ouvert."
+                )
+                if metrics.is_exhaustive_census
+                else (
+                    "Par précaution contre la ré-identification indirecte, seuls les "
+                    f"départements comptant au moins {MIN_DEPARTMENT_SITES} établissements dans "
+                    f"l'échantillon disposent d'une page dédiée ({_fmt_int(top_dept_sites_sum)} "
+                    f"sites au total). Les {_fmt_int(other_depts.departments_count)} autres "
+                    f"départements ({_fmt_int(other_depts.sites_count)} sites) sont regroupés "
+                    "sous AUTRES dans l'export ouvert. Ces petits effectifs restent descriptifs "
+                    "et ne forment pas un classement territorial."
+                )
             ),
         ),
         FaqItem(
@@ -5049,15 +5859,77 @@ def _render_observatory_master(
 
     cta = CtaBlock(
         eyebrow="VEILLE PAR PORTEFEUILLE SIRET",
-        heading="Passer des agrégats exploratoires au suivi de vos sites",
+        heading=(
+            "Passer des agrégats nationaux au suivi de vos sites"
+            if metrics.is_exhaustive_census
+            else "Passer des agrégats exploratoires au suivi de vos sites"
+        ),
         copy=(
             "Transmettez un échantillon de SIRET (actifs industriels, entrepôts 1510 ou cibles "
             "d'audit) pour tester la détection des arrêtés et le suivi des échéances."
         ),
         primary_label="Tester sur votre liste de SIRET",
         primary_href="/?from=observatoire#audit-request-box",
-        secondary_label="Explorer la carte (250 établissements)",
+        secondary_label=(
+            "Explorer la carte interactive"
+            if metrics.is_exhaustive_census
+            else "Explorer la carte (250 établissements)"
+        ),
         secondary_href="/#sandbox",
+    )
+
+    obs_lead = (
+        (
+            "Observatoire agrégé et anonymisé issu du recensement national des "
+            "installations classées (Géorisques) sur "
+            f"{_fmt_int(metrics.total_sites)} établissements ICPE visés par un APMD 2025-2026 "
+            f"({_fmt_int(metrics.unique_sirets)} SIRET uniques, "
+            f"{_fmt_int(metrics.total_non_conformities)} non-conformités, parmi "
+            f"{_fmt_int(metrics.national_ae_sites_total)} sites Autorisation et Enregistrement) : "
+            "explorez la répartition par motif de risque, rubrique réglementaire et département."
+        )
+        if metrics.is_exhaustive_census
+        else (
+            "Observatoire agrégé et anonymisé issu de la base publique des "
+            "installations classées (Géorisques) sur un échantillon exploratoire "
+            f"non probabiliste de {_fmt_int(metrics.total_sites)} établissements ICPE "
+            f"visés par un APMD 2025-2026 ({_fmt_int(metrics.unique_sirets)} SIRET "
+            f"uniques, {_fmt_int(metrics.total_non_conformities)} non-conformités) : "
+            "explorez la répartition par motif de risque, rubrique réglementaire et "
+            "département (DREAL et DRIEAT)."
+        )
+    )
+    obs_scanned_sentence = (
+        f"{_fmt_pct(metrics.primary_pdf_scanned_pct)} des arrêtés de mise en demeure 2025-2026 "
+        "recensés au niveau national sont publiés en PDF scannés image sans texte exploitable."
+        if metrics.is_exhaustive_census
+        else (
+            "90,4 % des arrêtés de mise en demeure analysés dans l'échantillon sont publiés en "
+            "PDF scannés image sans texte exploitable."
+        )
+    )
+    obs_dept_note = (
+        (
+            f"Ces {len(metrics.top_departments)} territoires regroupent "
+            f"{_fmt_int(top_dept_sites_sum)} sites sous APMD 2025-2026 ; les "
+            f"{_fmt_int(other_depts.departments_count)} départements sous le seuil de "
+            f"{MIN_DEPARTMENT_SITES} établissements ({_fmt_int(other_depts.sites_count)} sites) "
+            "figurent sous AUTRES dans l'export ouvert."
+        )
+        if metrics.is_exhaustive_census
+        else (
+            f"Ces {len(metrics.top_departments)} territoires regroupent "
+            f"{_fmt_int(top_dept_sites_sum)} sites ; les "
+            f"{_fmt_int(other_depts.departments_count)} autres départements "
+            f"({_fmt_int(other_depts.sites_count)} sites à moins de {MIN_DEPARTMENT_SITES} "
+            "établissements) figurent sous AUTRES dans l'export ouvert. Répartition issue "
+            "d'une pagination API à arrêt précoce, sans valeur de classement national."
+        )
+    )
+    obs_guides_heading = (
+        "Baromètre national et guides de référence"
+        if metrics.is_exhaustive_census
+        else "Étude exploratoire et guides de référence"
     )
 
     body_html = "\n\n".join(
@@ -5067,15 +5939,7 @@ def _render_observatory_master(
                 _render_hero(
                     eyebrow="BASE ICPE · OBSERVATOIRE AGRÉGÉ",
                     h1="Base ICPE : liste par rubrique, cartographie et mises en demeure",
-                    lead=(
-                        "Observatoire agrégé et anonymisé issu de la base publique des "
-                        "installations classées (Géorisques) sur un échantillon exploratoire "
-                        f"non probabiliste de {_fmt_int(metrics.total_sites)} établissements ICPE "
-                        f"visés par un APMD 2025-2026 ({_fmt_int(metrics.unique_sirets)} SIRET "
-                        f"uniques, {_fmt_int(metrics.total_non_conformities)} non-conformités) : "
-                        "explorez la répartition par motif de risque, rubrique réglementaire et "
-                        "département (DREAL et DRIEAT)."
-                    ),
+                    lead=obs_lead,
                     published_date=published_date,
                     meta_extra=f"Instantané du {snapshot_fr} · Zéro nom d'entreprise",
                 ),
@@ -5090,8 +5954,7 @@ def _render_observatory_master(
                 "sur Géorisques recense le régime administratif, les rubriques, le statut Seveso "
                 "ou IED ainsi que les rapports d'inspection et arrêtés préfectoraux. En pratique, "
                 "le contrôle d'un portefeuille d'actifs ou d'un territoire reste freiné par un "
-                "verrou documentaire : 90,4 % des arrêtés de mise en demeure analysés dans "
-                "l'échantillon sont publiés en PDF scannés image sans texte exploitable.</p>\n"
+                f"verrou documentaire : {obs_scanned_sentence}</p>\n"
                 "          <p>Cette page rassemble les agrégats publics par motif, sur "
                 f"{len(metrics.observatory_rubriques)} rubriques clés et sur "
                 f"{len(metrics.top_departments)} départements. Pour consulter la cartographie "
@@ -5141,20 +6004,13 @@ def _render_observatory_master(
                 '        <div class="hub-card-grid">\n'
                 f"{dept_cards}\n"
                 "        </div>\n"
-                '        <p class="muted-note">'
-                f"Ces {len(metrics.top_departments)} territoires regroupent "
-                f"{_fmt_int(top_dept_sites_sum)} sites ; les "
-                f"{_fmt_int(other_depts.departments_count)} autres départements "
-                f"({_fmt_int(other_depts.sites_count)} sites à moins de {MIN_DEPARTMENT_SITES} "
-                "établissements) figurent sous AUTRES dans l'export ouvert. Répartition issue "
-                "d'une pagination API à arrêt précoce, sans valeur de classement national."
-                "</p>\n"
+                f'        <p class="muted-note">{_esc_text(obs_dept_note)}</p>\n'
                 "      </section>"
             ),
             (
                 '      <section class="seo-section" aria-labelledby="guides-heading">\n'
-                '        <h2 id="guides-heading" class="seo-section-heading">'
-                "Étude exploratoire et guides de référence</h2>\n"
+                f'        <h2 id="guides-heading" class="seo-section-heading">'
+                f"{_esc_text(obs_guides_heading)}</h2>\n"
                 '        <div class="hub-card-grid">\n'
                 f"{guide_cards}\n"
                 "        </div>\n"
@@ -5186,7 +6042,7 @@ def _render_observatory_master(
             "spatialCoverage": "France métropolitaine",
             "isAccessibleForFree": True,
             "license": ETALAB_LICENSE_URL,
-            "sameAs": DATAGOUV_DATASET_URL,
+            "sameAs": DATAGOUV_ORG_URL if metrics.is_exhaustive_census else DATAGOUV_DATASET_URL,
             "isBasedOn": DATAGOUV_BRGM_ICPE_DATASET_URL,
             "creator": {"@id": f"{SITE_BASE_URL}/#organization"},
             "distribution": [
@@ -5246,7 +6102,8 @@ def _render_motif_hub(
     kpis = (
         KpiItem(
             _fmt_int(motif.sites_count),
-            f"Établissements concernés ({_fmt_pct(motif.sites_share_pct)} de l'échantillon)",
+            f"Établissements concernés ({_fmt_pct(motif.sites_share_pct)} "
+            f"{'du recensement' if metrics.is_exhaustive_census else "de l'échantillon"})",
         ),
         KpiItem(
             _fmt_int(motif.non_conformities_count),
@@ -5288,7 +6145,13 @@ def _render_motif_hub(
             )
         else:
             code_cell = f"Rubrique {_esc_text(code)}"
-        rub_rows.append((code_cell, _esc_text(_rubrique_label(code)), _esc_text(_fmt_int(count))))
+        rub_rows.append(
+            (
+                code_cell,
+                _esc_text(_rubrique_label(code, allow_fallback=metrics.is_exhaustive_census)),
+                _esc_text(_fmt_int(count)),
+            )
+        )
     rub_table = _render_table(
         headers=("Rubrique ICPE", "Intitulé nomenclature", "Établissements concernés"),
         rows=rub_rows,
@@ -5314,22 +6177,36 @@ def _render_motif_hub(
         rows=dept_rows,
         raw_html_cells=True,
     )
-    dept_tie_note = (
-        f"Seuls les départements à {MIN_CROSSTAB_SITES} établissements ou plus sur ce motif "
-        f"sont affichés, avec tous les ex aequo au seuil de coupure ({len(shown_depts)} "
-        f"lignes affichées ; {fr_count(hidden_depts_count, 'département', 'départements')} "
-        f"à moins de {MIN_CROSSTAB_SITES} sites non détaillés). Les liens renvoient vers les "
-        f"départements comptant au moins {MIN_DEPARTMENT_SITES} sites sur le panel global. "
-        "Répartition soumise à l'arrêt précoce de pagination API, sans valeur de classement "
-        "national."
-    )
+    if metrics.is_exhaustive_census:
+        dept_tie_note = (
+            f"Seuls les départements à {MIN_CROSSTAB_SITES} établissements ou plus sur ce motif "
+            f"sont affichés ({len(shown_depts)} lignes affichées ; "
+            f"{fr_count(hidden_depts_count, 'département', 'départements')} sous ce seuil non "
+            "détaillés). Les liens renvoient vers les départements comptant au moins "
+            f"{MIN_DEPARTMENT_SITES} établissements sous APMD 2025-2026."
+        )
+    else:
+        dept_tie_note = (
+            f"Seuls les départements à {MIN_CROSSTAB_SITES} établissements ou plus sur ce motif "
+            f"sont affichés, avec tous les ex aequo au seuil de coupure ({len(shown_depts)} "
+            f"lignes affichées ; {fr_count(hidden_depts_count, 'département', 'départements')} "
+            f"à moins de {MIN_CROSSTAB_SITES} sites non détaillés). Les liens renvoient vers les "
+            f"départements comptant au moins {MIN_DEPARTMENT_SITES} sites sur le panel global. "
+            "Répartition soumise à l'arrêt précoce de pagination API, sans valeur de classement "
+            "national."
+        )
 
     admin_extra = ""
     if motif.key == "ADMIN":
+        scope_noun = (
+            "du recensement national"
+            if metrics.is_exhaustive_census
+            else ("de l'échantillon global")
+        )
         admin_extra = (
             "          <p>"
-            f"À l'échelle des {_fmt_int(metrics.total_sites)} établissements de l'échantillon "
-            f"global, {fr_count(metrics.suspension_risk_count, 'arrêté', 'arrêtés')} "
+            f"À l'échelle des {_fmt_int(metrics.total_sites)} établissements {scope_noun}, "
+            f"{fr_count(metrics.suspension_risk_count, 'arrêté', 'arrêtés')} "
             f"({_fmt_pct(metrics.suspension_risk_pct)}) mentionnent explicitement un risque de "
             "suspension d'activité en application de l'article L.171-8 (attribut transversal à "
             "tous les motifs), dont "
@@ -5355,7 +6232,11 @@ def _render_motif_hub(
             description="Intégrer la veille sur ce motif dans vos processus métier.",
         ),
         RelatedLink(
-            label="Étude exploratoire APMD ICPE 2025-2026",
+            label=(
+                "Baromètre national APMD ICPE 2025-2026"
+                if metrics.is_exhaustive_census
+                else "Étude exploratoire APMD ICPE 2025-2026"
+            ),
             href="/fr/etudes/barometre-apmd-icpe-2026/",
             description="Méthodologie complète et téléchargements CSV / JSON agrégés.",
         ),
@@ -5371,7 +6252,11 @@ def _render_motif_hub(
         ),
         primary_label="Configurer un test pilote",
         primary_href=f"/?from=obs-motif-{motif.key.lower()}#audit-request-box",
-        secondary_label="Filtrer les 250 établissements sur ce motif",
+        secondary_label=(
+            "Explorer les dossiers sur ce motif"
+            if metrics.is_exhaustive_census
+            else "Filtrer les 250 établissements sur ce motif"
+        ),
         secondary_href=f"/?filter={spec.filter_param}#sandbox",
     )
 
@@ -5392,13 +6277,85 @@ def _render_motif_hub(
 
     motif_excl_txt = fr_count(motif.exclusive_sites_count, "ne porte que", "ne portent que")
     motif_multi_pct = _fmt_pct(_pct(motif.multi_motif_sites_count, motif.sites_count))
+    if metrics.is_exhaustive_census:
+        motif_lead = (
+            f"Synthèse nationale agrégée des non-conformités portant sur {spec.meta_topic_fr} "
+            f"au sein du recensement 2025-2026 ({_fmt_int(metrics.total_sites)} établissements "
+            f"ICPE sous APMD sur {_fmt_int(metrics.departments_covered)} départements)."
+        )
+        breakdown_clauses = _format_french_list(
+            [
+                f"{_lowercase_sentence_start(c.label_fr)} ({_fmt_int(c.count)} constats, "
+                f"{_fmt_pct(c.share_pct)})"
+                for c in motif.category_breakdown
+            ]
+        )
+        motif_focus = (
+            f"Au niveau national, ce motif rassemble {_fmt_int(motif.non_conformities_count)} "
+            f"non-conformités réparties sur {motif_sites_txt} "
+            f"({_fmt_pct(motif.sites_share_pct)} des établissements sous APMD 2025-2026) : "
+            f"{breakdown_clauses}."
+            if breakdown_clauses
+            else spec.operational_focus_fr
+        )
+        if spec.faqs:
+            top_rub_codes = ", ".join(code for code, _ in motif.top_rubriques[:3]) or "1510"
+            motif_faqs: tuple[FaqItem, ...] = (
+                FaqItem(
+                    question=(
+                        f"Quelle est la part du motif « {spec.short_label_fr} » dans les "
+                        "mises en demeure ICPE 2025-2026 ?"
+                    ),
+                    answer=(
+                        f"Dans le recensement national 2025-2026 ({_fmt_int(metrics.total_sites)} "
+                        f"établissements sous APMD), ce motif concerne {motif_sites_txt} "
+                        f"({_fmt_pct(motif.sites_share_pct)}) et totalise "
+                        f"{_fmt_int(motif.non_conformities_count)} prescriptions extraites par "
+                        f"OCR, dont {motif_seveso_txt} et {motif_ied_txt}."
+                    ),
+                ),
+                FaqItem(
+                    question=(
+                        f"Quelles activités ICPE concentrent les écarts « {spec.short_label_fr} » ?"
+                    ),
+                    answer=(
+                        f"Les principales rubriques observées sur ce motif au niveau national "
+                        f"incluent les codes {top_rub_codes}. Parmi les {motif_sites_txt}, "
+                        f"{_fmt_int(motif.multi_motif_sites_count)} ({motif_multi_pct}) cumulent "
+                        "au moins un autre motif dans le même arrêté préfectoral."
+                    ),
+                ),
+                FaqItem(
+                    question=(
+                        "Comment interpréter les échéances dépassées et le risque L.171-8 "
+                        "sur ce motif ?"
+                    ),
+                    answer=(
+                        f"À l'instantané du {snapshot_fr}, on relève {motif_ov_txt}, "
+                        f"{motif_open_txt} et {motif_lift_txt}, ainsi que "
+                        + fr_count(
+                            motif.suspension_risk_sites_count, "arrêté citant", "arrêtés citant"
+                        )
+                        + " un risque de suspension L.171-8 II. L'absence de levée publiée sur "
+                        "Géorisques ne constitue pas la preuve d'une infraction persistante : "
+                        "seul l'arrêté PDF officiel fait foi."
+                    ),
+                ),
+            )
+        else:
+            motif_faqs = ()
+    else:
+        motif_lead = spec.lead_fr
+        motif_focus = spec.operational_focus_fr
+        motif_faqs = spec.faqs
+
     body_parts: list[str] = [
         _render_breadcrumbs(breadcrumbs),
         _render_top_band(
             _render_hero(
                 eyebrow=spec.eyebrow_fr,
                 h1=spec.h1_fr,
-                lead=spec.lead_fr,
+                lead=motif_lead,
                 published_date=published_date,
                 meta_extra=f"Agrégats anonymisés · Instantané du {snapshot_fr}",
             ),
@@ -5409,7 +6366,7 @@ def _render_motif_hub(
             '        <section class="seo-section">\n'
             '          <h2 class="seo-section-heading">'
             "1. Répartition des non-conformités sur ce motif</h2>\n"
-            f"          <p>{_esc_text(spec.operational_focus_fr)}</p>\n"
+            f"          <p>{_esc_text(motif_focus)}</p>\n"
             f"{admin_extra}"
             f"{chart_html}\n"
             '          <aside class="callout-rail"><p>'
@@ -5442,8 +6399,8 @@ def _render_motif_hub(
             "      </article>"
         ),
     ]
-    if spec.faqs:
-        body_parts.append(_render_faqs(spec.faqs))
+    if motif_faqs:
+        body_parts.append(_render_faqs(motif_faqs))
     body_parts.append(_render_related_links(related_links))
     body_html = "\n\n".join(body_parts)
 
@@ -5462,8 +6419,8 @@ def _render_motif_hub(
         },
         _breadcrumb_ld_node(breadcrumbs, canonical_url),
     ]
-    if spec.faqs:
-        graph_nodes.append(_faq_ld_node(spec.faqs))
+    if motif_faqs:
+        graph_nodes.append(_faq_ld_node(motif_faqs))
     graph = tuple(graph_nodes)
 
     meta = PageMeta(
@@ -5491,10 +6448,15 @@ def _render_rubrique_hub(
     slug = f"fr/icpe/rubrique/{rubrique.code}"
     canonical_url = f"{SITE_BASE_URL}/{slug}/"
     snapshot_fr = format_french_date(metrics.snapshot_date)
+    ref_scope_label = (
+        f"recensement 2025-2026 ({_fmt_int(metrics.total_sites)})"
+        if metrics.is_exhaustive_census
+        else f"panel de {_fmt_int(metrics.total_sites)}"
+    )
     meta_description = (
         f"Rubrique ICPE {rubrique.code} ({_lowercase_sentence_start(spec.short_label_fr)}) : "
         f"{fr_count(rubrique.sites_count, 'site', 'sites')} "
-        f"(panel de {_fmt_int(metrics.total_sites)}), "
+        f"({ref_scope_label}), "
         f"{fr_count(rubrique.non_conformities_count, 'non-conformité', 'non-conformités')}, "
         f"{fr_count(rubrique.overdue_sites_count, 'échéance dépassée', 'échéances dépassées')}. "
         "Géorisques."
@@ -5503,7 +6465,7 @@ def _render_rubrique_hub(
         meta_description = (
             f"Rubrique ICPE {rubrique.code} : "
             f"{fr_count(rubrique.sites_count, 'site', 'sites')} "
-            f"(panel de {_fmt_int(metrics.total_sites)}), "
+            f"({ref_scope_label}), "
             f"{fr_count(rubrique.non_conformities_count, 'non-conformité', 'non-conformités')}, "
             f"{fr_count(rubrique.overdue_sites_count, 'échéance dépassée', 'échéances dépassées')}."
         )
@@ -5516,7 +6478,8 @@ def _render_rubrique_hub(
     kpis = (
         KpiItem(
             _fmt_int(rubrique.sites_count),
-            f"Établissements distincts ({_fmt_pct(rubrique.sites_share_pct)} de l'échantillon)",
+            f"Établissements distincts ({_fmt_pct(rubrique.sites_share_pct)} "
+            f"{'du recensement' if metrics.is_exhaustive_census else "de l'échantillon"})",
         ),
         KpiItem(
             _fmt_int(rubrique.non_conformities_count),
@@ -5543,7 +6506,11 @@ def _render_rubrique_hub(
         headers=(
             "Indicateur comparatif",
             f"Rubrique {rubrique.code}",
-            f"Panel de référence ({_fmt_int(metrics.total_sites)})",
+            (
+                f"Recensement national ({_fmt_int(metrics.total_sites)})"
+                if metrics.is_exhaustive_census
+                else f"Panel de référence ({_fmt_int(metrics.total_sites)})"
+            ),
         ),
         rows=(
             (
@@ -5662,9 +6629,78 @@ def _render_rubrique_hub(
     rub_lift_txt = fr_count(rubrique.lifted_sites_count, "levée publiée", "levées publiées")
     rub_ied_txt = fr_count(rubrique.ied_sites_count, "installation IED", "installations IED")
 
-    faqs = (
-        FaqItem(question=spec.faq_regulatory_q, answer=spec.faq_regulatory_a),
-        FaqItem(question=spec.faq_operational_q, answer=spec.faq_operational_a),
+    if metrics.is_exhaustive_census:
+        top_rub_cats = _format_french_list(
+            [
+                f"{_lowercase_sentence_start(c.label_fr)} ({_fmt_int(c.count)})"
+                for c in rubrique.category_breakdown[:3]
+            ]
+        )
+        cat_clause = (
+            f"Les prescriptions se concentrent sur {top_rub_cats}, avec "
+            if top_rub_cats
+            else "Elles affichent "
+        )
+        faqs = (
+            FaqItem(question=spec.faq_regulatory_q, answer=spec.faq_regulatory_a),
+            FaqItem(
+                question=(
+                    f"Quels griefs dominent les mises en demeure 2025-2026 sur la rubrique "
+                    f"{rubrique.code} ?"
+                ),
+                answer=(
+                    f"Dans le recensement national 2025-2026, les {rub_sites_txt} portant la "
+                    f"rubrique {rubrique.code} ({_fmt_int(rubrique.autorisation_count)} en "
+                    f"Autorisation et {_fmt_int(rubrique.enregistrement_count)} en "
+                    f"Enregistrement) totalisent "
+                    + fr_count(rubrique.non_conformities_count, "non-conformité", "non-conformités")
+                    + f". {cat_clause}{_fmt_pct(rubrique.short_deadline_ncs_pct)} de délais "
+                    + "mensuels à 3 mois ou moins et "
+                    + fr_count(
+                        rubrique.suspension_risk_sites_count, "arrêté citant", "arrêtés citant"
+                    )
+                    + " un risque de suspension L.171-8 II."
+                ),
+            ),
+        )
+    else:
+        faqs = (
+            FaqItem(question=spec.faq_regulatory_q, answer=spec.faq_regulatory_a),
+            FaqItem(question=spec.faq_operational_q, answer=spec.faq_operational_a),
+        )
+
+    reg_overview = spec.regulatory_overview_fr
+    if metrics.is_exhaustive_census and rubrique.code == "2663":
+        reg_overview = (
+            "La rubrique 2663 régit les stockages de pneumatiques et produits dont au moins "
+            "50 % de la masse totale unitaire est composée de polymères (plastiques, "
+            "caoutchoucs, résines, mousses alvéolaires). Bien que le décret n° 2020-1169 "
+            "écarte le double classement avec la rubrique 1510, les deux codes coexistent "
+            "encore sur de nombreux établissements (titres antérieurs ou stockages extérieurs "
+            "distincts)."
+        )
+    rub_lead = (
+        (
+            f"Synthèse nationale agrégée des {rub_sites_txt} comportant la rubrique "
+            f"{rubrique.code} au sein des {_fmt_int(metrics.total_sites)} sites sous APMD "
+            f"2025-2026 ({_fmt_int(rubrique.autorisation_count)} Autorisation, "
+            f"{_fmt_int(rubrique.enregistrement_count)} Enregistrement ; "
+            f"{fr_count(rubrique.seveso_sites_count, 'site Seveso', 'sites Seveso')}). "
+            "Les non-conformités couvrent l'ensemble de chaque site multi-rubriques "
+            f"et peuvent viser une autre rubrique que la {rubrique.code}."
+        )
+        if metrics.is_exhaustive_census
+        else (
+            f"Synthèse agrégée des {rub_sites_txt} comportant la rubrique "
+            f"{rubrique.code} dans le panel de {_fmt_int(metrics.total_sites)} sites "
+            f"({_fmt_int(rubrique.autorisation_count)} Autorisation, "
+            f"{_fmt_int(rubrique.enregistrement_count)} Enregistrement en régime "
+            "principal d'établissement, hors sites uniquement déclarés absents du "
+            "panel ; "
+            f"{fr_count(rubrique.seveso_sites_count, 'site Seveso', 'sites Seveso')}). "
+            "Les non-conformités couvrent l'ensemble de chaque site multi-rubriques "
+            f"et peuvent viser une autre rubrique que la {rubrique.code}."
+        )
     )
 
     # Related links: bespoke guide + mapped domain risk motif + matching vertical solution.
@@ -5707,17 +6743,7 @@ def _render_rubrique_hub(
                 _render_hero(
                     eyebrow=f"OBSERVATOIRE ICPE · RUBRIQUE {rubrique.code}",
                     h1=f"Rubrique ICPE {rubrique.code} : {spec.label_fr}",
-                    lead=(
-                        f"Synthèse agrégée des {rub_sites_txt} comportant la rubrique "
-                        f"{rubrique.code} dans le panel de {_fmt_int(metrics.total_sites)} sites "
-                        f"({_fmt_int(rubrique.autorisation_count)} Autorisation, "
-                        f"{_fmt_int(rubrique.enregistrement_count)} Enregistrement en régime "
-                        "principal d'établissement, hors sites uniquement déclarés absents du "
-                        "panel ; "
-                        f"{fr_count(rubrique.seveso_sites_count, 'site Seveso', 'sites Seveso')}). "
-                        "Les non-conformités couvrent l'ensemble de chaque site multi-rubriques "
-                        f"et peuvent viser une autre rubrique que la {rubrique.code}."
-                    ),
+                    lead=rub_lead,
                     published_date=published_date,
                     meta_extra=f"Agrégats anonymisés · Instantané du {snapshot_fr}",
                 ),
@@ -5728,7 +6754,7 @@ def _render_rubrique_hub(
                 '        <section class="seo-section">\n'
                 '          <h2 class="seo-section-heading">'
                 f"1. Seuils et contrôles en rubrique {rubrique.code}</h2>\n"
-                f"          <p>{_esc_text(spec.regulatory_overview_fr)}</p>\n"
+                f"          <p>{_esc_text(reg_overview)}</p>\n"
                 f"          <p>{_esc_text(spec.inspection_points_fr)}</p>\n"
                 f"          <p>{_esc_text(spec.buyer_exposure_fr)}</p>\n"
                 '          <aside class="callout-rail"><p>'
@@ -5809,10 +6835,15 @@ def _render_department_hub(
     if len(title) > MAX_TITLE_LENGTH:
         title = f"ICPE {dept.name_fr} ({dept.code}) : APMD · VIGILSITE"
 
+    dept_ref_label = (
+        f"recensement {_fmt_int(metrics.total_sites)}"
+        if metrics.is_exhaustive_census
+        else f"panel de {_fmt_int(metrics.total_sites)}"
+    )
     meta_description = (
         f"ICPE {dept.in_fr} ({dept.code}) : "
         f"{fr_count(dept.sites_count, 'site suivi', 'sites suivis')} "
-        f"(panel de {_fmt_int(metrics.total_sites)}), "
+        f"({dept_ref_label}), "
         f"{fr_count(dept.non_conformities_count, 'non-conformité', 'non-conformités')} et "
         f"{fr_count(dept.overdue_sites_count, 'échéance dépassée', 'échéances dépassées')}."
     )
@@ -5838,7 +6869,11 @@ def _render_department_hub(
         kpis = (
             KpiItem(
                 _fmt_int(dept.sites_count),
-                f"Établissements suivis (sur {_fmt_int(metrics.total_sites)} du panel)",
+                (
+                    f"Établissements sous APMD (sur {_fmt_int(metrics.total_sites)} en France)"
+                    if metrics.is_exhaustive_census
+                    else f"Établissements suivis (sur {_fmt_int(metrics.total_sites)} du panel)"
+                ),
             ),
             KpiItem(
                 _fmt_int(dept.non_conformities_count),
@@ -5860,7 +6895,8 @@ def _render_department_hub(
         kpis = (
             KpiItem(
                 _fmt_int(dept.sites_count),
-                f"Établissements suivis ({_fmt_pct(dept.sites_share_pct)} du panel)",
+                f"Établissements suivis ({_fmt_pct(dept.sites_share_pct)} "
+                f"{'du total national' if metrics.is_exhaustive_census else 'du panel'})",
             ),
             KpiItem(
                 _fmt_int(dept.non_conformities_count),
@@ -5912,7 +6948,11 @@ def _render_department_hub(
         headers=(
             "Indicateur comparatif",
             f"{dept.name_fr} ({dept.code})",
-            f"Panel de référence ({_fmt_int(metrics.total_sites)})",
+            (
+                f"Recensement national ({_fmt_int(metrics.total_sites)})"
+                if metrics.is_exhaustive_census
+                else f"Panel de référence ({_fmt_int(metrics.total_sites)})"
+            ),
         ),
         rows=(
             (
@@ -5957,7 +6997,13 @@ def _render_department_hub(
             )
         else:
             code_cell = f"Rubrique {_esc_text(code)}"
-        rub_rows.append((code_cell, _esc_text(_rubrique_label(code)), _esc_text(_fmt_int(count))))
+        rub_rows.append(
+            (
+                code_cell,
+                _esc_text(_rubrique_label(code, allow_fallback=metrics.is_exhaustive_census)),
+                _esc_text(_fmt_int(count)),
+            )
+        )
     rub_table = _render_table(
         headers=("Rubrique ICPE", "Activité classée", "Établissements observés"),
         rows=rub_rows,
@@ -5989,7 +7035,9 @@ def _render_department_hub(
         tied_rubs = [code for code, cnt in dept.top_rubriques if cnt == top_rub_cnt]
         if len(tied_rubs) == 1:
             dominant_rub = tied_rubs[0]
-            dominant_rub_label = _lowercase_sentence_start(_rubrique_label(dominant_rub))
+            dominant_rub_label = _lowercase_sentence_start(
+                _rubrique_label(dominant_rub, allow_fallback=metrics.is_exhaustive_census)
+            )
             rub_lead_phrase = (
                 f"la rubrique {dominant_rub} ({dominant_rub_label}) arrive en tête "
                 f"({fr_count(top_rub_cnt, 'site', 'sites')})"
@@ -6008,7 +7056,9 @@ def _render_department_hub(
             )
     else:
         dominant_rub = "1510"
-        dominant_rub_label = _lowercase_sentence_start(_rubrique_label(dominant_rub))
+        dominant_rub_label = _lowercase_sentence_start(
+            _rubrique_label(dominant_rub, allow_fallback=metrics.is_exhaustive_census)
+        )
         rub_lead_phrase = f"la rubrique {dominant_rub} ({dominant_rub_label}) arrive en tête"
 
     authority_phrase = (
@@ -6016,7 +7066,9 @@ def _render_department_hub(
         if dept.region_fr in dept.dreal_authority
         else f"{dept.dreal_authority} ({dept.region_fr})"
     )
-    editorial_profile = _DEPT_EDITORIAL_PROFILES.get(dept.code)
+    editorial_profile = (
+        None if metrics.is_exhaustive_census else _DEPT_EDITORIAL_PROFILES.get(dept.code)
+    )
     context_note = (
         editorial_profile.industrial_profile_fr
         if editorial_profile is not None
@@ -6062,16 +7114,24 @@ def _render_department_hub(
     dept_open_txt = fr_count(dept.open_sites_count, "dossier en cours", "dossiers en cours")
     dept_lift_txt = fr_count(dept.lifted_sites_count, "levée publiée", "levées publiées")
 
+    scope_prefix = (
+        "Le recensement national 2025-2026" if metrics.is_exhaustive_census else "L'échantillon"
+    )
     territorial_profile = (
-        f"L'échantillon {dept.of_fr} ({dept.code}) regroupe {dept_auto_txt} et {dept_enreg_txt} "
+        f"{scope_prefix} "
+        f"{dept.of_fr} ({dept.code}) regroupe {dept_auto_txt} et {dept_enreg_txt} "
         f"contrôlés par la {authority_phrase}, incluant {dept_seveso_txt}, {dept_ied_txt} et "
         f"{dept_prio_txt}. {cat_lead_phrase}, et {rub_lead_phrase}."
     )
 
+    ref_bench_label = (
+        f"le recensement national (N = {_fmt_int(metrics.total_sites)})"
+        if metrics.is_exhaustive_census
+        else f"le panel de référence (N = {_fmt_int(metrics.total_sites)})"
+    )
     if is_small_n:
         comparative_prose = (
-            f"{enforcement_reading} En repère, le panel de référence "
-            f"(N = {_fmt_int(metrics.total_sites)}) compte "
+            f"{enforcement_reading} En repère, {ref_bench_label} compte "
             f"{_fmt_pct(metrics.overdue_pct)} d'échéances dépassées sans levée publiée et "
             f"{_fmt_pct(metrics.suspension_risk_pct)} d'arrêtés évoquant un risque de suspension "
             f"L.171-8 ; {dept.in_fr}, on observe {dept.overdue_sites_count} sur "
@@ -6096,9 +7156,8 @@ def _render_department_hub(
                 f"{susp_cmp} ({_fmt_pct(dept.suspension_risk_pct)})"
             )
         comparative_prose = (
-            f"{enforcement_reading} Face au panel de référence "
-            f"(N = {_fmt_int(metrics.total_sites)} : {_fmt_pct(metrics.overdue_pct)} "
-            f"d'échéances dépassées sans levée publiée, "
+            f"{enforcement_reading} Face à {ref_bench_label} "
+            f"({_fmt_pct(metrics.overdue_pct)} d'échéances dépassées sans levée publiée, "
             f"{_fmt_pct(metrics.suspension_risk_pct)} d'arrêtés évoquant un risque de suspension "
             f"L.171-8), le département {dept.of_fr} présente {dept_cmp_clause}, avec "
             f"{_fmt_pct(dept.scanned_sites_pct)} de PDF APMD scannés."
@@ -6117,14 +7176,18 @@ def _render_department_hub(
                 ),
                 answer=(
                     f"Les contrôles relèvent de la {dept.dreal_authority} ; les arrêtés sont "
-                    "publiés par la préfecture (art. R.171-1) puis diffusés sur Géorisques."
+                    "publiés par la préfecture (art. R.171-1) puis diffusés sur Géorisques. "
+                    f"Sur les {fr_count(dept.sites_count, 'site recensé', 'sites recensés')} "
+                    f"en 2025-2026, {rub_lead_phrase}."
                 ),
             ),
             FaqItem(
                 question=f"Quels délais dominent les arrêtés {dept.in_fr} ({dept.code}) ?",
                 answer=(
-                    f"Sur {_fmt_int(dept.non_conformities_count)} non-conformités extraites, "
-                    f"{_fmt_pct(dept.short_deadline_ncs_pct)} fixent un délai de 3 mois ou moins."
+                    f"Sur {_fmt_int(dept.non_conformities_count)} non-conformités extraites "
+                    f"{dept.in_fr}, {_fmt_pct(dept.short_deadline_ncs_pct)} fixent un délai "
+                    f"exprimé en mois de 3 mois ou moins, et {_fmt_pct(dept.scanned_sites_pct)} "
+                    "des arrêtés principaux sont des PDF scannés image."
                 ),
             ),
         )
@@ -6142,17 +7205,21 @@ def _render_department_hub(
                 href=f"/fr/icpe/rubrique/{linked_rub_code}/",
                 description=(
                     "Fiche nationale dédiée à cette rubrique de l'observatoire "
-                    f"({fr_count(linked_rub_count, 'site suivi', 'sites suivis')} dans cet "
-                    "échantillon)."
+                    f"({fr_count(linked_rub_count, 'site suivi', 'sites suivis')} "
+                    f"{dept.in_fr})."
                 ),
             )
         )
     else:
         dynamic_links.append(
             RelatedLink(
-                label="Étude exploratoire APMD ICPE 2025-2026",
+                label=(
+                    "Baromètre national APMD ICPE 2025-2026"
+                    if metrics.is_exhaustive_census
+                    else "Étude exploratoire APMD ICPE 2025-2026"
+                ),
                 href="/fr/etudes/barometre-apmd-icpe-2026/",
-                description="Statistiques du panel et fichiers open data CSV / JSON.",
+                description="Statistiques nationales et fichiers open data CSV / JSON.",
             )
         )
     dynamic_links.append(
@@ -6274,7 +7341,7 @@ def _render_department_hub(
         breadcrumbs=breadcrumbs,
         json_ld_graph=graph,
         canonical_url=canonical_url,
-        indexable=dept.sites_count >= MIN_INDEXABLE_DEPARTMENT_SITES,
+        indexable=dept.sites_count >= metrics.indexable_dept_min_sites,
     )
     return meta, render_page_shell(meta, body_html, cta_html=_render_cta(cta))
 
@@ -6350,38 +7417,76 @@ def export_datagouv_tidy_csvs(
         "snapshot_date",
         "scope_note",
     )
+    cohort_denom = (
+        f"recensement_{metrics.total_sites}"
+        if metrics.is_exhaustive_census
+        else f"echantillon_{metrics.total_sites}"
+    )
     indicateurs_rows: list[dict[str, object]] = [
         {
             "metric_code": "POOL_SITES_SCANNED",
-            "label_fr": "Établissements sondés sur API Géorisques (lot régional)",
+            "label_fr": (
+                "Parc national ICPE recensé sur API Géorisques (Autorisation et Enregistrement)"
+                if metrics.is_exhaustive_census
+                else "Établissements sondés sur API Géorisques (lot régional)"
+            ),
             "value": metrics.pool_sites_scanned,
             "unit": "etablissements",
-            "denominator_label": "lot_sonde_regional_13_regions",
+            "denominator_label": (
+                "parc_national_ae_metropole"
+                if metrics.is_exhaustive_census
+                else "lot_sonde_regional_13_regions"
+            ),
             "snapshot_date": snap,
             "scope_note": (
-                "13 régions métropolitaines, arrêt précoce par quota "
-                "(hors lot d'amorçage sectoriel de 550 sites)"
+                "Recensement exhaustif des sites Autorisation et Enregistrement en France "
+                "métropolitaine (hors DROM-COM)"
+                if metrics.is_exhaustive_census
+                else (
+                    "13 régions métropolitaines, arrêt précoce par quota "
+                    "(hors lot d'amorçage sectoriel de 550 sites)"
+                )
             ),
         },
         {
             "metric_code": "POOL_VALID_SIRET_SITES",
             "label_fr": (
-                "Établissements du lot sondé comportant un SIRET renseigné (format à 14 chiffres)"
+                (
+                    "Établissements du parc recensé comportant un SIRET renseigné "
+                    "(format à 14 chiffres)"
+                )
+                if metrics.is_exhaustive_census
+                else (
+                    "Établissements du lot sondé comportant un SIRET renseigné "
+                    "(format à 14 chiffres)"
+                )
             ),
             "value": metrics.pool_sites_with_valid_siret,
             "unit": "etablissements",
             "denominator_label": f"lot_sonde_{metrics.pool_sites_scanned}",
             "snapshot_date": snap,
-            "scope_note": "Mesure sur le lot régional amont sondé via API Géorisques v1",
+            "scope_note": (
+                "Mesure sur le recensement national via API Géorisques v1"
+                if metrics.is_exhaustive_census
+                else "Mesure sur le lot régional amont sondé via API Géorisques v1"
+            ),
         },
         {
             "metric_code": "POOL_VALID_SIRET_PCT",
-            "label_fr": "Part d'établissements du lot sondé comportant un SIRET renseigné",
+            "label_fr": (
+                "Part d'établissements du parc recensé comportant un SIRET renseigné"
+                if metrics.is_exhaustive_census
+                else "Part d'établissements du lot sondé comportant un SIRET renseigné"
+            ),
             "value": metrics.pool_siret_fill_rate_pct,
             "unit": "pourcent",
             "denominator_label": f"lot_sonde_{metrics.pool_sites_scanned}",
             "snapshot_date": snap,
-            "scope_note": "Part calculée sur les établissements du lot régional amont",
+            "scope_note": (
+                "Part calculée sur le parc national recensé"
+                if metrics.is_exhaustive_census
+                else "Part calculée sur les établissements du lot régional amont"
+            ),
         },
         {
             "metric_code": "POOL_ACTS_TOTAL",
@@ -6396,15 +7501,30 @@ def export_datagouv_tidy_csvs(
         },
         {
             "metric_code": "SAMPLE_ESTABLISHMENTS",
-            "label_fr": "Établissements ICPE de l'échantillon exploratoire",
+            "label_fr": (
+                "Établissements ICPE visés par un APMD 2025-2026 (recensement national)"
+                if metrics.is_exhaustive_census
+                else "Établissements ICPE de l'échantillon exploratoire"
+            ),
             "value": metrics.total_sites,
             "unit": "etablissements",
-            "denominator_label": "echantillon_exploratoire",
+            "denominator_label": (
+                "recensement_national_apmd"
+                if metrics.is_exhaustive_census
+                else "echantillon_exploratoire"
+            ),
             "snapshot_date": snap,
             "scope_note": (
-                "Échantillon stratifié non probabiliste : 50 sites ciblés par filière "
-                "et 200 quotas cibles quasi égaux (16 à 17 par région continentale, plafonné à "
-                "6 en Corse) à arrêt précoce ; cohorte filtrée sur APMD 2025-2026 (0 Déclaration)"
+                "Recensement national exhaustif des établissements Autorisation et Enregistrement "
+                "ayant reçu au moins un APMD publié sur Géorisques en 2025-2026 (France "
+                "métropolitaine, hors DROM-COM)"
+                if metrics.is_exhaustive_census
+                else (
+                    "Échantillon stratifié non probabiliste : 50 sites ciblés par filière "
+                    "et 200 quotas cibles quasi égaux (16 à 17 par région continentale, plafonné à "
+                    "6 en Corse) à arrêt précoce ; cohorte filtrée sur APMD 2025-2026 "
+                    "(0 Déclaration)"
+                )
             ),
         },
         {
@@ -6532,7 +7652,9 @@ def export_datagouv_tidy_csvs(
             "unit": "pourcent",
             "denominator_label": f"apmd_{metrics.total_sites}",
             "snapshot_date": snap,
-            "scope_note": "Calculé sur les 250 arrêtés de mise en demeure principaux",
+            "scope_note": (
+                f"Calculé sur les {metrics.total_sites} arrêtés de mise en demeure principaux"
+            ),
         },
         {
             "metric_code": "PRIMARY_APMD_MEAN_PAGES",
@@ -6541,7 +7663,11 @@ def export_datagouv_tidy_csvs(
             "unit": "pages",
             "denominator_label": f"apmd_{metrics.total_sites}",
             "snapshot_date": snap,
-            "scope_note": "Médiane 4,0 pages ; étendue 2 à 10 pages sur les 250 APMD",
+            "scope_note": (
+                f"Moyenne mesurée sur les {metrics.total_sites} APMD principaux"
+                if metrics.is_exhaustive_census
+                else "Médiane 4,0 pages ; étendue 2 à 10 pages sur les 250 APMD"
+            ),
         },
         {
             "metric_code": "PROBE_PDF_COUNT",
@@ -6550,7 +7676,11 @@ def export_datagouv_tidy_csvs(
             "unit": "arretes_pdf",
             "denominator_label": f"sondage_pdf_{metrics.probe_pdf_count}",
             "snapshot_date": snap,
-            "scope_note": "Lot préalable avant sélection finale des 250 APMD retenus",
+            "scope_note": (
+                f"PDF analysés sur les {metrics.total_sites} APMD recensés"
+                if metrics.is_exhaustive_census
+                else "Lot préalable avant sélection finale des 250 APMD retenus"
+            ),
         },
         {
             "metric_code": "PROBE_PDF_MEAN_PAGES",
@@ -6559,7 +7689,11 @@ def export_datagouv_tidy_csvs(
             "unit": "pages",
             "denominator_label": f"sondage_pdf_{metrics.probe_pdf_count}",
             "snapshot_date": snap,
-            "scope_note": "Médiane 4,0 pages sur le lot préalable de 262 PDF",
+            "scope_note": (
+                f"Moyenne calculée sur {metrics.probe_pdf_count} PDF analysés"
+                if metrics.is_exhaustive_census
+                else "Médiane 4,0 pages sur le lot préalable de 262 PDF"
+            ),
         },
         {
             "metric_code": "PROBE_PDF_MEAN_MB",
@@ -6568,14 +7702,21 @@ def export_datagouv_tidy_csvs(
             "unit": "megaoctets",
             "denominator_label": f"sondage_pdf_{metrics.probe_pdf_count}",
             "snapshot_date": snap,
-            "scope_note": "Médiane 0,87 Mo sur le lot préalable de 262 PDF (plafond 15 Mo)",
+            "scope_note": (
+                f"Moyenne calculée sur {metrics.probe_pdf_count} PDF analysés"
+                if metrics.is_exhaustive_census
+                else "Médiane 0,87 Mo sur le lot préalable de 262 PDF (plafond 15 Mo)"
+            ),
         },
         {
             "metric_code": "TIMELINE_EVENTS_TOTAL",
-            "label_fr": "Événements documentaires reconstitués sur les 250 établissements",
+            "label_fr": (
+                "Événements documentaires reconstitués sur les "
+                f"{metrics.total_sites} établissements"
+            ),
             "value": metrics.timeline_events_total,
             "unit": "evenements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": "Historique public cumulé (inspections DREAL et actes administratifs)",
         },
@@ -6622,18 +7763,22 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Total des non-conformités distinctes extraites",
             "value": metrics.total_non_conformities,
             "unit": "non_conformites",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
-            "scope_note": "Extraits structurés issus des 250 APMD principaux",
+            "scope_note": f"Extraits structurés issus des {metrics.total_sites} APMD principaux",
         },
         {
             "metric_code": "NON_CONFORMITIES_PER_SITE",
             "label_fr": "Nombre moyen de non-conformités par établissement",
             "value": metrics.ncs_per_site,
             "unit": "non_conformites_par_site",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
-            "scope_note": "Médiane 2,0 ; étendue 1 à 8 non-conformités par APMD",
+            "scope_note": (
+                f"Moyenne sur les {metrics.total_sites} établissements sous APMD 2025-2026"
+                if metrics.is_exhaustive_census
+                else "Médiane 2,0 ; étendue 1 à 8 non-conformités par APMD"
+            ),
         },
         {
             "metric_code": "SHORT_DEADLINE_NCS_COUNT",
@@ -6684,11 +7829,15 @@ def export_datagouv_tidy_csvs(
             ),
             "value": metrics.open_count,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": (
-                "Statut exclusif observé à la date de l'instantané "
-                "(inclut 7 dossiers sans date limite chiffrée)"
+                "Statut exclusif observé à la date de l'instantané"
+                if metrics.is_exhaustive_census
+                else (
+                    "Statut exclusif observé à la date de l'instantané "
+                    "(inclut 7 dossiers sans date limite chiffrée)"
+                )
             ),
         },
         {
@@ -6696,7 +7845,7 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Part de dossiers en cours (échéance non échue ou non précisée)",
             "value": metrics.open_pct,
             "unit": "pourcent",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": "Statut exclusif (OVERDUE + OPEN + LIFTED = 100 %)",
         },
@@ -6705,7 +7854,7 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Dossiers disposant d'un arrêté de levée publié sur Géorisques",
             "value": metrics.lifted_count,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": "Statut exclusif observé à la date de l'instantané",
         },
@@ -6714,7 +7863,7 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Part de dossiers disposant d'un arrêté de levée publié",
             "value": metrics.lifted_pct,
             "unit": "pourcent",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": "Statut exclusif (OVERDUE + OPEN + LIFTED = 100 %)",
         },
@@ -6723,12 +7872,16 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Arrêtés de sanction distincts publiés postérieurement à l'APMD suivi",
             "value": metrics.sanctioned_count,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": (
-                "0 arrêté de sanction distinct postérieur à l'APMD suivi (1 arrêté de mesures "
-                "d'urgence antérieur à l'APMD est classé en catégorie sanction, à côté de "
-                "8 autres classés en APC)"
+                f"{metrics.sanctioned_count} dossiers avec arrêté de sanction postérieur à l'APMD"
+                if metrics.is_exhaustive_census
+                else (
+                    "0 arrêté de sanction distinct postérieur à l'APMD suivi (1 arrêté de mesures "
+                    "d'urgence antérieur à l'APMD est classé en catégorie sanction, à côté de "
+                    "8 autres classés en APC)"
+                )
             ),
         },
         {
@@ -6736,11 +7889,15 @@ def export_datagouv_tidy_csvs(
             "label_fr": "APMD prononçant directement une amende administrative dans leur texte",
             "value": metrics.fine_or_astreinte_count,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": (
-                "Amendes prononcées dans le texte même de l'APMD (15 000 EUR, 10 000 EUR et "
-                "6 000 EUR), distinctes des arrêtés de sanction postérieurs"
+                "Amendes ou astreintes prononcées directement dans le texte de l'APMD"
+                if metrics.is_exhaustive_census
+                else (
+                    "Amendes prononcées dans le texte même de l'APMD (15 000 EUR, 10 000 EUR et "
+                    "6 000 EUR), distinctes des arrêtés de sanction postérieurs"
+                )
             ),
         },
         {
@@ -6748,7 +7905,7 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Arrêtés mentionnant un risque de suspension au titre de L.171-8",
             "value": metrics.suspension_risk_count,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": "Attribut transversal non exclusif des statuts d'échéance",
         },
@@ -6757,9 +7914,9 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Part d'arrêtés mentionnant un risque de suspension L.171-8",
             "value": metrics.suspension_risk_pct,
             "unit": "pourcent",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
-            "scope_note": "Attribut transversal calculé sur 250 établissements",
+            "scope_note": f"Attribut transversal calculé sur {metrics.total_sites} établissements",
         },
     ]
     p_ind = _write_tidy_csv(
@@ -6838,14 +7995,20 @@ def export_datagouv_tidy_csvs(
         "multi_label_note",
     )
     base_rub_note = (
-        "Effectifs non additifs (multi-rubriques) sur échantillon stratifié non probabiliste "
-        "(50 sites ciblés 1510/déchets/chimie et 200 quotas régionaux) ; ne constitue pas un "
-        "classement national."
+        "Effectifs non additifs (un même établissement peut cumuler plusieurs rubriques ICPE) "
+        "sur le recensement national 2025-2026 (Autorisation et Enregistrement, France "
+        "métropolitaine hors DROM-COM)."
+        if metrics.is_exhaustive_census
+        else (
+            "Effectifs non additifs (multi-rubriques) sur échantillon stratifié non probabiliste "
+            "(50 sites ciblés 1510/déchets/chimie et 200 quotas régionaux) ; ne constitue pas un "
+            "classement national."
+        )
     )
     rub_rows: list[dict[str, object]] = []
     for rub in metrics.top_rubriques:
         note = base_rub_note
-        if rub.code == "2663":
+        if not metrics.is_exhaustive_census and rub.code == "2663":
             note = (
                 f"{base_rub_note} Ex aequo au 10e rang avec la rubrique 2662 "
                 "(24 établissements et 48 non-conformités chacune)."
@@ -6891,8 +8054,14 @@ def export_datagouv_tidy_csvs(
         "sampling_caveat",
     )
     dept_caveat = (
-        "Échantillon stratifié non probabiliste (50 sites ciblés et 200 quotas régionaux à arrêt "
-        "précoce dans l'ordre de pagination API) ; ne constitue pas un classement national."
+        "Recensement national exhaustif 2025-2026 des établissements Autorisation et "
+        "Enregistrement sous APMD (API Géorisques, France métropolitaine hors DROM-COM)."
+        if metrics.is_exhaustive_census
+        else (
+            "Échantillon stratifié non probabiliste (50 sites ciblés et 200 quotas régionaux à "
+            "arrêt précoce dans l'ordre de pagination API) ; ne constitue pas un classement "
+            "national."
+        )
     )
     dept_rows: list[dict[str, object]] = [
         {
@@ -6933,8 +8102,13 @@ def export_datagouv_tidy_csvs(
             "ied_sites_count": other_depts.ied_sites_count,
             "sampling_caveat": (
                 f"Regroupement de confidentialité (seuil >= {MIN_DEPARTMENT_SITES} "
-                "établissements) ; échantillon stratifié non probabiliste, ne constitue pas un "
-                "classement national."
+                "établissements) sur le recensement national 2025-2026."
+                if metrics.is_exhaustive_census
+                else (
+                    f"Regroupement de confidentialité (seuil >= {MIN_DEPARTMENT_SITES} "
+                    "établissements) ; échantillon stratifié non probabiliste, ne constitue pas un "
+                    "classement national."
+                )
             ),
         }
     )
@@ -7010,9 +8184,17 @@ def export_datagouv_aggregates(
             "section": "GLOBAL",
             "code": "ENRICHED_SAMPLE_ESTABLISHMENTS",
             "label": (
-                "Établissements ICPE de l'échantillon exploratoire "
-                f"({metrics.unique_sirets} SIRET uniques, "
-                f"{metrics.missing_siret_sites} sans SIRET)"
+                (
+                    "Établissements ICPE visés par un APMD 2025-2026 "
+                    f"({metrics.unique_sirets} SIRET uniques, "
+                    f"{metrics.missing_siret_sites} sans SIRET)"
+                )
+                if metrics.is_exhaustive_census
+                else (
+                    "Établissements ICPE de l'échantillon exploratoire "
+                    f"({metrics.unique_sirets} SIRET uniques, "
+                    f"{metrics.missing_siret_sites} sans SIRET)"
+                )
             ),
             "sites_count": metrics.total_sites,
             "share_pct": 100.0,
@@ -7033,7 +8215,7 @@ def export_datagouv_aggregates(
         {
             "section": "GLOBAL",
             "code": "PRIMARY_APMD_SCANNED",
-            "label": "Arrêtés APMD principaux publiés en PDF scanné (N=250)",
+            "label": (f"Arrêtés APMD principaux publiés en PDF scanné (N={metrics.total_sites})"),
             "sites_count": metrics.primary_pdf_scanned_count,
             "share_pct": metrics.primary_pdf_scanned_pct,
             "share_denominator": sites_denom,
@@ -7122,8 +8304,12 @@ def export_datagouv_aggregates(
                 "seveso_sites_count": dept.seveso_sites_count,
                 "ied_sites_count": dept.ied_sites_count,
                 "notes": (
-                    f"{dept.dreal_authority} ; échantillon stratifié non probabiliste "
-                    "(ne constitue pas un classement national)"
+                    f"{dept.dreal_authority} ; recensement national 2025-2026"
+                    if metrics.is_exhaustive_census
+                    else (
+                        f"{dept.dreal_authority} ; échantillon stratifié non probabiliste "
+                        "(ne constitue pas un classement national)"
+                    )
                 ),
             }
         )
@@ -7146,8 +8332,13 @@ def export_datagouv_aggregates(
             "ied_sites_count": other_depts.ied_sites_count,
             "notes": (
                 f"Regroupement de confidentialité (seuil >= {MIN_DEPARTMENT_SITES} "
-                "établissements) ; échantillon stratifié non probabiliste "
-                "(ne constitue pas un classement national)"
+                "établissements) ; recensement national 2025-2026"
+                if metrics.is_exhaustive_census
+                else (
+                    f"Regroupement de confidentialité (seuil >= {MIN_DEPARTMENT_SITES} "
+                    "établissements) ; échantillon stratifié non probabiliste "
+                    "(ne constitue pas un classement national)"
+                )
             ),
         }
     )
@@ -7190,8 +8381,13 @@ def export_datagouv_aggregates(
     month_expressed_ncs = metrics.total_non_conformities - unspecified_total_ncs
     json_payload: dict[str, Any] = {
         "dataset_title": (
-            "Étude exploratoire sur les mises en demeure ICPE (2025-2026) — "
-            "Agrégats anonymisés sur 250 établissements"
+            f"Baromètre national des mises en demeure ICPE (2025-2026) — "
+            f"Agrégats anonymisés sur {_fmt_int(metrics.total_sites)} établissements"
+            if metrics.is_exhaustive_census
+            else (
+                "Étude exploratoire sur les mises en demeure ICPE (2025-2026) — "
+                "Agrégats anonymisés sur 250 établissements"
+            )
         ),
         "snapshot_date": metrics.snapshot_date,
         "published_date": published_date,
@@ -7216,87 +8412,146 @@ def export_datagouv_aggregates(
             }
             for fname, desc in DATAGOUV_TIDY_CSV_SPECS
         ],
-        "sampling_design": {
-            "is_probabilistic_national_sample": False,
-            "total_establishments": metrics.total_sites,
-            "establishments_with_valid_siret": metrics.valid_siret_sites,
-            "unique_valid_sirets": metrics.unique_sirets,
-            "establishments_without_siret": metrics.missing_siret_sites,
-            "shared_siret_pairs": metrics.shared_siret_pairs,
-            "sampling_protocol": (
-                "Échantillon stratifié non probabiliste : 50 établissements pré-sélectionnés "
-                "par filière (17 logistique rubrique 1510, 17 déchets 2714/2716/2718/2791, "
-                "16 chimie et agroalimentaire 3410/3420/3642/2220, issus d'un lot distinct de "
-                "550 sites) complétés par 200 établissements répartis selon des quotas cibles "
-                "quasi égaux (16 à 17 par région continentale, plafonné à 6 en Corse ; 13 "
-                "régions métropolitaines, cohorte filtrée sur APMD 2025-2026, 0 Déclaration, "
-                "arrêt précoce dans l'ordre de pagination de l'API Géorisques, PDF limités à "
-                "15 Mo). Ne constitue pas un classement national."
-            ),
-            "geographic_bias_note": (
-                "L'arrêt précoce par quota régional concentre certaines régions sur les premiers "
-                "départements renvoyés par l'API (15 sur 15 établissements d'Île-de-France en "
-                "Seine-et-Marne, 14 en Eure-et-Loir contre 2 dans les Bouches-du-Rhône et 2 dans "
-                "le Rhône)."
-            ),
-        },
-        "methodology": {
-            "snapshot_nature": (
-                "Instantané ponctuel reconstituant l'historique documentaire publié sur "
-                f"Géorisques au {metrics.snapshot_date} (non un panel longitudinal)."
-            ),
-            "overdue_caveat": (
-                "Le statut OVERDUE (170 établissements, 68,0 %) constate uniquement une échéance "
-                "échue sans arrêté de levée publié sur Géorisques (délai de mise en ligne ou "
-                "clôture par simple rapport d'inspection), et non une preuve d'infraction "
-                "persistante."
-            ),
-            "fine_vs_sanction_note": (
-                f"{metrics.fine_or_astreinte_count} arrêtés de mise en demeure prononcent "
-                "directement une amende administrative dans leur texte (15 000 EUR, 10 000 EUR "
-                f"et 6 000 EUR), tandis que {metrics.sanctioned_count} arrêté de sanction "
-                "distinct publié postérieurement à l'APMD suivi ne figure dans l'instantané "
-                "(1 arrêté de mesures d'urgence antérieur à l'APMD principal est classé en "
-                "catégorie sanction dans l'historique d'un site, à côté de 8 autres arrêtés de "
-                "mesures d'urgence classés en arrêtés complémentaires APC)."
-            ),
-            "deadline_buckets_note": (
-                f"Les tranches mensuelles (LE_1M à GT_12M) couvrent les {month_expressed_ncs} "
-                "prescriptions assorties d'un délai exprimé en mois. La tranche UNSPECIFIED "
-                f"({unspecified_total_ncs} constats) regroupe "
-                f"{metrics.explicit_calendar_deadline_ncs_count} dates calendaires fixes "
-                f"(dont {metrics.short_calendar_deadline_ncs_count} à 92 jours ou moins) et "
-                f"{metrics.truly_unspecified_deadline_ncs_count} prescriptions sans délai chiffré."
-            ),
-            "c_map_provenance_note": (
-                "En complément des 250 APMD principaux, 21 sur 308 rapports d'inspection DREAL "
-                "natifs (6,8 % ; 21 sur 311 documents PDF natifs incluant 3 arrêtés de levée) "
-                "comportaient une table de polices ToUnicode corrompue, mesurée directement sur "
-                "les PDF téléchargés depuis Géorisques."
-            ),
-            "admin_hub_composition_note": (
-                "La catégorie OTHER (96 non-conformités sur 62 établissements : POI, ESP, "
-                "électricité/foudre, carrières, ATEX) porte motif_group = AUTRES_TECHNIQUES dans "
-                "les exports ouverts ; le hub web /fr/icpe/motif/regularisation-suspension/ "
-                "(122 établissements, 180 non-conformités) associe les motifs administratifs et "
-                "bruit (76 établissements, 84 non-conformités) à ces 96 prescriptions techniques "
-                "(16 établissements en commun)."
-            ),
-            "multi_label_and_tie_note": (
-                "Un même établissement relevant souvent de plusieurs motifs ou rubriques, les "
-                "effectifs par motif (somme 377) et par rubrique (somme 350 sur les 10 "
-                "principales) dépassent 250. Au 10e rang, les rubriques 2662 et 2663 sont ex "
-                "aequo (24 établissements et 48 non-conformités chacune) ; la rubrique 2663 est "
-                "affichée."
-            ),
-            "privacy_threshold_note": (
-                f"Seuls les {len(metrics.top_departments)} départements comptant au moins "
-                f"{MIN_DEPARTMENT_SITES} établissements sont détaillés individuellement "
-                f"({other_depts.departments_count} départements regroupés dans AUTRES). Les "
-                "croisements rubrique x département dans ce JSON sont filtrés au seuil "
-                f">= {MIN_CROSSTAB_SITES} établissements pour prévenir toute ré-identification."
-            ),
-        },
+        "sampling_design": (
+            {
+                "is_probabilistic_national_sample": True,
+                "is_exhaustive_national_census": True,
+                "national_ae_sites_total": metrics.national_ae_sites_total,
+                "total_establishments": metrics.total_sites,
+                "establishments_with_valid_siret": metrics.valid_siret_sites,
+                "unique_valid_sirets": metrics.unique_sirets,
+                "establishments_without_siret": metrics.missing_siret_sites,
+                "shared_siret_pairs": metrics.shared_siret_pairs,
+                "sampling_protocol": (
+                    "Recensement national exhaustif du parc ICPE Autorisation et Enregistrement "
+                    f"({metrics.national_ae_sites_total} installations en France métropolitaine, "
+                    "hors DROM-COM) publié sur l'API Géorisques, avec extraction OCR complète "
+                    "des arrêtés d'exécution publiés en 2025-2026 (APMD, levées, sanctions, "
+                    "mesures d'urgence)."
+                ),
+            }
+            if metrics.is_exhaustive_census
+            else {
+                "is_probabilistic_national_sample": False,
+                "total_establishments": metrics.total_sites,
+                "establishments_with_valid_siret": metrics.valid_siret_sites,
+                "unique_valid_sirets": metrics.unique_sirets,
+                "establishments_without_siret": metrics.missing_siret_sites,
+                "shared_siret_pairs": metrics.shared_siret_pairs,
+                "sampling_protocol": (
+                    "Échantillon stratifié non probabiliste : 50 établissements pré-sélectionnés "
+                    "par filière (17 logistique rubrique 1510, 17 déchets 2714/2716/2718/2791, "
+                    "16 chimie et agroalimentaire 3410/3420/3642/2220, issus d'un lot distinct de "
+                    "550 sites) complétés par 200 établissements répartis selon des quotas cibles "
+                    "quasi égaux (16 à 17 par région continentale, plafonné à 6 en Corse ; 13 "
+                    "régions métropolitaines, cohorte filtrée sur APMD 2025-2026, 0 Déclaration, "
+                    "arrêt précoce dans l'ordre de pagination de l'API Géorisques, PDF limités à "
+                    "15 Mo). Ne constitue pas un classement national."
+                ),
+                "geographic_bias_note": (
+                    "L'arrêt précoce par quota régional concentre certaines régions sur les "
+                    "premiers départements renvoyés par l'API (15 sur 15 établissements "
+                    "d'Île-de-France en Seine-et-Marne, 14 en Eure-et-Loir contre 2 dans les "
+                    "Bouches-du-Rhône et 2 dans le Rhône)."
+                ),
+            }
+        ),
+        "methodology": (
+            {
+                "snapshot_nature": (
+                    "Recensement national exhaustif reconstituant les arrêtés publiés sur "
+                    f"Géorisques au {metrics.snapshot_date}."
+                ),
+                "overdue_caveat": (
+                    f"Le statut OVERDUE ({metrics.overdue_count} établissements, "
+                    f"{_fmt_pct(metrics.overdue_pct)}) constate uniquement une échéance échue "
+                    "sans arrêté de levée publié sur Géorisques, et non une preuve d'infraction "
+                    "persistante."
+                ),
+                "fine_vs_sanction_note": (
+                    f"{metrics.fine_or_astreinte_count} APMD prononcent directement une amende "
+                    f"ou astreinte dans leur texte ; {metrics.sanctioned_count} dossiers "
+                    "comportent un arrêté de sanction distinct postérieur à l'APMD."
+                ),
+                "deadline_buckets_note": (
+                    f"Les tranches mensuelles (LE_1M à GT_12M) couvrent les "
+                    f"{month_expressed_ncs} prescriptions assorties d'un délai exprimé en mois. "
+                    f"La tranche UNSPECIFIED ({unspecified_total_ncs} constats) regroupe "
+                    f"{metrics.explicit_calendar_deadline_ncs_count} dates calendaires fixes "
+                    f"(dont {metrics.short_calendar_deadline_ncs_count} à 92 jours ou moins) et "
+                    f"{metrics.truly_unspecified_deadline_ncs_count} prescriptions sans délai "
+                    "chiffré."
+                ),
+                "privacy_threshold_note": (
+                    f"Seuls les {len(metrics.top_departments)} départements comptant au moins "
+                    f"{MIN_DEPARTMENT_SITES} établissements sont détaillés individuellement "
+                    f"({other_depts.departments_count} départements regroupés dans AUTRES). Les "
+                    "croisements rubrique x département dans ce JSON sont filtrés au seuil "
+                    f">= {MIN_CROSSTAB_SITES} établissements."
+                ),
+            }
+            if metrics.is_exhaustive_census
+            else {
+                "snapshot_nature": (
+                    "Instantané ponctuel reconstituant l'historique documentaire publié sur "
+                    f"Géorisques au {metrics.snapshot_date} (non un panel longitudinal)."
+                ),
+                "overdue_caveat": (
+                    "Le statut OVERDUE (170 établissements, 68,0 %) constate uniquement une "
+                    "échéance échue sans arrêté de levée publié sur Géorisques (délai de mise en "
+                    "ligne ou clôture par simple rapport d'inspection), et non une preuve "
+                    "d'infraction persistante."
+                ),
+                "fine_vs_sanction_note": (
+                    f"{metrics.fine_or_astreinte_count} arrêtés de mise en demeure prononcent "
+                    "directement une amende administrative dans leur texte (15 000 EUR, "
+                    f"10 000 EUR et 6 000 EUR), tandis que {metrics.sanctioned_count} arrêté de "
+                    "sanction distinct publié postérieurement à l'APMD suivi ne figure dans "
+                    "l'instantané (1 arrêté de mesures d'urgence antérieur à l'APMD principal est "
+                    "classé en catégorie sanction dans l'historique d'un site, à côté de 8 autres "
+                    "arrêtés de mesures d'urgence classés en arrêtés complémentaires APC)."
+                ),
+                "deadline_buckets_note": (
+                    f"Les tranches mensuelles (LE_1M à GT_12M) couvrent les "
+                    f"{month_expressed_ncs} prescriptions assorties d'un délai exprimé en mois. "
+                    f"La tranche UNSPECIFIED ({unspecified_total_ncs} constats) regroupe "
+                    f"{metrics.explicit_calendar_deadline_ncs_count} dates calendaires fixes "
+                    f"(dont {metrics.short_calendar_deadline_ncs_count} à 92 jours ou moins) et "
+                    f"{metrics.truly_unspecified_deadline_ncs_count} prescriptions sans délai "
+                    "chiffré."
+                ),
+                "c_map_provenance_note": (
+                    "En complément des 250 APMD principaux, 21 sur 308 rapports d'inspection "
+                    "DREAL natifs (6,8 % ; 21 sur 311 documents PDF natifs incluant 3 arrêtés de "
+                    "levée) comportaient une table de polices ToUnicode corrompue, mesurée "
+                    "directement sur les PDF téléchargés depuis Géorisques."
+                ),
+                "admin_hub_composition_note": (
+                    "La catégorie OTHER (96 non-conformités sur 62 établissements : POI, ESP, "
+                    "électricité/foudre, carrières, ATEX) porte motif_group = AUTRES_TECHNIQUES "
+                    "dans les exports ouverts ; le hub web "
+                    "/fr/icpe/motif/regularisation-suspension/ (122 établissements, 180 "
+                    "non-conformités) associe les motifs administratifs et bruit (76 "
+                    "établissements, 84 non-conformités) à ces 96 prescriptions techniques "
+                    "(16 établissements en commun)."
+                ),
+                "multi_label_and_tie_note": (
+                    "Un même établissement relevant souvent de plusieurs motifs ou rubriques, "
+                    "les effectifs par motif (somme 377) et par rubrique (somme 350 sur les 10 "
+                    "principales) dépassent 250. Au 10e rang, les rubriques 2662 et 2663 sont ex "
+                    "aequo (24 établissements et 48 non-conformités chacune) ; la rubrique 2663 "
+                    "est affichée."
+                ),
+                "privacy_threshold_note": (
+                    f"Seuls les {len(metrics.top_departments)} départements comptant au moins "
+                    f"{MIN_DEPARTMENT_SITES} établissements sont détaillés individuellement "
+                    f"({other_depts.departments_count} départements regroupés dans AUTRES). Les "
+                    "croisements rubrique x département dans ce JSON sont filtrés au seuil "
+                    f">= {MIN_CROSSTAB_SITES} établissements pour prévenir toute "
+                    "ré-identification."
+                ),
+            }
+        ),
         "global_metrics": {
             "pool_sites_scanned": metrics.pool_sites_scanned,
             "pool_sites_with_valid_siret": metrics.pool_sites_with_valid_siret,
@@ -7507,7 +8762,9 @@ def write_llms_txt(
     loc_set = {entry.loc for entry in entries}
     indexed_motifs_count = sum(1 for spec in MOTIF_SPECS if spec.indexable)
     indexed_depts_count = sum(
-        1 for dept in metrics.top_departments if dept.sites_count >= MIN_INDEXABLE_DEPARTMENT_SITES
+        1
+        for dept in metrics.top_departments
+        if dept.sites_count >= metrics.indexable_dept_min_sites
     )
     obs_hubs_total = (
         1 + len(MOTIF_SPECS) + len(metrics.observatory_rubriques) + len(metrics.top_departments)
@@ -7619,36 +8876,62 @@ def write_llms_txt(
         ),
         "",
         (
-            f"- **Upstream pool scanned:** {metrics.pool_sites_scanned:,} metropolitan ICPE sites "
-            "inspected since 2025-01-01 "
-            f"({metrics.pool_sites_with_valid_siret:,} populated 14-digit SIRETs = "
-            f"{metrics.pool_siret_fill_rate_pct:.2f}%, format-checked; "
-            f"{metrics.pool_acts_total:,} published records: 9,217 inspection reports and 5,882 "
-            "regulatory acts; excludes the separate 550-site sector seed pool)."
+            f"- **National ICPE census:** {metrics.national_ae_sites_total:,} metropolitan "
+            "Autorisation and Enregistrement sites indexed from API Géorisques."
+            if metrics.is_exhaustive_census
+            else (
+                f"- **Upstream pool scanned:** {metrics.pool_sites_scanned:,} metropolitan ICPE "
+                "sites inspected since 2025-01-01 "
+                f"({metrics.pool_sites_with_valid_siret:,} populated 14-digit SIRETs = "
+                f"{metrics.pool_siret_fill_rate_pct:.2f}%, format-checked; "
+                f"{metrics.pool_acts_total:,} published records: 9,217 inspection reports and "
+                "5,882 regulatory acts; excludes the separate 550-site sector seed pool)."
+            )
         ),
         (
-            "- **Enriched sample (non-probabilistic stratified):** "
+            "- **Exhaustive 2025-2026 APMD cohort:** "
             f"{metrics.total_sites:,} APMD-filtered ICPE establishments "
             f"({metrics.unique_sirets:,} unique SIRETs, "
             f"{metrics.shared_siret_pairs:,} shared SIRET pairs, "
             f"{metrics.missing_siret_sites:,} without SIRET; "
             f"{metrics.autorisation_count:,} Autorisation, "
-            f"{metrics.enregistrement_count:,} Enregistrement, 0 Déclaration; "
+            f"{metrics.enregistrement_count:,} Enregistrement; "
             f"{metrics.seveso_total_count:,} Seveso, "
             f"{metrics.ied_count:,} IED, "
             f"{metrics.national_priority_count:,} Priorité nationale) across "
-            f"{metrics.departments_covered:,} metropolitan departments. Protocol: 50 "
-            "sector-seeded + 200 regional quotas (16-17 per mainland region, capped at 6 in "
-            "Corsica) with early-stop API pagination and SIRET-first sorting — not a "
-            "representative national sample."
+            f"{metrics.departments_covered:,} metropolitan departments."
+            if metrics.is_exhaustive_census
+            else (
+                "- **Enriched sample (non-probabilistic stratified):** "
+                f"{metrics.total_sites:,} APMD-filtered ICPE establishments "
+                f"({metrics.unique_sirets:,} unique SIRETs, "
+                f"{metrics.shared_siret_pairs:,} shared SIRET pairs, "
+                f"{metrics.missing_siret_sites:,} without SIRET; "
+                f"{metrics.autorisation_count:,} Autorisation, "
+                f"{metrics.enregistrement_count:,} Enregistrement, 0 Déclaration; "
+                f"{metrics.seveso_total_count:,} Seveso, "
+                f"{metrics.ied_count:,} IED, "
+                f"{metrics.national_priority_count:,} Priorité nationale) across "
+                f"{metrics.departments_covered:,} metropolitan departments. Protocol: 50 "
+                "sector-seeded + 200 regional quotas (16-17 per mainland region, capped at 6 in "
+                "Corsica) with early-stop API pagination and SIRET-first sorting — not a "
+                "representative national sample."
+            )
         ),
         (
             f"- **Scanned PDF barrier:** {metrics.primary_pdf_scanned_count:,}/"
             f"{metrics.total_sites:,} ({metrics.primary_pdf_scanned_pct:.1f}%) primary "
-            f"APMD PDFs are scanned images ({metrics.primary_pdf_scanned_mean_pages:.2f} mean "
-            f"pages on scanned vs {metrics.primary_pdf_mean_pages:.2f} across all "
-            f"N={metrics.total_sites:,}; {metrics.pdf_mean_pages:.2f} mean pages and "
-            f"{metrics.pdf_mean_mb:.3f} MB on the N={metrics.probe_pdf_count:,} upstream probe)."
+            f"APMD PDFs are scanned images ({metrics.primary_pdf_mean_pages:.2f} mean pages)."
+            if metrics.is_exhaustive_census
+            else (
+                f"- **Scanned PDF barrier:** {metrics.primary_pdf_scanned_count:,}/"
+                f"{metrics.total_sites:,} ({metrics.primary_pdf_scanned_pct:.1f}%) primary "
+                f"APMD PDFs are scanned images ({metrics.primary_pdf_scanned_mean_pages:.2f} mean "
+                f"pages on scanned vs {metrics.primary_pdf_mean_pages:.2f} across all "
+                f"N={metrics.total_sites:,}; {metrics.pdf_mean_pages:.2f} mean pages and "
+                f"{metrics.pdf_mean_mb:.3f} MB on the N={metrics.probe_pdf_count:,} upstream "
+                "probe)."
+            )
         ),
         (
             f"- **Structured findings:** {metrics.total_non_conformities:,} extracted "
@@ -7657,9 +8940,22 @@ def write_llms_txt(
             f"({metrics.suspension_risk_pct:.1f}%) citing L.171-8 suspension risk, "
             f"{metrics.overdue_count:,} OVERDUE ({metrics.overdue_pct:.1f}%, earliest deadline "
             "passed with no lifting order published on Géorisques — not proof of ongoing "
-            "violation; 0 post-APMD sanction orders, 3 APMDs include an in-text fine), "
-            f"{metrics.open_count:,} OPEN ({metrics.open_pct:.1f}%, incl. 7 undated), "
-            f"{metrics.lifted_count:,} LIFTED ({metrics.lifted_pct:.1f}%)."
+            "violation), "
+            f"{metrics.open_count:,} OPEN ({metrics.open_pct:.1f}%), "
+            f"{metrics.lifted_count:,} LIFTED ({metrics.lifted_pct:.1f}%), "
+            f"{metrics.sanctioned_count:,} SANCTIONED."
+            if metrics.is_exhaustive_census
+            else (
+                f"- **Structured findings:** {metrics.total_non_conformities:,} extracted "
+                f"non-conformities ({metrics.ncs_per_site:.2f}/site), "
+                f"{metrics.suspension_risk_count:,}/{metrics.total_sites:,} "
+                f"({metrics.suspension_risk_pct:.1f}%) citing L.171-8 suspension risk, "
+                f"{metrics.overdue_count:,} OVERDUE ({metrics.overdue_pct:.1f}%, earliest deadline "
+                "passed with no lifting order published on Géorisques — not proof of ongoing "
+                "violation; 0 post-APMD sanction orders, 3 APMDs include an in-text fine), "
+                f"{metrics.open_count:,} OPEN ({metrics.open_pct:.1f}%, incl. 7 undated), "
+                f"{metrics.lifted_count:,} LIFTED ({metrics.lifted_pct:.1f}%)."
+            )
         ),
         "",
         "## Public Sources and Licensing",
@@ -7699,9 +8995,18 @@ def write_llms_txt(
             "natural-person names redacted — unlike the anonymized aggregates below)."
         ),
         (
-            f"- [Étude exploratoire APMD ICPE 2025-2026 (250 établissements)]"
-            f"({SITE_BASE_URL}/fr/etudes/barometre-apmd-icpe-2026/): Empirical study with inline "
-            "SVG charts, non-probabilistic sampling methodology, and open-data exports."
+            (
+                f"- [Baromètre national APMD ICPE 2025-2026 "
+                f"({metrics.total_sites:,} établissements)]"
+                f"({SITE_BASE_URL}/fr/etudes/barometre-apmd-icpe-2026/): Exhaustive national "
+                "study with inline SVG charts, census methodology, and open-data exports."
+            )
+            if metrics.is_exhaustive_census
+            else (
+                f"- [Étude exploratoire APMD ICPE 2025-2026 (250 établissements)]"
+                f"({SITE_BASE_URL}/fr/etudes/barometre-apmd-icpe-2026/): Empirical study with "
+                "inline SVG charts, non-probabilistic sampling methodology, and open-data exports."
+            )
         ),
         (
             f"- [Open-Data Tidy CSV — Indicateurs globaux (Etalab v2.0, UTF-8 without BOM)]"
@@ -7736,7 +9041,7 @@ def write_llms_txt(
             f"{obs_hubs_total} aggregated hubs: 1 master hub, {len(MOTIF_SPECS)} motifs "
             f"({indexed_motifs_count} indexed), {len(metrics.observatory_rubriques)} rubriques, "
             f"{len(metrics.top_departments)} departments ({indexed_depts_count} indexed with >= "
-            f"{MIN_INDEXABLE_DEPARTMENT_SITES} sites))]"
+            f"{metrics.indexable_dept_min_sites} sites))]"
             f"({SITE_BASE_URL}/fr/icpe/)"
         ),
         "",
@@ -7856,6 +9161,21 @@ def build_all(
                     priority=priority,
                 )
             )
+
+    # Prune stale department hub pages when switching dataset cohorts so zero orphans remain.
+    dept_root = sandbox_dir / "fr" / "icpe" / "departement"
+    if dept_root.is_dir():
+        written_set = {p.resolve() for p in written_html_paths}
+        for stale_dir in sorted(dept_root.iterdir()):
+            stale_html = stale_dir / "index.html"
+            if (
+                stale_dir.is_dir()
+                and stale_html.is_file()
+                and stale_html.resolve() not in written_set
+            ):
+                stale_html.unlink()
+                if not any(stale_dir.iterdir()):
+                    stale_dir.rmdir()
 
     csv_path, json_path = export_datagouv_aggregates(
         metrics, sandbox_dir / "data", published_date=published_date

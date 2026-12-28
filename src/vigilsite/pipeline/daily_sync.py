@@ -673,11 +673,15 @@ def _merge_raw_georisques_site(
     ).strip()
 
     postal = str(raw_site.get("codePostal") or "").strip()
-    dept = (
-        postal[:2]
-        if len(postal) >= 2 and postal[:2].isdigit()
-        else str((base.get("location") or {}).get("department") or "")
-    )
+    insee = str(raw_site.get("codeInsee") or "").strip().upper()
+    if insee.startswith(("2A", "2B")):
+        dept = insee[:2]
+    elif postal.startswith("20") and len(postal) == 5 and postal.isdigit():
+        dept = "2A" if int(postal) < 20200 else "2B"
+    elif len(postal) >= 2 and postal[:2].isdigit():
+        dept = postal[:2]
+    else:
+        dept = str((base.get("location") or {}).get("department") or "")
     base["location"] = {
         "municipality": str(raw_site.get("commune") or "").strip(),
         "department": dept,

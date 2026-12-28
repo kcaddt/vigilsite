@@ -238,15 +238,58 @@ def test_export_anonymized_national_census_strips_all_identities(tmp_path: Path)
             "siret": "99988877700011",
             "establishment_name": "CLEAN SITE CORP",
             "enforcement_status": {"code": "NONE"},
-            "location": {"municipality": "Lyon", "department": "69"},
+            "location": {"municipality": "Lyon", "department": "69", "postal_code": "69001"},
             "classification": {"regime": "ENREGISTREMENT", "rubriques": ["2925"]},
             "timeline": [],
+        },
+        "0005502001": {
+            "site_id": "0005502001",
+            "siret": "11122233300011",
+            "establishment_name": "CORSE SITE",
+            "act_type": "APMD_FORMAL_NOTICE",
+            "act_date": "2025-11-10",
+            "location": {"municipality": "Bastia", "department": "20", "postal_code": "20200"},
+            "classification": {"regime": "AUTORISATION", "rubriques": ["1510"]},
+            "enforcement_status": {"code": "OPEN"},
+            "non_conformities": [],
+            "timeline": [{"date": "2025-11-10", "act_type": "APMD_FORMAL_NOTICE"}],
+        },
+        "0005509701": {
+            "site_id": "0005509701",
+            "siret": "22233344400011",
+            "establishment_name": "OUTREMER SITE",
+            "act_type": "APMD_FORMAL_NOTICE",
+            "act_date": "2026-01-10",
+            "location": {
+                "municipality": "Pointe-a-Pitre",
+                "department": "97",
+                "postal_code": "97110",
+            },
+            "classification": {"regime": "AUTORISATION", "rubriques": ["1510"]},
+            "enforcement_status": {"code": "OPEN"},
+            "non_conformities": [],
+            "timeline": [{"date": "2026-01-10", "act_type": "APMD_FORMAL_NOTICE"}],
         },
     }
     out = tmp_path / "census_2025_2026.json"
     summary = export_anonymized_national_census(sites, out, min_enforcement_year=2025)
     raw = out.read_text(encoding="utf-8")
-    assert summary["total_ae_sites_scanned"] == 2
-    assert summary["enforcement_sites_exported"] == 1
-    for forbidden in ("ARKEMA", "CLEAN SITE", "31963279000733", "319632790", "99988877700011"):
+    parsed = json.loads(raw)
+    assert summary["total_ae_sites_scanned"] == 3
+    assert summary["enforcement_sites_exported"] == 2
+    assert parsed["is_exhaustive_census"] is True
+    assert parsed["probe_summary"]["valid_siret_sites"] == 2
+    assert parsed["probe_summary"]["unique_sirets"] == 2
+    depts = {r["location"]["department"] for r in parsed["records"]}
+    assert depts == {"64", "2B"}
+    for forbidden in (
+        "ARKEMA",
+        "CLEAN SITE",
+        "CORSE SITE",
+        "OUTREMER",
+        "31963279000733",
+        "319632790",
+        "99988877700011",
+        "11122233300011",
+    ):
         assert forbidden not in raw

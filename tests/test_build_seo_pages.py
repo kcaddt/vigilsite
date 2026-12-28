@@ -1819,3 +1819,163 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
         )
         for anchor in anchors:
             assert anchor in page_html, f"Missing verified anchor {anchor!r} in {rel_slug}"
+
+
+def test_all_96_metropolitan_departments_have_idiomatic_french_grammar() -> None:
+    """Every metropolitan department uses idiomatic French prepositions without raw fallbacks."""
+    assert len(bsp.DEPARTMENT_SPECS) == 96
+    for code, spec in bsp.DEPARTMENT_SPECS.items():
+        assert "dans le département (" not in spec.in_fr, f"Fallback grammar on {code}"
+        assert not spec.in_fr.startswith("en Nord"), f"Bad locative on {code}"
+        article = bsp._dept_with_article(spec)
+        assert not article.startswith("le département "), f"Fallback article on {code}"
+
+
+def test_build_all_exhaustive_national_census_enforces_seo1_and_zero_250_leaks(
+    mock_workspace: dict[str, Path],
+) -> None:
+    """Exhaustive census enforces SEO-1 (>=25 indexed), dynamic rubriques, zero 250 leaks."""
+    records: list[dict[str, Any]] = []
+    # 30 sites in Nord (59) -> index, follow (>= 25)
+    # 26 sites in Rhône (69) -> index, follow (>= 25)
+    # 12 sites in Bouches-du-Rhône (13) -> rendered, noindex, follow (6..24)
+    # 3 sites in Lozère (48) -> grouped under AUTRES (< 6)
+    dept_plan = (("59", 30), ("69", 26), ("13", 12), ("48", 3))
+    seq = 1
+    for dept_code, count in dept_plan:
+        for i in range(count):
+            rubs = ["2714", "1510"] if i % 2 == 0 else ["2714", "9999"]
+            status_code = "OVERDUE" if i % 3 == 0 else ("LIFTED" if i % 3 == 1 else "OPEN")
+            records.append(
+                {
+                    "siret": f"900000000{seq:05d}",
+                    "act_date": "2026-04-15" if i % 2 == 0 else "2025-11-10",
+                    "source_pdf_is_scanned": i % 10 != 0,
+                    "source_pdf_pages": 4,
+                    "location": {"department": dept_code},
+                    "classification": {
+                        "regime": "AUTORISATION" if i % 2 == 0 else "ENREGISTREMENT",
+                        "seveso_status": "SEUIL_HAUT" if i == 0 else "NON_SEVESO",
+                        "is_ied": i % 4 == 0,
+                        "rubriques": rubs,
+                    },
+                    "site_profile": {"is_national_priority": i % 5 == 0},
+                    "site_stats": {"inspections_total": 4, "acts_total": 6},
+                    "financial_exposure": {
+                        "suspension_risk": i % 10 == 0,
+                        "has_fine_or_astreinte": i == 0,
+                    },
+                    "enforcement_status": {"code": status_code},
+                    "non_conformities": [
+                        {
+                            "category": "FIRE_SAFETY_SPRINKLER"
+                            if i % 2 == 0
+                            else "WASTE_MANAGEMENT",
+                            "compliance_deadline_months": 3 if i % 4 != 0 else None,
+                            "compliance_deadline_date": "2026-06-30" if i % 4 == 0 else None,
+                        },
+                        {
+                            "category": "WATER_DISCHARGE_VLE"
+                            if i % 3 == 0
+                            else "ADMINISTRATIVE_DECLARATION",
+                            "compliance_deadline_months": 2,
+                            "compliance_deadline_date": None,
+                        },
+                    ],
+                }
+            )
+            seq += 1
+
+    census_bundle = {
+        "is_exhaustive_census": True,
+        "generated_at": "2026-12-28T20:00:00Z",
+        "source_attribution": "Données publiques MTE / DREAL — API Géorisques (Etalab v2.0)",
+        "probe_summary": {
+            "national_ae_sites_total": 58196,
+            "pool_sites_scanned": 58196,
+            "sites_with_valid_siret": 56100,
+            "siret_fill_rate_pct": 96.4,
+        },
+        "records": records,
+    }
+    census_path = mock_workspace["sandbox_dir"] / "data" / "census_national.json"
+    census_path.write_text(json.dumps(census_bundle), encoding="utf-8")
+
+    # Pre-create a stale department page to verify pruning removes orphan directories cleanly.
+    stale_dept_dir = (
+        mock_workspace["sandbox_dir"] / "fr" / "icpe" / "departement" / "77-seine-et-marne"
+    )
+    stale_dept_dir.mkdir(parents=True, exist_ok=True)
+    (stale_dept_dir / "index.html").write_text("<html>stale</html>", encoding="utf-8")
+
+    report = bsp.build_all(
+        sandbox_dir=mock_workspace["sandbox_dir"],
+        content_dir=mock_workspace["content_dir"],
+        schema_path=mock_workspace["schema_path"],
+        dataset_path=census_path,
+        published_date="2026-12-28",
+    )
+
+    sandbox_dir = mock_workspace["sandbox_dir"]
+    assert not stale_dept_dir.exists(), "Stale department directory should be pruned"
+
+    # SEO-1 tiered indexation verification.
+    nord_html = (sandbox_dir / "fr" / "icpe" / "departement" / "59-nord" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    rhone_html = (
+        sandbox_dir / "fr" / "icpe" / "departement" / "69-rhone" / "index.html"
+    ).read_text(encoding="utf-8")
+    bdr_html = (
+        sandbox_dir / "fr" / "icpe" / "departement" / "13-bouches-du-rhone" / "index.html"
+    ).read_text(encoding="utf-8")
+    assert f'<meta name="robots" content="{bsp.INDEX_ROBOTS}" />' in nord_html
+    assert f'<meta name="robots" content="{bsp.INDEX_ROBOTS}" />' in rhone_html
+    assert f'<meta name="robots" content="{bsp.NOINDEX_ROBOTS}" />' in bdr_html
+    assert not (sandbox_dir / "fr" / "icpe" / "departement" / "48-lozere").exists()
+
+    sitemap_text = (sandbox_dir / "sitemap.xml").read_text(encoding="utf-8")
+    assert "https://vigilsite.com/fr/icpe/departement/59-nord/" in sitemap_text
+    assert "https://vigilsite.com/fr/icpe/departement/69-rhone/" in sitemap_text
+    assert "https://vigilsite.com/fr/icpe/departement/13-bouches-du-rhone/" not in sitemap_text
+
+    # Zero stale N=250 exploratory prose leaks in generated census pages & exports.
+    baro_html = (
+        sandbox_dir / "fr" / "etudes" / "barometre-apmd-icpe-2026" / "index.html"
+    ).read_text(encoding="utf-8")
+    obs_html = (sandbox_dir / "fr" / "icpe" / "index.html").read_text(encoding="utf-8")
+    fire_html = (
+        sandbox_dir / "fr" / "icpe" / "motif" / "incendie-apsad-retention" / "index.html"
+    ).read_text(encoding="utf-8")
+    rub2714_html = (sandbox_dir / "fr" / "icpe" / "rubrique" / "2714" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    agg_json = json.loads(report.json_path.read_text(encoding="utf-8"))
+
+    for label, text in (
+        ("barometre", baro_html),
+        ("observatory", obs_html),
+        ("motif_fire", fire_html),
+        ("rubrique_2714", rub2714_html),
+        ("dept_nord", nord_html),
+        ("dept_rhone", rhone_html),
+        ("agregat_json", json.dumps(agg_json, ensure_ascii=False)),
+    ):
+        assert "&" not in text or label == "agregat_json"
+        for forbidden in ("250", "non probabiliste", "arrêt précoce", "échantillon exploratoire"):
+            assert forbidden not in text.lower(), f"Leaked {forbidden!r} in {label}"
+        for rec in records:
+            assert rec["siret"] not in text, f"SIRET leak in {label}"
+
+    assert "58 196" in baro_html
+    assert "Baromètre national des mises en demeure ICPE (2025-2026)" in baro_html
+    assert agg_json["sampling_design"]["is_exhaustive_national_census"] is True
+    assert agg_json["sampling_design"]["national_ae_sites_total"] == 58196
+    # Dynamic Top 10 rubriques ranks 2714 (71 sites) ahead of 1510 (36 sites).
+    assert agg_json["top_rubriques"][0]["code"] == "2714"
+    assert agg_json["top_rubriques"][1]["code"] == "1510"
+    assert "dans le Rhône" in rhone_html
+    assert "dans les Bouches-du-Rhône" in bdr_html
+    llms_text = report.llms_path.read_text(encoding="utf-8")
+    assert "2 indexed with >= 25 sites" in llms_text
+    assert "58,196 metropolitan Autorisation and Enregistrement sites" in llms_text
