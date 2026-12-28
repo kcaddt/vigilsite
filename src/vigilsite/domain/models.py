@@ -8,6 +8,7 @@ enforce SHA-256 token digests, safe ``site_id`` syntax, and strict
 
 from __future__ import annotations
 
+import hashlib
 import re
 from datetime import UTC, datetime
 from datetime import date as CalendarDate
@@ -20,6 +21,10 @@ from vigilsite.domain.tiers import TierCode
 GEORISQUES_PDF_URL_PREFIX: Final[str] = "https://www.georisques.gouv.fr/"
 SITE_ID_PATTERN: Final[re.Pattern[str]] = re.compile(r"^[0-9A-Za-z._-]{4,32}$")
 SHA256_HEX_PATTERN: Final[re.Pattern[str]] = re.compile(r"^[0-9a-f]{64}$")
+PDF_DOC_ID_PATTERN: Final[re.Pattern[str]] = re.compile(r"^[0-9a-f]{16,64}$")
+PDF_GCS_OBJECT_PATTERN: Final[re.Pattern[str]] = re.compile(
+    r"^pdfs/[a-z0-9_]{2,32}/\d{4}/[0-9a-f]{64}\.pdf$"
+)
 SIRET_PATTERN: Final[re.Pattern[str]] = re.compile(r"^\d{14}$")
 SIREN_PATTERN: Final[re.Pattern[str]] = re.compile(r"^\d{9}$")
 
@@ -102,6 +107,38 @@ def _validate_siren(value: str | None) -> str | None:
     return value
 
 
+def _validate_pdf_doc_id(value: str | None) -> str | None:
+    """Validate an opaque hexadecimal PDF document identifier."""
+    if value is None or value == "":
+        return None
+    if not PDF_DOC_ID_PATTERN.fullmatch(value):
+        msg = "pdf_doc_id must match ^[0-9a-f]{16,64}$."
+        raise ValueError(msg)
+    return value
+
+
+def _validate_pdf_gcs_object(value: str | None) -> str | None:
+    """Validate a canonical immutable GCS PDF object path."""
+    if value is None or value == "":
+        return None
+    if not PDF_GCS_OBJECT_PATTERN.fullmatch(value):
+        msg = "pdf_gcs_object must match ^pdfs/[a-z0-9_]{2,32}/\\d{4}/[0-9a-f]{64}\\.pdf$."
+        raise ValueError(msg)
+    return value
+
+
+def compute_pdf_doc_id(source_pdf_url: str) -> str:
+    """Compute a deterministic 24-hex opaque identifier for an official PDF URL.
+
+    Args:
+        source_pdf_url: Canonical HTTPS Géorisques PDF URL.
+
+    Returns:
+        24-character lowercase hexadecimal identifier.
+    """
+    return hashlib.sha256(source_pdf_url.strip().encode("utf-8")).hexdigest()[:24]
+
+
 UtcDateTime = Annotated[datetime, AfterValidator(_ensure_utc)]
 Sha256Hex = Annotated[str, AfterValidator(_validate_sha256_hex)]
 SiteIdStr = Annotated[str, AfterValidator(_validate_site_id)]
@@ -109,6 +146,8 @@ GeorisquesUrl = Annotated[str | None, AfterValidator(_validate_georisques_url)]
 CanonicalEmail = Annotated[str, AfterValidator(_validate_email_canonical)]
 SiretStr = Annotated[str | None, AfterValidator(_validate_siret)]
 SirenStr = Annotated[str | None, AfterValidator(_validate_siren)]
+PdfDocId = Annotated[str | None, AfterValidator(_validate_pdf_doc_id)]
+PdfGcsObject = Annotated[str | None, AfterValidator(_validate_pdf_gcs_object)]
 
 
 # ---------------------------------------------------------------------------
@@ -341,6 +380,8 @@ class TimelineEvent(BaseModel):
     act_type: str = Field(min_length=1, max_length=64)
     title: str | None = Field(default=None, max_length=500)
     source_pdf_url: GeorisquesUrl = None
+    pdf_doc_id: PdfDocId = None
+    pdf_gcs_object: PdfGcsObject = None
     ocr_status: str | None = Field(default=None, max_length=64)
     source_pdf_pages: int | None = Field(default=None, ge=1)
     source_pdf_is_scanned: bool | None = None
@@ -393,6 +434,8 @@ class SiteSummary(BaseModel):
     suspension_risk: bool = False
     primary_category: str = Field(default="", max_length=128)
     pdf_url: GeorisquesUrl = None
+    pdf_doc_id: PdfDocId = None
+    pdf_gcs_object: PdfGcsObject = None
     pdf_pages: int | None = Field(default=None, ge=1)
     is_scanned: bool = False
 
@@ -409,6 +452,9 @@ class SiteDossier(SiteSummary):
     naf_code: str | None = Field(default=None, max_length=16)
     verbatim_excerpt: str = Field(default="", max_length=4000)
     ai_summary: str = Field(default="", max_length=4000)
+    ai_summary_generated_at: UtcDateTime | None = None
+    ai_summary_model: str = Field(default="deterministic", max_length=64)
+    ai_summary_fingerprint: str | None = Field(default=None, max_length=64)
     georisques_date_maj: CalendarDate | None = None
     lifted_date: CalendarDate | None = None
     sanction_date: CalendarDate | None = None
@@ -442,6 +488,7 @@ class DeadlineEntry(BaseModel):
     summary: str = Field(default="", max_length=4000)
     referenced_article: str | None = Field(default=None, max_length=500)
     pdf_url: GeorisquesUrl = None
+    pdf_doc_id: PdfDocId = None
     source_pdf_page: int | None = Field(default=None, ge=1)
 
 
@@ -453,6 +500,8 @@ class CatalogMeta(BaseModel):
     synced_at: UtcDateTime | None = None
     synced_at_raw: str = ""
     source_count: int = Field(default=0, ge=0)
+    mirrored_pdf_count: int = Field(default=0, ge=0)
+    georisques_upstream_ok: bool = True
     schema_version: str = "1"
     source_attribution: str = (
         "Données publiques MTE / DREAL — API Géorisques (Licence Ouverte Etalab v2.0)"

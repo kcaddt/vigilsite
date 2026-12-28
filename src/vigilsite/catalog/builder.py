@@ -15,13 +15,15 @@ import os
 import re
 import sqlite3
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, Final, cast
 
 from vigilsite.domain.models import (
     GEORISQUES_PDF_URL_PREFIX,
+    PDF_DOC_ID_PATTERN,
+    PDF_GCS_OBJECT_PATTERN,
     SIREN_PATTERN,
     SIRET_PATTERN,
     SITE_ID_PATTERN,
@@ -32,6 +34,7 @@ from vigilsite.domain.models import (
     SiteDossier,
     SiteStats,
     TimelineEvent,
+    compute_pdf_doc_id,
 )
 from vigilsite.exceptions import CatalogUnavailableError
 
@@ -104,11 +107,16 @@ CREATE TABLE sites (
     daily_astreinte_eur REAL,
     primary_category TEXT NOT NULL,
     pdf_url TEXT,
+    pdf_doc_id TEXT,
+    pdf_gcs_object TEXT,
     pdf_pages INTEGER,
     is_scanned INTEGER NOT NULL,
     verbatim_excerpt TEXT NOT NULL,
     georisques_date_maj TEXT,
     ai_summary TEXT NOT NULL,
+    ai_summary_generated_at TEXT,
+    ai_summary_model TEXT NOT NULL,
+    ai_summary_fingerprint TEXT,
     stats_json TEXT NOT NULL,
     rubriques_json TEXT NOT NULL,
     ncs_json TEXT NOT NULL,
@@ -146,16 +154,18 @@ INSERT INTO sites (
     naf_code, act_date, status_code, status_label, deadline_date,
     lifted_date, sanction_date, suspension_risk, has_fine_or_astreinte,
     administrative_fine_eur, daily_astreinte_eur, primary_category,
-    pdf_url, pdf_pages, is_scanned, verbatim_excerpt, georisques_date_maj,
-    ai_summary, stats_json, rubriques_json, ncs_json, timeline_json
+    pdf_url, pdf_doc_id, pdf_gcs_object, pdf_pages, is_scanned,
+    verbatim_excerpt, georisques_date_maj,
+    ai_summary, ai_summary_generated_at, ai_summary_model, ai_summary_fingerprint,
+    stats_json, rubriques_json, ncs_json, timeline_json
 ) VALUES (
     ?, ?, ?, ?, ?, ?, ?, ?,
     ?, ?, ?, ?, ?, ?,
     ?, ?, ?, ?, ?,
     ?, ?, ?, ?,
     ?, ?, ?,
-    ?, ?, ?, ?, ?,
-    ?, ?, ?, ?, ?
+    ?, ?, ?, ?, ?, ?, ?,
+    ?, ?, ?, ?, ?, ?, ?, ?
 )
 """
 
@@ -223,6 +233,44 @@ def _sanitize_georisques_url(value: Any) -> str | None:
     if not cleaned.startswith(GEORISQUES_PDF_URL_PREFIX):
         return None
     return cleaned
+
+
+def _sanitize_pdf_doc_id(value: Any) -> str | None:
+    """Allow strictly opaque lowercase hex PDF document identifiers."""
+    if not isinstance(value, str):
+        return None
+    cleaned = value.strip().lower()
+    return cleaned if PDF_DOC_ID_PATTERN.fullmatch(cleaned) else None
+
+
+def _sanitize_pdf_gcs_object(value: Any) -> str | None:
+    """Allow strictly immutable GCS mirror object paths under ``pdfs/``."""
+    if not isinstance(value, str):
+        return None
+    cleaned = value.strip()
+    return cleaned if PDF_GCS_OBJECT_PATTERN.fullmatch(cleaned) else None
+
+
+def _resolve_mirror_metadata(
+    source_pdf_url: str | None,
+    raw_doc_id: Any,
+    raw_gcs_object: Any,
+    pdf_index: Mapping[str, str] | None,
+) -> tuple[str | None, str | None]:
+    """Resolve a verified ``(pdf_doc_id, pdf_gcs_object)`` pair or ``(None, None)``."""
+    gcs_object = _sanitize_pdf_gcs_object(raw_gcs_object)
+    if gcs_object is None and source_pdf_url and pdf_index is not None:
+        gcs_object = _sanitize_pdf_gcs_object(pdf_index.get(source_pdf_url))
+    if gcs_object is None:
+        return None, None
+
+    doc_id = _sanitize_pdf_doc_id(raw_doc_id)
+    if doc_id is None:
+        if source_pdf_url:
+            doc_id = compute_pdf_doc_id(source_pdf_url)
+        else:
+            doc_id = compute_pdf_doc_id(gcs_object)
+    return doc_id, gcs_object
 
 
 def _clean_siret(value: Any) -> str | None:
@@ -462,7 +510,11 @@ def _normalize_rubriques(
     return tuple(details), " ".join(fts_parts)
 
 
-def _normalize_timeline(raw_list: list[Any]) -> tuple[tuple[TimelineEvent, ...], list[str]]:
+def _normalize_timeline(
+    raw_list: list[Any],
+    *,
+    pdf_index: Mapping[str, str] | None = None,
+) -> tuple[tuple[TimelineEvent, ...], list[str]]:
     """Normalize chronological inspection/act timeline entries and FTS text tokens."""
     events: list[TimelineEvent] = []
     extra_fts: list[str] = []
@@ -516,11 +568,20 @@ def _normalize_timeline(raw_list: list[Any]) -> tuple[tuple[TimelineEvent, ...],
             else entry.get("lifted_apmd_date")
         )
 
+        source_pdf_url = _sanitize_georisques_url(entry.get("source_pdf_url"))
+        ev_doc_id, ev_gcs_object = _resolve_mirror_metadata(
+            source_pdf_url,
+            entry.get("pdf_doc_id"),
+            entry.get("pdf_gcs_object"),
+            pdf_index,
+        )
         event = TimelineEvent(
             date=event_date,
             act_type=act_type,
             title=_clean_optional_text(entry.get("title"), max_length=500),
-            source_pdf_url=_sanitize_georisques_url(entry.get("source_pdf_url")),
+            source_pdf_url=source_pdf_url,
+            pdf_doc_id=ev_doc_id,
+            pdf_gcs_object=ev_gcs_object,
             ocr_status=_clean_optional_text(entry.get("ocr_status"), max_length=64),
             source_pdf_pages=_coerce_int(entry.get("source_pdf_pages"), min_value=1),
             source_pdf_is_scanned=(
@@ -566,7 +627,11 @@ def _normalize_stats(raw_stats: dict[str, Any]) -> SiteStats:
     )
 
 
-def _normalize_record(raw: dict[str, Any]) -> tuple[SiteDossier, str, str] | None:
+def _normalize_record(
+    raw: dict[str, Any],
+    *,
+    pdf_index: Mapping[str, str] | None = None,
+) -> tuple[SiteDossier, str, str] | None:
     """Normalize one raw Géorisques JSON record into a validated ``SiteDossier``.
 
     Returns:
@@ -592,7 +657,10 @@ def _normalize_record(raw: dict[str, Any]) -> tuple[SiteDossier, str, str] | Non
         _as_list(raw.get("rubriques_detailed")),
         _as_list(classification.get("rubriques")),
     )
-    timeline, timeline_fts_parts = _normalize_timeline(_as_list(raw.get("timeline")))
+    timeline, timeline_fts_parts = _normalize_timeline(
+        _as_list(raw.get("timeline")),
+        pdf_index=pdf_index,
+    )
     stats = _normalize_stats(_as_dict(raw.get("site_stats")))
 
     status_code = _normalize_status_code(enforcement.get("code"))
@@ -602,6 +670,15 @@ def _normalize_record(raw: dict[str, Any]) -> tuple[SiteDossier, str, str] | Non
     )
     primary_category = non_conformities[0].category if non_conformities else ""
     verbatim_excerpt = _clean_text(raw.get("verbatim_excerpt"), max_length=4000)
+    primary_pdf_url = _sanitize_georisques_url(
+        raw.get("source_pdf_url") or enforcement.get("evidence_pdf_url")
+    )
+    primary_doc_id, primary_gcs_object = _resolve_mirror_metadata(
+        primary_pdf_url,
+        raw.get("pdf_doc_id"),
+        raw.get("pdf_gcs_object"),
+        pdf_index,
+    )
 
     base_dossier = SiteDossier(
         site_id=site_id,
@@ -632,9 +709,9 @@ def _normalize_record(raw: dict[str, Any]) -> tuple[SiteDossier, str, str] | Non
         ),
         daily_astreinte_eur=_coerce_float(financial.get("daily_astreinte_eur"), min_value=0.0),
         primary_category=primary_category,
-        pdf_url=_sanitize_georisques_url(
-            raw.get("source_pdf_url") or enforcement.get("evidence_pdf_url")
-        ),
+        pdf_url=primary_pdf_url,
+        pdf_doc_id=primary_doc_id,
+        pdf_gcs_object=primary_gcs_object,
         pdf_pages=_coerce_int(raw.get("source_pdf_pages"), min_value=1),
         is_scanned=bool(raw.get("source_pdf_is_scanned", False)),
         verbatim_excerpt=verbatim_excerpt,
@@ -645,8 +722,30 @@ def _normalize_record(raw: dict[str, Any]) -> tuple[SiteDossier, str, str] | Non
         non_conformities=non_conformities,
         timeline=timeline,
     )
-    ai_summary = build_site_ai_summary(base_dossier)
-    dossier = base_dossier.model_copy(update={"ai_summary": ai_summary})
+    precomputed_summary = _clean_text(raw.get("ai_summary"), max_length=4000)
+    if precomputed_summary:
+        ai_summary = precomputed_summary
+        ai_summary_generated_at = _parse_utc_datetime(raw.get("ai_summary_generated_at"))
+        ai_summary_model = (
+            _clean_text(raw.get("ai_summary_model"), max_length=64) or "gemini-helium"
+        )
+        ai_summary_fingerprint = _clean_optional_text(
+            raw.get("ai_summary_fingerprint"), max_length=64
+        )
+    else:
+        ai_summary = build_site_ai_summary(base_dossier)
+        ai_summary_generated_at = None
+        ai_summary_model = "deterministic"
+        ai_summary_fingerprint = None
+
+    dossier = base_dossier.model_copy(
+        update={
+            "ai_summary": ai_summary,
+            "ai_summary_generated_at": ai_summary_generated_at,
+            "ai_summary_model": ai_summary_model,
+            "ai_summary_fingerprint": ai_summary_fingerprint,
+        }
+    )
 
     ncs_parts: list[str] = []
     if verbatim_excerpt:
@@ -745,40 +844,54 @@ def _write_gzip_atomic(source_sqlite: Path, output_gz: Path) -> None:
         raise
 
 
-def build_catalog_from_json(
-    source_path: Path | str,
+def build_catalog_from_records(
+    raw_records: Sequence[dict[str, Any]],
     output_sqlite: Path | str,
     *,
+    synced_at_raw: str | None = None,
+    source_attribution: str = DEFAULT_SOURCE_ATTRIBUTION,
+    georisques_upstream_ok: bool = True,
+    pdf_index: Mapping[str, str] | None = None,
     write_gzip: bool = False,
 ) -> CatalogMeta:
-    """Compile Géorisques JSON/JSONL records atomically into a SQLite FTS5 catalog.
-
-    Writes into a sibling temporary file, verifies ``PRAGMA quick_check``, and
-    replaces ``output_sqlite`` via ``os.replace``. Optionally emits a companion
-    ``.sqlite.gz`` archive atomically.
+    """Compile in-memory Géorisques record dicts atomically into SQLite FTS5.
 
     Args:
-        source_path: Path to ``sample_250.json`` or compatible JSON/JSONL dataset.
+        raw_records: Sequence of raw Géorisques establishment record dicts.
         output_sqlite: Destination SQLite database file path.
-        write_gzip: When True, also emit ``<output_sqlite>.gz``.
+        synced_at_raw: Optional ISO-8601 UTC timestamp string.
+        source_attribution: Etalab v2.0 source attribution text.
+        georisques_upstream_ok: Whether the last Géorisques upstream sync succeeded.
+        pdf_index: Optional mapping of canonical PDF URL to mirrored GCS object path.
+        write_gzip: When True, also emit ``<output_sqlite>.gz`` atomically.
 
     Returns:
         ``CatalogMeta`` describing the compiled catalog.
 
     Raises:
-        CatalogUnavailableError: If input reading, SQLite compilation, or
-            integrity verification fails.
+        CatalogUnavailableError: If SQLite compilation or integrity verification fails.
     """
-    src_path = Path(source_path)
+    resolved_synced_at = (
+        synced_at_raw.strip()
+        if isinstance(synced_at_raw, str) and synced_at_raw.strip()
+        else datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    )
     out_path = Path(output_sqlite)
-    raw_records, synced_at_raw, attribution = _load_source_payload(src_path)
 
     deduped: dict[str, tuple[SiteDossier, str, str]] = {}
+    mirrored_objects: set[str] = set()
     for raw in raw_records:
-        normalized = _normalize_record(raw)
+        normalized = _normalize_record(raw, pdf_index=pdf_index)
         if normalized is not None:
             dossier, rubriques_text, ncs_text = normalized
             deduped[dossier.site_id] = (dossier, rubriques_text, ncs_text)
+
+    for dossier, _, _ in deduped.values():
+        if dossier.pdf_gcs_object:
+            mirrored_objects.add(dossier.pdf_gcs_object)
+        for ev in dossier.timeline:
+            if ev.pdf_gcs_object:
+                mirrored_objects.add(ev.pdf_gcs_object)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_sqlite_path: Path | None = None
@@ -829,6 +942,8 @@ def build_catalog_from_json(
                         dossier.daily_astreinte_eur,
                         dossier.primary_category,
                         dossier.pdf_url,
+                        dossier.pdf_doc_id,
+                        dossier.pdf_gcs_object,
                         dossier.pdf_pages,
                         1 if dossier.is_scanned else 0,
                         dossier.verbatim_excerpt,
@@ -838,6 +953,13 @@ def build_catalog_from_json(
                             else None
                         ),
                         dossier.ai_summary,
+                        (
+                            dossier.ai_summary_generated_at.isoformat().replace("+00:00", "Z")
+                            if dossier.ai_summary_generated_at
+                            else None
+                        ),
+                        dossier.ai_summary_model,
+                        dossier.ai_summary_fingerprint,
                         dossier.stats.model_dump_json(),
                         json.dumps([r.model_dump(mode="json") for r in dossier.rubriques]),
                         json.dumps([n.model_dump(mode="json") for n in dossier.non_conformities]),
@@ -860,10 +982,12 @@ def build_catalog_from_json(
                 )
 
             meta_rows = [
-                ("synced_at", synced_at_raw),
+                ("synced_at", resolved_synced_at),
                 ("source_count", str(len(deduped))),
+                ("mirrored_pdf_count", str(len(mirrored_objects))),
+                ("georisques_upstream_ok", "true" if georisques_upstream_ok else "false"),
                 ("schema_version", CATALOG_SCHEMA_VERSION),
-                ("source_attribution", attribution),
+                ("source_attribution", source_attribution),
             ]
             conn.executemany(_INSERT_META_SQL, meta_rows)
 
@@ -895,11 +1019,54 @@ def build_catalog_from_json(
         _write_gzip_atomic(out_path, gz_path)
 
     return CatalogMeta(
-        synced_at=_parse_utc_datetime(synced_at_raw),
-        synced_at_raw=synced_at_raw,
+        synced_at=_parse_utc_datetime(resolved_synced_at),
+        synced_at_raw=resolved_synced_at,
         source_count=len(deduped),
+        mirrored_pdf_count=len(mirrored_objects),
+        georisques_upstream_ok=georisques_upstream_ok,
         schema_version=CATALOG_SCHEMA_VERSION,
+        source_attribution=source_attribution,
+    )
+
+
+def build_catalog_from_json(
+    source_path: Path | str,
+    output_sqlite: Path | str,
+    *,
+    write_gzip: bool = False,
+    pdf_index: Mapping[str, str] | None = None,
+    georisques_upstream_ok: bool = True,
+) -> CatalogMeta:
+    """Compile Géorisques JSON/JSONL records atomically into a SQLite FTS5 catalog.
+
+    Writes into a sibling temporary file, verifies ``PRAGMA quick_check``, and
+    replaces ``output_sqlite`` via ``os.replace``. Optionally emits a companion
+    ``.sqlite.gz`` archive atomically.
+
+    Args:
+        source_path: Path to ``sample_250.json`` or compatible JSON/JSONL dataset.
+        output_sqlite: Destination SQLite database file path.
+        write_gzip: When True, also emit ``<output_sqlite>.gz``.
+        pdf_index: Optional mapping of canonical PDF URL to mirrored GCS object path.
+        georisques_upstream_ok: Upstream sync health flag recorded in ``catalog_meta``.
+
+    Returns:
+        ``CatalogMeta`` describing the compiled catalog.
+
+    Raises:
+        CatalogUnavailableError: If input reading, SQLite compilation, or
+            integrity verification fails.
+    """
+    src_path = Path(source_path)
+    raw_records, synced_at_raw, attribution = _load_source_payload(src_path)
+    return build_catalog_from_records(
+        raw_records,
+        output_sqlite,
+        synced_at_raw=synced_at_raw,
         source_attribution=attribution,
+        georisques_upstream_ok=georisques_upstream_ok,
+        pdf_index=pdf_index,
+        write_gzip=write_gzip,
     )
 
 

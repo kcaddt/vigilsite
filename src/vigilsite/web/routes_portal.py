@@ -21,11 +21,13 @@ from vigilsite.domain.models import AuthenticatedContext, DigestFrequency
 from vigilsite.domain.tiers import TIER_SPECS, TierCode
 from vigilsite.exceptions import (
     ForbiddenError,
+    NotFoundError,
     QuotaExceededError,
     SwapCapExceededError,
     ValidationError,
     VigilSiteError,
 )
+from vigilsite.repositories.sqlite_catalog import read_pdf_from_gcs
 from vigilsite.services.portfolio_service import MAX_MODAL_BATCH_ADD_SITES
 from vigilsite.web.dependencies import (
     build_portal_context,
@@ -383,6 +385,60 @@ async def get_site_dossier(
         request=request,
         name="dossier.html",
         context=context,
+    )
+
+
+@router.get("/dossier/{site_id}/pdf/{doc_id}")
+async def get_mirrored_pdf(
+    request: Request,
+    site_id: str,
+    doc_id: str,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+) -> Response:
+    """Stream an authenticated, private-GCS mirrored official Géorisques PDF.
+
+    Enforces workspace-scoped rate limiting (30 PDFs / 15 min) and resolves
+    the immutable GCS object strictly from the read-only SQLite dossier so
+    user inputs can never forge or traverse GCS paths.
+    """
+    services = get_services(request)
+    if not services.settings.pdf_mirror_enabled:
+        raise NotFoundError("Mirrored PDF archive is disabled.")
+
+    enforce_api_rate_limit(
+        request,
+        scope="pdf:mirror",
+        subject=ctx.workspace.workspace_id,
+        limit=30,
+        window_seconds=900,
+    )
+
+    catalog_repo = get_catalog_repo(request)
+    resolved = catalog_repo.resolve_site_pdf(site_id, doc_id)
+    if resolved is None:
+        raise NotFoundError("Mirrored PDF not found for this establishment.")
+
+    gcs_object, safe_filename = resolved
+    pdf_bytes = read_pdf_from_gcs(
+        services.settings.catalog_gcs_bucket,
+        gcs_object,
+        storage_client=services.pdf_storage_client,
+    )
+
+    # TODO(security): Serving inline (rather than Content-Disposition: attachment)
+    # is required to preserve browser #page=N legal citation deep-links. Risk is
+    # bounded because payloads are strictly read-only French government PDFs
+    # fetched from georisques.gouv.fr, validated for %PDF- magic bytes and <= 15 MiB,
+    # authenticated, rate-limited, and served with X-Content-Type-Options: nosniff,
+    # X-Frame-Options: DENY, X-Robots-Tag: noindex, and strict PDF CSP.
+    # CDR active-content stripping / malware scanning deferred post-GO_GRADUATE.
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'inline; filename="{safe_filename}"',
+            "Cache-Control": "private, max-age=3600",
+        },
     )
 
 

@@ -120,6 +120,7 @@ class AppServices:
     admin_service: AdminService
     templates: Jinja2Templates
     owns_catalog_repo: bool = False
+    pdf_storage_client: Any | None = None
 
     def attach_catalog(self, catalog_repo: CatalogRepository, *, owned: bool) -> None:
         """Wire a loaded read-only catalog repository into dependent services.
@@ -142,10 +143,17 @@ def get_services(request: Request) -> AppServices:
 
 
 def get_catalog_repo(request: Request) -> CatalogRepository:
-    """Return the active read-only catalog repository or raise 503."""
+    """Return the active read-only catalog repository or raise 503.
+
+    Triggers a non-blocking monotonic-throttled GCS generation check when
+    hot-reload is configured on the repository.
+    """
     repo = get_services(request).catalog_repo
     if repo is None:
         raise CatalogUnavailableError("Pre-indexed ICPE catalog is unavailable.")
+    refresh_fn = getattr(repo, "maybe_refresh_from_gcs", None)
+    if callable(refresh_fn):
+        refresh_fn()
     return repo
 
 

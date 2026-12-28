@@ -239,4 +239,94 @@ curl -si https://app.vigilsite.com/ | head -n 10
 curl -si https://app.vigilsite.com/admin | head -n 10
 ```
 
-- **Monthly Budget Target (`< 10 EUR/mo`):** Cloud Run (`min-instances=0`, generous free tier: 2M requests/mo), Firestore Native (`eur3` permanent free tier: 1 GiB, 50k reads/day, 20k writes/day), GCS (`< 50 MB` catalog archive: `< 0.05 EUR/mo`), Resend free tier (`3,000` emails/mo), Cloudflare DNS/WAF free tier -> **`~0–3 EUR/mo`** during Canary validation.
+- **Monthly Budget Target (`< 10 EUR/mo`):** Cloud Run (`min-instances=0`, generous free tier: 2M requests/mo), Firestore Native (`eur3` permanent free tier: 1 GiB, 50k reads/day, 20k writes/day), GCS (`< 5 GB` catalog + Scope S1 PDF mirror: `~0.09 USD/mo` Yr 1), Resend free tier (`3,000` emails/mo), Cloudflare DNS/WAF free tier, Cloud Scheduler (`2` jobs = `0.20 USD/mo`), Cloud Run Job (`~0.15 USD/mo`), and Vertex AI `gemini-helium` (`LOW` OCR + `MINIMAL` event-driven syntheses ≈ `~3.80–4.30 USD/mo`) -> **`~4.50–5.30 EUR/mo`** during Canary validation.
+
+---
+
+## 7. Daily Géorisques PDF Mirror & Gemini Helium OCR Pipeline (`vigilsite-sync-job`)
+
+The daily sync runs in an isolated Cloud Run Job (`Dockerfile.job` with `poppler-utils`) under a dedicated service account **`vigilsite-sync-sa@marble-fund.iam.gserviceaccount.com`**. It uses **Vertex AI IAM/ADC** (`roles/aiplatform.user`) against `locations/global` model **`gemini-helium`** (`thinkingLevel=LOW` for OCR, `thinkingLevel=MINIMAL` for Option-A event-fingerprinted site syntheses) — **zero static Gemini API keys in Secret Manager**.
+
+### 7.1 Provision Dedicated Sync Service Account
+
+```bash
+export SYNC_SA_NAME="vigilsite-sync-sa"
+export SYNC_SA_EMAIL="${SYNC_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+
+gcloud iam service-accounts create "${SYNC_SA_NAME}" \
+  --display-name="VigilSite Daily Georisques Sync & OCR Job" \
+  --project="${PROJECT_ID}"
+
+# Bucket-scoped GCS object read/write strictly on gs://vigilsite-lakehouse
+gcloud storage buckets add-iam-policy-binding "gs://${BUCKET_NAME}" \
+  --member="serviceAccount:${SYNC_SA_EMAIL}" \
+  --role="roles/storage.objectAdmin"
+
+# Vertex AI user permission for gemini-helium (locations/global) via IAM/ADC
+gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+  --member="serviceAccount:${SYNC_SA_EMAIL}" \
+  --role="roles/aiplatform.user" \
+  --condition=None
+
+# Allow Cloud Scheduler OIDC caller (same SA) to invoke vigilsite-sync-job
+gcloud run jobs add-iam-policy-binding vigilsite-sync-job \
+  --region="${REGION}" \
+  --project="${PROJECT_ID}" \
+  --member="serviceAccount:${SYNC_SA_EMAIL}" \
+  --role="roles/run.invoker"
+```
+
+### 7.2 Build `Dockerfile.job` & Create Cloud Run Job
+
+```bash
+export JOB_IMAGE_URI="${REGION}-docker.pkg.dev/${PROJECT_ID}/${SERVICE_NAME}/sync-job:$(git rev-parse --short HEAD)"
+
+gcloud builds submit \
+  --config - \
+  --project="${PROJECT_ID}" <<EOF
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-f", "Dockerfile.job", "-t", "${JOB_IMAGE_URI}", "."]
+images:
+  - "${JOB_IMAGE_URI}"
+EOF
+
+gcloud run jobs deploy vigilsite-sync-job \
+  --image "${JOB_IMAGE_URI}" \
+  --region "${REGION}" \
+  --project="${PROJECT_ID}" \
+  --service-account "${SYNC_SA_EMAIL}" \
+  --cpu 1 \
+  --memory 1Gi \
+  --task-timeout 1800 \
+  --max-retries 1 \
+  --set-env-vars "GCP_PROJECT_ID=${PROJECT_ID},CATALOG_GCS_BUCKET=${BUCKET_NAME},VERTEX_LOCATION=global,GEMINI_MODEL=gemini-helium,GEMINI_THINKING_LEVEL=LOW,GEMINI_SUMMARY_THINKING_LEVEL=MINIMAL,GEMINI_ENDPOINT_MODE=vertex-adc,MIRROR_SCOPE=s1,MAX_OCR_COST_USD=2.0,MAX_SUMMARY_CALLS=100"
+```
+
+### 7.3 Schedule Daily Incremental Sync & Weekly Full Reconciliation
+
+```bash
+# Daily incremental dateMaj=J-3 crawl (05:30 Europe/Paris)
+gcloud scheduler jobs create http vigilsite-daily-sync \
+  --location "${REGION}" \
+  --project="${PROJECT_ID}" \
+  --schedule "30 5 * * *" \
+  --time-zone "Europe/Paris" \
+  --uri "https://${REGION}-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/${PROJECT_ID}/jobs/vigilsite-sync-job:run" \
+  --http-method POST \
+  --oauth-service-account-email "${SYNC_SA_EMAIL}" \
+  --oauth-token-scope "https://www.googleapis.com/auth/cloud-platform"
+
+# Weekly full A+E reconciliation (Sunday 03:00 Europe/Paris)
+gcloud scheduler jobs create http vigilsite-weekly-reconcile \
+  --location "${REGION}" \
+  --project="${PROJECT_ID}" \
+  --schedule "0 3 * * 0" \
+  --time-zone "Europe/Paris" \
+  --uri "https://${REGION}-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/${PROJECT_ID}/jobs/vigilsite-sync-job:run" \
+  --http-method POST \
+  --headers "Content-Type=application/json" \
+  --message-body '{"overrides":{"containerOverrides":[{"args":["--mode","reconcile","--max-cost-usd","3.0","--max-summary-calls","150"]}]}}' \
+  --oauth-service-account-email "${SYNC_SA_EMAIL}" \
+  --oauth-token-scope "https://www.googleapis.com/auth/cloud-platform"
+```

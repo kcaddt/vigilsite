@@ -525,6 +525,17 @@ class FakeCatalogRepository:
     def site_exists(self, site_id: str) -> bool:
         return site_id in self.dossiers
 
+    def resolve_site_pdf(self, site_id: str, doc_id: str) -> tuple[str, str] | None:
+        dossier = self.dossiers.get(site_id)
+        if dossier is None:
+            return None
+        if dossier.pdf_doc_id == doc_id and dossier.pdf_gcs_object:
+            return (dossier.pdf_gcs_object, f"arrete-{site_id}.pdf")
+        for ev in dossier.timeline:
+            if ev.pdf_doc_id == doc_id and ev.pdf_gcs_object:
+                return (ev.pdf_gcs_object, f"arrete-{site_id}-{ev.date.isoformat()}.pdf")
+        return None
+
     def health_check(self) -> bool:
         return True
 

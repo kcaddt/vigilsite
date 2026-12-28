@@ -11,7 +11,7 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 import jinja2
 from fastapi import FastAPI, Request, Response
@@ -42,7 +42,7 @@ from vigilsite.repositories.interfaces import CatalogRepository, TenantRepositor
 from vigilsite.repositories.memory_tenant import MemoryTenantRepository
 from vigilsite.repositories.sqlite_catalog import (
     SqliteCatalogRepository,
-    download_catalog_from_gcs,
+    download_catalog_from_gcs_with_generation,
 )
 from vigilsite.security.headers import SecurityHeadersMiddleware
 from vigilsite.security.rate_limit import SlidingWindowRateLimiter
@@ -268,11 +268,12 @@ def _resolve_dev_sample_json() -> Path | None:
 def _load_startup_catalog(settings: Settings) -> SqliteCatalogRepository | None:
     """Ensure the read-only SQLite catalog exists on disk and open it read-only."""
     catalog_path = Path(settings.catalog_sqlite_path)
+    initial_generation: str | None = None
 
     if not catalog_path.is_file():
         if settings.env == "prod":
             try:
-                download_catalog_from_gcs(
+                _, initial_generation = download_catalog_from_gcs_with_generation(
                     settings.catalog_gcs_bucket,
                     settings.catalog_gcs_object,
                     catalog_path,
@@ -295,6 +296,14 @@ def _load_startup_catalog(settings: Settings) -> SqliteCatalogRepository | None:
         return None
 
     try:
+        if settings.env == "prod":
+            return SqliteCatalogRepository(
+                catalog_path,
+                gcs_bucket=settings.catalog_gcs_bucket,
+                gcs_object=settings.catalog_gcs_object,
+                refresh_interval_seconds=settings.catalog_refresh_interval_seconds,
+                initial_generation=initial_generation,
+            )
         return SqliteCatalogRepository(catalog_path)
     except CatalogUnavailableError as exc:
         logger.error("Failed to open SQLite catalog read-only (%s).", exc.error_code)
@@ -590,6 +599,7 @@ def create_app(
     catalog_repo: CatalogRepository | None = None,
     email_sender: EmailSender | None = None,
     rate_limiter: SlidingWindowRateLimiter | None = None,
+    pdf_storage_client: Any | None = None,
 ) -> FastAPI:
     """Build and configure the VigilSite FastAPI application.
 
@@ -655,6 +665,7 @@ def create_app(
         admin_service=admin_service,
         templates=templates,
         owns_catalog_repo=False,
+        pdf_storage_client=pdf_storage_client,
     )
     if catalog_repo is not None:
         services.attach_catalog(catalog_repo, owned=False)
@@ -709,6 +720,9 @@ def create_app(
         ready = False
         if services.catalog_repo is not None:
             try:
+                refresh_fn = getattr(services.catalog_repo, "maybe_refresh_from_gcs", None)
+                if callable(refresh_fn):
+                    refresh_fn()
                 ready = bool(services.catalog_repo.health_check())
             except VigilSiteError:
                 ready = False

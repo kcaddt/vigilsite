@@ -2,6 +2,7 @@
 
 {% set georisques_prefix = 'https://www.georisques.gouv.fr/' %}
 {% set has_safe_pdf = dossier.pdf_url and dossier.pdf_url.startswith(georisques_prefix) %}
+{% set primary_pdf_href = ('/dossier/' ~ dossier.site_id ~ '/pdf/' ~ dossier.pdf_doc_id) if dossier.pdf_doc_id else (dossier.pdf_url if has_safe_pdf else none) %}
 {% set first_nc_page = dossier.non_conformities[0].source_pdf_page if (dossier.non_conformities and dossier.non_conformities[0].source_pdf_page) else none %}
 {% set swap_blocked = (not ctx.workspace.is_paid) and (not eligible_for_typo_grace) and swap_status and (swap_status.swaps_remaining_30d == 0) %}
 {% set cat_labels = {
@@ -74,9 +75,9 @@
         </div>
 
         <div class="vs-row shrink-0">
-          {% if has_safe_pdf %}
+          {% if primary_pdf_href %}
           <a
-            href="{{ dossier.pdf_url }}{% if first_nc_page %}#page={{ first_nc_page }}{% endif %}"
+            href="{{ primary_pdf_href }}{% if first_nc_page %}#page={{ first_nc_page }}{% endif %}"
             target="_blank"
             rel="noopener noreferrer"
             class="vs-btn vs-btn-primary vs-focus"
@@ -192,10 +193,17 @@
       <!-- Neutral-Slate Pre-Computed AI Summary -->
       <section class="vs-ai-card" aria-labelledby="dossier-ai-heading">
         <div class="vs-ai-head">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#334155" stroke-width="1.7" class="shrink-0" aria-hidden="true">
-            <path d="M8 1.8 9.6 6.4 14.2 8 9.6 9.6 8 14.2 6.4 9.6 1.8 8 6.4 6.4 8 1.8Z"></path>
-          </svg>
-          <h2 id="dossier-ai-heading" class="vs-ai-title">Synthèse IA</h2>
+          <div class="vs-ai-head-left">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#334155" stroke-width="1.7" class="shrink-0" aria-hidden="true">
+              <path d="M8 1.8 9.6 6.4 14.2 8 9.6 9.6 8 14.2 6.4 9.6 1.8 8 6.4 6.4 8 1.8Z"></path>
+            </svg>
+            <h2 id="dossier-ai-heading" class="vs-ai-title">Synthèse IA</h2>
+          </div>
+          {% if dossier.ai_summary_generated_at %}
+          <span class="vs-text-xs vs-text-dim tabular-nums">Mise à jour le {{ dossier.ai_summary_generated_at.strftime('%d/%m/%Y') }}</span>
+          {% elif catalog_meta and catalog_meta.synced_at %}
+          <span class="vs-text-xs vs-text-dim tabular-nums">Mise à jour le {{ catalog_meta.synced_at.strftime('%d/%m/%Y') }}</span>
+          {% endif %}
         </div>
         <p class="vs-ai-text">
           {{ dossier.ai_summary or "Historique pré-indexé depuis les actes publics Géorisques. Consultez les arrêtés officiels ci-dessous pour le détail opposable." }}
@@ -232,14 +240,14 @@
                   {% elif nc.compliance_deadline_months %}
                     <span class="vs-text-muted">Délai : {{ nc.compliance_deadline_months }} mois</span>
                   {% endif %}
-                  {% if has_safe_pdf %}
+                  {% if primary_pdf_href %}
                     <a
-                      href="{{ dossier.pdf_url }}{% if nc.source_pdf_page %}#page={{ nc.source_pdf_page }}{% endif %}"
+                      href="{{ primary_pdf_href }}{% if nc.source_pdf_page %}#page={{ nc.source_pdf_page }}{% endif %}"
                       target="_blank"
                       rel="noopener noreferrer"
                       class="vs-link-underline vs-focus"
                     >
-                      PDF officiel{% if nc.source_pdf_page %} p. {{ nc.source_pdf_page }}{% endif %} ↗
+                      Arrêté PDF{% if nc.source_pdf_page %} p. {{ nc.source_pdf_page }}{% endif %} ↗
                     </a>
                   {% endif %}
                 </div>
@@ -284,9 +292,10 @@
                     {{ act_type_labels.get(ev.act_type, ev.act_type) }}
                   </span>
                 </div>
-                {% if ev.source_pdf_url and ev.source_pdf_url.startswith(georisques_prefix) %}
+                {% set ev_pdf_href = ('/dossier/' ~ dossier.site_id ~ '/pdf/' ~ ev.pdf_doc_id) if ev.pdf_doc_id else (ev.source_pdf_url if (ev.source_pdf_url and ev.source_pdf_url.startswith(georisques_prefix)) else none) %}
+                {% if ev_pdf_href %}
                 <a
-                  href="{{ ev.source_pdf_url }}{% if ev.source_pdf_page %}#page={{ ev.source_pdf_page }}{% endif %}"
+                  href="{{ ev_pdf_href }}{% if ev.source_pdf_page %}#page={{ ev.source_pdf_page }}{% endif %}"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="vs-link-underline vs-focus"
@@ -357,6 +366,19 @@
           <div class="vs-kv-row">
             <span class="vs-text-dim">Mise à jour Géorisques</span>
             <span class="tabular-nums">{{ dossier.georisques_date_maj.strftime('%d/%m/%Y') }}</span>
+          </div>
+          {% endif %}
+          {% if has_safe_pdf %}
+          <div class="vs-kv-row">
+            <span class="vs-text-dim">Source officielle</span>
+            <a
+              href="{{ dossier.pdf_url }}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="vs-link-underline vs-focus"
+            >
+              Géorisques ↗
+            </a>
           </div>
           {% endif %}
           <div class="vs-kv-row">

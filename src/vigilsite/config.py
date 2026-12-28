@@ -112,6 +112,8 @@ class Settings(BaseSettings):
     catalog_sqlite_path: str = Field(default_factory=_default_catalog_sqlite_path)
     catalog_gcs_bucket: str = "vigilsite-lakehouse"
     catalog_gcs_object: str = "catalog/catalog.sqlite.gz"
+    catalog_refresh_interval_seconds: int = Field(default=900, ge=0)
+    pdf_mirror_enabled: bool = True
     tenant_backend: Literal["memory", "firestore"] = "memory"
     email_backend: Literal["memory", "resend"] = "memory"
     dev_insecure_cookie: bool = False

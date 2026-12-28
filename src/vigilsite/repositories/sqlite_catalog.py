@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import calendar
 import gzip
+import io
 import json
 import logging
 import os
@@ -24,6 +25,7 @@ import re
 import sqlite3
 import tempfile
 import threading
+import time
 from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -34,6 +36,8 @@ import google.cloud.storage as gcs_storage
 
 from vigilsite.catalog.builder import DEFAULT_SOURCE_ATTRIBUTION, VALID_STATUS_CODES
 from vigilsite.domain.models import (
+    PDF_DOC_ID_PATTERN,
+    PDF_GCS_OBJECT_PATTERN,
     SIREN_PATTERN,
     SIRET_PATTERN,
     SITE_ID_PATTERN,
@@ -47,13 +51,15 @@ from vigilsite.domain.models import (
     SiteSummary,
     TimelineEvent,
 )
-from vigilsite.exceptions import CatalogUnavailableError, ValidationError
+from vigilsite.exceptions import CatalogUnavailableError, NotFoundError, ValidationError
 
 logger = logging.getLogger(__name__)
 
 MAX_FTS_TOKENS: Final[int] = 16
 MAX_FTS_TOKEN_LEN: Final[int] = 64
 MAX_SEARCH_LIMIT: Final[int] = 100
+MAX_MIRROR_PDF_BYTES: Final[int] = 15 * 1024 * 1024
+PDF_MAGIC_BYTES: Final[bytes] = b"%PDF-"
 GZIP_MAGIC_BYTES: Final[bytes] = b"\x1f\x8b"
 ACTIVE_DEADLINE_STATUSES: Final[frozenset[str]] = frozenset({"OVERDUE", "OPEN", "SANCTIONED"})
 REQUIRED_CATALOG_TABLES: Final[frozenset[str]] = frozenset({"sites", "sites_fts", "catalog_meta"})
@@ -65,16 +71,19 @@ _SQL_SITE_EXISTS: Final[str] = "SELECT 1 FROM sites WHERE site_id = ? LIMIT 1"
 _SQL_SUMMARY_BY_ID: Final[str] = (
     "SELECT s.site_id, s.siret, s.siren, s.name, s.city, s.dept, s.regime, s.seveso, "
     "s.is_ied, s.dreal, s.act_date, s.status_code, s.status_label, s.deadline_date, "
-    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_pages, s.is_scanned "
+    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_doc_id, s.pdf_gcs_object, "
+    "s.pdf_pages, s.is_scanned "
     "FROM sites s WHERE s.site_id = ?"
 )
 
 _SQL_DOSSIER_BY_ID: Final[str] = (
     "SELECT s.site_id, s.siret, s.siren, s.name, s.city, s.dept, s.regime, s.seveso, "
     "s.is_ied, s.dreal, s.act_date, s.status_code, s.status_label, s.deadline_date, "
-    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_pages, s.is_scanned, "
+    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_doc_id, s.pdf_gcs_object, "
+    "s.pdf_pages, s.is_scanned, "
     "s.address, s.postal_code, s.activity_status, s.is_national_priority, s.naf_code, "
-    "s.verbatim_excerpt, s.ai_summary, s.georisques_date_maj, s.lifted_date, "
+    "s.verbatim_excerpt, s.ai_summary, s.ai_summary_generated_at, s.ai_summary_model, "
+    "s.ai_summary_fingerprint, s.georisques_date_maj, s.lifted_date, "
     "s.sanction_date, s.has_fine_or_astreinte, s.administrative_fine_eur, "
     "s.daily_astreinte_eur, s.stats_json, s.rubriques_json, s.ncs_json, s.timeline_json "
     "FROM sites s WHERE s.site_id = ?"
@@ -83,16 +92,19 @@ _SQL_DOSSIER_BY_ID: Final[str] = (
 _SQL_SUMMARIES_BY_IDS: Final[str] = (
     "SELECT s.site_id, s.siret, s.siren, s.name, s.city, s.dept, s.regime, s.seveso, "
     "s.is_ied, s.dreal, s.act_date, s.status_code, s.status_label, s.deadline_date, "
-    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_pages, s.is_scanned "
+    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_doc_id, s.pdf_gcs_object, "
+    "s.pdf_pages, s.is_scanned "
     "FROM sites s WHERE s.site_id IN (SELECT value FROM json_each(?))"
 )
 
 _SQL_DOSSIERS_BY_IDS: Final[str] = (
     "SELECT s.site_id, s.siret, s.siren, s.name, s.city, s.dept, s.regime, s.seveso, "
     "s.is_ied, s.dreal, s.act_date, s.status_code, s.status_label, s.deadline_date, "
-    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_pages, s.is_scanned, "
+    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_doc_id, s.pdf_gcs_object, "
+    "s.pdf_pages, s.is_scanned, "
     "s.address, s.postal_code, s.activity_status, s.is_national_priority, s.naf_code, "
-    "s.verbatim_excerpt, s.ai_summary, s.georisques_date_maj, s.lifted_date, "
+    "s.verbatim_excerpt, s.ai_summary, s.ai_summary_generated_at, s.ai_summary_model, "
+    "s.ai_summary_fingerprint, s.georisques_date_maj, s.lifted_date, "
     "s.sanction_date, s.has_fine_or_astreinte, s.administrative_fine_eur, "
     "s.daily_astreinte_eur, s.stats_json, s.rubriques_json, s.ncs_json, s.timeline_json "
     "FROM sites s WHERE s.site_id IN (SELECT value FROM json_each(?))"
@@ -101,21 +113,24 @@ _SQL_DOSSIERS_BY_IDS: Final[str] = (
 _SQL_SUMMARY_BY_SIRET: Final[str] = (
     "SELECT s.site_id, s.siret, s.siren, s.name, s.city, s.dept, s.regime, s.seveso, "
     "s.is_ied, s.dreal, s.act_date, s.status_code, s.status_label, s.deadline_date, "
-    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_pages, s.is_scanned "
+    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_doc_id, s.pdf_gcs_object, "
+    "s.pdf_pages, s.is_scanned "
     "FROM sites s WHERE s.siret = ? LIMIT 1"
 )
 
 _SQL_SUMMARIES_BY_SIRETS: Final[str] = (
     "SELECT s.site_id, s.siret, s.siren, s.name, s.city, s.dept, s.regime, s.seveso, "
     "s.is_ied, s.dreal, s.act_date, s.status_code, s.status_label, s.deadline_date, "
-    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_pages, s.is_scanned "
+    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_doc_id, s.pdf_gcs_object, "
+    "s.pdf_pages, s.is_scanned "
     "FROM sites s WHERE s.siret IN (SELECT value FROM json_each(?))"
 )
 
 _SQL_SUMMARIES_BY_SIREN: Final[str] = (
     "SELECT s.site_id, s.siret, s.siren, s.name, s.city, s.dept, s.regime, s.seveso, "
     "s.is_ied, s.dreal, s.act_date, s.status_code, s.status_label, s.deadline_date, "
-    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_pages, s.is_scanned "
+    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_doc_id, s.pdf_gcs_object, "
+    "s.pdf_pages, s.is_scanned "
     "FROM sites s WHERE s.siren = ? "
     "ORDER BY CASE s.status_code WHEN 'OVERDUE' THEN 0 WHEN 'SANCTIONED' THEN 1 "
     "WHEN 'OPEN' THEN 2 WHEN 'LIFTED' THEN 3 ELSE 4 END, s.name ASC LIMIT ?"
@@ -124,7 +139,8 @@ _SQL_SUMMARIES_BY_SIREN: Final[str] = (
 _SQL_SUMMARIES_BY_SIRENS: Final[str] = (
     "SELECT s.site_id, s.siret, s.siren, s.name, s.city, s.dept, s.regime, s.seveso, "
     "s.is_ied, s.dreal, s.act_date, s.status_code, s.status_label, s.deadline_date, "
-    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_pages, s.is_scanned "
+    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_doc_id, s.pdf_gcs_object, "
+    "s.pdf_pages, s.is_scanned "
     "FROM sites s WHERE s.siren IN (SELECT value FROM json_each(?)) "
     "ORDER BY s.siren ASC, CASE s.status_code WHEN 'OVERDUE' THEN 0 WHEN 'SANCTIONED' THEN 1 "
     "WHEN 'OPEN' THEN 2 WHEN 'LIFTED' THEN 3 ELSE 4 END, s.name ASC"
@@ -133,7 +149,8 @@ _SQL_SUMMARIES_BY_SIRENS: Final[str] = (
 _SQL_LIST_DEFAULT: Final[str] = (
     "SELECT s.site_id, s.siret, s.siren, s.name, s.city, s.dept, s.regime, s.seveso, "
     "s.is_ied, s.dreal, s.act_date, s.status_code, s.status_label, s.deadline_date, "
-    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_pages, s.is_scanned "
+    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_doc_id, s.pdf_gcs_object, "
+    "s.pdf_pages, s.is_scanned "
     "FROM sites s "
     "WHERE (? IS NULL OR s.dept = ?) AND (? IS NULL OR s.status_code = ?) "
     "ORDER BY CASE s.status_code WHEN 'OVERDUE' THEN 0 WHEN 'SANCTIONED' THEN 1 "
@@ -144,7 +161,8 @@ _SQL_LIST_DEFAULT: Final[str] = (
 _SQL_SEARCH_EXACT_ID: Final[str] = (
     "SELECT s.site_id, s.siret, s.siren, s.name, s.city, s.dept, s.regime, s.seveso, "
     "s.is_ied, s.dreal, s.act_date, s.status_code, s.status_label, s.deadline_date, "
-    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_pages, s.is_scanned "
+    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_doc_id, s.pdf_gcs_object, "
+    "s.pdf_pages, s.is_scanned "
     "FROM sites s WHERE s.site_id = ? "
     "AND (? IS NULL OR s.dept = ?) AND (? IS NULL OR s.status_code = ?) LIMIT 1"
 )
@@ -152,7 +170,8 @@ _SQL_SEARCH_EXACT_ID: Final[str] = (
 _SQL_SEARCH_EXACT_SIRET: Final[str] = (
     "SELECT s.site_id, s.siret, s.siren, s.name, s.city, s.dept, s.regime, s.seveso, "
     "s.is_ied, s.dreal, s.act_date, s.status_code, s.status_label, s.deadline_date, "
-    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_pages, s.is_scanned "
+    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_doc_id, s.pdf_gcs_object, "
+    "s.pdf_pages, s.is_scanned "
     "FROM sites s WHERE s.siret = ? "
     "AND (? IS NULL OR s.dept = ?) AND (? IS NULL OR s.status_code = ?) LIMIT ?"
 )
@@ -160,7 +179,8 @@ _SQL_SEARCH_EXACT_SIRET: Final[str] = (
 _SQL_SEARCH_NUMERIC_PREFIX: Final[str] = (
     "SELECT s.site_id, s.siret, s.siren, s.name, s.city, s.dept, s.regime, s.seveso, "
     "s.is_ied, s.dreal, s.act_date, s.status_code, s.status_label, s.deadline_date, "
-    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_pages, s.is_scanned "
+    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_doc_id, s.pdf_gcs_object, "
+    "s.pdf_pages, s.is_scanned "
     "FROM sites s "
     "WHERE (s.siret LIKE ? ESCAPE '\\' OR s.siren LIKE ? ESCAPE '\\' "
     "OR s.site_id LIKE ? ESCAPE '\\') "
@@ -172,7 +192,8 @@ _SQL_SEARCH_NUMERIC_PREFIX: Final[str] = (
 _SQL_SEARCH_FTS: Final[str] = (
     "SELECT s.site_id, s.siret, s.siren, s.name, s.city, s.dept, s.regime, s.seveso, "
     "s.is_ied, s.dreal, s.act_date, s.status_code, s.status_label, s.deadline_date, "
-    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_pages, s.is_scanned "
+    "s.suspension_risk, s.primary_category, s.pdf_url, s.pdf_doc_id, s.pdf_gcs_object, "
+    "s.pdf_pages, s.is_scanned "
     "FROM sites s JOIN sites_fts f ON s.site_id = f.site_id "
     "WHERE sites_fts MATCH ? "
     "AND (? IS NULL OR s.dept = ?) AND (? IS NULL OR s.status_code = ?) "
@@ -265,6 +286,8 @@ def _row_to_summary(row: sqlite3.Row) -> SiteSummary:
         suspension_risk=bool(row["suspension_risk"]),
         primary_category=row["primary_category"],
         pdf_url=row["pdf_url"],
+        pdf_doc_id=row["pdf_doc_id"],
+        pdf_gcs_object=row["pdf_gcs_object"],
         pdf_pages=row["pdf_pages"],
         is_scanned=bool(row["is_scanned"]),
     )
@@ -305,10 +328,15 @@ def _row_to_dossier(row: sqlite3.Row) -> SiteDossier:
         daily_astreinte_eur=row["daily_astreinte_eur"],
         primary_category=row["primary_category"],
         pdf_url=row["pdf_url"],
+        pdf_doc_id=row["pdf_doc_id"],
+        pdf_gcs_object=row["pdf_gcs_object"],
         pdf_pages=row["pdf_pages"],
         is_scanned=bool(row["is_scanned"]),
         verbatim_excerpt=row["verbatim_excerpt"],
         ai_summary=row["ai_summary"],
+        ai_summary_generated_at=_parse_iso_utc(row["ai_summary_generated_at"] or ""),
+        ai_summary_model=row["ai_summary_model"] or "deterministic",
+        ai_summary_fingerprint=row["ai_summary_fingerprint"],
         georisques_date_maj=_parse_iso_date(row["georisques_date_maj"]),
         stats=SiteStats.model_validate(stats_raw),
         rubriques=tuple(RubriqueDetail.model_validate(r) for r in rubriques_raw),
@@ -380,7 +408,7 @@ class _BoundedWriter:
         self._wrapped.flush()
 
 
-def download_catalog_from_gcs(
+def download_catalog_from_gcs_with_generation(
     bucket_name: str,
     object_name: str,
     dest_path: Path | str,
@@ -388,12 +416,8 @@ def download_catalog_from_gcs(
     max_bytes: int = 200 * 1024 * 1024,
     allowed_dir: Path | None = None,
     storage_client: Any | None = None,
-) -> Path:
-    """Atomically download, decompress, verify, and install ``catalog.sqlite`` from GCS.
-
-    Enforces strict path-traversal validation, compressed and decompressed byte
-    limits (gzip-bomb defense), ``PRAGMA quick_check``, required schema checks,
-    and atomic replacement via ``os.replace``.
+) -> tuple[Path, str | None]:
+    """Atomically download, verify, and install ``catalog.sqlite`` returning GCS generation.
 
     Args:
         bucket_name: GCS bucket hosting the pre-indexed catalog.
@@ -404,11 +428,7 @@ def download_catalog_from_gcs(
         storage_client: Optional injected ``google.cloud.storage.Client`` for testing.
 
     Returns:
-        Resolved ``Path`` of the installed SQLite catalog.
-
-    Raises:
-        ValidationError: If arguments contain path traversal or invalid bounds.
-        CatalogUnavailableError: If GCS download, size caps, or SQLite checks fail.
+        Tuple of ``(resolved_sqlite_path, gcs_generation_str_or_none)``.
     """
     if max_bytes <= 0:
         msg = "max_bytes must be a positive integer."
@@ -435,6 +455,8 @@ def download_catalog_from_gcs(
         blob = client.bucket(bucket_name).blob(object_name)
         if hasattr(blob, "reload"):
             blob.reload()
+        raw_generation = getattr(blob, "generation", None)
+        generation_str = str(raw_generation) if raw_generation is not None else None
         blob_size = getattr(blob, "size", None)
         if isinstance(blob_size, int) and blob_size > max_bytes:
             msg = "Remote catalog blob exceeds configured max_bytes limit."
@@ -482,7 +504,7 @@ def download_catalog_from_gcs(
         _validate_sqlite_integrity(sqlite_tmp)
         os.replace(sqlite_tmp, resolved_dest)
         sqlite_tmp = None
-        return resolved_dest
+        return resolved_dest, generation_str
     except (ValidationError, CatalogUnavailableError):
         raise
     except Exception as exc:
@@ -496,33 +518,234 @@ def download_catalog_from_gcs(
             sqlite_tmp.unlink(missing_ok=True)
 
 
+def download_catalog_from_gcs(
+    bucket_name: str,
+    object_name: str,
+    dest_path: Path | str,
+    *,
+    max_bytes: int = 200 * 1024 * 1024,
+    allowed_dir: Path | None = None,
+    storage_client: Any | None = None,
+) -> Path:
+    """Atomically download, decompress, verify, and install ``catalog.sqlite`` from GCS."""
+    installed_path, _ = download_catalog_from_gcs_with_generation(
+        bucket_name,
+        object_name,
+        dest_path,
+        max_bytes=max_bytes,
+        allowed_dir=allowed_dir,
+        storage_client=storage_client,
+    )
+    return installed_path
+
+
+def read_pdf_from_gcs(
+    bucket_name: str,
+    object_name: str,
+    *,
+    max_bytes: int = MAX_MIRROR_PDF_BYTES,
+    storage_client: Any | None = None,
+) -> bytes:
+    """Read and validate a mirrored official PDF blob strictly under ``pdfs/``.
+
+    Enforces canonical GCS object regex validation, declared and streamed byte
+    ceilings, and ``%PDF-`` magic bytes verification before returning bytes.
+
+    Args:
+        bucket_name: Private GCS lakehouse bucket name.
+        object_name: Canonical object path matching ``PDF_GCS_OBJECT_PATTERN``.
+        max_bytes: Hard upper bound in bytes (default 15 MiB).
+        storage_client: Optional injected ``google.cloud.storage.Client``.
+
+    Returns:
+        Validated raw PDF bytes.
+
+    Raises:
+        ValidationError: If bucket or object path violates strict allowlist.
+        NotFoundError: If the mirrored PDF object is missing in GCS.
+        CatalogUnavailableError: If size cap, magic bytes, or GCS read fails.
+    """
+    if max_bytes <= 0 or not bucket_name.strip() or "\x00" in bucket_name:
+        msg = "Invalid GCS bucket or byte cap for PDF mirror read."
+        raise ValidationError(msg)
+    if not PDF_GCS_OBJECT_PATTERN.fullmatch(object_name):
+        msg = "Refused non-canonical GCS PDF object path."
+        raise ValidationError(msg)
+
+    try:
+        client = storage_client if storage_client is not None else gcs_storage.Client()
+        blob = client.bucket(bucket_name).blob(object_name)
+        if hasattr(blob, "reload"):
+            blob.reload()
+        blob_size = getattr(blob, "size", None)
+        if isinstance(blob_size, int) and blob_size > max_bytes:
+            msg = "Mirrored PDF blob exceeds configured byte cap."
+            raise CatalogUnavailableError(msg)
+
+        buf = io.BytesIO()
+        bounded = _BoundedWriter(buf, max_bytes)
+        blob.download_to_file(bounded)
+        payload = buf.getvalue()
+    except (ValidationError, NotFoundError, CatalogUnavailableError):
+        raise
+    except FileNotFoundError as exc:
+        raise NotFoundError("Mirrored PDF object was not found.") from exc
+    except Exception as exc:
+        if getattr(exc, "code", None) == 404 or type(exc).__name__ == "NotFound":
+            raise NotFoundError("Mirrored PDF object was not found.") from exc
+        logger.warning("Failed to read mirrored PDF blob from GCS.")
+        msg = "Unable to read mirrored PDF from private archive."
+        raise CatalogUnavailableError(msg) from exc
+
+    if not payload.startswith(PDF_MAGIC_BYTES):
+        msg = "Mirrored PDF payload failed %PDF- magic-byte validation."
+        raise CatalogUnavailableError(msg)
+    return payload
+
+
+def _open_readonly_sqlite(db_path: Path) -> sqlite3.Connection:
+    """Open a verified SQLite database strictly in read-only mode."""
+    resolved = db_path.resolve()
+    if not resolved.is_file():
+        msg = "Pre-indexed ICPE catalog file is unavailable."
+        raise CatalogUnavailableError(msg)
+    uri = f"file:{quote(str(resolved), safe='/')}?mode=ro"
+    try:
+        conn = sqlite3.connect(uri, uri=True, check_same_thread=False)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA query_only = ON")
+        return conn
+    except sqlite3.Error as exc:
+        msg = "Unable to open pre-indexed ICPE catalog in read-only mode."
+        raise CatalogUnavailableError(msg) from exc
+
+
 class SqliteCatalogRepository:
     """Thread-safe, read-only SQLite FTS5 implementation of ``CatalogRepository``."""
 
-    def __init__(self, db_path: Path | str) -> None:
+    def __init__(
+        self,
+        db_path: Path | str,
+        *,
+        gcs_bucket: str | None = None,
+        gcs_object: str | None = None,
+        refresh_interval_seconds: int = 0,
+        storage_client: Any | None = None,
+        initial_generation: str | None = None,
+    ) -> None:
         """Open a pre-indexed ICPE SQLite database strictly in read-only mode.
 
         Args:
             db_path: Path to an existing ``catalog.sqlite`` file.
+            gcs_bucket: Optional GCS bucket for periodic generation-based hot-reload.
+            gcs_object: Optional GCS object path (e.g. ``catalog/catalog.sqlite.gz``).
+            refresh_interval_seconds: Minimum seconds between GCS metadata probes
+                (``0`` disables automatic background checks).
+            storage_client: Optional injected GCS client for hot-reload tests.
+            initial_generation: Initial GCS blob generation loaded at boot.
 
         Raises:
             CatalogUnavailableError: If the database file does not exist or
                 cannot be opened read-only.
         """
         resolved = Path(db_path).resolve()
-        if not resolved.is_file():
-            msg = "Pre-indexed ICPE catalog file is unavailable."
-            raise CatalogUnavailableError(msg)
-        self._db_path = resolved
+        self._base_db_path = resolved
+        self._active_db_path = resolved
         self._lock = threading.RLock()
-        uri = f"file:{quote(str(resolved), safe='/')}?mode=ro"
+        self._refresh_lock = threading.Lock()
+        self._gcs_bucket = gcs_bucket.strip() if isinstance(gcs_bucket, str) else ""
+        self._gcs_object = gcs_object.strip() if isinstance(gcs_object, str) else ""
+        self._refresh_interval_seconds = max(0, refresh_interval_seconds)
+        self._storage_client = storage_client
+        self._loaded_generation = initial_generation
+        self._last_refresh_check = time.monotonic()
+        self._conn = _open_readonly_sqlite(resolved)
+
+    def maybe_refresh_from_gcs(self, *, force: bool = False) -> bool:
+        """Hot-reload the read-only SQLite catalog when GCS generation changes.
+
+        Uses a lightweight monotonic clock fast-path so normal requests incur
+        zero I/O or lock contention. On refresh, downloads into a versioned
+        sibling file, verifies ``PRAGMA quick_check``, swaps the read-only
+        connection atomically under ``self._lock``, and closes the old handle.
+
+        Args:
+            force: When True, bypasses the refresh interval timer.
+
+        Returns:
+            True if a newer catalog generation was loaded and swapped in.
+        """
+        if not self._gcs_bucket or not self._gcs_object:
+            return False
+        now_mono = time.monotonic()
+        if not force:
+            if self._refresh_interval_seconds <= 0:
+                return False
+            if (now_mono - self._last_refresh_check) < self._refresh_interval_seconds:
+                return False
+
+        if not self._refresh_lock.acquire(blocking=force):
+            return False
         try:
-            self._conn = sqlite3.connect(uri, uri=True, check_same_thread=False)
-            self._conn.row_factory = sqlite3.Row
-            self._conn.execute("PRAGMA query_only = ON")
-        except sqlite3.Error as exc:
-            msg = "Unable to open pre-indexed ICPE catalog in read-only mode."
-            raise CatalogUnavailableError(msg) from exc
+            now_mono = time.monotonic()
+            if (
+                not force
+                and self._refresh_interval_seconds > 0
+                and (now_mono - self._last_refresh_check) < self._refresh_interval_seconds
+            ):
+                return False
+            self._last_refresh_check = now_mono
+
+            client = (
+                self._storage_client if self._storage_client is not None else gcs_storage.Client()
+            )
+            blob = client.bucket(self._gcs_bucket).blob(self._gcs_object)
+            if hasattr(blob, "reload"):
+                blob.reload()
+            raw_gen = getattr(blob, "generation", None)
+            remote_gen = str(raw_gen) if raw_gen is not None else None
+            if remote_gen is not None and remote_gen == self._loaded_generation:
+                return False
+
+            safe_gen_suffix = re.sub(r"[^0-9A-Za-z_-]+", "", remote_gen or "next")[:32] or "next"
+            candidate_path = self._base_db_path.with_name(
+                f"{self._base_db_path.stem}.{safe_gen_suffix}{self._base_db_path.suffix}"
+            )
+            installed_path, downloaded_gen = download_catalog_from_gcs_with_generation(
+                self._gcs_bucket,
+                self._gcs_object,
+                candidate_path,
+                allowed_dir=self._base_db_path.parent,
+                storage_client=client,
+            )
+            new_conn = _open_readonly_sqlite(installed_path)
+
+            old_conn: sqlite3.Connection
+            old_path: Path
+            with self._lock:
+                old_conn = self._conn
+                old_path = self._active_db_path
+                self._conn = new_conn
+                self._active_db_path = installed_path
+                self._loaded_generation = downloaded_gen or remote_gen
+
+            try:
+                old_conn.close()
+            except sqlite3.Error:
+                logger.warning("Failed to close previous SQLite catalog connection after swap.")
+            if old_path != installed_path and old_path != self._base_db_path:
+                old_path.unlink(missing_ok=True)
+
+            logger.info(
+                "Hot-reloaded pre-indexed SQLite catalog from GCS (generation=%s).",
+                self._loaded_generation,
+            )
+            return True
+        except Exception:
+            logger.warning("GCS catalog hot-reload skipped due to upstream or integrity error.")
+            return False
+        finally:
+            self._refresh_lock.release()
 
     def close(self) -> None:
         """Close the underlying read-only SQLite connection."""
@@ -561,19 +784,27 @@ class SqliteCatalogRepository:
             raise CatalogUnavailableError(msg) from exc
 
     def get_meta(self) -> CatalogMeta:
-        """Return sync timestamp, record count, and attribution metadata."""
+        """Return sync timestamp, record count, mirror stats, and attribution metadata."""
         rows = self._fetchall(_SQL_GET_META)
         meta_map = {str(r["key"]): str(r["value"]) for r in rows}
         synced_raw = meta_map.get("synced_at", "")
         count_str = meta_map.get("source_count", "0")
+        mirrored_str = meta_map.get("mirrored_pdf_count", "0")
+        upstream_raw = meta_map.get("georisques_upstream_ok", "true").strip().lower()
         try:
             source_count = max(0, int(count_str))
         except ValueError:
             source_count = 0
+        try:
+            mirrored_pdf_count = max(0, int(mirrored_str))
+        except ValueError:
+            mirrored_pdf_count = 0
         return CatalogMeta(
             synced_at=_parse_iso_utc(synced_raw),
             synced_at_raw=synced_raw,
             source_count=source_count,
+            mirrored_pdf_count=mirrored_pdf_count,
+            georisques_upstream_ok=upstream_raw != "false",
             schema_version=meta_map.get("schema_version", "1"),
             source_attribution=meta_map.get("source_attribution", DEFAULT_SOURCE_ATTRIBUTION),
         )
@@ -816,6 +1047,7 @@ class SqliteCatalogRepository:
                         summary=nc.summary,
                         referenced_article=nc.referenced_article,
                         pdf_url=dossier.pdf_url,
+                        pdf_doc_id=dossier.pdf_doc_id,
                         source_pdf_page=nc.source_pdf_page,
                     )
                 )
@@ -841,6 +1073,7 @@ class SqliteCatalogRepository:
                         summary="",
                         referenced_article=None,
                         pdf_url=dossier.pdf_url,
+                        pdf_doc_id=dossier.pdf_doc_id,
                         source_pdf_page=None,
                     )
                 )
@@ -860,6 +1093,42 @@ class SqliteCatalogRepository:
         if not SITE_ID_PATTERN.fullmatch(site_id):
             return False
         return self._fetchone(_SQL_SITE_EXISTS, (site_id,)) is not None
+
+    def resolve_site_pdf(self, site_id: str, doc_id: str) -> tuple[str, str] | None:
+        """Resolve a mirrored GCS PDF path strictly belonging to ``site_id``.
+
+        Never constructs GCS object paths from user input; only returns paths
+        pre-validated and stored inside the read-only SQLite dossier.
+
+        Args:
+            site_id: Validated ICPE establishment identifier.
+            doc_id: Opaque hexadecimal PDF document identifier.
+
+        Returns:
+            Tuple of ``(gcs_object_path, safe_download_filename)`` or ``None``.
+        """
+        if not SITE_ID_PATTERN.fullmatch(site_id) or not PDF_DOC_ID_PATTERN.fullmatch(doc_id):
+            return None
+        dossier = self.get_site_dossier(site_id)
+        if dossier is None:
+            return None
+
+        if (
+            dossier.pdf_doc_id == doc_id
+            and dossier.pdf_gcs_object
+            and PDF_GCS_OBJECT_PATTERN.fullmatch(dossier.pdf_gcs_object)
+        ):
+            return (dossier.pdf_gcs_object, f"arrete-{site_id}.pdf")
+
+        for ev in dossier.timeline:
+            if (
+                ev.pdf_doc_id == doc_id
+                and ev.pdf_gcs_object
+                and PDF_GCS_OBJECT_PATTERN.fullmatch(ev.pdf_gcs_object)
+            ):
+                return (ev.pdf_gcs_object, f"arrete-{site_id}-{ev.date.isoformat()}.pdf")
+
+        return None
 
     def health_check(self) -> bool:
         """Verify the read-only SQLite catalog is readable and intact."""

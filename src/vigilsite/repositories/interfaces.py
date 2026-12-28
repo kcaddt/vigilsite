@@ -767,6 +767,19 @@ class CatalogRepository(Protocol):
         """
         ...
 
+    def resolve_site_pdf(self, site_id: str, doc_id: str) -> tuple[str, str] | None:
+        """Resolve a mirrored GCS PDF object and safe filename for ``site_id``.
+
+        Args:
+            site_id: Validated ICPE establishment identifier.
+            doc_id: Opaque hexadecimal PDF document identifier.
+
+        Returns:
+            Tuple of ``(gcs_object_path, safe_download_filename)`` when found
+            and mirrored on GCS, otherwise ``None``.
+        """
+        ...
+
     def health_check(self) -> bool:
         """Verify the read-only SQLite catalog is readable and intact.
 

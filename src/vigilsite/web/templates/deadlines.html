@@ -115,10 +115,11 @@
             <td>
               <div><strong>{{ cat_labels.get(dl.primary_category, dl.primary_category) }}</strong></div>
               <div class="vs-text-muted">{{ dl.summary }}</div>
-              {% if dl.pdf_url and dl.pdf_url.startswith(georisques_prefix) %}
+              {% set dl_pdf_href = ('/dossier/' ~ dl.site_id ~ '/pdf/' ~ dl.pdf_doc_id) if dl.pdf_doc_id else (dl.pdf_url if (dl.pdf_url and dl.pdf_url.startswith(georisques_prefix)) else none) %}
+              {% if dl_pdf_href %}
               <div>
                 <a
-                  href="{{ dl.pdf_url }}{% if dl.source_pdf_page %}#page={{ dl.source_pdf_page }}{% endif %}"
+                  href="{{ dl_pdf_href }}{% if dl.source_pdf_page %}#page={{ dl.source_pdf_page }}{% endif %}"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="vs-link-underline vs-focus"
@@ -158,8 +159,9 @@
         </div>
         <div class="vs-text-muted">{{ cat_labels.get(dl.primary_category, dl.primary_category) }}{% if dl.summary %} · {{ dl.summary }}{% endif %}</div>
         <div class="vs-row-between">
-          {% if dl.pdf_url and dl.pdf_url.startswith(georisques_prefix) %}
-            <a href="{{ dl.pdf_url }}{% if dl.source_pdf_page %}#page={{ dl.source_pdf_page }}{% endif %}" target="_blank" rel="noopener noreferrer" class="vs-link-underline vs-focus">PDF{% if dl.source_pdf_page %} p. {{ dl.source_pdf_page }}{% endif %} ↗</a>
+          {% set dl_mob_pdf_href = ('/dossier/' ~ dl.site_id ~ '/pdf/' ~ dl.pdf_doc_id) if dl.pdf_doc_id else (dl.pdf_url if (dl.pdf_url and dl.pdf_url.startswith(georisques_prefix)) else none) %}
+          {% if dl_mob_pdf_href %}
+            <a href="{{ dl_mob_pdf_href }}{% if dl.source_pdf_page %}#page={{ dl.source_pdf_page }}{% endif %}" target="_blank" rel="noopener noreferrer" class="vs-link-underline vs-focus">PDF{% if dl.source_pdf_page %} p. {{ dl.source_pdf_page }}{% endif %} ↗</a>
           {% else %}
             <span></span>
           {% endif %}

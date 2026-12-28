@@ -234,6 +234,12 @@
       </div>
       {% endif %}
 
+      {% if catalog_meta and not catalog_meta.georisques_upstream_ok %}
+      <div role="status" class="vs-banner vs-banner-warning">
+        <span>Synchro Géorisques temporairement indisponible — vos copies d'archives PDF restent accessibles.</span>
+      </div>
+      {% endif %}
+
       {% if flash_message %}
       <div role="status" aria-live="polite" class="vs-banner vs-banner-{{ flash_tone | default('info') }}">
         <span>{{ flash_message }}</span>

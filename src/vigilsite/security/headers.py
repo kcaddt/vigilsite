@@ -27,11 +27,13 @@ STRICT_CSP: Final[str] = (
     "frame-ancestors 'none'; "
     "object-src 'none'"
 )
+PDF_STRICT_CSP: Final[str] = "default-src 'none'; object-src 'self'; frame-ancestors 'none'"
 X_CONTENT_TYPE_OPTIONS: Final[str] = "nosniff"
 X_FRAME_OPTIONS: Final[str] = "DENY"
 REFERRER_POLICY: Final[str] = "strict-origin-when-cross-origin"
 PERMISSIONS_POLICY: Final[str] = "camera=(), microphone=(), geolocation=(), payment=()"
 STATIC_CACHE_CONTROL: Final[str] = "public, max-age=3600"
+PDF_PRIVATE_CACHE_CONTROL: Final[str] = "private, max-age=3600"
 PRIVATE_CACHE_CONTROL: Final[str] = "no-store"
 X_ROBOTS_TAG: Final[str] = "noindex, nofollow"
 HSTS_HEADER_VALUE: Final[str] = "max-age=31536000; includeSubDomains"
@@ -40,6 +42,11 @@ HSTS_HEADER_VALUE: Final[str] = "max-age=31536000; includeSubDomains"
 def _is_clean_static_path(path: str) -> bool:
     """Return True only for normalized static asset paths under ``/static/``."""
     return path.startswith("/static/") and ".." not in path
+
+
+def _is_mirrored_pdf_path(path: str) -> bool:
+    """Return True for authenticated mirrored PDF paths ``/dossier/.../pdf/...``."""
+    return path.startswith("/dossier/") and "/pdf/" in path and ".." not in path
 
 
 class SecurityHeadersMiddleware:
@@ -69,18 +76,28 @@ class SecurityHeadersMiddleware:
 
         path = str(scope.get("path", ""))
         is_static_path = _is_clean_static_path(path)
+        is_pdf_path = _is_mirrored_pdf_path(path)
         include_hsts = self._settings.env == "prod"
 
         async def _send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
                 status_code = int(message.get("status", 200))
-                cache_control = (
-                    STATIC_CACHE_CONTROL
-                    if is_static_path and 200 <= status_code < 400
-                    else PRIVATE_CACHE_CONTROL
-                )
                 headers = MutableHeaders(scope=message)
-                headers["Content-Security-Policy"] = STRICT_CSP
+                content_type = headers.get("content-type", "").lower()
+                is_pdf_response = (
+                    is_pdf_path
+                    and 200 <= status_code < 400
+                    and content_type.startswith("application/pdf")
+                )
+                if is_static_path and 200 <= status_code < 400:
+                    cache_control = STATIC_CACHE_CONTROL
+                elif is_pdf_response:
+                    cache_control = PDF_PRIVATE_CACHE_CONTROL
+                else:
+                    cache_control = PRIVATE_CACHE_CONTROL
+                headers["Content-Security-Policy"] = (
+                    PDF_STRICT_CSP if is_pdf_response else STRICT_CSP
+                )
                 headers["X-Content-Type-Options"] = X_CONTENT_TYPE_OPTIONS
                 headers["X-Frame-Options"] = X_FRAME_OPTIONS
                 headers["Referrer-Policy"] = REFERRER_POLICY
