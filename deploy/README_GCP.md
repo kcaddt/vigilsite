@@ -11,10 +11,10 @@ Deploy the VigilSite authenticated portal (Option A: FastAPI + Jinja2 + Firestor
 | Container registry | `vigilsite-app` (Artifact Registry) | `europe-west1` | Stores immutable container images |
 | Runtime service | `vigilsite-app` (Cloud Run) | `europe-west1` (`min-instances=0`) | `2Gi` RAM, `1` vCPU, `--no-default-url`, `/health` probe, non-root user |
 | Runtime identity | `vigilsite-app-sa@marble-fund.iam.gserviceaccount.com` | Project IAM | Least-privilege Firestore + GCS RO + 4 secrets |
-| Digest job | `vigilsite-digest-job` (Cloud Run Job) | `europe-west1` | `2Gi` RAM, `1` vCPU, `600s` timeout, `--max-retries=1` |
+| Digest job | `vigilsite-digest-job` (Cloud Run Job) | `europe-west1` | `2Gi` RAM, `1` vCPU, `600s` timeout, `--max-retries=1` (also runs `--founder-outbound`) |
 | Digest identity | `vigilsite-digest-sa@marble-fund.iam.gserviceaccount.com` | Project IAM | Least-privilege Firestore + GCS RO + 3 secrets + `run.invoker` |
-| Digest schedulers | `vigilsite-weekly-digest`, `vigilsite-daily-digest` | `europe-west1` (`Europe/Paris`) | Weekly Mon `08:00`, Daily Mon–Fri `07:30` (with founder rollup) |
-| Multi-tenant DB | Firestore Native `(default)` | `eur3` (Permanent Free Tier) | Atomic transactions, native TTL, `deleteProtection` enabled |
+| Digest schedulers | `vigilsite-weekly-digest`, `vigilsite-daily-digest` | `europe-west1` (`Europe/Paris`) | Weekly Mon `07:50` (with `--founder-outbound`) or `08:00`, Daily Mon–Fri `07:30` (with founder rollup) |
+| Multi-tenant DB | Firestore Native `(default)` | `eur3` (Permanent Free Tier) | Tenant state + founder `outbound_*` collections, atomic transactions, native TTL, `deleteProtection` enabled |
 | Read-only catalog | `gs://vigilsite-lakehouse/catalog/catalog.sqlite.gz` | `europe-west1` | Downloaded & verified into `/tmp` at boot (versioned hot-reload) |
 | Secrets | `vigilsite-session-hmac-key`, `vigilsite-csrf-secret`, `vigilsite-resend-api-key`, `vigilsite-cf-origin-secret` | Secret Manager | Injected at runtime, never baked into images |
 | Monitoring | Cloud Monitoring Uptime Check | Global -> `app.vigilsite.com` | HTTPS check on `/health` (`catalog_ready: true`) |
@@ -273,7 +273,7 @@ gcloud monitoring uptime create "vigilsite-app-health" \
   --project="${PROJECT_ID}"
 ```
 
-- **Monthly Budget Target (`< 10 EUR/mo`):** Cloud Run (`min-instances=0`, generous free tier: 2M requests/mo), Firestore Native (`eur3` permanent free tier: 1 GiB, 50k reads/day, 20k writes/day, `deleteProtection` free), GCS (`< 5 GB` catalog + Scope S1 PDF mirror: `~0.09 USD/mo` Yr 1), Resend free tier (`3,000` emails/mo, `100/day` guarded by `MAX_DAILY_DIGEST_EMAILS=60`), Cloudflare DNS/WAF free tier, Cloud Scheduler (`4` jobs: `3` free + `1` paid ≈ `0.10 USD/mo`), Cloud Run Jobs (`~0.15 USD/mo`), Cloud Monitoring uptime checks (free tier), and Vertex AI `gemini-helium` (`LOW` OCR + `MINIMAL` event-driven syntheses ≈ `~3.80–4.30 USD/mo`) -> **`~4.50–5.30 EUR/mo`** during Canary validation.
+- **Monthly Budget Target (`< 10 EUR/mo`):** Cloud Run (`min-instances=0`, generous free tier: 2M requests/mo), Firestore Native (`eur3` permanent free tier: 1 GiB, 50k reads/day, 20k writes/day, `deleteProtection` free — including founder `outbound_*` collections), GCS (`< 5 GB` catalog + Scope S1 PDF mirror: `~0.09 USD/mo` Yr 1), Resend free tier (`3,000` emails/mo, `100/day` guarded by `MAX_DAILY_DIGEST_EMAILS=60` + 1 weekly founder outbound briefing), Cloudflare DNS/WAF free tier (+ passive DoH MX queries), Cloud Scheduler (`4` jobs when `--founder-outbound` is chained into `vigilsite-weekly-digest`: `3` free + `1` paid ≈ `0.10 USD/mo`; optional 5th standalone job adds `~0.10 USD/mo`), Cloud Run Jobs (`~0.15 USD/mo`), Cloud Monitoring uptime checks (free tier), and Vertex AI `gemini-helium` (`LOW` OCR + `MINIMAL` event-driven syntheses ≈ `~3.80–4.30 USD/mo`) -> **`~4.50–5.30 EUR/mo`** during Canary validation (**`0 EUR/mo`** incremental cost for Automated Founder Outbound when chained).
 
 ---
 
@@ -467,3 +467,134 @@ gcloud run jobs execute vigilsite-digest-job \
   --args="-m,vigilsite.pipeline.digest_dispatcher,--cadence,weekly,--founder-rollup,--dry-run" \
   --wait
 ```
+
+---
+
+## 9. Automated Founder Outbound Engine (`--founder-outbound` & `/admin/outbound`)
+
+The weekly founder outbound preparation pipeline (`src/vigilsite/outbound/`) runs inside the **existing** `vigilsite-digest-job` Cloud Run Job (`--founder-outbound`) and surfaces its private review cockpit on **`app.vigilsite.com/admin/outbound`** (`require_founder_admin` + `require_csrf`, `X-Robots-Tag: noindex, nofollow`, `Cache-Control: no-store`). Zero new GCP services, IAM bindings, Secret Manager entries, or Python dependencies are required (`vigilsite-app-sa` and `vigilsite-digest-sa` already hold `roles/datastore.user`, GCS `roles/storage.objectViewer`, and `FOUNDER_ADMIN_EMAILS`).
+
+### 9.1 Firestore Collections, Resend Safety Guard & `0 EUR/mo` Budget Reconciliation
+
+- **Firestore Native Collections (`eur3` Permanent Free Tier, Zero Custom Composite Indexes):**
+  - `outbound_leads/{lead_id}` (`lead_id` = 16-hex SHA-256 of `site_id:act_date`): scored ICPE signal, pre-linted French drafts, MX gateway, workflow status, send timestamps, `next_followup_date`, and founder notes.
+  - `outbound_accounts/{account_id}` (`account_id` = `acct_<12-hex sha256(normalized_domain)>`): curated corporate target accounts for Angle B/C weekly rotation, with optional Firestore-only contact fields (`contact_name`, `contact_email`, `contact_linkedin_url` — strictly private in Firestore and never committed to Git; `@` remains rejected in `company_name`, `domain`, `target_role`, and `contact_name`).
+  - `outbound_state/weekly_cursor`: deduplicated `emitted_urls` list and `last_run_date`.
+  - `outbound_dinum_cache/{siren}`: 30-day cached zero-PII DINUM corporate profiles keyed by 9-digit SIREN.
+  - Existing `digest_deliveries` collection tracks weekly briefing idempotency under key `founder:outbound:<YYYY-Www>` (`workspace_id="__founder__"`, `cadence="founder_outbound"`), transitioning to `"sent"` on success or `"failed"` on any post-claim exception.
+- **Hard Resend Fail-Closed Founder Allowlist (`FOUNDER_ADMIN_EMAILS`):**
+  - Resend's Acceptable Use Policy strictly prohibits cold outreach. `OutboundService.run_weekly_pipeline()`, `run_founder_outbound_dispatch()`, and `EmailSender.send_founder_outbound_briefing()` (enforced identically in `ResendEmailSender` and `MemoryEmailSender`) verify `recipient_email` against `settings.founder_admin_email_set` (`FOUNDER_ADMIN_EMAILS`) and fail closed with `OutboundPolicyError` before any HTTP call or mutation if the allowlist is empty or the recipient is not allowlisted.
+  - Resend delivers **only** the weekly internal founder briefing; all prospect outreach remains strictly human-in-the-loop via Google Workspace (`mailto:` / clipboard copy) or LinkedIn.
+- **Incremental Infra Budget Reconciliation (`0 EUR/mo` When Chained):**
+
+| Outbound Component | Reuse / Tier | Incremental Cost |
+|---|---|---|
+| Weekly execution runtime | Existing `vigilsite-digest-job` image (`--founder-outbound`) reusing `/tmp` `catalog.sqlite` | `0 EUR/mo` |
+| OCR & signal metadata | Pre-extracted `gemini-helium` columns inside `gs://vigilsite-lakehouse/catalog/catalog.sqlite.gz` | `0 EUR/mo` |
+| Enrichment & MX audit | DINUM open API (`<= 4.5 req/s`, 30d cache) + passive Cloudflare DoH JSON (`httpx`) | `0 EUR/mo` |
+| State & leads storage | Firestore Native `eur3` free tier (`< 100` docs/mo vs `50k` reads/d, `20k` writes/d) | `0 EUR/mo` |
+| Founder briefing email | 1 email/week strictly to `FOUNDER_ADMIN_EMAILS` inside Resend Free (`3,000`/mo) | `0 EUR/mo` |
+| Cloud Scheduler trigger | Option A: chained onto `vigilsite-weekly-digest` (`4` jobs total) / Option B: standalone 5th job | `0 EUR/mo` (or `~0.10 USD/mo` standalone) |
+
+### 9.2 Deploy Updated Image & Schedule Monday `07:50 Europe/Paris` Execution
+
+After rebuilding and deploying the updated container image to both `vigilsite-app` (Section 4) and `vigilsite-digest-job` (Section 8.2), configure the Monday `07:50 Europe/Paris` Cloud Scheduler trigger in project **`marble-fund`**, region **`europe-west1`**.
+
+**Option A (Recommended — `0 EUR/mo` incremental Cloud Scheduler cost):** chain `--founder-outbound` into the existing `vigilsite-weekly-digest` trigger so one container run downloads `catalog.sqlite.gz` once, dispatches weekly workspace digests, and prepares the founder outbound briefing:
+
+```bash
+gcloud scheduler jobs update http vigilsite-weekly-digest \
+  --location "${REGION}" \
+  --project="${PROJECT_ID}" \
+  --schedule "50 7 * * 1" \
+  --time-zone "Europe/Paris" \
+  --update-headers "Content-Type=application/json" \
+  --message-body '{"overrides":{"containerOverrides":[{"args":["-m","vigilsite.pipeline.digest_dispatcher","--cadence","weekly","--founder-outbound"]}]}}'
+```
+
+**Option B (Standalone — `~0.10 USD/mo`):** create a dedicated `vigilsite-founder-outbound` scheduler targeting the same `vigilsite-digest-job` if you prefer to decouple the founder briefing (`07:50`) from customer weekly digests (`08:00`):
+
+```bash
+gcloud scheduler jobs create http vigilsite-founder-outbound \
+  --location "${REGION}" \
+  --project="${PROJECT_ID}" \
+  --schedule "50 7 * * 1" \
+  --time-zone "Europe/Paris" \
+  --uri "https://${REGION}-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/${PROJECT_ID}/jobs/vigilsite-digest-job:run" \
+  --http-method POST \
+  --headers "Content-Type=application/json" \
+  --message-body '{"overrides":{"containerOverrides":[{"args":["-m","vigilsite.pipeline.digest_dispatcher","--founder-outbound"]}]}}' \
+  --oauth-service-account-email "${DIGEST_SA_EMAIL}" \
+  --oauth-token-scope "https://www.googleapis.com/auth/cloud-platform"
+```
+
+**Non-Destructive Cloud Run Job Dry-Run Verification:**
+
+```bash
+gcloud run jobs execute vigilsite-digest-job \
+  --region "${REGION}" \
+  --project="${PROJECT_ID}" \
+  --args="-m,vigilsite.pipeline.digest_dispatcher,--founder-outbound,--dry-run" \
+  --wait
+```
+
+*(Append `--outbound-offline` to `--args` to skip live DINUM and Cloudflare DoH MX network requests during isolated dry-runs.)*
+
+### 9.3 Local CLI Commands (`vigilsite.outbound.cli`)
+
+Run local dry-runs or inspect prepared leads against a compiled SQLite catalog without mutating Firestore or sending emails:
+
+```bash
+# Dry-run preview (writes non-PII summary & lead JSONs into gitignored data/)
+PYTHONPATH=src uv run python -m vigilsite.outbound.cli run \
+  --input data/founder_digest/catalog.sqlite.gz \
+  --run-date 2026-12-29 \
+  --dry-run \
+  --output-dir data/founder_digest/preview
+```
+
+Supported `run` flags: `--input <catalog.sqlite[.gz]>` (required), `--run-date YYYY-MM-DD`, `--dry-run`, `--send-founder-email` (strictly allowlisted to `FOUNDER_ADMIN_EMAILS`), `--offline` (skip live DINUM/DoH calls), `--backend memory|firestore`, and `--output-dir <path>`.
+
+Seed curated Angle B/C corporate target accounts from a **local gitignored CSV** (Option 3A — never commit target lists or personal emails to Git):
+
+```bash
+# CSV header (',' or ';' delimited; 4-column CSVs remain 100% compatible):
+# Required: company_name,domain,archetype,target_role
+# Optional (strictly Firestore-only — NEVER commit prospect CSVs to Git):
+#   status (ACTIVE, PAUSED, CONVERTED, DO_NOT_CONTACT; default ACTIVE)
+#   contact_name (<= 120 chars, no '@' or control chars)
+#   contact_email (validated lowercase email; pre-fills mailto: only, never copy/stdout)
+#   contact_linkedin_url (strict https://linkedin.com or https://*.linkedin.com URL)
+# Example row: Horizon SSP,example.com,SSP,Directeur Technique SSP
+# Valid archetypes: SSP, INSURANCE_BROKER, REIT_LOGISTICS, EHS_ESG_SAAS, ENV_LAW, OTHER
+
+# Validate first without writing:
+PYTHONPATH=src uv run python -m vigilsite.outbound.cli seed-accounts \
+  --csv data/private_accounts.csv \
+  --backend firestore \
+  --dry-run
+
+# Upsert into Firestore outbound_accounts (idempotent by deterministic account_id):
+PYTHONPATH=src uv run python -m vigilsite.outbound.cli seed-accounts \
+  --csv data/private_accounts.csv \
+  --backend firestore
+```
+
+Supported `seed-accounts` flags: `--csv <path>` (required), `--backend memory|firestore`, `--offline` (skip live Cloudflare DoH MX lookups), and `--dry-run`.
+
+### 9.4 10-Minute Monday Founder Outbound Runbook
+
+1. **Review the Monday `07:50` Resend Briefing** delivered strictly to `FOUNDER_ADMIN_EMAILS`: scan newly scored `linter_v7`-verified leads and due `J+4` / `J+10` follow-ups.
+2. **Open `https://app.vigilsite.com/admin/outbound`**: work top-to-bottom across `File d'envoi` (`NEW` leads), `Relances dues` (`SENT_T1` / `SENT_R1` due today or overdue), and `Comptes cibles` (manage Angle B/C rotation accounts).
+3. **Verify Safety & Deliverability Badges Before Sending**:
+   - Check any **`operator_mismatch`** warning banner (where Géorisques current operator differs from the DINUM legacy SIRET entity, such as historical `CARTOL INDUSTRIE` / `0007201587` vs closed `HEULIEZ SAS`) and click the official Géorisques PDF link to confirm the active operator.
+   - Check the **MX gateway badge**: `MAILINBLACK`, `PROOFPOINT`, or `MIMECAST` indicates `LINKEDIN_FIRST` (avoid cold email friction); `GOOGLE` or `MICROSOFT_365` indicates `EMAIL_OR_LINKEDIN`.
+   - Treat any **`[INTERNE — NE PAS PUBLIER]`** named consultancy notice strictly as internal context — never cite a private consultancy in prospect-facing messages (`linter_v7` automatically blocks leakage).
+4. **Execute Human-in-the-Loop Outreach (Never via Resend)**:
+   - **Email:** click `Ouvrir mailto` or `Copier l'objet` + `Copier l'email T1` and send manually from your Google Workspace inbox.
+   - **LinkedIn:** click `Recherche LinkedIn ↗` to open the pre-targeted decision-maker search, then click `Copier le DM LinkedIn` and send manually.
+5. **Update Lead Status for Automatic Follow-Up Queuing**:
+   - Click **`Marquer T1 envoyé (+4j)`** (`SENT_T1`) -> records `sent_t1_at` and automatically schedules `next_followup_date = today + 4 days` (`Europe/Paris`) so the lead surfaces in `Relances dues` and the next briefing.
+   - After sending the `J+4` PLG follow-up, click **`Marquer R1 envoyé (+6j)`** (`SENT_R1`) -> schedules the `J+10` breakup (`+6 days`).
+   - Close completed threads with **`Répondu`** (`REPLIED`), **`Converti`** (`CONVERTED`), or **`Ignorer`** (`DISMISSED`) (each clears `next_followup_date`), or hard-delete a record for RGPD hygiene via **`Supprimer`**.
+6. **Closed-Loop Auto-Suppression on `SIGNUP_PRO`**: whenever a prospect activates a non-freemail corporate workspace on `app.vigilsite.com` (or triggers a `SIGNUP_PRO` Canary signal), the next weekly pipeline run automatically transitions all matching non-terminal leads to `SUPPRESSED_SIGNUP`, clears their `next_followup_date`, and excludes their domain (and subdomains) from future cold signals and account matching.

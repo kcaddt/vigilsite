@@ -108,6 +108,56 @@ CHEM_HAZMAT_PREFIXES: tuple[str, ...] = ("34", "41", "43", "45", "47", "48")
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _SIREN_RE = re.compile(r"^\d{9}$")
 _WHITESPACE_RE = re.compile(r"\s+")
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+_ENFORCEMENT_PRIORITY: dict[str, int] = {
+    "URGENCE": 4,
+    "SANCTION": 3,
+    "CONSERVATOIRE": 2,
+    "APMD": 1,
+}
+# French legal-form boilerplate excluded from operator name overlap comparisons
+# so two unrelated entities sharing "SAS" or "SOCIETE" never falsely match.
+_OPERATOR_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "a",
+        "anonyme",
+        "au",
+        "aux",
+        "cie",
+        "compagnie",
+        "d",
+        "de",
+        "des",
+        "du",
+        "en",
+        "et",
+        "etablissement",
+        "etablissements",
+        "ets",
+        "eurl",
+        "gie",
+        "l",
+        "la",
+        "le",
+        "les",
+        "nouvelle",
+        "sa",
+        "sarl",
+        "sas",
+        "sasu",
+        "sc",
+        "sca",
+        "sci",
+        "scs",
+        "selarl",
+        "selas",
+        "site",
+        "snc",
+        "societe",
+        "ste",
+        "usine",
+    }
+)
 # Matches formatted French phone numbers (+33 or separator-delimited pairs) in full text
 # without false-positiving on 10-digit GUNenv codeAIOT IDs like "0100002660".
 _FORMATTED_FRENCH_PHONE_RE = re.compile(
@@ -305,6 +355,10 @@ class DigestItem:
     corporate: DinumCorporateProfile | None
     be_signal: BeSignalResult
     filename_ssp_signal: bool
+    extra_act_urls: tuple[str, ...] = ()
+    catalog_site_name: str | None = None
+    dinum_legal_name: str | None = None
+    operator_mismatch: bool = False
 
 
 @dataclass(frozen=True)
@@ -355,6 +409,16 @@ class WeeklyFounderDigest:
                     "reasons": list(item.reasons),
                     "siren_distinct_sites_in_history": item.siren_distinct_sites_in_history,
                     "filename_ssp_signal": item.filename_ssp_signal,
+                    "extra_act_urls": list(item.extra_act_urls),
+                    "catalog_site_name": (
+                        item.catalog_site_name or item.candidate.establishment_name
+                    ),
+                    "dinum_legal_name": (
+                        item.dinum_legal_name
+                        if item.dinum_legal_name is not None
+                        else (item.corporate.nom_complet if item.corporate else None)
+                    ),
+                    "operator_mismatch": item.operator_mismatch,
                     "candidate": item.candidate.to_dict(),
                     "corporate": asdict(item.corporate) if item.corporate else None,
                     "be_signal": {
@@ -374,6 +438,48 @@ def _normalize_ascii(text: str) -> str:
     """Fold French accents to lowercase ASCII and collapse all whitespace."""
     folded = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii").lower()
     return _WHITESPACE_RE.sub(" ", folded).strip()
+
+
+def _significant_operator_tokens(name: str) -> set[str]:
+    """Extract normalized non-boilerplate tokens for operator name comparison."""
+    raw_tokens = _TOKEN_RE.findall(_normalize_ascii(name))
+    filtered = {tok for tok in raw_tokens if len(tok) >= 2 and tok not in _OPERATOR_STOPWORDS}
+    if filtered:
+        return filtered
+    return {tok for tok in raw_tokens if len(tok) >= 2}
+
+
+def has_operator_name_overlap(
+    catalog_site_name: str,
+    dinum_legal_name: str | None,
+) -> bool:
+    """Return True when ``catalog_site_name`` and ``dinum_legal_name`` share meaningful tokens."""
+    if not dinum_legal_name or not dinum_legal_name.strip():
+        return True
+    left = _significant_operator_tokens(catalog_site_name)
+    right = _significant_operator_tokens(dinum_legal_name)
+    if not left or not right:
+        return True
+    return bool(left & right)
+
+
+def detect_operator_mismatch(
+    catalog_site_name: str,
+    dinum_legal_name: str | None,
+    open_establishments: int | None,
+    *,
+    etat_administratif: str | None = None,
+) -> bool:
+    """Detect whether DINUM resolves a legacy SIRET to a closed or mismatched entity.
+
+    Guards against site-name overwrite bugs such as ``0007201587``
+    (Georisques ``CARTOL INDUSTRIE`` vs legacy closed SIRET owner ``HEULIEZ SAS``).
+    """
+    if open_establishments == 0 or etat_administratif == "C":
+        return True
+    if dinum_legal_name is None or not dinum_legal_name.strip():
+        return False
+    return not has_operator_name_overlap(catalog_site_name, dinum_legal_name)
 
 
 def _parse_iso_date(raw: str | None) -> date | None:
@@ -1050,8 +1156,14 @@ def score_candidate(
     corporate: DinumCorporateProfile | None,
     filename_ssp: bool,
     be_signal: BeSignalResult,
+    *,
+    operator_mismatch: bool = False,
 ) -> tuple[int, tuple[str, ...], OutboundAngle]:
     """Compute deterministic priority score, reason tags, and primary outbound angle.
+
+    When ``operator_mismatch`` is True, DINUM corporate attributes and SIREN
+    multi-site counts are withheld so closed legacy SIRET owners never trigger
+    false Angle A HQ routing.
 
     Args:
         candidate: Enforcement candidate.
@@ -1059,6 +1171,7 @@ def score_candidate(
         corporate: Optional DINUM corporate enrichment profile.
         filename_ssp: Whether the act filename carries SSP/PFAS/cessation cues.
         be_signal: Zero-OCR inspection PDF signal result.
+        operator_mismatch: Whether DINUM points to a closed/mismatched legacy owner.
 
     Returns:
         Tuple of ``(score, reason_tags, primary_angle)``.
@@ -1067,6 +1180,9 @@ def score_candidate(
     reasons: list[str] = []
     rubs = set(candidate.rubriques)
 
+    effective_corporate = None if operator_mismatch else corporate
+    effective_siren_count = 1 if operator_mismatch else siren_site_count
+
     if candidate.enforcement_kind in ("URGENCE", "SANCTION"):
         score += 40
         reasons.append(f"ACT_{candidate.enforcement_kind}")
@@ -1074,13 +1190,13 @@ def score_candidate(
         score += 30
         reasons.append("ACT_CONSERVATOIRE")
 
-    if siren_site_count >= 3:
+    if effective_siren_count >= 3:
         score += 35
         reasons.append("MULTI_SITE_SIREN_3PLUS")
-    elif siren_site_count == 2:
+    elif effective_siren_count == 2:
         score += 25
         reasons.append("MULTI_SITE_SIREN_2")
-    elif _is_multi_site_corporate(corporate):
+    elif _is_multi_site_corporate(effective_corporate):
         score += 15
         reasons.append("CORPORATE_MULTI_SITE_GROUP")
 
@@ -1108,13 +1224,15 @@ def score_candidate(
     if candidate.regime == "AUTORISATION":
         score += 5
         reasons.append("REGIME_A")
+    if operator_mismatch:
+        reasons.append("OPERATOR_MISMATCH")
 
     is_ge_eti_multi = (
-        corporate is not None
-        and corporate.categorie_entreprise in ("GE", "ETI")
-        and (corporate.nombre_etablissements_ouverts or 0) >= 5
+        effective_corporate is not None
+        and effective_corporate.categorie_entreprise in ("GE", "ETI")
+        and (effective_corporate.nombre_etablissements_ouverts or 0) >= 5
     )
-    if siren_site_count >= 2 or is_ge_eti_multi:
+    if effective_siren_count >= 2 or is_ge_eti_multi:
         angle: OutboundAngle = "ANGLE_A_MULTI_SITE_HQ"
     elif be_signal.flag_be_command_required or filename_ssp:
         angle = "ANGLE_C_SSP_DEMAND"
@@ -1192,6 +1310,10 @@ def select_diverse_top_k(
             corporate=item.corporate,
             be_signal=item.be_signal,
             filename_ssp_signal=item.filename_ssp_signal,
+            extra_act_urls=item.extra_act_urls,
+            catalog_site_name=item.catalog_site_name,
+            dinum_legal_name=item.dinum_legal_name,
+            operator_mismatch=item.operator_mismatch,
         )
         for idx, item in enumerate(chosen, start=1)
     ]
@@ -1237,10 +1359,9 @@ def _filter_and_shortlist(
     run_iso: str,
     shortlist_cap: int,
     excluded: Counter[str],
-) -> tuple[list[tuple[int, DigestCandidate, int, bool]], int]:
-    """Filter eligible acts within the freshness window and select the enrichment shortlist."""
-    prelim: list[tuple[int, DigestCandidate, int, bool]] = []
-    window_fresh_rows = 0
+) -> tuple[list[tuple[int, DigestCandidate, int, bool, tuple[str, ...]]], int]:
+    """Filter window-eligible acts, collapse to 1 slot per ``site_id``, and shortlist."""
+    acts_by_site: dict[str, list[DigestCandidate]] = defaultdict(list)
     for cand in candidates:
         if cand.enforcement_kind not in DIGEST_ELIGIBLE_KINDS:
             excluded["NON_ELIGIBLE_KIND"] += 1
@@ -1254,29 +1375,66 @@ def _filter_and_shortlist(
         if cand.url in emitted_urls:
             excluded["ALREADY_EMITTED"] += 1
             continue
+        acts_by_site[cand.site_id].append(cand)
 
-        window_fresh_rows += 1
-        siren_count = len(siren_history.get(cand.siren or "", set()))
-        noise_reason = is_low_wtp_noise(cand, siren_count)
+    window_fresh_rows = len(acts_by_site)
+    prelim: list[tuple[int, DigestCandidate, int, bool, tuple[str, ...]]] = []
+
+    for site_id in sorted(acts_by_site):
+        site_acts = acts_by_site[site_id]
+        siren_count = len(siren_history.get(site_acts[0].siren or "", set()))
+        merged_fn_ssp = any(detect_filename_ssp_signal(act.nom_fichier) for act in site_acts)
+
+        def _within_site_rank(
+            act: DigestCandidate,
+            *,
+            _siren_count: int = siren_count,
+            _merged_ssp: bool = merged_fn_ssp,
+        ) -> tuple[int, int, int, str]:
+            p_score, _, _ = score_candidate(
+                act, _siren_count, None, _merged_ssp, _empty_be_signal("NOT_CHECKED")
+            )
+            return (
+                -p_score,
+                -_ENFORCEMENT_PRIORITY.get(act.enforcement_kind, 0),
+                -(_parse_iso_date(act.act_date) or date.min).toordinal(),
+                act.url,
+            )
+
+        ordered_acts = sorted(site_acts, key=_within_site_rank)
+        winner = ordered_acts[0]
+        extra_act_urls = tuple(
+            sorted({act.url for act in ordered_acts[1:] if act.url != winner.url})
+        )
+        if extra_act_urls:
+            excluded["COLLAPSED_SAME_SITE_ACT"] += len(extra_act_urls)
+
+        winner_siren_count = len(siren_history.get(winner.siren or "", set()))
+        noise_reason = is_low_wtp_noise(winner, winner_siren_count)
         if noise_reason is not None:
             excluded[noise_reason] += 1
             continue
 
-        fn_ssp = detect_filename_ssp_signal(cand.nom_fichier)
         prelim_score, _, _ = score_candidate(
-            cand, siren_count, None, fn_ssp, _empty_be_signal("NOT_CHECKED")
+            winner, winner_siren_count, None, merged_fn_ssp, _empty_be_signal("NOT_CHECKED")
         )
-        prelim.append((prelim_score, cand, siren_count, fn_ssp))
+        prelim.append((prelim_score, winner, winner_siren_count, merged_fn_ssp, extra_act_urls))
 
-    prelim.sort(key=lambda row: (-row[0], row[1].act_date, row[1].site_id))
-    shortlist: list[tuple[int, DigestCandidate, int, bool]] = []
-    seen_short: set[str] = set()
+    prelim.sort(
+        key=lambda row: (
+            -row[0],
+            -(_parse_iso_date(row[1].act_date) or date.min).toordinal(),
+            row[1].site_id,
+        )
+    )
+    shortlist: list[tuple[int, DigestCandidate, int, bool, tuple[str, ...]]] = []
+    seen_sites: set[str] = set()
     for row in prelim:
-        _, cand, _, fn_ssp = row
+        _, cand, _, fn_ssp, _ = row
         must_keep = cand.enforcement_kind in ("URGENCE", "SANCTION") or fn_ssp
-        if (len(shortlist) < shortlist_cap or must_keep) and cand.url not in seen_short:
+        if (len(shortlist) < shortlist_cap or must_keep) and cand.site_id not in seen_sites:
             shortlist.append(row)
-            seen_short.add(cand.url)
+            seen_sites.add(cand.site_id)
     return shortlist, window_fresh_rows
 
 
@@ -1386,7 +1544,7 @@ def build_weekly_digest(
     last_pdf_ts = 0.0
 
     scored_items: list[DigestItem] = []
-    for _, cand, siren_count, fn_ssp in shortlist:
+    for _, cand, siren_count, fn_ssp, extra_act_urls in shortlist:
         corporate: DinumCorporateProfile | None = None
         if config.enable_dinum_enrichment:
             corporate, last_dinum_ts, updated = _resolve_corporate_profile(
@@ -1399,7 +1557,11 @@ def build_weekly_digest(
             )
             dinum_dirty = dinum_dirty or updated
 
-        # Corporate eligibility guards (EI 1000, Public 7xxx, Closed entities).
+        catalog_site_name = cand.establishment_name or f"Site AIOT {cand.site_id}"
+        dinum_legal_name = corporate.nom_complet if corporate is not None else None
+        operator_mismatch = False
+
+        # Corporate eligibility guards (EI 1000, Public 7xxx, Closed entities + mismatch guard).
         if corporate is not None:
             if corporate.is_individual_enterprise:
                 excluded["EXCLUDED_EI_1000"] += 1
@@ -1407,7 +1569,17 @@ def build_weekly_digest(
             if corporate.is_public_entity:
                 excluded["EXCLUDED_PUBLIC_ENTITY_7XXX"] += 1
                 continue
-            if corporate.etat_administratif == "C" and not fn_ssp:
+            operator_mismatch = detect_operator_mismatch(
+                catalog_site_name,
+                dinum_legal_name,
+                corporate.nombre_etablissements_ouverts,
+                etat_administratif=corporate.etat_administratif,
+            )
+            same_entity = has_operator_name_overlap(catalog_site_name, dinum_legal_name)
+            # Exclude a genuinely closed entity when Georisques and DINUM agree on the
+            # operator and no SSP signal is present; preserve mismatched legacy SIRETs
+            # (e.g. 0007201587 CARTOL INDUSTRIE -> HEULIEZ SAS) with operator_mismatch=True.
+            if corporate.etat_administratif == "C" and same_entity and not fn_ssp:
                 excluded["EXCLUDED_CLOSED_ENTITY"] += 1
                 continue
         elif cand.siren and cand.siren.startswith(("1", "2")):
@@ -1428,7 +1600,12 @@ def build_weekly_digest(
             last_pdf_ts = time.monotonic()
 
         final_score, reasons, angle = score_candidate(
-            cand, siren_count, corporate, fn_ssp, be_signal
+            cand,
+            siren_count,
+            corporate,
+            fn_ssp,
+            be_signal,
+            operator_mismatch=operator_mismatch,
         )
         if final_score < config.min_score:
             excluded["BELOW_MIN_SCORE"] += 1
@@ -1445,6 +1622,10 @@ def build_weekly_digest(
                 corporate=corporate,
                 be_signal=be_signal,
                 filename_ssp_signal=fn_ssp,
+                extra_act_urls=extra_act_urls,
+                catalog_site_name=catalog_site_name,
+                dinum_legal_name=dinum_legal_name,
+                operator_mismatch=operator_mismatch,
             )
         )
 
@@ -1455,9 +1636,10 @@ def build_weekly_digest(
         scored_items, max_items=config.max_items, per_angle_cap=config.per_angle_cap
     )
 
-    # Record only surfaced URLs so acts skipped due to max_items remain eligible next week
-    # while still inside the 21-day freshness window.
-    newly_seen = {item.candidate.url for item in selected}
+    # Record surfaced primary and collapsed same-site URLs so secondary PDFs never resurface.
+    newly_seen = {item.candidate.url for item in selected} | {
+        extra_url for item in selected for extra_url in item.extra_act_urls
+    }
     state["emitted_urls"] = sorted(emitted_urls | newly_seen)
     state["last_run_date"] = run_iso
     _write_json_atomic(state_path, state)
@@ -1529,18 +1711,32 @@ def render_markdown_digest(digest: WeeklyFounderDigest) -> str:
         for item in bucket:
             cand = item.candidate
             corp = item.corporate
-            display_name = (
-                (corp.nom_complet if corp and corp.nom_complet else None)
-                or cand.establishment_name
-                or f"Site AIOT {cand.site_id}"
+            catalog_name = (
+                item.catalog_site_name or cand.establishment_name or f"Site AIOT {cand.site_id}"
             )
+            dinum_name = (
+                item.dinum_legal_name
+                if item.dinum_legal_name is not None
+                else (corp.nom_complet if corp and corp.nom_complet else None)
+            )
+            mismatch = item.operator_mismatch or (
+                corp is not None
+                and detect_operator_mismatch(
+                    catalog_name,
+                    dinum_name,
+                    corp.nombre_etablissements_ouverts,
+                    etat_administratif=corp.etat_administratif,
+                )
+            )
+
             corp_meta_parts: list[str] = []
-            if corp and corp.categorie_entreprise:
-                corp_meta_parts.append(corp.categorie_entreprise)
-            if corp and corp.nombre_etablissements_ouverts is not None:
-                corp_meta_parts.append(f"{corp.nombre_etablissements_ouverts} etab. ouverts")
-            if corp and corp.parent_company_name:
-                corp_meta_parts.append(f"Maison-mere : {corp.parent_company_name}")
+            if not mismatch and corp is not None:
+                if corp.categorie_entreprise:
+                    corp_meta_parts.append(corp.categorie_entreprise)
+                if corp.nombre_etablissements_ouverts is not None:
+                    corp_meta_parts.append(f"{corp.nombre_etablissements_ouverts} etab. ouverts")
+                if corp.parent_company_name:
+                    corp_meta_parts.append(f"Maison-mere : {corp.parent_company_name}")
             corp_suffix = f" ({', '.join(corp_meta_parts)})" if corp_meta_parts else ""
 
             loc = f"dpt {cand.department_code}" + (
@@ -1548,7 +1744,24 @@ def render_markdown_digest(digest: WeeklyFounderDigest) -> str:
             )
             rubs_str = ", ".join(cand.rubriques[:8]) or "n/a"
 
-            lines.append(f"### #{item.rank} [Score {item.score}] {display_name}{corp_suffix}")
+            lines.append(f"### #{item.rank} [Score {item.score}] {catalog_name}{corp_suffix}")
+            if mismatch:
+                dinum_display = dinum_name or "n/a"
+                open_label = (
+                    str(corp.nombre_etablissements_ouverts)
+                    if corp is not None and corp.nombre_etablissements_ouverts is not None
+                    else "n/a"
+                )
+                lines.append(
+                    "- **[ATTENTION : ECART EXPLOITANT / SIRET HISTORIQUE]** "
+                    f"Exploitant Georisques : `{catalog_name}` | "
+                    f"Entite DINUM : `{dinum_display}` (etab. ouverts : `{open_label}`)"
+                )
+            elif dinum_name and dinum_name != catalog_name:
+                lines.append(
+                    f"- **Exploitant Georisques :** `{catalog_name}` | "
+                    f"**Entite legale DINUM :** `{dinum_name}`"
+                )
             lines.append(
                 f"- **Acte :** `{cand.enforcement_kind}` date du **`{cand.act_date}`** | "
                 f"**Site :** `{cand.site_id}` ({loc}) | **Regime :** `{cand.regime}`"
@@ -1563,6 +1776,11 @@ def render_markdown_digest(digest: WeeklyFounderDigest) -> str:
                 f"- **Signaux :** `{', '.join(item.reasons)}` | **Rubriques :** `{rubs_str}`"
             )
             lines.append(f"- **PDF officiel Georisques :** {cand.url}")
+            if item.extra_act_urls:
+                lines.append(
+                    "- **Actes PDF complementaires (meme site) :** "
+                    + ", ".join(item.extra_act_urls)
+                )
             if item.be_signal.flag_be_command_required:
                 matched_str = ", ".join(item.be_signal.matched_signals)
                 lines.append(
@@ -1587,6 +1805,8 @@ def _assert_zero_pii(digest: WeeklyFounderDigest, rendered_text: str, label: str
         raise DigestError(f"PII leak detected in {label}.")
     for item in digest.selected_items:
         free_fields = (
+            item.catalog_site_name,
+            item.dinum_legal_name,
             item.candidate.establishment_name,
             item.candidate.municipality,
             item.candidate.nom_fichier,

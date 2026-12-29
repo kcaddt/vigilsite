@@ -19,6 +19,7 @@ from founder_event_digest import (
     build_weekly_digest,
     detect_be_command_signal,
     detect_filename_ssp_signal,
+    detect_operator_mismatch,
     enrich_corporate_siren,
     is_low_wtp_noise,
     load_candidates,
@@ -989,3 +990,141 @@ class TestSqliteCatalogAdapter:
             fh.write(b"SQLite format 3\x00" + b"\x00" * 4096)
         with pytest.raises(DigestError, match="size limit"):
             load_candidates_from_sqlite(bomb_gz, max_uncompressed_bytes=1024)
+
+
+class TestProductionFixes20261229Backport:
+    """Verify backported 2026-12-29 production fixes: 1-slot-per-site dedup & operator guard."""
+
+    def test_same_site_multi_pdf_acts_collapse_to_one_slot_with_extra_act_urls(
+        self, tmp_path: Path
+    ) -> None:
+        """ECM 0006114361 fix: 2 same-day APMD PDFs occupy strictly 1 slot + extra_act_urls."""
+        c1 = _make_candidate(
+            site_id="0006114361",
+            siren="389123456",
+            establishment_name="ECM TECHNOLOGIES",
+            act_date="2026-12-08",
+            is_ied=True,
+            rubriques=("2560",),
+            url="https://www.georisques.gouv.fr/webappReport/ws/installations/document/ecm_a",
+        )
+        c2 = _make_candidate(
+            site_id="0006114361",
+            siren="389123456",
+            establishment_name="ECM TECHNOLOGIES",
+            act_date="2026-12-08",
+            is_ied=True,
+            rubriques=("2560",),
+            url="https://www.georisques.gouv.fr/webappReport/ws/installations/document/ecm_b",
+        )
+        state_path = tmp_path / "state.json"
+        cfg = DigestConfig(
+            run_date=date(2026, 12, 29),
+            window_days=21,
+            min_score=20,
+            enable_dinum_enrichment=False,
+            enable_be_pdf_scan=False,
+        )
+        digest = build_weekly_digest([c1, c2], state_path, tmp_path / "pdfs", cfg)
+
+        assert len(digest.selected_items) == 1
+        item = digest.selected_items[0]
+        assert item.candidate.site_id == "0006114361"
+        assert item.candidate.url.endswith("/ecm_a")
+        assert item.extra_act_urls == (
+            "https://www.georisques.gouv.fr/webappReport/ws/installations/document/ecm_b",
+        )
+        assert digest.excluded_counts["COLLAPSED_SAME_SITE_ACT"] == 1
+
+        # Both primary and collapsed URLs are persisted in digest_state.json so ecm_b never leaks.
+        state_urls = set(json.loads(state_path.read_text(encoding="utf-8"))["emitted_urls"])
+        assert c1.url in state_urls
+        assert c2.url in state_urls
+
+        md_text = render_markdown_digest(digest)
+        assert "Actes PDF complementaires (meme site)" in md_text
+        assert "ecm_b" in md_text
+        payload = digest.to_dict()
+        assert payload["selected_items"][0]["extra_act_urls"] == [c2.url]
+
+    def test_operator_mismatch_preserves_cartol_and_blocks_heuliez_overwrite(
+        self, tmp_path: Path
+    ) -> None:
+        """0007201587 fix: CARTOL INDUSTRIE is never mislabeled HEULIEZ SAS or misrouted Angle A."""
+        assert detect_operator_mismatch("CARTOL INDUSTRIE", "HEULIEZ SAS", 0) is True
+        assert detect_operator_mismatch("CARTOL INDUSTRIE", "HEULIEZ SAS", 5) is True
+        assert detect_operator_mismatch("ACME INDUSTRIE SAS", "ACME FRANCE SAS", 8) is False
+
+        cartol = _make_candidate(
+            site_id="0007201587",
+            siret="30199988800015",
+            siren="301999888",
+            establishment_name="CARTOL INDUSTRIE",
+            municipality="Cerizay",
+            department_code="79",
+            act_date="2026-12-10",
+            is_ied=True,
+            rubriques=("3260",),
+            nom_fichier="20261210_APMD_CARTOL_PFAS",
+            url="https://www.georisques.gouv.fr/webappReport/ws/installations/document/cartol",
+        )
+        # Historical second site on same legacy SIREN must not misroute CARTOL to Angle A.
+        legacy_old = _make_candidate(
+            site_id="0007200001",
+            siret="30199988800023",
+            siren="301999888",
+            establishment_name="HEULIEZ ANCIEN SITE",
+            act_date="2025-05-01",
+            url="https://www.georisques.gouv.fr/webappReport/ws/installations/document/old",
+        )
+
+        def _fake_dinum(_siren: str) -> DinumCorporateProfile:
+            return _make_corp(
+                siren="301999888",
+                nom_complet="HEULIEZ SAS",
+                categorie_entreprise="ETI",
+                nombre_etablissements_ouverts=0,
+                etat_administratif="C",
+                parent_company_name="OLD HOLDING SA",
+            )
+
+        cfg = DigestConfig(
+            run_date=date(2026, 12, 29),
+            window_days=21,
+            min_score=35,
+            enable_dinum_enrichment=True,
+            enable_be_pdf_scan=False,
+        )
+        digest = build_weekly_digest(
+            [cartol, legacy_old],
+            tmp_path / "state.json",
+            tmp_path / "pdfs",
+            cfg,
+            dinum_enricher=_fake_dinum,
+        )
+
+        assert len(digest.selected_items) == 1
+        item = digest.selected_items[0]
+        assert item.catalog_site_name == "CARTOL INDUSTRIE"
+        assert item.dinum_legal_name == "HEULIEZ SAS"
+        assert item.operator_mismatch is True
+        assert "OPERATOR_MISMATCH" in item.reasons
+        # Must NOT be misrouted to Angle A HQ via closed legacy HEULIEZ ETI/multi-site stats!
+        assert item.angle == "ANGLE_C_SSP_DEMAND"
+
+        md_text = render_markdown_digest(digest)
+        assert "### #1 [Score" in md_text
+        assert "CARTOL INDUSTRIE" in md_text
+        # Headline must NOT be HEULIEZ SAS or carry HEULIEZ ETI/parent metadata!
+        headline = next(line for line in md_text.splitlines() if line.startswith("### #1 "))
+        assert "CARTOL INDUSTRIE" in headline
+        assert "HEULIEZ" not in headline
+        assert "OLD HOLDING" not in headline
+        # Explicit mismatch callout preserves both names cleanly.
+        assert "ATTENTION : ECART EXPLOITANT" in md_text
+        assert "HEULIEZ SAS" in md_text
+
+        item_json = digest.to_dict()["selected_items"][0]
+        assert item_json["catalog_site_name"] == "CARTOL INDUSTRIE"
+        assert item_json["dinum_legal_name"] == "HEULIEZ SAS"
+        assert item_json["operator_mismatch"] is True

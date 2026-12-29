@@ -2531,6 +2531,167 @@ button:disabled {
   }
 }
 
+/* Outbound Founder Cockpit (/admin/outbound — Strict CSP zero inline style) */
+.vs-ob-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.vs-ob-card-head {
+  padding: 16px 20px;
+  background-color: var(--vs-subtle);
+  border-bottom: 1px solid var(--vs-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vs-ob-card-body {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vs-ob-title {
+  margin: 2px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--vs-text);
+  overflow-wrap: anywhere;
+}
+
+.vs-ob-launchers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vs-ob-internal-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vs-ob-meta-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  background-color: var(--vs-border);
+  border: 1px solid var(--vs-border);
+  border-radius: var(--vs-radius);
+  overflow: hidden;
+}
+
+.vs-ob-meta-item {
+  padding: 10px 12px;
+  background-color: var(--vs-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vs-ob-meta-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--vs-text-dim);
+}
+
+.vs-ob-drafts-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.vs-ob-draft-box {
+  border: 1px solid var(--vs-border);
+  border-radius: var(--vs-radius);
+  background-color: var(--vs-surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.vs-ob-draft-head {
+  padding: 8px 12px;
+  background-color: var(--vs-subtle);
+  border-bottom: 1px solid var(--vs-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vs-ob-subject {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--vs-border);
+  font-size: 12px;
+  color: var(--vs-text);
+  overflow-wrap: anywhere;
+}
+
+.vs-ob-pre {
+  margin: 0;
+  padding: 12px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--vs-text-secondary);
+  background-color: var(--vs-surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.vs-ob-details {
+  border: 1px solid var(--vs-border);
+  border-radius: var(--vs-radius);
+  background-color: var(--vs-subtle);
+}
+
+.vs-ob-details-inner {
+  padding: 0 12px 12px;
+}
+
+.vs-ob-actions {
+  padding-top: 12px;
+  border-top: 1px solid var(--vs-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vs-ob-account-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .vs-ob-meta-grid,
+  .vs-ob-account-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .vs-ob-meta-grid,
+  .vs-ob-account-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .vs-ob-drafts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

@@ -1,0 +1,551 @@
+{% extends "admin/base_admin.html" %}
+
+{% set cur_tab = active_tab | default('queue') %}
+{% set cur_angle = angle_filter | default('ALL') %}
+{% set cur_status = status_filter | default('ALL') %}
+
+{% set angle_labels = {
+  'ANGLE_A_MULTI_SITE_HQ': 'Angle A · Siège multi-sites',
+  'ANGLE_B_REIT_INSURANCE_1510': 'Angle B · Logistique 1510 et foncières',
+  'ANGLE_B_INSURANCE_LAW_IED': 'Angle B · Assurance, avocats et IED',
+  'ANGLE_C_SSP_DEMAND': 'Angle C · Bureaux SSP et sols',
+  'WATCHLIST_OTHER': 'Veille complémentaire'
+} %}
+{% set status_labels = {
+  'NEW': 'À traiter',
+  'SENT_T1': 'T1 envoyé',
+  'FOLLOWUP_DUE': 'Relance due',
+  'SENT_R1': 'R1 envoyée',
+  'BREAKUP_DUE': 'Breakup dû',
+  'REPLIED': 'Répondu',
+  'CONVERTED': 'Converti',
+  'DISMISSED': 'Ignoré',
+  'SUPPRESSED_SIGNUP': 'Supprimé (inscrit)'
+} %}
+{% set cat_labels = {
+  'FIRE_SAFETY_SPRINKLER': 'Sécurité incendie et extinction',
+  'RETENTION_CONTAINMENT': 'Rétention et confinement',
+  'WATER_DISCHARGE_VLE': 'Rejets aqueux et eaux',
+  'AIR_EMISSIONS_VLE': 'Émissions atmosphériques',
+  'WASTE_MANAGEMENT': 'Gestion des déchets',
+  'UNLABELED_OR_ILLEGAL_STORAGE': 'État des stocks et entreposage',
+  'ADMINISTRATIVE_DECLARATION': 'Obligations déclaratives',
+  'NOISE_NUISANCE': 'Bruit et nuisances sonores',
+  'NOISE_VIBRATION': 'Bruit et vibrations',
+  'PFAS_HAZARDOUS_SUBSTANCES': 'Substances PFAS et produits dangereux',
+  'ATEX_ELECTRICAL': 'Installations électriques et ATEX',
+  'SOIL_GROUNDWATER': 'Sols et eaux souterraines',
+  'OTHER': 'Prescriptions techniques ICPE'
+} %}
+{% set regime_labels = {
+  'AUTORISATION': 'Autorisation',
+  'ENREGISTREMENT': 'Enregistrement',
+  'DECLARATION': 'Déclaration',
+  'DECLARATION_CONTROLE': 'Déclaration avec contrôle'
+} %}
+{% set seveso_labels = {
+  'SEUIL_HAUT': 'Seveso seuil haut',
+  'SEUIL_BAS': 'Seveso seuil bas'
+} %}
+{% set mx_labels = {
+  'MAILINBLACK': 'Mailinblack -> LinkedIn prioritaire',
+  'PROOFPOINT': 'Proofpoint -> LinkedIn prioritaire',
+  'MIMECAST': 'Mimecast -> LinkedIn prioritaire',
+  'GOOGLE': 'MX Google Workspace',
+  'MICROSOFT_365': 'MX Microsoft 365',
+  'OTHER': 'MX spécifique',
+  'UNKNOWN': 'MX inconnu'
+} %}
+{% set archetype_labels = {
+  'SSP': 'Bureau SSP et sols',
+  'INSURANCE_BROKER': 'Courtier ou assureur IARD',
+  'REIT_LOGISTICS': 'Foncière logistique',
+  'EHS_ESG_SAAS': 'Éditeur SaaS HSE ou ESG',
+  'ENV_LAW': 'Cabinet droit environnement',
+  'OTHER': 'Autre compte cible'
+} %}
+{% set account_status_labels = {
+  'ACTIVE': 'Actif',
+  'PAUSED': 'En pause',
+  'CONVERTED': 'Converti',
+  'DO_NOT_CONTACT': 'Ne pas contacter'
+} %}
+
+{% block admin_doc_title %}Outbound · Admin{% endblock %}
+{% block admin_heading %}Cockpit Outbound{% endblock %}
+{% block admin_subtitle %}Signaux ICPE vérifiés, brouillons pré-lintés et suivi des relances J+4 et J+10{% endblock %}
+
+{% block admin_content %}
+  <!-- KPI Summary Strip -->
+  <div class="vs-kpi-grid" role="group" aria-label="Indicateurs outbound">
+    <a href="/admin/outbound?tab=queue" class="vs-kpi-tile vs-focus {% if cur_tab == 'queue' %}is-active{% endif %}">
+      <div class="vs-kpi-label">À traiter</div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val vs-text-forest tabular-nums">{{ kpis.queue_count }}</span>
+        <span class="vs-kpi-sub">en file d'envoi</span>
+      </div>
+    </a>
+
+    <a href="/admin/outbound?tab=followups" class="vs-kpi-tile vs-focus {% if cur_tab == 'followups' %}is-active{% endif %}">
+      <div class="vs-kpi-label">Relances dues</div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val {% if kpis.followups_due_count > 0 %}vs-text-crit{% endif %} tabular-nums">{{ kpis.followups_due_count }}</span>
+        <span class="vs-kpi-sub">J+4 et J+10 au {{ today_paris.strftime('%d/%m/%Y') }}</span>
+      </div>
+    </a>
+
+    <a href="/admin/outbound?tab=all&amp;status=SENT_T1" class="vs-kpi-tile vs-focus {% if cur_tab == 'all' and cur_status == 'SENT_T1' %}is-active{% endif %}">
+      <div class="vs-kpi-label">Envoyés</div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val tabular-nums">{{ kpis.sent_count }}</span>
+        <span class="vs-kpi-sub tabular-nums">{{ kpis.replied_converted_count }} répondu(s) ou converti(s)</span>
+      </div>
+    </a>
+
+    <a href="/admin/outbound?tab=accounts" class="vs-kpi-tile vs-focus {% if cur_tab == 'accounts' %}is-active{% endif %}">
+      <div class="vs-kpi-label">Comptes cibles</div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val tabular-nums">{{ kpis.accounts_count }}</span>
+        <span class="vs-kpi-sub tabular-nums">{{ kpis.active_accounts_count }} actif{% if kpis.active_accounts_count > 1 %}s{% endif %} en rotation</span>
+      </div>
+    </a>
+  </div>
+
+  <!-- Navigation Tabs and Filters -->
+  <section class="vs-card">
+    <div class="vs-card-header">
+      <div class="vs-toolbar-filters w-full">
+        <div class="vs-row shrink-0" role="group" aria-label="Vues outbound">
+          <a href="/admin/outbound?tab=queue" class="vs-chip vs-focus {% if cur_tab == 'queue' %}is-active{% endif %}">File d'envoi ({{ kpis.queue_count }})</a>
+          <a href="/admin/outbound?tab=followups" class="vs-chip vs-focus {% if cur_tab == 'followups' %}is-active{% endif %}">Relances dues ({{ kpis.followups_due_count }})</a>
+          <a href="/admin/outbound?tab=all" class="vs-chip vs-focus {% if cur_tab == 'all' %}is-active{% endif %}">Tous</a>
+          <a href="/admin/outbound?tab=accounts" class="vs-chip vs-focus {% if cur_tab == 'accounts' %}is-active{% endif %}">Comptes cibles ({{ kpis.accounts_count }})</a>
+        </div>
+
+        {% if cur_tab != 'accounts' %}
+        <form method="get" action="/admin/outbound" class="vs-toolbar-controls">
+          <input type="hidden" name="tab" value="{{ cur_tab }}">
+          <label for="outbound-angle-select" class="sr-only">Filtrer par angle outbound</label>
+          <select id="outbound-angle-select" name="angle" data-auto-submit="true" class="vs-select vs-focus">
+            <option value="ALL" {% if cur_angle == 'ALL' %}selected{% endif %}>Tous les angles</option>
+            <option value="ANGLE_A_MULTI_SITE_HQ" {% if cur_angle == 'ANGLE_A_MULTI_SITE_HQ' %}selected{% endif %}>Angle A · Multi-sites</option>
+            <option value="ANGLE_B_REIT_INSURANCE_1510" {% if cur_angle == 'ANGLE_B_REIT_INSURANCE_1510' %}selected{% endif %}>Angle B · 1510 et foncières</option>
+            <option value="ANGLE_B_INSURANCE_LAW_IED" {% if cur_angle == 'ANGLE_B_INSURANCE_LAW_IED' %}selected{% endif %}>Angle B · Assurance et IED</option>
+            <option value="ANGLE_C_SSP_DEMAND" {% if cur_angle == 'ANGLE_C_SSP_DEMAND' %}selected{% endif %}>Angle C · SSP et sols</option>
+            <option value="WATCHLIST_OTHER" {% if cur_angle == 'WATCHLIST_OTHER' %}selected{% endif %}>Veille complémentaire</option>
+          </select>
+
+          <label for="outbound-status-select" class="sr-only">Filtrer par statut outbound</label>
+          <select id="outbound-status-select" name="status" data-auto-submit="true" class="vs-select vs-focus">
+            <option value="ALL" {% if cur_status == 'ALL' %}selected{% endif %}>Tous les statuts</option>
+            <option value="NEW" {% if cur_status == 'NEW' %}selected{% endif %}>À traiter</option>
+            <option value="SENT_T1" {% if cur_status == 'SENT_T1' %}selected{% endif %}>T1 envoyé</option>
+            <option value="FOLLOWUP_DUE" {% if cur_status == 'FOLLOWUP_DUE' %}selected{% endif %}>Relance due</option>
+            <option value="SENT_R1" {% if cur_status == 'SENT_R1' %}selected{% endif %}>R1 envoyée</option>
+            <option value="BREAKUP_DUE" {% if cur_status == 'BREAKUP_DUE' %}selected{% endif %}>Breakup dû</option>
+            <option value="REPLIED" {% if cur_status == 'REPLIED' %}selected{% endif %}>Répondu</option>
+            <option value="CONVERTED" {% if cur_status == 'CONVERTED' %}selected{% endif %}>Converti</option>
+            <option value="DISMISSED" {% if cur_status == 'DISMISSED' %}selected{% endif %}>Ignoré</option>
+            <option value="SUPPRESSED_SIGNUP" {% if cur_status == 'SUPPRESSED_SIGNUP' %}selected{% endif %}>Supprimé (inscrit)</option>
+          </select>
+
+          <button type="submit" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Filtrer</button>
+          <span role="status" aria-live="polite" class="vs-text-xs vs-text-dim tabular-nums nowrap">
+            {{ leads | length }} fiche{% if leads | length > 1 %}s{% endif %}
+          </span>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if cur_tab == 'accounts' %}
+    <!-- Curated Target Accounts Tab -->
+    <div class="vs-card-pad vs-stack-lg">
+      <form method="post" action="/admin/outbound/accounts" class="vs-stack-md">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="vs-stack-xs">
+          <h2 class="vs-h2">Ajouter un compte cible (rotation Angle B et Angle C)</h2>
+          <p class="vs-text-xs vs-text-muted">Les comptes enregistrés ici restent strictement internes à Firestore et servent à appairer automatiquement les arrêtés publics 1510, Seveso et SSP. Les coordonnées optionnelles pré-remplissent vos liens mailto et LinkedIn sans jamais être publiées ni versionnées.</p>
+        </div>
+
+        <div class="vs-ob-account-grid">
+          <div>
+            <label for="ob-acc-company" class="vs-label">Entreprise</label>
+            <input id="ob-acc-company" name="company_name" type="text" required maxlength="250" placeholder="Ex. Cabinet SSP Horizon" class="vs-input vs-focus">
+          </div>
+          <div>
+            <label for="ob-acc-domain" class="vs-label">Domaine professionnel</label>
+            <input id="ob-acc-domain" name="domain" type="text" required maxlength="253" placeholder="Ex. horizon-ssp.fr" class="vs-input font-mono vs-focus">
+          </div>
+          <div>
+            <label for="ob-acc-archetype" class="vs-label">Segment</label>
+            <select id="ob-acc-archetype" name="archetype" required class="vs-select vs-focus">
+              <option value="SSP">Bureau SSP et sols</option>
+              <option value="INSURANCE_BROKER">Courtier ou assureur IARD</option>
+              <option value="REIT_LOGISTICS">Foncière logistique</option>
+              <option value="EHS_ESG_SAAS">Éditeur SaaS HSE ou ESG</option>
+              <option value="ENV_LAW">Cabinet droit environnement</option>
+              <option value="OTHER">Autre compte cible</option>
+            </select>
+          </div>
+          <div>
+            <label for="ob-acc-role" class="vs-label">Fonction cible</label>
+            <input id="ob-acc-role" name="target_role" type="text" required maxlength="200" placeholder="Ex. Directeur Technique SSP" class="vs-input vs-focus">
+          </div>
+        </div>
+
+        <div class="vs-grid-3">
+          <div>
+            <label for="ob-acc-contact-name" class="vs-label">Contact cible (optionnel)</label>
+            <input id="ob-acc-contact-name" name="contact_name" type="text" maxlength="120" placeholder="Ex. Camille Laurent" class="vs-input vs-focus">
+          </div>
+          <div>
+            <label for="ob-acc-contact-email" class="vs-label">Email contact (optionnel)</label>
+            <input id="ob-acc-contact-email" name="contact_email" type="email" maxlength="254" placeholder="Ex. contact@horizon-ssp.fr" class="vs-input font-mono vs-focus">
+          </div>
+          <div>
+            <label for="ob-acc-contact-linkedin" class="vs-label">Profil LinkedIn (optionnel)</label>
+            <input id="ob-acc-contact-linkedin" name="contact_linkedin_url" type="url" maxlength="500" placeholder="https://www.linkedin.com/in/..." class="vs-input font-mono vs-focus">
+          </div>
+        </div>
+
+        <div class="vs-row-end">
+          <button type="submit" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Enregistrer le compte cible</button>
+        </div>
+      </form>
+
+      {% if outbound_accounts %}
+      <div class="vs-desktop-only vs-table-wrap">
+        <table class="vs-table vs-table-auto">
+          <caption class="sr-only">Comptes cibles outbound enregistrés pour la rotation hebdomadaire</caption>
+          <thead>
+            <tr>
+              <th scope="col">Entreprise</th>
+              <th scope="col">Domaine</th>
+              <th scope="col">Segment</th>
+              <th scope="col">Fonction cible</th>
+              <th scope="col">Contact</th>
+              <th scope="col">Passerelle MX</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Dernier contact</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for acc in outbound_accounts %}
+            {% set safe_acc_li = safe_account_linkedin_urls.get(acc.account_id) if safe_account_linkedin_urls is defined else none %}
+            <tr>
+              <td><strong>{{ acc.company_name }}</strong></td>
+              <td class="font-mono vs-text-muted">{{ acc.domain }}</td>
+              <td><span class="vs-badge vs-badge-info">{{ archetype_labels.get(acc.archetype, acc.archetype) }}</span></td>
+              <td>{{ acc.target_role }}</td>
+              <td>
+                {% if acc.contact_name or acc.contact_email or safe_acc_li %}
+                  <div class="vs-stack-xs">
+                    {% if acc.contact_name %}<span>{{ acc.contact_name }}</span>{% endif %}
+                    {% if acc.contact_email %}<span class="font-mono vs-text-xs vs-text-muted">{{ acc.contact_email }}</span>{% endif %}
+                    {% if safe_acc_li %}
+                      <a href="{{ safe_acc_li }}" target="_blank" rel="noopener noreferrer" class="vs-link vs-text-xs vs-focus">Profil LinkedIn ↗</a>
+                    {% endif %}
+                  </div>
+                {% else %}
+                  <span class="vs-text-dim">-</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="vs-badge {% if acc.mx_gateway in ['MAILINBLACK', 'PROOFPOINT', 'MIMECAST'] %}vs-badge-warn{% elif acc.mx_gateway == 'GOOGLE' %}vs-badge-clear{% else %}vs-badge-neutral{% endif %}">
+                  {{ mx_labels.get(acc.mx_gateway, acc.mx_gateway) }}
+                </span>
+              </td>
+              <td>
+                <span class="vs-badge {% if acc.status == 'ACTIVE' %}vs-badge-clear{% elif acc.status == 'CONVERTED' %}vs-badge-info{% else %}vs-badge-neutral{% endif %}">
+                  {{ account_status_labels.get(acc.status, acc.status) }}
+                </span>
+              </td>
+              <td class="tabular-nums vs-text-dim">
+                {% if acc.last_contacted_at %}{{ acc.last_contacted_at.strftime('%d/%m/%Y') }}{% else %}Jamais contacté{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="vs-mobile-only vs-divide">
+        {% for acc in outbound_accounts %}
+        {% set safe_acc_li = safe_account_linkedin_urls.get(acc.account_id) if safe_account_linkedin_urls is defined else none %}
+        <article class="vs-mobile-card">
+          <div class="vs-row-between">
+            <strong class="vs-text-sm">{{ acc.company_name }}</strong>
+            <span class="vs-badge vs-badge-info">{{ archetype_labels.get(acc.archetype, acc.archetype) }}</span>
+          </div>
+          <div class="font-mono vs-text-xs vs-text-muted">{{ acc.domain }}</div>
+          <div class="vs-text-xs">{{ acc.target_role }}</div>
+          {% if acc.contact_name or acc.contact_email or safe_acc_li %}
+          <div class="vs-stack-xs vs-text-xs">
+            {% if acc.contact_name %}<span>{{ acc.contact_name }}</span>{% endif %}
+            {% if acc.contact_email %}<span class="font-mono vs-text-muted">{{ acc.contact_email }}</span>{% endif %}
+            {% if safe_acc_li %}
+              <a href="{{ safe_acc_li }}" target="_blank" rel="noopener noreferrer" class="vs-link vs-focus">Profil LinkedIn ↗</a>
+            {% endif %}
+          </div>
+          {% endif %}
+          <div class="vs-row-between vs-text-xs vs-text-dim tabular-nums">
+            <span>{{ mx_labels.get(acc.mx_gateway, acc.mx_gateway) }}</span>
+            <span>{% if acc.last_contacted_at %}Contacté le {{ acc.last_contacted_at.strftime('%d/%m/%Y') }}{% else %}Jamais contacté{% endif %}</span>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="vs-empty-box">Aucun compte cible enregistré pour le moment.</div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  {% if cur_tab != 'accounts' %}
+    {% if leads %}
+    <div class="vs-stack-lg">
+      {% for lead in leads %}
+      {% set sig = lead.signal %}
+      {% set drafts = lead.drafts %}
+      {% set has_safe_mailto = drafts.mailto_url and drafts.mailto_url.startswith('mailto:') and ('\r' not in drafts.mailto_url) and ('\n' not in drafts.mailto_url) %}
+      {% set has_safe_linkedin = drafts.linkedin_search_url and drafts.linkedin_search_url.startswith('https://') and ('\r' not in drafts.linkedin_search_url) and ('\n' not in drafts.linkedin_search_url) %}
+      {% set has_safe_primary_pdf = sig.primary_pdf_url and (sig.primary_pdf_url.startswith('https://www.georisques.gouv.fr/') or sig.primary_pdf_url.startswith('https://georisques.gouv.fr/')) %}
+
+      <article class="vs-card vs-ob-card">
+        <div class="vs-ob-card-head">
+          <div class="vs-stack-xs min-w-0">
+            <div class="vs-row">
+              <span class="vs-badge {% if lead.status in ['CONVERTED', 'REPLIED'] %}vs-badge-clear{% elif lead.status in ['FOLLOWUP_DUE', 'BREAKUP_DUE'] %}vs-badge-crit{% elif lead.status in ['SENT_T1', 'SENT_R1'] %}vs-badge-info{% elif lead.status in ['DISMISSED', 'SUPPRESSED_SIGNUP'] %}vs-badge-neutral{% else %}vs-badge-warn{% endif %}">
+                {{ status_labels.get(lead.status, lead.status) }}
+              </span>
+              <span class="vs-badge vs-badge-info">{{ angle_labels.get(sig.angle, sig.angle) }}</span>
+              <span class="vs-badge vs-badge-neutral tabular-nums">Score {{ sig.score }}</span>
+              <span class="vs-badge vs-badge-neutral">{{ regime_labels.get(sig.regime, sig.regime) }}</span>
+              {% if sig.is_seveso %}
+                <span class="vs-badge vs-badge-crit">{{ seveso_labels.get(sig.seveso_status, 'Seveso') }}</span>
+              {% endif %}
+              {% if sig.is_ied %}
+                <span class="vs-badge vs-badge-info">IED</span>
+              {% endif %}
+              {% if sig.suspension_risk %}
+                <span class="vs-badge vs-badge-crit">Suspension L.171-8 II</span>
+              {% endif %}
+              <span class="vs-badge {% if lead.mx_gateway in ['MAILINBLACK', 'PROOFPOINT', 'MIMECAST'] %}vs-badge-warn{% elif lead.mx_gateway == 'GOOGLE' %}vs-badge-clear{% elif lead.mx_gateway == 'MICROSOFT_365' %}vs-badge-info{% else %}vs-badge-neutral{% endif %}">
+                {{ mx_labels.get(lead.mx_gateway, lead.mx_gateway) }}
+              </span>
+              {% if drafts.lint_passed %}
+                <span class="vs-badge vs-badge-clear">linter_v7 OK</span>
+              {% else %}
+                <span class="vs-badge vs-badge-crit">linter_v7 · {{ drafts.lint_errors | length }} alerte{% if drafts.lint_errors | length > 1 %}s{% endif %}</span>
+              {% endif %}
+            </div>
+
+            <h2 class="vs-ob-title">{{ sig.catalog_site_name }}</h2>
+            <div class="vs-text-xs vs-text-dim tabular-nums">
+              {{ sig.municipality }}{% if sig.municipality %} {% endif %}({{ sig.department_code }}) · AIOT {{ sig.site_id }}
+              {% if sig.siret %} · SIRET {{ sig.siret }}{% endif %}
+              {% if sig.company_domain %} · <span class="font-mono">{{ sig.company_domain }}</span>{% endif %}
+              {% if lead.matched_account_name %} · Compte appairé : <strong>{{ lead.matched_account_name }}</strong>{% endif %}
+            </div>
+          </div>
+
+          <div class="vs-ob-launchers shrink-0">
+            {% if has_safe_mailto %}
+              <a href="{{ drafts.mailto_url }}" class="vs-btn vs-btn-sm vs-btn-primary vs-focus">Ouvrir mailto</a>
+            {% endif %}
+            {% if has_safe_linkedin %}
+              <a href="{{ drafts.linkedin_search_url }}" target="_blank" rel="noopener noreferrer" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Recherche LinkedIn ↗</a>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="vs-ob-card-body">
+          {% if sig.operator_mismatch %}
+          <div role="alert" class="vs-alert-box vs-alert-warn">
+            <strong>Écart exploitant détecté (Géorisques vs DINUM) :</strong>
+            Géorisques affiche <strong>{{ sig.catalog_site_name }}</strong> tandis que DINUM résout ce SIRET vers
+            <strong>{{ sig.dinum_legal_name | default('entité historique close') }}</strong>
+            {% if sig.open_establishments is not none %} ({{ sig.open_establishments }} établissement{% if sig.open_establishments > 1 %}s{% endif %} ouvert{% if sig.open_establishments > 1 %}s{% endif %}){% endif %}.
+            Vérifiez l'exploitant réel avant tout envoi.
+          </div>
+          {% endif %}
+
+          {% if not drafts.lint_passed and drafts.lint_errors %}
+          <div role="alert" class="vs-alert-box vs-alert-crit">
+            <strong>Alertes linter_v7 :</strong> {{ drafts.lint_errors | join(' · ') }}
+          </div>
+          {% endif %}
+
+          {% if sig.private_named_consultancies %}
+          <div class="vs-alert-box vs-alert-crit vs-ob-internal-box">
+            <span class="vs-badge vs-badge-crit">[INTERNE — NE PAS PUBLIER]</span>
+            <span>Bureaux d'études cités dans l'arrêté : <strong>{{ sig.private_named_consultancies | join(', ') }}</strong>. Ne jamais mentionner dans un email ou un message LinkedIn.</span>
+          </div>
+          {% endif %}
+
+          <!-- OCR Signal Metadata Grid -->
+          <div class="vs-ob-meta-grid">
+            <div class="vs-ob-meta-item">
+              <div class="vs-ob-meta-label">Motif OCR</div>
+              <div class="vs-text-xs"><strong>{{ cat_labels.get(sig.primary_category, sig.primary_category) }}</strong></div>
+            </div>
+            <div class="vs-ob-meta-item">
+              <div class="vs-ob-meta-label">Acte et échéance</div>
+              <div class="vs-text-xs tabular-nums">
+                {{ sig.enforcement_kind }} du {{ sig.act_date.strftime('%d/%m/%Y') }}
+                {% if sig.deadline_date %} · Échéance {{ sig.deadline_date.strftime('%d/%m/%Y') }}{% else %} · Échéance non précisée{% endif %}
+              </div>
+            </div>
+            <div class="vs-ob-meta-item">
+              <div class="vs-ob-meta-label">Non-conformités et risque</div>
+              <div class="vs-text-xs tabular-nums">
+                {{ sig.nc_count }} NC · Suspension : {% if sig.suspension_risk %}<strong class="vs-text-crit">Oui</strong>{% else %}Non{% endif %}
+              </div>
+            </div>
+            <div class="vs-ob-meta-item">
+              <div class="vs-ob-meta-label">Suivi relances</div>
+              <div class="vs-text-xs tabular-nums">
+                {% if lead.next_followup_date %}
+                  Prochaine relance : <strong>{{ lead.next_followup_date.strftime('%d/%m/%Y') }}</strong>
+                {% elif lead.sent_t1_at %}
+                  T1 envoyé le {{ lead.sent_t1_at.strftime('%d/%m/%Y') }}
+                {% else %}
+                  Aucune relance planifiée
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          {% if sig.top_nc_summary %}
+          <div class="vs-alert-box vs-alert-neutral">
+            <strong>Extrait NC principale :</strong> {{ sig.top_nc_summary }}
+          </div>
+          {% endif %}
+
+          {% if lead.notes %}
+          <div class="vs-alert-box vs-alert-info">
+            <strong>Notes fondateur :</strong> {{ lead.notes }}
+          </div>
+          {% endif %}
+
+          <!-- Official Georisques PDF Links -->
+          <div class="vs-row">
+            {% if has_safe_primary_pdf %}
+              <a href="{{ sig.primary_pdf_url }}" target="_blank" rel="noopener noreferrer" class="vs-link vs-text-xs vs-focus">Arrêté PDF officiel (Géorisques) ↗</a>
+            {% endif %}
+            {% for extra_url in sig.extra_act_urls %}
+              {% if extra_url.startswith('https://www.georisques.gouv.fr/') or extra_url.startswith('https://georisques.gouv.fr/') %}
+                <span class="vs-text-dim">·</span>
+                <a href="{{ extra_url }}" target="_blank" rel="noopener noreferrer" class="vs-link vs-text-xs vs-focus">Acte complémentaire #{{ loop.index }} ↗</a>
+              {% endif %}
+            {% endfor %}
+          </div>
+
+          <!-- Pre-Linted Draft Previews with 1-Click Copy -->
+          <div class="vs-ob-drafts-grid">
+            <div class="vs-ob-draft-box">
+              <div class="vs-ob-draft-head">
+                <span class="vs-section-heading">Email T1</span>
+                <div class="vs-row">
+                  <button type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus" data-copy-target="ob-subj-{{ lead.lead_id }}">Copier l'objet</button>
+                  <button type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus" data-copy-target="ob-email-{{ lead.lead_id }}">Copier l'email T1</button>
+                </div>
+              </div>
+              <div class="vs-ob-subject">
+                <span class="vs-text-dim">Objet :</span>
+                <span id="ob-subj-{{ lead.lead_id }}">{{ drafts.email_subject }}</span>
+              </div>
+              <pre id="ob-email-{{ lead.lead_id }}" class="vs-ob-pre">{{ drafts.email_t1_body }}</pre>
+            </div>
+
+            <div class="vs-ob-draft-box">
+              <div class="vs-ob-draft-head">
+                <span class="vs-section-heading">DM LinkedIn T1</span>
+                <button type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus" data-copy-target="ob-li-{{ lead.lead_id }}">Copier le DM LinkedIn</button>
+              </div>
+              <pre id="ob-li-{{ lead.lead_id }}" class="vs-ob-pre">{{ drafts.linkedin_dm_t1 }}</pre>
+            </div>
+          </div>
+
+          <details class="vs-details vs-ob-details" {% if cur_tab == 'followups' %}open{% endif %}>
+            <summary class="vs-focus">
+              <span>Relance J+4 et Breakup J+10</span>
+              <span class="vs-text-xs vs-text-dim">Afficher ou copier</span>
+            </summary>
+            <div class="vs-ob-drafts-grid vs-ob-details-inner">
+              <div class="vs-ob-draft-box">
+                <div class="vs-ob-draft-head">
+                  <span class="vs-section-heading">Relance J+4</span>
+                  <button type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus" data-copy-target="ob-r1-{{ lead.lead_id }}">Copier la relance J+4</button>
+                </div>
+                <pre id="ob-r1-{{ lead.lead_id }}" class="vs-ob-pre">{{ drafts.followup_r1_body }}</pre>
+              </div>
+
+              <div class="vs-ob-draft-box">
+                <div class="vs-ob-draft-head">
+                  <span class="vs-section-heading">Breakup J+10</span>
+                  <button type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus" data-copy-target="ob-breakup-{{ lead.lead_id }}">Copier le breakup J+10</button>
+                </div>
+                <pre id="ob-breakup-{{ lead.lead_id }}" class="vs-ob-pre">{{ drafts.breakup_body }}</pre>
+              </div>
+            </div>
+          </details>
+
+          <!-- CSRF-Protected Workflow Status Transitions and RGPD Delete -->
+          <div class="vs-ob-actions">
+            <div class="vs-row">
+              <form method="post" action="/admin/outbound/{{ lead.lead_id }}/status" class="vs-inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="new_status" value="SENT_T1">
+                <input type="hidden" name="return_tab" value="{{ cur_tab }}">
+                <button type="submit" class="vs-btn vs-btn-sm vs-btn-primary vs-focus">Marquer T1 envoyé (+4j)</button>
+              </form>
+
+              <form method="post" action="/admin/outbound/{{ lead.lead_id }}/status" class="vs-inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="new_status" value="SENT_R1">
+                <input type="hidden" name="return_tab" value="{{ cur_tab }}">
+                <button type="submit" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Marquer R1 envoyé (+6j)</button>
+              </form>
+
+              <form method="post" action="/admin/outbound/{{ lead.lead_id }}/status" class="vs-inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="new_status" value="REPLIED">
+                <input type="hidden" name="return_tab" value="{{ cur_tab }}">
+                <button type="submit" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Répondu</button>
+              </form>
+
+              <form method="post" action="/admin/outbound/{{ lead.lead_id }}/status" class="vs-inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="new_status" value="CONVERTED">
+                <input type="hidden" name="return_tab" value="{{ cur_tab }}">
+                <button type="submit" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Converti</button>
+              </form>
+
+              <form method="post" action="/admin/outbound/{{ lead.lead_id }}/status" class="vs-inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="new_status" value="DISMISSED">
+                <input type="hidden" name="return_tab" value="{{ cur_tab }}">
+                <button type="submit" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Ignorer</button>
+              </form>
+            </div>
+
+            <form method="post" action="/admin/outbound/{{ lead.lead_id }}/delete" class="vs-inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="return_tab" value="{{ cur_tab }}">
+              <button type="submit" class="vs-btn vs-btn-sm vs-btn-danger-ghost vs-focus">Supprimer</button>
+            </form>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <section class="vs-card">
+      <div class="vs-empty-box">Aucun lead outbound ne correspond à cette vue ou à ces filtres.</div>
+    </section>
+    {% endif %}
+  {% endif %}
+{% endblock %}

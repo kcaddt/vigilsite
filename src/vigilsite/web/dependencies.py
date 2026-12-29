@@ -23,6 +23,7 @@ from vigilsite.exceptions import (
     ForbiddenError,
 )
 from vigilsite.repositories.interfaces import CatalogRepository, TenantRepository
+from vigilsite.repositories.outbound_repo import OutboundRepository
 from vigilsite.security.csrf import (
     ANON_CSRF_COOKIE_NAME,
     generate_anon_csrf_token,
@@ -104,6 +105,16 @@ FLASH_MESSAGES: Final[dict[str, tuple[str, str]]] = {
         "warning",
     ),
     "diag_deleted": ("Diagnostic supprimé de l'historique.", "info"),
+    "outbound_status_updated": ("Statut du lead outbound mis à jour.", "success"),
+    "outbound_lead_deleted": ("Lead outbound supprimé définitivement (RGPD).", "info"),
+    "outbound_account_added": (
+        "Compte cible enregistré dans la rotation outbound.",
+        "success",
+    ),
+    "outbound_action_error": (
+        "Action outbound impossible : vérifiez les champs saisis ou rechargez la page.",
+        "warning",
+    ),
 }
 
 
@@ -127,6 +138,7 @@ class AppServices:
     settings: Settings
     tenant_repo: TenantRepository
     catalog_repo: CatalogRepository | None
+    outbound_repo: OutboundRepository
     email_sender: EmailSender
     rate_limiter: SlidingWindowRateLimiter
     auth_service: AuthService

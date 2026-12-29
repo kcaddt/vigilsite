@@ -41,6 +41,11 @@ from vigilsite.exceptions import (
 from vigilsite.repositories.firestore_tenant import FirestoreTenantRepository
 from vigilsite.repositories.interfaces import CatalogRepository, TenantRepository
 from vigilsite.repositories.memory_tenant import MemoryTenantRepository
+from vigilsite.repositories.outbound_repo import (
+    FirestoreOutboundRepository,
+    MemoryOutboundRepository,
+    OutboundRepository,
+)
 from vigilsite.repositories.sqlite_catalog import (
     SqliteCatalogRepository,
     download_catalog_from_gcs_with_generation,
@@ -55,7 +60,13 @@ from vigilsite.services.email_sender import (
     MemoryEmailSender,
     ResendEmailSender,
 )
-from vigilsite.web import routes_admin, routes_auth, routes_csv, routes_portal
+from vigilsite.web import (
+    routes_admin,
+    routes_auth,
+    routes_csv,
+    routes_outbound_admin,
+    routes_portal,
+)
 from vigilsite.web.dependencies import (
     AppServices,
     HtmlAuthRedirectError,
@@ -640,6 +651,7 @@ def create_app(
     *,
     tenant_repo: TenantRepository | None = None,
     catalog_repo: CatalogRepository | None = None,
+    outbound_repo: OutboundRepository | None = None,
     email_sender: EmailSender | None = None,
     rate_limiter: SlidingWindowRateLimiter | None = None,
     pdf_storage_client: Any | None = None,
@@ -650,6 +662,7 @@ def create_app(
         settings: Optional validated ``Settings`` instance (loads env by default).
         tenant_repo: Optional injected ``TenantRepository`` for testing/overrides.
         catalog_repo: Optional injected read-only ``CatalogRepository``.
+        outbound_repo: Optional injected ``OutboundRepository`` for founder outbound.
         email_sender: Optional injected ``EmailSender``.
         rate_limiter: Optional injected ``SlidingWindowRateLimiter``.
 
@@ -668,6 +681,17 @@ def create_app(
         )
     else:
         resolved_tenant_repo = MemoryTenantRepository()
+
+    resolved_outbound_repo: OutboundRepository
+    if outbound_repo is not None:
+        resolved_outbound_repo = outbound_repo
+    elif resolved_settings.tenant_backend == "firestore":
+        resolved_outbound_repo = FirestoreOutboundRepository(
+            project=resolved_settings.gcp_project_id,
+            database=resolved_settings.firestore_database,
+        )
+    else:
+        resolved_outbound_repo = MemoryOutboundRepository()
 
     resolved_email_sender: EmailSender
     if email_sender is not None:
@@ -699,6 +723,7 @@ def create_app(
         settings=resolved_settings,
         tenant_repo=resolved_tenant_repo,
         catalog_repo=None,
+        outbound_repo=resolved_outbound_repo,
         email_sender=resolved_email_sender,
         rate_limiter=resolved_rate_limiter,
         auth_service=auth_service,
@@ -788,5 +813,6 @@ def create_app(
     app.include_router(routes_portal.router)
     app.include_router(routes_csv.router)
     app.include_router(routes_admin.router)
+    app.include_router(routes_outbound_admin.router)
 
     return app

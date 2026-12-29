@@ -69,6 +69,19 @@
               <span class="vs-sb-badge">{{ overview.total_workspaces }}</span>
             {% endif %}
           </a>
+
+          <a href="/admin/outbound" class="vs-nav-item vs-focus-light {% if active_admin_nav == 'outbound' %}vs-nav-active{% endif %}" {% if active_admin_nav == 'outbound' %}aria-current="page"{% endif %}>
+            <span class="vs-nav-label">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+                <path d="M14 2L7 9"></path>
+                <path d="M14 2L9.5 14L7 9L2 6.5L14 2Z"></path>
+              </svg>
+              <span class="truncate">Outbound</span>
+            </span>
+            {% if outbound_queue_count is defined and outbound_queue_count > 0 %}
+              <span class="vs-sb-badge">{{ outbound_queue_count }}</span>
+            {% endif %}
+          </a>
         </nav>
 
         <div class="vs-sidebar-footer">

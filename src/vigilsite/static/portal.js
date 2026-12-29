@@ -764,4 +764,33 @@
   on(digestToggle, "change", function () {
     setText("digest-enabled-label", digestToggle.checked ? "Actives" : "En pause");
   });
+
+  /* 10. Outbound Cockpit Clipboard Copy (DOM-only, textContent only) */
+  function copyFallback(text) {
+    var ta = el("textarea", "sr-only"), ok = false;
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    document.body.appendChild(ta);
+    ta.select();
+    try { ok = document.execCommand("copy"); } catch (_e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  document.querySelectorAll("[data-copy-target]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var target = $(btn.getAttribute("data-copy-target") || "");
+      if (!target) return;
+      var text = target.textContent || "", orig = btn.getAttribute("data-copy-label") || btn.textContent || "Copier";
+      btn.setAttribute("data-copy-label", orig);
+      var done = function () {
+        btn.textContent = "Copié";
+        showToast("Texte copié dans le presse-papiers.");
+        window.clearTimeout(btn._copyTimer);
+        btn._copyTimer = window.setTimeout(function () { btn.textContent = orig; }, 1800);
+      };
+      var fail = function () { if (copyFallback(text)) done(); else showToast("Copie impossible : sélectionnez le texte manuellement."); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fail);
+      else fail();
+    });
+  });
 })();

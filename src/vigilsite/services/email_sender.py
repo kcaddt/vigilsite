@@ -22,9 +22,11 @@ import httpx
 import jinja2
 
 from vigilsite.exceptions import VigilSiteError
+from vigilsite.outbound.models import OutboundPolicyError
 
 if TYPE_CHECKING:
     from vigilsite.domain.models import CanaryRequest
+    from vigilsite.outbound.models import OutboundLead
     from vigilsite.services.digest_service import DigestPreview
 
 logger = logging.getLogger(__name__)
@@ -36,7 +38,7 @@ DEFAULT_429_BACKOFF_SECONDS: Final[float] = 1.0
 MAX_429_RETRY_AFTER_SECONDS: Final[float] = 2.0
 MAX_DIGEST_DEADLINES_IN_EMAIL: Final[int] = 5
 
-EmailKind = Literal["magic_link", "digest", "canary_alert"]
+EmailKind = Literal["magic_link", "digest", "canary_alert", "founder_outbound"]
 
 _EMAIL_JINJA_ENV: Final[jinja2.Environment] = jinja2.Environment(
     autoescape=True,
@@ -192,6 +194,152 @@ _FOUNDER_ROLLUP_HTML_TEMPLATE: Final[jinja2.Template] = _EMAIL_JINJA_ENV.from_st
     "</div></body></html>"
 )
 
+_FOUNDER_OUTBOUND_HTML_TEMPLATE: Final[jinja2.Template] = _EMAIL_JINJA_ENV.from_string(
+    "<!DOCTYPE html>"
+    '<html lang="fr"><body style="font-family:Arial,sans-serif;color:#111827;'
+    'line-height:1.5;margin:0;padding:24px;background:#f8fafc;">'
+    '<div style="max-width:680px;margin:0 auto;background:#ffffff;'
+    'border:1px solid #e2e8f0;border-radius:8px;padding:24px;">'
+    '<h1 style="font-size:19px;margin:0 0 8px 0;color:#143d2b;">'
+    "Briefing Outbound Fondateur — {{ run_date }}"
+    "</h1>"
+    '<p style="margin:0 0 16px 0;color:#334155;font-size:14px;">'
+    "{{ new_leads|length }} nouveau(x) signal(aux) prêt(s) · "
+    "{{ due_followups|length }} relance(s) due(s) · "
+    "Usage interne fondateur strict (validation humaine obligatoire avant envoi)."
+    "</p>"
+    '<p style="margin:0 0 20px 0;">'
+    '<a href="{{ admin_outbound_url }}" style="display:inline-block;background:#143d2b;'
+    "color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;"
+    'font-weight:600;font-size:14px;">Ouvrir le cockpit /admin/outbound</a>'
+    "</p>"
+    "{% if due_followups %}"
+    '<h2 style="font-size:16px;margin:20px 0 10px 0;color:#92400e;">'
+    "Relances dues ({{ due_followups|length }})"
+    "</h2>"
+    "{% for item in due_followups %}"
+    '<div style="border:1px solid #fde68a;background:#fffbeb;border-radius:6px;'
+    'padding:14px;margin:0 0 12px 0;">'
+    '<p style="margin:0 0 6px 0;font-weight:600;color:#0f172a;">'
+    "{{ item.site_name }}"
+    "{% if item.matched_account_name %} · Compte cible : {{ item.matched_account_name }}{% endif %}"
+    " · Statut {{ item.status }}"
+    "{% if item.next_followup_date %} (échéance {{ item.next_followup_date }}){% endif %}"
+    "</p>"
+    '<p style="margin:0 0 8px 0;font-size:13px;color:#475569;">'
+    "MX : {{ item.mx_gateway }} ({{ item.recommended_channel }})"
+    "{% if item.primary_pdf_url %} · "
+    '<a href="{{ item.primary_pdf_url }}" style="color:#143d2b;">PDF Géorisques</a>'
+    "{% endif %}"
+    "</p>"
+    '<pre style="white-space:pre-wrap;font-family:monospace;font-size:12px;'
+    'background:#ffffff;border:1px solid #e2e8f0;padding:10px;border-radius:4px;margin:0 0 8px 0;">'
+    "{{ item.followup_preview }}"
+    "</pre>"
+    '<p style="margin:0;font-size:13px;">'
+    "{% if item.mailto_url %}"
+    '<a href="{{ item.mailto_url }}" style="color:#143d2b;font-weight:600;">'
+    "Ouvrir brouillon e-mail</a>"
+    "{% endif %}"
+    "{% if item.mailto_url and item.linkedin_search_url %} · {% endif %}"
+    "{% if item.linkedin_search_url %}"
+    '<a href="{{ item.linkedin_search_url }}" style="color:#0369a1;font-weight:600;">'
+    "Recherche LinkedIn</a>"
+    "{% endif %}"
+    "</p>"
+    "</div>"
+    "{% endfor %}"
+    "{% endif %}"
+    '<h2 style="font-size:16px;margin:20px 0 10px 0;color:#143d2b;">'
+    "Nouveaux signaux prêts ({{ new_leads|length }})"
+    "</h2>"
+    "{% if new_leads %}"
+    "{% for item in new_leads %}"
+    '<div style="border:1px solid #e2e8f0;border-radius:6px;padding:14px;margin:0 0 14px 0;">'
+    '<p style="margin:0 0 4px 0;font-weight:700;font-size:15px;color:#0f172a;">'
+    "[Score {{ item.score }}] {{ item.site_name }}"
+    "{% if item.location %} ({{ item.location }}){% endif %}"
+    "</p>"
+    '<p style="margin:0 0 6px 0;font-size:13px;color:#334155;">'
+    "{{ item.angle }} · {{ item.enforcement_kind }} du {{ item.act_date }} · "
+    "Catégorie : {{ item.primary_category }}"
+    "{% if item.deadline_date %} · Échéance {{ item.deadline_date }}{% endif %}"
+    "{% if item.nc_count > 0 %} · {{ item.nc_count }} NC{% endif %}"
+    "{% if item.suspension_risk %} · Risque suspension L.171-8 II{% endif %}"
+    "</p>"
+    "{% if item.operator_mismatch %}"
+    '<p style="margin:0 0 6px 0;font-size:12px;color:#991b1b;background:#fef2f2;'
+    'padding:6px 8px;border-radius:4px;">'
+    "Attention écart exploitant : SIRET résolu sur DINUM vers {{ item.dinum_legal_name }} "
+    "(ne pas attribuer à l'ancien exploitant)."
+    "</p>"
+    "{% endif %}"
+    "{% if item.matched_account_name %}"
+    '<p style="margin:0 0 6px 0;font-size:13px;color:#143d2b;">'
+    "<strong>Compte cible en rotation :</strong> {{ item.matched_account_name }}"
+    "</p>"
+    "{% endif %}"
+    '<p style="margin:0 0 6px 0;font-size:13px;color:#475569;">'
+    "Passerelle MX : <strong>{{ item.mx_gateway }}</strong> "
+    "({{ item.recommended_channel }})"
+    "{% if item.primary_pdf_url %} · "
+    '<a href="{{ item.primary_pdf_url }}" style="color:#143d2b;">PDF officiel</a>'
+    "{% endif %}"
+    "{% for extra_url in item.extra_act_urls %} · "
+    '<a href="{{ extra_url }}" style="color:#143d2b;">PDF #{{ loop.index + 1 }}</a>'
+    "{% endfor %}"
+    "</p>"
+    "{% if item.private_consultancies %}"
+    '<p style="margin:0 0 8px 0;font-size:12px;color:#92400e;background:#fffbeb;'
+    'padding:6px 8px;border-radius:4px;">'
+    "[INTERNE — NE PAS PUBLIER] BE cités dans l'inspection : {{ item.private_consultancies }}"
+    "</p>"
+    "{% endif %}"
+    "{% if item.top_nc_summary %}"
+    '<p style="margin:0 0 8px 0;font-size:13px;color:#334155;">'
+    "<strong>Synthèse OCR :</strong> {{ item.top_nc_summary }}"
+    "</p>"
+    "{% endif %}"
+    '<p style="margin:0 0 4px 0;font-size:12px;font-weight:600;color:#0f172a;">'
+    "Objet e-mail T1 : {{ item.email_subject }}"
+    "</p>"
+    '<pre style="white-space:pre-wrap;font-family:monospace;font-size:12px;'
+    'background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:4px;margin:0 0 8px 0;">'
+    "{{ item.email_t1_body }}"
+    "</pre>"
+    '<p style="margin:0 0 4px 0;font-size:12px;font-weight:600;color:#0f172a;">'
+    "DM LinkedIn T1 :"
+    "</p>"
+    '<pre style="white-space:pre-wrap;font-family:monospace;font-size:12px;'
+    "background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:4px;"
+    'margin:0 0 10px 0;">'
+    "{{ item.linkedin_dm_t1 }}"
+    "</pre>"
+    '<p style="margin:0;font-size:13px;">'
+    "{% if item.mailto_url %}"
+    '<a href="{{ item.mailto_url }}" style="display:inline-block;background:#143d2b;'
+    "color:#ffffff;text-decoration:none;padding:6px 12px;border-radius:4px;"
+    'font-weight:600;margin-right:8px;">Ouvrir mailto:</a>'
+    "{% endif %}"
+    "{% if item.linkedin_search_url %}"
+    '<a href="{{ item.linkedin_search_url }}" style="display:inline-block;background:#0369a1;'
+    "color:#ffffff;text-decoration:none;padding:6px 12px;border-radius:4px;"
+    'font-weight:600;">Recherche LinkedIn</a>'
+    "{% endif %}"
+    "</p>"
+    "</div>"
+    "{% endfor %}"
+    "{% else %}"
+    '<p style="margin:0 0 12px 0;font-size:14px;color:#475569;">'
+    "Aucun nouveau signal qualifié cette semaine."
+    "</p>"
+    "{% endif %}"
+    '<p style="font-size:11px;color:#64748b;margin:16px 0 0 0;">'
+    "Briefing interne fondateur VigilSite — ne jamais envoyer d'e-mail de prospection via Resend."
+    "</p>"
+    "</div></body></html>"
+)
+
 
 class EmailDeliveryError(VigilSiteError):
     """Raised when an upstream transactional email provider fails delivery."""
@@ -258,6 +406,88 @@ def _validate_app_base_url(app_base_url: str) -> str:
     """Validate and normalize ``app_base_url`` for links embedded inside emails."""
     validated = _validate_magic_link_url(app_base_url)
     return validated.rstrip("/")
+
+
+def _validate_admin_outbound_url(admin_outbound_url: str) -> str:
+    """Validate ``admin_outbound_url`` strictly to HTTPS or local dev HTTP."""
+    try:
+        return _validate_magic_link_url(admin_outbound_url)
+    except ValueError as exc:
+        msg = (
+            "admin_outbound_url must use https:// (or http://127.0.0.1 / http://localhost in dev)."
+        )
+        raise OutboundPolicyError(msg) from exc
+
+
+def _safe_outbound_https_href(raw_url: str) -> str | None:
+    """Return ``raw_url`` only when it is a safe HTTPS URL without credentials or whitespace."""
+    if not raw_url or any(ord(ch) < 32 or ord(ch) == 127 or ch.isspace() for ch in raw_url):
+        return None
+    parsed = urlsplit(raw_url)
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        return None
+    return raw_url
+
+
+def _safe_outbound_mailto_href(raw_url: str) -> str | None:
+    """Return ``raw_url`` only when it is a safe ``mailto:`` URI without control chars."""
+    if not raw_url or any(ord(ch) < 32 or ord(ch) == 127 or ch.isspace() for ch in raw_url):
+        return None
+    if not raw_url.startswith("mailto:"):
+        return None
+    return raw_url
+
+
+def _enforce_founder_recipient_allowlist(
+    recipient_email: str,
+    allowed_founder_emails: Collection[str],
+) -> str:
+    """Fail-closed Resend AUP guard ensuring outbound briefings only target founder admins.
+
+    Args:
+        recipient_email: Proposed recipient email address.
+        allowed_founder_emails: Configured allowlist of founder admin email addresses.
+
+    Returns:
+        Normalized lowercase recipient email confirmed to be in ``allowed_founder_emails``.
+
+    Raises:
+        OutboundPolicyError: If the allowlist is empty, ``recipient_email`` is malformed,
+            or the normalized recipient is not present in the normalized allowlist.
+    """
+    normalized_allowlist: set[str] = set()
+    for raw_allowed in allowed_founder_emails:
+        if not raw_allowed or not raw_allowed.strip():
+            continue
+        try:
+            normalized_allowlist.add(_normalize_recipient_email(raw_allowed))
+        except ValueError as exc:
+            msg = "allowed_founder_emails contains an invalid email address."
+            raise OutboundPolicyError(msg) from exc
+
+    if not normalized_allowlist:
+        msg = "Founder outbound briefing blocked: allowed_founder_emails allowlist is empty."
+        raise OutboundPolicyError(msg)
+
+    try:
+        normalized_recipient = _normalize_recipient_email(recipient_email)
+    except ValueError as exc:
+        msg = "Founder outbound briefing blocked: recipient_email is invalid."
+        raise OutboundPolicyError(msg) from exc
+
+    if normalized_recipient not in normalized_allowlist:
+        msg = (
+            "Founder outbound briefing blocked: recipient is not in allowed_founder_emails "
+            "(cold outreach via Resend is strictly prohibited)."
+        )
+        raise OutboundPolicyError(msg)
+
+    return normalized_recipient
 
 
 def _format_date_fr(value: date | None) -> str:
@@ -561,6 +791,161 @@ def _render_canary_alert_email(
     return subject, text_body, html_body
 
 
+def _build_outbound_lead_view(lead: OutboundLead) -> dict[str, object]:
+    """Build an auto-escaped template view dictionary with strictly validated hrefs."""
+    sig = lead.signal
+    loc_parts = [
+        part
+        for part in (
+            sig.municipality.strip(),
+            sig.department_code.strip() if sig.department_code.upper() != "UNKNOWN" else "",
+        )
+        if part
+    ]
+    safe_extra_urls = [
+        safe_url
+        for raw_url in sig.extra_act_urls
+        if (safe_url := _safe_outbound_https_href(raw_url)) is not None
+    ]
+    followup_preview = (
+        lead.drafts.breakup_body if lead.status == "SENT_R1" else lead.drafts.followup_r1_body
+    )
+    return {
+        "lead_id": _sanitize_header_text(lead.lead_id),
+        "site_name": _sanitize_header_text(sig.catalog_site_name),
+        "dinum_legal_name": _sanitize_header_text(sig.dinum_legal_name or ""),
+        "operator_mismatch": sig.operator_mismatch,
+        "location": _sanitize_header_text(", ".join(loc_parts)),
+        "angle": _sanitize_header_text(sig.angle),
+        "score": sig.score,
+        "enforcement_kind": _sanitize_header_text(sig.enforcement_kind),
+        "act_date": sig.act_date.isoformat(),
+        "primary_category": _sanitize_header_text(sig.primary_category),
+        "deadline_date": _format_date_fr(sig.deadline_date),
+        "nc_count": sig.nc_count,
+        "suspension_risk": sig.suspension_risk,
+        "top_nc_summary": _sanitize_header_text(sig.top_nc_summary)[:400],
+        "matched_account_name": _sanitize_header_text(lead.matched_account_name or ""),
+        "mx_gateway": _sanitize_header_text(lead.mx_gateway),
+        "recommended_channel": _sanitize_header_text(lead.recommended_channel),
+        "status": _sanitize_header_text(lead.status),
+        "next_followup_date": _format_date_fr(lead.next_followup_date),
+        "primary_pdf_url": _safe_outbound_https_href(sig.primary_pdf_url),
+        "extra_act_urls": safe_extra_urls,
+        "private_consultancies": ", ".join(
+            _sanitize_header_text(firm) for firm in sig.private_named_consultancies if firm.strip()
+        ),
+        "email_subject": _sanitize_header_text(lead.drafts.email_subject),
+        "email_t1_body": lead.drafts.email_t1_body,
+        "linkedin_dm_t1": lead.drafts.linkedin_dm_t1,
+        "followup_preview": followup_preview,
+        "mailto_url": _safe_outbound_mailto_href(lead.drafts.mailto_url),
+        "linkedin_search_url": _safe_outbound_https_href(lead.drafts.linkedin_search_url),
+    }
+
+
+def render_founder_outbound_briefing_bodies(
+    *,
+    run_date: date | str,
+    new_leads: Sequence[OutboundLead],
+    due_followups: Sequence[OutboundLead],
+    admin_outbound_url: str,
+) -> tuple[str, str, str]:
+    """Render subject, auto-escaped HTML, and plain-text bodies for the founder outbound briefing.
+
+    Validates ``admin_outbound_url`` and every rendered ``<a href>`` link strictly
+    to ``mailto:`` or ``https://``, and confines any ``private_named_consultancies``
+    strictly to internal founder metadata marked ``[INTERNE — NE PAS PUBLIER]``.
+
+    Args:
+        run_date: Execution calendar date or ISO ``YYYY-MM-DD`` string.
+        new_leads: Newly prepared lint-passing leads for founder review.
+        due_followups: Existing leads currently due for ``J+4`` or ``J+10`` follow-up.
+        admin_outbound_url: Validated URL to the private ``/admin/outbound`` cockpit.
+
+    Returns:
+        Tuple of ``(subject, html_body, text_body)``.
+
+    Raises:
+        OutboundPolicyError: If ``admin_outbound_url`` fails scheme/format validation.
+    """
+    safe_admin_url = _validate_admin_outbound_url(admin_outbound_url)
+    run_date_str = _sanitize_header_text(
+        run_date.isoformat() if isinstance(run_date, date) else str(run_date)
+    )
+    subject = _sanitize_header_text(
+        f"[VigilSite Outbound] Briefing {run_date_str} — "
+        f"{len(new_leads)} signaux, {len(due_followups)} relances"
+    )
+
+    new_lead_views = [_build_outbound_lead_view(lead) for lead in new_leads]
+    due_views = [_build_outbound_lead_view(lead) for lead in due_followups]
+
+    html_body = _FOUNDER_OUTBOUND_HTML_TEMPLATE.render(
+        run_date=run_date_str,
+        admin_outbound_url=safe_admin_url,
+        new_leads=new_lead_views,
+        due_followups=due_views,
+    )
+
+    text_lines: list[str] = [
+        f"Briefing Outbound Fondateur VigilSite ({run_date_str})",
+        f"{len(new_leads)} nouveau(x) signal(aux) prêt(s) | {len(due_followups)} relance(s) due(s)",
+        f"Cockpit privé : {safe_admin_url}",
+        "",
+    ]
+    if due_views:
+        text_lines.append("RELANCES DUES :")
+        for item in due_views:
+            acct_part = (
+                f" | Compte cible : {item['matched_account_name']}"
+                if item["matched_account_name"]
+                else ""
+            )
+            text_lines.append(
+                f"- {item['site_name']}{acct_part} | {item['status']} "
+                f"(échéance {item['next_followup_date']}) | MX {item['mx_gateway']}"
+            )
+            text_lines.append(str(item["followup_preview"]))
+            if item["linkedin_search_url"]:
+                text_lines.append(f"  LinkedIn : {item['linkedin_search_url']}")
+            text_lines.append("")
+
+    text_lines.append("NOUVEAUX SIGNAUX PRÊTS :")
+    if not new_lead_views:
+        text_lines.append("Aucun nouveau signal qualifié cette semaine.")
+    for item in new_lead_views:
+        loc_part = f" ({item['location']})" if item["location"] else ""
+        text_lines.append(
+            f"- [Score {item['score']}] {item['site_name']}{loc_part} | "
+            f"{item['angle']} | {item['enforcement_kind']} du {item['act_date']}"
+        )
+        if item["operator_mismatch"]:
+            text_lines.append(
+                f"  ATTENTION ÉCART EXPLOITANT : DINUM={item['dinum_legal_name']} "
+                "(ne pas attribuer à l'ancien exploitant)"
+            )
+        if item["matched_account_name"]:
+            text_lines.append(f"  Compte cible : {item['matched_account_name']}")
+        text_lines.append(f"  MX : {item['mx_gateway']} ({item['recommended_channel']})")
+        if item["primary_pdf_url"]:
+            text_lines.append(f"  PDF officiel : {item['primary_pdf_url']}")
+        if item["private_consultancies"]:
+            text_lines.append(
+                f"  [INTERNE — NE PAS PUBLIER] BE cités : {item['private_consultancies']}"
+            )
+        text_lines.append(f"  Objet T1 : {item['email_subject']}")
+        text_lines.append(str(item["email_t1_body"]))
+        text_lines.append("  --- DM LinkedIn T1 ---")
+        text_lines.append(str(item["linkedin_dm_t1"]))
+        if item["linkedin_search_url"]:
+            text_lines.append(f"  Recherche LinkedIn : {item['linkedin_search_url']}")
+        text_lines.append("")
+
+    text_body = "\n".join(text_lines)
+    return subject, html_body, text_body
+
+
 @runtime_checkable
 class EmailSender(Protocol):
     """Transactional email delivery interface for VigilSite."""
@@ -616,6 +1001,36 @@ class EmailSender(Protocol):
             event_type: Canary signal type (e.g. ``SIGNUP_PRO``).
             workspace_name: Workspace name or domain label.
             summary: Human-readable commercial/activity summary.
+        """
+        ...
+
+    def send_founder_outbound_briefing(
+        self,
+        recipient_email: str,
+        *,
+        allowed_founder_emails: Collection[str],
+        run_date: date | str,
+        new_leads: Sequence[OutboundLead],
+        due_followups: Sequence[OutboundLead],
+        admin_outbound_url: str,
+    ) -> None:
+        """Send a private weekly outbound briefing strictly to an allowlisted founder admin.
+
+        Enforces a fail-closed Resend AUP guard: raises ``OutboundPolicyError``
+        whenever ``allowed_founder_emails`` is empty or ``recipient_email`` is
+        not in ``allowed_founder_emails``.
+
+        Args:
+            recipient_email: Target founder admin email address.
+            allowed_founder_emails: Non-empty allowlist of authorized founder emails.
+            run_date: Execution calendar date or ISO string.
+            new_leads: Newly synthesized lint-passing leads ready for human review.
+            due_followups: Leads currently due for ``J+4`` or ``J+10`` follow-up.
+            admin_outbound_url: Validated URL to ``/admin/outbound``.
+
+        Raises:
+            OutboundPolicyError: If the allowlist is empty, recipient is not
+                allowlisted, or ``admin_outbound_url`` is unsafe.
         """
         ...
 
@@ -714,6 +1129,38 @@ class MemoryEmailSender:
         with self._lock:
             self._messages.append(record)
         logger.debug("Recorded canary_alert email in MemoryEmailSender.")
+
+    def send_founder_outbound_briefing(
+        self,
+        recipient_email: str,
+        *,
+        allowed_founder_emails: Collection[str],
+        run_date: date | str,
+        new_leads: Sequence[OutboundLead],
+        due_followups: Sequence[OutboundLead],
+        admin_outbound_url: str,
+    ) -> None:
+        """Enforce fail-closed founder allowlist and record an outbound briefing in memory."""
+        safe_recipient = _enforce_founder_recipient_allowlist(
+            recipient_email,
+            allowed_founder_emails,
+        )
+        subject, html_body, text_body = render_founder_outbound_briefing_bodies(
+            run_date=run_date,
+            new_leads=new_leads,
+            due_followups=due_followups,
+            admin_outbound_url=admin_outbound_url,
+        )
+        record = SentEmail(
+            kind="founder_outbound",
+            to_emails=(safe_recipient,),
+            subject=subject,
+            text_body=text_body,
+            html_body=html_body,
+        )
+        with self._lock:
+            self._messages.append(record)
+        logger.debug("Recorded founder_outbound email in MemoryEmailSender.")
 
 
 class ResendEmailSender:
@@ -824,6 +1271,35 @@ class ResendEmailSender:
         self._post_email(
             kind="canary_alert",
             recipients=recipients,
+            subject=subject,
+            text_body=text_body,
+            html_body=html_body,
+        )
+
+    def send_founder_outbound_briefing(
+        self,
+        recipient_email: str,
+        *,
+        allowed_founder_emails: Collection[str],
+        run_date: date | str,
+        new_leads: Sequence[OutboundLead],
+        due_followups: Sequence[OutboundLead],
+        admin_outbound_url: str,
+    ) -> None:
+        """Enforce fail-closed founder allowlist and send outbound briefing via Resend."""
+        safe_recipient = _enforce_founder_recipient_allowlist(
+            recipient_email,
+            allowed_founder_emails,
+        )
+        subject, html_body, text_body = render_founder_outbound_briefing_bodies(
+            run_date=run_date,
+            new_leads=new_leads,
+            due_followups=due_followups,
+            admin_outbound_url=admin_outbound_url,
+        )
+        self._post_email(
+            kind="founder_outbound",
+            recipients=[safe_recipient],
             subject=subject,
             text_body=text_body,
             html_body=html_body,

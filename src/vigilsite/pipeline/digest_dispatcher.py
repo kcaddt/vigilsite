@@ -32,6 +32,8 @@ from zoneinfo import ZoneInfo
 from vigilsite.config import Settings
 from vigilsite.domain.models import DeadlineEntry, SiteSummary, Workspace
 from vigilsite.exceptions import VigilSiteError
+from vigilsite.outbound.models import OutboundPolicyError
+from vigilsite.outbound.service import OutboundRunSummary, OutboundService
 from vigilsite.repositories.firestore_tenant import FirestoreTenantRepository
 from vigilsite.repositories.interfaces import (
     CatalogRepository,
@@ -39,6 +41,11 @@ from vigilsite.repositories.interfaces import (
     TenantRepository,
 )
 from vigilsite.repositories.memory_tenant import MemoryTenantRepository
+from vigilsite.repositories.outbound_repo import (
+    FirestoreOutboundRepository,
+    MemoryOutboundRepository,
+    OutboundRepository,
+)
 from vigilsite.repositories.sqlite_catalog import (
     SqliteCatalogRepository,
     download_catalog_from_gcs_with_generation,
@@ -424,6 +431,103 @@ def run_digest_dispatch(
     )
 
 
+def run_founder_outbound_dispatch(
+    *,
+    catalog_path: Path,
+    outbound_repo: OutboundRepository,
+    tenant_repo: TenantRepository,
+    email_sender: EmailSender,
+    settings: Settings,
+    dry_run: bool = False,
+    dinum_offline: bool = False,
+    mx_offline: bool = False,
+    now: datetime | None = None,
+    reference_date: date | None = None,
+) -> OutboundRunSummary:
+    """Run the weekly automated founder outbound pipeline reusing a local ``catalog.sqlite``.
+
+    Enforces atomic weekly email idempotency via ``tenant_repo.claim_digest_delivery``
+    (key ``founder:outbound:<YYYY-Www>``) and fails closed with ``OutboundPolicyError``
+    if ``settings.founder_admin_email_set`` is empty during a live run.
+
+    Args:
+        catalog_path: Already-downloaded local ``catalog.sqlite`` or ``.sqlite.gz`` path.
+        outbound_repo: Outbound persistence backend matching ``settings.tenant_backend``.
+        tenant_repo: Tenant repository used for ``SIGNUP_PRO`` suppression and idempotency.
+        email_sender: Transactional email sender for founder-only Monday briefings.
+        settings: Validated runtime application settings.
+        dry_run: When True, performs zero writes and sends zero emails.
+        dinum_offline: When True, skips live DINUM HTTP lookups.
+        mx_offline: When True, skips live Cloudflare DoH MX lookups.
+        now: Optional UTC execution timestamp.
+        reference_date: Optional calendar reference date (defaults to Europe/Paris date).
+
+    Returns:
+        Non-PII ``OutboundRunSummary`` counters.
+    """
+    ts = _ensure_utc(now)
+    ref_date = (
+        reference_date if reference_date is not None else ts.astimezone(EUROPE_PARIS_TZ).date()
+    )
+    period_key = _compute_period_key("weekly", ref_date)
+
+    send_email = False
+    delivery_key = f"founder:outbound:{period_key}"
+    if not dry_run:
+        founder_emails = sorted(settings.founder_admin_email_set)
+        if not founder_emails:
+            msg = (
+                "Cannot dispatch founder outbound briefing: "
+                "settings.founder_admin_emails allowlist is empty."
+            )
+            raise OutboundPolicyError(msg)
+        send_email = tenant_repo.claim_digest_delivery(
+            delivery_key,
+            workspace_id=FOUNDER_ROLLUP_WORKSPACE_ID,
+            cadence="founder_outbound",
+            period_key=period_key,
+            recipient_count=len(founder_emails),
+            now=ts,
+        )
+
+    service = OutboundService(
+        outbound_repo=outbound_repo,
+        settings=settings,
+        tenant_repo=tenant_repo,
+        email_sender=email_sender,
+        now_fn=lambda: ts,
+    )
+    try:
+        summary = service.run_weekly_pipeline(
+            catalog_path,
+            ref_date=ref_date,
+            dry_run=dry_run,
+            send_founder_email=send_email,
+            dinum_offline=dinum_offline,
+            mx_offline=mx_offline,
+        )
+    except Exception:
+        if send_email:
+            _mark_delivery_outcome(
+                tenant_repo,
+                delivery_key=delivery_key,
+                status="failed",
+                sent_count=0,
+                now=ts,
+            )
+        raise
+
+    if send_email:
+        _mark_delivery_outcome(
+            tenant_repo,
+            delivery_key=delivery_key,
+            status="sent",
+            sent_count=summary.founder_emails_sent,
+            now=ts,
+        )
+    return summary
+
+
 def _build_arg_parser() -> argparse.ArgumentParser:
     """Construct CLI parser for ``python -m vigilsite.pipeline.digest_dispatcher``."""
     parser = argparse.ArgumentParser(
@@ -433,13 +537,23 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--cadence",
         choices=("weekly", "daily"),
-        required=True,
+        default=None,
         help="Digest schedule to dispatch ('weekly' or 'daily').",
     )
     parser.add_argument(
         "--founder-rollup",
         action="store_true",
         help="Also send 1 daily rollup email of new SIGNUP_PRO and QUOTA_80PCT signals.",
+    )
+    parser.add_argument(
+        "--founder-outbound",
+        action="store_true",
+        help="Run the weekly founder outbound pipeline reusing the loaded catalog.sqlite.",
+    )
+    parser.add_argument(
+        "--outbound-offline",
+        action="store_true",
+        help="Skip live DINUM and DoH MX network lookups when running --founder-outbound.",
     )
     parser.add_argument(
         "--dry-run",
@@ -469,6 +583,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
     args = _build_arg_parser().parse_args(argv)
+    if args.cadence is None and not args.founder_outbound:
+        logger.error("Specify --cadence ('weekly'|'daily') and/or --founder-outbound.")
+        return 2
     if args.max_emails is not None and not (1 <= args.max_emails <= 500):
         logger.error("--max-emails must be between 1 and 500.")
         return 2
@@ -486,6 +603,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         if settings.tenant_backend == "firestore"
         else MemoryTenantRepository()
+    )
+    outbound_repo: OutboundRepository = (
+        FirestoreOutboundRepository(
+            project=settings.gcp_project_id,
+            database=settings.firestore_database,
+        )
+        if settings.tenant_backend == "firestore"
+        else MemoryOutboundRepository()
     )
     email_sender: EmailSender = (
         ResendEmailSender(
@@ -513,18 +638,35 @@ def main(argv: Sequence[str] | None = None) -> int:
                 append_generation_suffix=True,
             )
 
-        catalog_repo = SqliteCatalogRepository(catalog_path)
-        result = run_digest_dispatch(
-            tenant_repo=tenant_repo,
-            catalog_repo=catalog_repo,
-            email_sender=email_sender,
-            settings=settings,
-            cadence=args.cadence,
-            founder_rollup=bool(args.founder_rollup),
-            dry_run=bool(args.dry_run),
-            max_emails=args.max_emails,
-        )
-        logger.info("Digest dispatch completed: %s", json.dumps(asdict(result), sort_keys=True))
+        if args.cadence is not None:
+            catalog_repo = SqliteCatalogRepository(catalog_path)
+            result = run_digest_dispatch(
+                tenant_repo=tenant_repo,
+                catalog_repo=catalog_repo,
+                email_sender=email_sender,
+                settings=settings,
+                cadence=args.cadence,
+                founder_rollup=bool(args.founder_rollup),
+                dry_run=bool(args.dry_run),
+                max_emails=args.max_emails,
+            )
+            logger.info("Digest dispatch completed: %s", json.dumps(asdict(result), sort_keys=True))
+
+        if args.founder_outbound:
+            outbound_summary = run_founder_outbound_dispatch(
+                catalog_path=catalog_path,
+                outbound_repo=outbound_repo,
+                tenant_repo=tenant_repo,
+                email_sender=email_sender,
+                settings=settings,
+                dry_run=bool(args.dry_run),
+                dinum_offline=bool(args.outbound_offline),
+                mx_offline=bool(args.outbound_offline),
+            )
+            logger.info(
+                "Founder outbound dispatch completed: %s",
+                json.dumps(outbound_summary.model_dump(mode="json"), sort_keys=True),
+            )
         return 0
     except VigilSiteError as exc:
         logger.error("Digest dispatch aborted (%s).", exc.error_code)
