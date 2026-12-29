@@ -20,9 +20,12 @@ Hard invariants:
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import re
+import sqlite3
+import tempfile
 import time
 import unicodedata
 import urllib.parse
@@ -33,7 +36,12 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
-from census_2026 import DIGEST_ELIGIBLE_KINDS, DigestCandidate, _digest_candidate_from_dict
+from census_2026 import (
+    DIGEST_ELIGIBLE_KINDS,
+    DigestCandidate,
+    _digest_candidate_from_dict,
+    classify_enforcement_kind,
+)
 from enrich_history import is_readable_native_text
 from extract_sample import GeminiExtractionError, _extract_native_pdf_text, strip_pii
 from probe_and_fetch import (
@@ -46,6 +54,7 @@ from probe_and_fetch import (
     download_pdf,
     inspect_pdf,
     safe_resolve_under,
+    validate_pdf_url,
 )
 
 OutboundAngle = Literal[
@@ -71,6 +80,23 @@ DEFAULT_OUT_DIR = Path("data/founder_digest")
 DEFAULT_PDF_CACHE_DIR = Path("data/founder_digest/inspections_cache")
 DEFAULT_DINUM_CACHE_FILE = Path("data/founder_digest/dinum_cache.json")
 DINUM_CACHE_TTL_DAYS = 30
+MAX_SQLITE_GZ_UNCOMPRESSED_BYTES = 200 * 1024 * 1024
+_SQLITE_MAGIC = b"SQLite format 3\x00"
+_DROM_DEPT_PREFIXES: tuple[str, ...] = ("971", "972", "973", "974", "976")
+_SSP_CATALOG_CATEGORIES: frozenset[str] = frozenset(
+    {"SOIL_GROUNDWATER", "PFAS_HAZARDOUS_SUBSTANCES"}
+)
+_RUBRIQUE_4DIGIT_RE = re.compile(r"^\d{4}")
+_RUBRIQUE_4DIGIT_TOKEN_RE = re.compile(r"(?<!\d)\d{4}(?!\d)")
+_CATALOG_SITES_QUERY = (
+    "SELECT s.site_id, s.siret, s.siren, s.name, s.city, s.dept, s.regime, s.seveso, "
+    "s.is_ied, s.is_national_priority, s.act_date, s.status_code, s.status_label, "
+    "s.lifted_date, s.sanction_date, s.primary_category, s.pdf_url, s.pdf_doc_id, "
+    "s.georisques_date_maj, s.rubriques_json, s.ncs_json, s.timeline_json, "
+    "f.rubriques_text "
+    "FROM sites s "
+    "LEFT JOIN sites_fts f ON f.site_id = s.site_id"
+)
 
 NOISE_AGRI_PREFIX = "21"
 NOISE_QUARRY_RUBRIQUES: frozenset[str] = frozenset({"2510", "2515", "2516", "2517"})
@@ -372,29 +398,314 @@ def _empty_be_signal(status: PdfScanStatus = "NOT_CHECKED") -> BeSignalResult:
     )
 
 
-def load_candidates(paths: Sequence[Path]) -> list[DigestCandidate]:
-    """Load and deduplicate digest candidates from one or more JSONL files.
+def _is_sqlite_catalog_path(path: Path) -> bool:
+    """Return True when ``path`` has a SQLite or gzipped SQLite extension."""
+    low = path.name.lower()
+    return low.endswith((".sqlite", ".db", ".sqlite3", ".sqlite.gz", ".db.gz", ".sqlite3.gz"))
 
-    Supports both ``digest_candidates.jsonl`` sidecars and legacy ``manifest.jsonl``
-    files. When duplicate ``(site_id, url)`` pairs appear across files, records
-    carrying richer metadata (first occurrence) take precedence.
+
+def _verify_sqlite_header(db_path: Path) -> None:
+    """Confirm that ``db_path`` starts with the 16-byte SQLite 3 magic header."""
+    try:
+        with db_path.open("rb") as fh:
+            header = fh.read(len(_SQLITE_MAGIC))
+    except OSError as exc:
+        raise DigestError(f"Failed to read SQLite file {db_path.name}: {exc}") from exc
+    if header != _SQLITE_MAGIC:
+        raise DigestError(f"Invalid SQLite database header in {db_path.name}.")
+
+
+def _decompress_gzip_bounded(gz_path: Path, dest_path: Path, max_bytes: int) -> None:
+    """Decompress a ``.sqlite.gz`` archive with a strict uncompressed byte cap."""
+    total = 0
+    try:
+        with gzip.open(gz_path, "rb") as src, dest_path.open("wb") as dst:
+            while chunk := src.read(65_536):
+                total += len(chunk)
+                if total > max_bytes:
+                    raise DigestError(
+                        f"Decompressed SQLite catalog exceeded size limit ({max_bytes} bytes)."
+                    )
+                dst.write(chunk)
+    except (OSError, EOFError, gzip.BadGzipFile) as exc:
+        raise DigestError(f"Failed to decompress gzip SQLite catalog {gz_path.name}: {exc}") from (
+            exc
+        )
+
+
+def _extract_rubrique_codes_from_catalog(
+    raw_json: str,
+    rubriques_text: str = "",
+) -> tuple[str, ...]:
+    """Parse unique sorted 4-digit ICPE rubrique codes from JSON and FTS fallback text."""
+    codes: set[str] = set()
+    try:
+        items = json.loads(raw_json or "[]")
+    except json.JSONDecodeError:
+        items = []
+    if isinstance(items, list):
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            match = _RUBRIQUE_4DIGIT_RE.match(str(item.get("code") or "").strip())
+            if match:
+                codes.add(match.group(0))
+    # Fallback to sites_fts.rubriques_text when catalog rows omitted rubriques_detailed
+    # (in that case builder.py writes only pure rubrique codes, including 1978 solvents).
+    if not codes and rubriques_text:
+        for token in _RUBRIQUE_4DIGIT_TOKEN_RE.findall(rubriques_text):
+            codes.add(token)
+    return tuple(sorted(codes))
+
+
+def _ssp_category_suffix(primary_category: str, ncs_json: str) -> str:
+    """Return a clean French SSP/PFAS cue suffix when pre-extracted categories match."""
+    categories: set[str] = set()
+    if primary_category in _SSP_CATALOG_CATEGORIES:
+        categories.add(primary_category)
+    try:
+        items = json.loads(ncs_json or "[]")
+    except json.JSONDecodeError:
+        items = []
+    if isinstance(items, list):
+        for item in items:
+            if isinstance(item, dict):
+                cat = str(item.get("category") or "")
+                if cat in _SSP_CATALOG_CATEGORIES:
+                    categories.add(cat)
+    tags: list[str] = []
+    if "SOIL_GROUNDWATER" in categories:
+        tags.append("sols/eaux souterraines")
+    if "PFAS_HAZARDOUS_SUBSTANCES" in categories:
+        tags.append("PFAS")
+    return f" ({', '.join(tags)})" if tags else ""
+
+
+def _catalog_row_to_candidates(row: sqlite3.Row) -> list[DigestCandidate]:
+    """Convert one ``sites`` row from ``catalog.sqlite`` into ``DigestCandidate`` records."""
+    site_id = str(row["site_id"] or "").strip()
+    if not site_id:
+        return []
+
+    status_code = str(row["status_code"] or "NONE").strip().upper()
+    dept = str(row["dept"] or "UNKNOWN").strip() or "UNKNOWN"
+    is_metro = not dept.startswith(_DROM_DEPT_PREFIXES)
+    seveso_status = str(row["seveso"] or "NON_SEVESO").strip().upper()
+    is_seveso = seveso_status in ("SEUIL_HAUT", "SEUIL_BAS")
+    rubriques = _extract_rubrique_codes_from_catalog(
+        str(row["rubriques_json"] or "[]"),
+        str(row["rubriques_text"] or ""),
+    )
+    ssp_suffix = _ssp_category_suffix(
+        str(row["primary_category"] or ""), str(row["ncs_json"] or "[]")
+    )
+
+    try:
+        timeline_raw = json.loads(str(row["timeline_json"] or "[]"))
+    except json.JSONDecodeError:
+        timeline_raw = []
+    timeline = (
+        [ev for ev in timeline_raw if isinstance(ev, dict)]
+        if isinstance(timeline_raw, list)
+        else []
+    )
+
+    inspections: list[tuple[str, str]] = []
+    seen_insp_urls: set[str] = set()
+    lifting_dates: list[str] = []
+    sanction_dates: list[str] = []
+    if row["lifted_date"]:
+        lifting_dates.append(str(row["lifted_date"]))
+    if row["sanction_date"]:
+        sanction_dates.append(str(row["sanction_date"]))
+
+    enforcement_events: list[tuple[str, str, str, str, str]] = []
+    for ev in timeline:
+        ev_date = str(ev.get("date") or "").strip()
+        ev_type = str(ev.get("act_type") or "").strip()
+        ev_title = str(ev.get("title") or "").strip()
+        raw_url = str(ev.get("source_pdf_url") or "").strip()
+        if not ev_date or not raw_url:
+            continue
+        try:
+            valid_url = validate_pdf_url(raw_url)
+        except UpstreamApiError:
+            continue
+
+        if ev_type == "INSPECTION_REPORT":
+            if valid_url not in seen_insp_urls:
+                seen_insp_urls.add(valid_url)
+                inspections.append((ev_date, valid_url))
+            continue
+        if ev_type == "LIFTING_ORDER":
+            lifting_dates.append(ev_date)
+            continue
+        if ev_type == "SANCTION_FINE_OR_SUSPENSION":
+            sanction_dates.append(ev_date)
+            enforcement_events.append((ev_date, "SANCTION", ev_type, ev_title, valid_url))
+            continue
+        if ev_type == "APMD_FORMAL_NOTICE":
+            enforcement_events.append((ev_date, "APMD", ev_type, ev_title, valid_url))
+            continue
+        kind = classify_enforcement_kind(ev_type, ev_title)
+        if kind in DIGEST_ELIGIBLE_KINDS:
+            enforcement_events.append((ev_date, kind, ev_type, ev_title, valid_url))
+
+    inspections.sort(key=lambda pair: (pair[0], pair[1]), reverse=True)
+    recent_inspections = tuple(inspections[:2])
+
+    # Include primary site-level enforcement act when not already present in timeline.
+    seen_event_urls = {item[4] for item in enforcement_events}
+    primary_date = str(row["act_date"] or "").strip()
+    primary_url_raw = str(row["pdf_url"] or "").strip()
+    if status_code != "NONE" and primary_date and primary_url_raw:
+        try:
+            primary_url = validate_pdf_url(primary_url_raw)
+        except UpstreamApiError:
+            primary_url = ""
+        if primary_url and primary_url not in seen_event_urls:
+            p_kind = "SANCTION" if status_code == "SANCTIONED" else "APMD"
+            p_act_type = (
+                "SANCTION_FINE_OR_SUSPENSION" if p_kind == "SANCTION" else "APMD_FORMAL_NOTICE"
+            )
+            p_title = str(row["status_label"] or p_kind).strip()
+            enforcement_events.append((primary_date, p_kind, p_act_type, p_title, primary_url))
+
+    siret = str(row["siret"]).strip() if row["siret"] else None
+    siren = str(row["siren"]).strip() if row["siren"] else (siret[:9] if siret else None)
+    est_name = str(row["name"] or "").strip() or None
+    municipality = str(row["city"] or "").strip() or None
+    date_maj = str(row["georisques_date_maj"]).strip() if row["georisques_date_maj"] else None
+
+    out: list[DigestCandidate] = []
+    for ev_date, kind, act_type, title, url in enforcement_events:
+        doc_id = (
+            str(row["pdf_doc_id"]).strip()
+            if row["pdf_doc_id"] and url == primary_url_raw
+            else f"url-{hashlib.sha256(url.encode('utf-8')).hexdigest()[:12]}"
+        )
+        base_title = title or kind
+        nom_fichier = f"{base_title}{ssp_suffix}" if ssp_suffix else base_title
+        has_lifting = (status_code == "LIFTED" and ev_date == primary_date) or any(
+            ld >= ev_date for ld in lifting_dates
+        )
+        has_sanction = status_code == "SANCTIONED" or any(sd >= ev_date for sd in sanction_dates)
+        out.append(
+            DigestCandidate(
+                site_id=site_id,
+                regime=str(row["regime"] or "UNKNOWN").strip().upper(),
+                siret=siret,
+                siren=siren,
+                establishment_name=est_name,
+                municipality=municipality,
+                department_code=dept,
+                is_metropolitan=is_metro,
+                is_seveso=is_seveso,
+                seveso_status=seveso_status,
+                is_ied=bool(row["is_ied"]),
+                priorite_nationale=bool(row["is_national_priority"]),
+                rubriques=rubriques,
+                document_id=doc_id,
+                nom_fichier=nom_fichier,
+                type_fichier=act_type,
+                enforcement_kind=kind,
+                act_type=act_type,
+                act_date=ev_date,
+                url=url,
+                georisques_date_maj=date_maj,
+                site_has_later_lifting=has_lifting,
+                site_has_later_sanction=has_sanction,
+                recent_inspections=recent_inspections,
+            )
+        )
+    return out
+
+
+def load_candidates_from_sqlite(
+    path: Path,
+    max_uncompressed_bytes: int = MAX_SQLITE_GZ_UNCOMPRESSED_BYTES,
+) -> list[DigestCandidate]:
+    """Load deduplicated ``DigestCandidate`` records read-only from ``catalog.sqlite[.gz]``.
 
     Args:
-        paths: Ordered JSONL file paths to load.
+        path: Path to a compiled ``catalog.sqlite`` or gzipped ``catalog.sqlite.gz``.
+        max_uncompressed_bytes: Hard decompression cap protecting against gzip bombs.
 
     Returns:
         Deduplicated list of ``DigestCandidate`` records sorted deterministically.
 
     Raises:
-        DigestError: If no input paths exist or any file contains invalid JSON.
+        DigestError: If the file is missing, exceeds size limits, has an invalid
+            SQLite header, or fails read-only querying.
+    """
+    if not path.is_file():
+        raise DigestError(f"SQLite catalog file not found: {path.name}")
+
+    def _read_db(db_path: Path) -> list[DigestCandidate]:
+        _verify_sqlite_header(db_path)
+        uri = f"file:{urllib.parse.quote(str(db_path.resolve()))}?mode=ro"
+        conn: sqlite3.Connection | None = None
+        try:
+            conn = sqlite3.connect(uri, uri=True)
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA query_only = ON")
+            rows = conn.execute(_CATALOG_SITES_QUERY).fetchall()
+        except sqlite3.Error as exc:
+            raise DigestError(f"Failed reading SQLite catalog {path.name}: {exc}") from exc
+        finally:
+            if conn is not None:
+                conn.close()
+
+        seen: set[tuple[str, str]] = set()
+        loaded: list[DigestCandidate] = []
+        for row in rows:
+            for cand in _catalog_row_to_candidates(row):
+                key = (cand.site_id, cand.url)
+                if key not in seen:
+                    seen.add(key)
+                    loaded.append(cand)
+        return sorted(loaded, key=lambda c: (c.act_date, c.site_id, c.url))
+
+    if path.name.lower().endswith(".gz"):
+        with tempfile.TemporaryDirectory(prefix="vigilsite_catalog_") as tmp_dir:
+            extracted = Path(tmp_dir) / "catalog.sqlite"
+            _decompress_gzip_bounded(path, extracted, max_bytes=max_uncompressed_bytes)
+            return _read_db(extracted)
+    return _read_db(path)
+
+
+def load_candidates(paths: Sequence[Path]) -> list[DigestCandidate]:
+    """Load and deduplicate digest candidates from JSONL or SQLite catalog inputs.
+
+    Supports ``catalog.sqlite`` / ``catalog.sqlite.gz`` compiled by
+    ``vigilsite.catalog.builder``, ``digest_candidates.jsonl`` sidecars, and
+    legacy ``manifest.jsonl`` files. When duplicate ``(site_id, url)`` pairs
+    appear across files, the first occurrence takes precedence.
+
+    Args:
+        paths: Ordered JSONL and/or SQLite file paths to load.
+
+    Returns:
+        Deduplicated list of ``DigestCandidate`` records sorted deterministically.
+
+    Raises:
+        DigestError: If no input paths exist or any file contains invalid data.
     """
     existing = [p for p in paths if p.is_file()]
     if not existing:
-        raise DigestError("No existing candidate JSONL input files provided.")
+        raise DigestError("No existing candidate JSONL or SQLite input files provided.")
 
     seen: set[tuple[str, str]] = set()
     loaded: list[DigestCandidate] = []
     for path in existing:
+        if _is_sqlite_catalog_path(path):
+            for cand in load_candidates_from_sqlite(path):
+                key = (cand.site_id, cand.url)
+                if key not in seen:
+                    seen.add(key)
+                    loaded.append(cand)
+            continue
+
         try:
             lines = path.read_text(encoding="utf-8").splitlines()
         except OSError as exc:
@@ -1330,7 +1641,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         nargs="+",
         type=Path,
         required=True,
-        help="One or more digest_candidates.jsonl or manifest.jsonl input files.",
+        help="One or more catalog.sqlite[.gz], digest_candidates.jsonl, or manifest.jsonl files.",
     )
     parser.add_argument("--state-file", type=Path, default=DEFAULT_STATE_FILE)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)

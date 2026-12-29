@@ -22,6 +22,7 @@ from founder_event_digest import (
     enrich_corporate_siren,
     is_low_wtp_noise,
     load_candidates,
+    load_candidates_from_sqlite,
     main,
     render_markdown_digest,
     scan_candidate_inspection_pdf,
@@ -815,3 +816,176 @@ class TestScoringDiversityAndEndToEnd:
         )
         assert "NE PAS PUBLIER" in md
         assert "tauw" in md
+
+
+class TestSqliteCatalogAdapter:
+    """Verify read-only loading from compiled catalog.sqlite and catalog.sqlite.gz."""
+
+    def test_load_candidates_from_sqlite_and_gzip_catalog(self, tmp_path: Path) -> None:
+        from vigilsite.catalog.builder import build_catalog_from_records
+
+        raw_records: list[dict[str, Any]] = [
+            {
+                "site_id": "0006705580",
+                "siret": "71201953800123",
+                "siren": "712019538",
+                "establishment_name": "SAFRAN LANDING SYSTEMS",
+                "location": {"municipality": "Molsheim", "department": "67"},
+                "classification": {
+                    "regime": "AUTORISATION",
+                    "seveso_status": "NON_SEVESO",
+                    "is_ied": True,
+                    "rubriques": ["1510", "2560"],
+                },
+                "site_profile": {"is_national_priority": True},
+                "act_type": "APMD_FORMAL_NOTICE",
+                "act_date": "2026-12-07",
+                "source_pdf_url": (
+                    "https://www.georisques.gouv.fr/webappReport/ws/installations/document/apmd1"
+                ),
+                "georisques_date_maj": "2026-12-10",
+                "enforcement_status": {"code": "OPEN", "label_fr": "En cours"},
+                "non_conformities": [
+                    {
+                        "category": "SOIL_GROUNDWATER",
+                        "severity": "MAJOR",
+                        "summary": "Surveillance eaux souterraines requise.",
+                    }
+                ],
+                "timeline": [
+                    {
+                        "date": "2026-12-07",
+                        "act_type": "APMD_FORMAL_NOTICE",
+                        "title": "APMD Molsheim",
+                        "source_pdf_url": (
+                            "https://www.georisques.gouv.fr/webappReport/ws/installations/document/apmd1"
+                        ),
+                    },
+                    {
+                        "date": "2026-10-15",
+                        "act_type": "INSPECTION_REPORT",
+                        "title": "Rapport inspection DREAL",
+                        "source_pdf_url": (
+                            "https://www.georisques.gouv.fr/webappReport/ws/installations/inspection/i1"
+                        ),
+                    },
+                    {
+                        "date": "2025-04-01",
+                        "act_type": "INSPECTION_REPORT",
+                        "title": "Rapport inspection 2025",
+                        "source_pdf_url": (
+                            "https://www.georisques.gouv.fr/webappReport/ws/installations/inspection/i0"
+                        ),
+                    },
+                ],
+            },
+            {
+                "site_id": "0006709999",
+                "siret": "30123456700019",
+                "siren": "301234567",
+                "establishment_name": "LIFTED SITE SAS",
+                "location": {"municipality": "Strasbourg", "department": "67"},
+                "classification": {
+                    "regime": "ENREGISTREMENT",
+                    "seveso_status": "NON_SEVESO",
+                    "is_ied": False,
+                    "rubriques": ["2714"],
+                },
+                "act_type": "APMD_FORMAL_NOTICE",
+                "act_date": "2026-12-01",
+                "source_pdf_url": (
+                    "https://www.georisques.gouv.fr/webappReport/ws/installations/document/apmd2"
+                ),
+                "enforcement_status": {
+                    "code": "LIFTED",
+                    "label_fr": "Levée publiée",
+                    "lifted_date": "2026-12-12",
+                },
+            },
+            {
+                "site_id": "0006708888",
+                "siret": "40123456700019",
+                "siren": "401234567",
+                "establishment_name": "CLEAN SITE SAS",
+                "location": {"municipality": "Colmar", "department": "68"},
+                "classification": {
+                    "regime": "AUTORISATION",
+                    "seveso_status": "NON_SEVESO",
+                    "is_ied": False,
+                    "rubriques": ["1510"],
+                },
+                "act_type": "INSPECTION_REPORT",
+                "act_date": "2026-12-05",
+                "enforcement_status": {"code": "NONE", "label_fr": "Aucune APMD publiée"},
+            },
+        ]
+
+        sqlite_path = tmp_path / "catalog.sqlite"
+        build_catalog_from_records(raw_records, sqlite_path, write_gzip=True)
+        gz_path = tmp_path / "catalog.sqlite.gz"
+        assert gz_path.is_file()
+
+        direct = load_candidates_from_sqlite(sqlite_path)
+        via_gz = load_candidates([gz_path])
+        assert direct == via_gz
+        # CLEAN SITE (status_code=NONE) is excluded; SAFRAN (OPEN) and LIFTED SITE are loaded.
+        assert len(via_gz) == 2
+
+        safran = next(c for c in via_gz if c.site_id == "0006705580")
+        assert safran.establishment_name == "SAFRAN LANDING SYSTEMS"
+        assert safran.municipality == "Molsheim"
+        assert safran.is_ied is True
+        assert safran.priorite_nationale is True
+        assert safran.rubriques == ("1510", "2560")
+        assert safran.site_has_later_lifting is False
+        assert detect_filename_ssp_signal(safran.nom_fichier) is True
+        assert safran.recent_inspections == (
+            (
+                "2026-10-15",
+                "https://www.georisques.gouv.fr/webappReport/ws/installations/inspection/i1",
+            ),
+            (
+                "2025-04-01",
+                "https://www.georisques.gouv.fr/webappReport/ws/installations/inspection/i0",
+            ),
+        )
+
+        lifted = next(c for c in via_gz if c.site_id == "0006709999")
+        assert lifted.site_has_later_lifting is True
+
+        # End-to-end CLI run directly against catalog.sqlite.gz.
+        out_dir = tmp_path / "digest_out"
+        rc = main(
+            [
+                "--input",
+                str(gz_path),
+                "--state-file",
+                str(tmp_path / "state.json"),
+                "--out-dir",
+                str(out_dir),
+                "--run-date",
+                "2026-12-18",
+                "--no-dinum",
+                "--no-be-pdf-scan",
+            ]
+        )
+        assert rc == 0
+        md_text = (out_dir / "digest_2026-12-18.md").read_text(encoding="utf-8")
+        assert "SAFRAN LANDING SYSTEMS" in md_text
+        assert "LIFTED SITE SAS" not in md_text
+
+    def test_load_candidates_from_sqlite_rejects_invalid_header_and_gzip_bomb(
+        self, tmp_path: Path
+    ) -> None:
+        import gzip
+
+        bad_sqlite = tmp_path / "not_a_db.sqlite"
+        bad_sqlite.write_bytes(b"NOT_SQLITE_DATA")
+        with pytest.raises(DigestError, match="SQLite"):
+            load_candidates_from_sqlite(bad_sqlite)
+
+        bomb_gz = tmp_path / "oversized.sqlite.gz"
+        with gzip.open(bomb_gz, "wb") as fh:
+            fh.write(b"SQLite format 3\x00" + b"\x00" * 4096)
+        with pytest.raises(DigestError, match="size limit"):
+            load_candidates_from_sqlite(bomb_gz, max_uncompressed_bytes=1024)
