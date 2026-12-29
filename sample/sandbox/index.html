@@ -120,7 +120,7 @@
     </script>
     <script type="module" src="./app.js"></script>
   </head>
-  <body id="top">
+  <body id="top" class="page-home">
     <a class="skip-link" href="#main-content">Aller au contenu principal</a>
 
     <!-- STICKY TOPBAR -->
@@ -152,10 +152,10 @@
         </div>
 
         <nav class="topbar-nav" aria-label="Navigation principale">
+          <a class="topbar-nav-link" href="/fr/icpe/">Observatoire</a>
           <a class="topbar-nav-link" href="#siret-overview">Aperçu</a>
           <a class="topbar-nav-link" href="/fr/diagnostic-icpe/">Diagnostic</a>
           <a class="topbar-nav-link" href="/fr/tarifs/">Tarifs</a>
-          <a class="topbar-nav-link" href="/fr/icpe/">Observatoire</a>
           <a class="topbar-nav-link" href="/fr/api/">Intégration</a>
         </nav>
 
@@ -562,7 +562,273 @@
         </div>
       </section>
 
-      <!-- BAND 2.5 · VISITE GUIDÉE DU PORTAIL (4 VRAIS ÉCRANS APP.VIGILSITE.COM + OVERLAY PLAY) -->
+      <!-- BAND 2.5 · EXTRAIT INTERACTIF (CARTE CARTO POSITRON · 250 DOSSIERS) -->
+      <section id="sandbox" class="sandbox-band" aria-labelledby="sandbox-heading">
+        <div class="container">
+          <div class="band-intro">
+            <p class="eyebrow">
+              EXTRAIT INTERACTIF · 250 DOSSIERS DU RECENSEMENT NATIONAL (3 544 APMD 2025–2026)
+            </p>
+            <h2 id="sandbox-heading" class="section-heading">
+              Des arrêtés lisibles en un coup d'œil et exploitables dès leur publication
+            </h2>
+            <p class="muted-note">
+              Cliquez sur un établissement pour consulter ses motifs, délais, sa synthèse et le PDF
+              officiel, ou testez nos formats d'export CSV,
+              <a class="legal-inline-link" href="/fr/api/">API REST</a>, Webhooks et
+              <a class="legal-inline-link" href="/fr/mcp/">MCP</a>.
+            </p>
+          </div>
+
+          <div id="missing-siret-banner" class="missing-banner" hidden aria-live="polite"></div>
+          <div id="load-error-banner" class="error-banner" hidden aria-live="assertive"></div>
+
+          <div class="sandbox-shell" data-nosnippet>
+            <div class="sandbox-controls">
+              <div class="filter-bar-row">
+                <div class="segmented-filters" role="group" aria-label="Filtres par risque">
+                  <button type="button" class="filter-chip is-active" data-filter="ALL">
+                    Tous
+                  </button>
+                  <button type="button" class="filter-chip" data-filter="FIRE">Incendie</button>
+                  <button type="button" class="filter-chip" data-filter="WATER_AIR">
+                    Eau / Air
+                  </button>
+                  <button type="button" class="filter-chip" data-filter="WASTE">Déchets</button>
+                  <button type="button" class="filter-chip" data-filter="ADMIN">
+                    Régularisation
+                  </button>
+                  <button type="button" class="filter-chip" data-filter="SUSPENSION">
+                    Risque suspension
+                  </button>
+                </div>
+
+                <div class="presets-bar" aria-label="Exemples rapides">
+                  <span class="presets-label">Ex. :</span>
+                  <div class="presets-list" id="preset-buttons"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="view-tabs" role="tablist" aria-label="Cas d'usage dans la démo">
+              <button
+                id="tab-btn-map"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panel-map"
+                class="tab-btn is-active"
+                data-view="map"
+              >
+                Carte
+              </button>
+              <button
+                id="tab-btn-risk"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-risk"
+                class="tab-btn"
+                data-view="risk"
+              >
+                Fiche établissement
+              </button>
+              <button
+                id="tab-btn-portfolio"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-portfolio"
+                class="tab-btn"
+                data-view="portfolio"
+              >
+                Suivi multi-SIRET (CSV)
+              </button>
+              <button
+                id="tab-btn-dev"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-dev"
+                class="tab-btn"
+                data-view="dev"
+              >
+                Suivi et alertes (API)
+              </button>
+              <span class="result-count" id="result-count">250 / 250 établissements</span>
+            </div>
+
+            <!-- Vue 1 (Défaut) : Carte interactive France sur fond CARTO Positron -->
+            <div
+              id="panel-map"
+              role="tabpanel"
+              aria-labelledby="tab-btn-map"
+              class="map-workspace"
+            >
+              <div class="map-stage">
+                <div class="map-topbar">
+                  <span class="map-readout" id="map-hover-readout">
+                    Cliquez sur un point pour afficher l'arrêté correspondant
+                  </span>
+                  <span class="map-count-meta" id="map-visible-count"
+                    >250 établissements géolocalisés</span
+                  >
+                </div>
+                <div class="map-canvas-wrap" id="map-canvas-wrap">
+                  <svg
+                    id="france-map-svg"
+                    class="france-map-svg"
+                    viewBox="0 0 640 520"
+                    role="img"
+                    aria-label="Carte des arrêtés ICPE géolocalisés en France métropolitaine"
+                  ></svg>
+                  <div class="map-controls" role="group" aria-label="Contrôles de la carte">
+                    <button
+                      type="button"
+                      id="map-zoom-in"
+                      class="map-ctrl-btn"
+                      aria-label="Zoomer"
+                    >
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      id="map-zoom-out"
+                      class="map-ctrl-btn"
+                      aria-label="Dézoomer"
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      id="map-reset-btn"
+                      class="map-ctrl-btn map-ctrl-reset"
+                      aria-label="Recadrer sur la France"
+                    >
+                      France
+                    </button>
+                  </div>
+                  <div class="map-attribution">© OpenStreetMap · © CARTO</div>
+                </div>
+                <div class="map-legend">
+                  <div
+                    class="map-legend-items"
+                    role="group"
+                    aria-label="Légende par type de mise en demeure"
+                  >
+                    <button type="button" class="legend-item" data-legend-filter="FIRE">
+                      <span class="legend-dot is-fire" aria-hidden="true"></span>
+                      <span id="legend-fire-count">Incendie / Rétention</span>
+                    </button>
+                    <button type="button" class="legend-item" data-legend-filter="WATER_AIR">
+                      <span class="legend-dot is-water" aria-hidden="true"></span>
+                      <span id="legend-water-count">Eau / Air / PFAS</span>
+                    </button>
+                    <button type="button" class="legend-item" data-legend-filter="WASTE">
+                      <span class="legend-dot is-waste" aria-hidden="true"></span>
+                      <span id="legend-waste-count">Déchets / Stockage</span>
+                    </button>
+                    <button type="button" class="legend-item" data-legend-filter="ADMIN">
+                      <span class="legend-dot is-admin" aria-hidden="true"></span>
+                      <span id="legend-admin-count">Régularisation / Autre</span>
+                    </button>
+                  </div>
+                  <span class="legend-hint">Glisser / molette</span>
+                </div>
+              </div>
+              <aside class="map-detail-column" id="map-site-detail" aria-live="polite"></aside>
+            </div>
+
+            <!-- Vue 2 : Fiche -->
+            <div
+              id="panel-risk"
+              role="tabpanel"
+              aria-labelledby="tab-btn-risk"
+              class="workspace-grid"
+              hidden
+            >
+              <aside class="results-column" aria-label="Sites filtrés">
+                <ul id="site-list" class="site-list"></ul>
+              </aside>
+              <article class="detail-column" id="site-detail" aria-live="polite"></article>
+            </div>
+
+            <!-- Vue 3 : Tableau & CSV -->
+            <div
+              id="panel-portfolio"
+              role="tabpanel"
+              aria-labelledby="tab-btn-portfolio"
+              class="portfolio-panel"
+              hidden
+            >
+              <div class="portfolio-toolbar">
+                <p class="muted-note" id="portfolio-summary">250 établissements filtrés</p>
+                <button id="export-csv-btn" type="button" class="btn-primary">Exporter CSV</button>
+              </div>
+              <div class="table-wrap">
+                <table class="portfolio-table">
+                  <thead>
+                    <tr>
+                      <th>Établissement</th>
+                      <th>SIRET</th>
+                      <th>Statut</th>
+                      <th>Inspections</th>
+                      <th>Date</th>
+                      <th>Motifs</th>
+                      <th>Échéance</th>
+                      <th>PDF</th>
+                    </tr>
+                  </thead>
+                  <tbody id="portfolio-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Vue 4 : API / JSON -->
+            <div
+              id="panel-dev"
+              role="tabpanel"
+              aria-labelledby="tab-btn-dev"
+              class="dev-panel"
+              hidden
+            >
+              <div class="dev-header">
+                <h3 class="block-title" id="dev-site-title">Format technique</h3>
+                <div class="dev-controls">
+                  <div class="dev-segmented" role="group" aria-label="Format d'alerte ou d'API">
+                    <button type="button" class="subtab-btn is-active" data-dev-format="webhook">
+                      Webhook (Alerte)
+                    </button>
+                    <button type="button" class="subtab-btn" data-dev-format="json">
+                      REST JSON
+                    </button>
+                    <button type="button" class="subtab-btn" data-dev-format="mcp">MCP</button>
+                  </div>
+                  <button type="button" id="copy-dev-btn" class="btn-secondary">Copier</button>
+                </div>
+              </div>
+              <p class="muted-note">
+                Aperçu simplifié : voir les contrats complets sur
+                <a class="legal-inline-link" href="/fr/api/">API REST</a> et
+                <a class="legal-inline-link" href="/fr/mcp/">MCP</a>.
+              </p>
+              <pre class="code-block"><code id="dev-code-output"></code></pre>
+            </div>
+
+            <div class="sandbox-plg-strip">
+              <span>Envie de suivre vos propres SIRET sur les 56 886 sites ICPE ?</span>
+              <a
+                class="legal-inline-link"
+                href="https://app.vigilsite.com/connexion?source=home_sandbox"
+                >Ouvrir un espace gratuit (5 SIRET) →</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- BAND 3 · VISITE GUIDÉE DU PORTAIL (4 VRAIS ÉCRANS APP.VIGILSITE.COM + OVERLAY PLAY) -->
       <section
         id="siret-overview"
         class="tour-band"
@@ -576,8 +842,9 @@
                 Surveillez vos établissements et anticipez chaque échéance
               </h2>
               <p class="overview-lead">
-                Centralisez vos établissements sur un même espace, lisez une synthèse automatique
-                de chaque historique et évaluez l'exposition d'un parc jusqu'à 5 000 SIRET.
+                Grâce à VigilSite, centralisez vos établissements sur un même espace, lisez une
+                synthèse automatique de chaque historique et évaluez l'exposition d'un parc jusqu'à
+                5 000 SIRET.
               </p>
             </div>
           </div>
@@ -844,277 +1111,7 @@
           </div>
 
           <div class="tour-footer-actions">
-            <a class="btn-secondary" href="/fr/tarifs/">Voir les tarifs</a>
             <a class="btn-primary" href="/fr/diagnostic-icpe/">Diagnostic gratuit →</a>
-          </div>
-        </div>
-      </section>
-
-      <!-- BAND 3 · OBSERVATOIRE INTERACTIF (CARTE CARTO POSITRON) -->
-      <section id="sandbox" class="sandbox-band" aria-labelledby="sandbox-heading">
-        <div class="container">
-          <div class="band-intro">
-            <p class="eyebrow">
-              EXTRAIT INTERACTIF · 250 DOSSIERS DU RECENSEMENT NATIONAL (3 544 APMD 2025–2026)
-            </p>
-            <h2 id="sandbox-heading" class="section-heading">
-              Carte des arrêtés et suivi de portefeuille
-            </h2>
-            <p class="muted-note">
-              Consultez les arrêtés en ligne sur un extrait géolocalisé du recensement national,
-              exportez vos lots (Excel, Power BI, QGIS) ou branchez les alertes à vos outils (CRM,
-              Teams, plateformes EHS) via
-              <a class="legal-inline-link" href="/fr/api/">API REST</a>, Webhooks ou
-              <a class="legal-inline-link" href="/fr/mcp/">MCP</a> (Claude, Copilot).
-            </p>
-          </div>
-
-          <div id="missing-siret-banner" class="missing-banner" hidden aria-live="polite"></div>
-          <div id="load-error-banner" class="error-banner" hidden aria-live="assertive"></div>
-
-          <div class="sandbox-shell" data-nosnippet>
-            <div class="sandbox-controls">
-              <div class="filter-bar-row">
-                <div class="segmented-filters" role="group" aria-label="Filtres par risque">
-                  <button type="button" class="filter-chip is-active" data-filter="ALL">
-                    Tous
-                  </button>
-                  <button type="button" class="filter-chip" data-filter="FIRE">Incendie</button>
-                  <button type="button" class="filter-chip" data-filter="WATER_AIR">
-                    Eau / Air
-                  </button>
-                  <button type="button" class="filter-chip" data-filter="WASTE">Déchets</button>
-                  <button type="button" class="filter-chip" data-filter="ADMIN">
-                    Régularisation
-                  </button>
-                  <button type="button" class="filter-chip" data-filter="SUSPENSION">
-                    Risque suspension
-                  </button>
-                </div>
-
-                <div class="presets-bar" aria-label="Exemples rapides">
-                  <span class="presets-label">Ex. :</span>
-                  <div class="presets-list" id="preset-buttons"></div>
-                </div>
-              </div>
-            </div>
-
-            <div class="view-tabs" role="tablist" aria-label="Cas d'usage dans la démo">
-              <button
-                id="tab-btn-map"
-                type="button"
-                role="tab"
-                aria-selected="true"
-                aria-controls="panel-map"
-                class="tab-btn is-active"
-                data-view="map"
-              >
-                Carte
-              </button>
-              <button
-                id="tab-btn-risk"
-                type="button"
-                role="tab"
-                aria-selected="false"
-                aria-controls="panel-risk"
-                class="tab-btn"
-                data-view="risk"
-              >
-                Fiche établissement
-              </button>
-              <button
-                id="tab-btn-portfolio"
-                type="button"
-                role="tab"
-                aria-selected="false"
-                aria-controls="panel-portfolio"
-                class="tab-btn"
-                data-view="portfolio"
-              >
-                Suivi multi-SIRET (CSV)
-              </button>
-              <button
-                id="tab-btn-dev"
-                type="button"
-                role="tab"
-                aria-selected="false"
-                aria-controls="panel-dev"
-                class="tab-btn"
-                data-view="dev"
-              >
-                Suivi et alertes (API)
-              </button>
-              <span class="result-count" id="result-count">250 / 250 établissements</span>
-            </div>
-
-            <!-- Vue 1 (Défaut) : Carte interactive France sur fond CARTO Positron -->
-            <div
-              id="panel-map"
-              role="tabpanel"
-              aria-labelledby="tab-btn-map"
-              class="map-workspace"
-            >
-              <div class="map-stage">
-                <div class="map-topbar">
-                  <span class="map-readout" id="map-hover-readout">
-                    Cliquez sur un point pour afficher l'arrêté correspondant
-                  </span>
-                  <span class="map-count-meta" id="map-visible-count"
-                    >250 établissements géolocalisés</span
-                  >
-                </div>
-                <div class="map-canvas-wrap" id="map-canvas-wrap">
-                  <svg
-                    id="france-map-svg"
-                    class="france-map-svg"
-                    viewBox="0 0 640 520"
-                    role="img"
-                    aria-label="Carte des arrêtés ICPE géolocalisés en France métropolitaine"
-                  ></svg>
-                  <div class="map-controls" role="group" aria-label="Contrôles de la carte">
-                    <button
-                      type="button"
-                      id="map-zoom-in"
-                      class="map-ctrl-btn"
-                      aria-label="Zoomer"
-                    >
-                      +
-                    </button>
-                    <button
-                      type="button"
-                      id="map-zoom-out"
-                      class="map-ctrl-btn"
-                      aria-label="Dézoomer"
-                    >
-                      −
-                    </button>
-                    <button
-                      type="button"
-                      id="map-reset-btn"
-                      class="map-ctrl-btn map-ctrl-reset"
-                      aria-label="Recadrer sur la France"
-                    >
-                      France
-                    </button>
-                  </div>
-                  <div class="map-attribution">© OpenStreetMap · © CARTO</div>
-                </div>
-                <div class="map-legend">
-                  <div
-                    class="map-legend-items"
-                    role="group"
-                    aria-label="Légende par type de mise en demeure"
-                  >
-                    <button type="button" class="legend-item" data-legend-filter="FIRE">
-                      <span class="legend-dot is-fire" aria-hidden="true"></span>
-                      <span id="legend-fire-count">Incendie / Rétention</span>
-                    </button>
-                    <button type="button" class="legend-item" data-legend-filter="WATER_AIR">
-                      <span class="legend-dot is-water" aria-hidden="true"></span>
-                      <span id="legend-water-count">Eau / Air / PFAS</span>
-                    </button>
-                    <button type="button" class="legend-item" data-legend-filter="WASTE">
-                      <span class="legend-dot is-waste" aria-hidden="true"></span>
-                      <span id="legend-waste-count">Déchets / Stockage</span>
-                    </button>
-                    <button type="button" class="legend-item" data-legend-filter="ADMIN">
-                      <span class="legend-dot is-admin" aria-hidden="true"></span>
-                      <span id="legend-admin-count">Régularisation / Autre</span>
-                    </button>
-                  </div>
-                  <span class="legend-hint">Glisser / molette</span>
-                </div>
-              </div>
-              <aside class="map-detail-column" id="map-site-detail" aria-live="polite"></aside>
-            </div>
-
-            <!-- Vue 2 : Fiche -->
-            <div
-              id="panel-risk"
-              role="tabpanel"
-              aria-labelledby="tab-btn-risk"
-              class="workspace-grid"
-              hidden
-            >
-              <aside class="results-column" aria-label="Sites filtrés">
-                <ul id="site-list" class="site-list"></ul>
-              </aside>
-              <article class="detail-column" id="site-detail" aria-live="polite"></article>
-            </div>
-
-            <!-- Vue 3 : Tableau & CSV -->
-            <div
-              id="panel-portfolio"
-              role="tabpanel"
-              aria-labelledby="tab-btn-portfolio"
-              class="portfolio-panel"
-              hidden
-            >
-              <div class="portfolio-toolbar">
-                <p class="muted-note" id="portfolio-summary">250 établissements filtrés</p>
-                <button id="export-csv-btn" type="button" class="btn-primary">Exporter CSV</button>
-              </div>
-              <div class="table-wrap">
-                <table class="portfolio-table">
-                  <thead>
-                    <tr>
-                      <th>Établissement</th>
-                      <th>SIRET</th>
-                      <th>Statut</th>
-                      <th>Inspections</th>
-                      <th>Date</th>
-                      <th>Motifs</th>
-                      <th>Échéance</th>
-                      <th>PDF</th>
-                    </tr>
-                  </thead>
-                  <tbody id="portfolio-tbody"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <!-- Vue 4 : API / JSON -->
-            <div
-              id="panel-dev"
-              role="tabpanel"
-              aria-labelledby="tab-btn-dev"
-              class="dev-panel"
-              hidden
-            >
-              <div class="dev-header">
-                <h3 class="block-title" id="dev-site-title">Format technique</h3>
-                <div class="dev-controls">
-                  <div class="dev-segmented" role="group" aria-label="Format d'alerte ou d'API">
-                    <button type="button" class="subtab-btn is-active" data-dev-format="webhook">
-                      Webhook (Alerte)
-                    </button>
-                    <button type="button" class="subtab-btn" data-dev-format="json">
-                      REST JSON
-                    </button>
-                    <button type="button" class="subtab-btn" data-dev-format="mcp">MCP</button>
-                  </div>
-                  <button type="button" id="copy-dev-btn" class="btn-secondary">Copier</button>
-                </div>
-              </div>
-              <p class="muted-note">
-                Aperçu simplifié : voir les contrats complets sur
-                <a class="legal-inline-link" href="/fr/api/">API REST</a> et
-                <a class="legal-inline-link" href="/fr/mcp/">MCP</a>.
-              </p>
-              <pre class="code-block"><code id="dev-code-output"></code></pre>
-            </div>
-
-            <div class="sandbox-plg-strip">
-              <span
-                >Besoin de vérifier vos propres SIRET sur l'ensemble des 56 886 sites métropolitains
-                (Autorisation et Enregistrement) ?</span
-              >
-              <a
-                class="legal-inline-link"
-                href="https://app.vigilsite.com/connexion?source=home_sandbox"
-                >Ouvrir un espace gratuit (5 SIRET) →</a
-              >
-            </div>
           </div>
         </div>
       </section>
@@ -1140,7 +1137,7 @@
                 <span>5 SIRET · 1 membre · 2 swaps / 30 j</span>
               </div>
               <p class="pricing-summary-desc">
-                Synthèse IA, alertes lundi, CSV et diagnostic CSV agrégé gratuit.
+                Synthèse automatique, alertes lundi, CSV et diagnostic gratuit.
               </p>
               <a
                 class="usecase-link"

@@ -368,7 +368,13 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "125 € HT" not in normalized_html
     assert "1 500 € HT" not in normalized_html
     assert 'class="pricing-oem-banner" href="/fr/tarifs/#oem"' in html
-    assert "Carte des arrêtés et suivi de portefeuille" in normalized_html
+    assert (
+        "Des arrêtés lisibles en un coup d'œil et exploitables dès leur publication"
+        in normalized_html
+    )
+    assert "Synthèse automatique, alertes lundi, CSV et diagnostic gratuit." in normalized_html
+    assert "diagnostic CSV agrégé gratuit" not in normalized_html
+    assert "Grâce à VigilSite, centralisez vos établissements" in normalized_html
     assert "Fiche établissement" in normalized_html
     assert 'id="search-input"' not in html
     assert 'id="clear-search-btn"' not in html
@@ -535,16 +541,36 @@ def test_siret_overview_band_contract_and_static_fallback() -> None:
     css = STYLES_CSS.read_text(encoding="utf-8")
     js = APP_JS.read_text(encoding="utf-8")
 
-    # Strict band order: use-cases < capabilities < siret-overview < sandbox < pricing < contact
+    # Strict band order: use-cases < capabilities < sandbox < siret-overview < pricing < contact
     positions = [
         html.index('id="use-cases"'),
         html.index('id="capabilities"'),
-        html.index('id="siret-overview"'),
         html.index('id="sandbox"'),
+        html.index('id="siret-overview"'),
         html.index('id="pricing-summary"'),
         html.index('id="audit-request-box"'),
     ]
     assert positions == sorted(positions)
+    assert 'class="page-home"' in html
+    assert "body.page-home .cta-box" in css
+    assert "#cfdcd4" not in css
+    assert "background: var(--bg-canvas);" in _extract_rule_body(
+        css, ".pricing-summary-card.is-free"
+    )
+    assert "background: var(--bg-subtle);" in _extract_rule_body(css, ".tour-step-tab")
+    assert "background: var(--bg-subtle);" in _extract_rule_body(css, ".sandbox-band")
+    assert "background: var(--bg-canvas);" in _extract_rule_body(css, ".tour-band")
+    # Deduplicated tour footer CTA directly above pricing summary
+    tour_footer_start = html.index('class="tour-footer-actions"')
+    tour_footer_end = html.index("</div>", tour_footer_start)
+    tour_footer_html = html[tour_footer_start:tour_footer_end]
+    assert "Diagnostic gratuit →" in tour_footer_html
+    assert "Voir les tarifs" not in tour_footer_html
+    # Topbar nav follows reading order: Observatoire before Aperçu
+    nav_start = html.index('class="topbar-nav"')
+    nav_end = html.index("</nav>", nav_start)
+    nav_html = html[nav_start:nav_end]
+    assert nav_html.index("Observatoire") < nav_html.index("Aperçu") < nav_html.index("Diagnostic")
 
     # Guided 4-step real-screenshot demo IDs, white Play overlay, haloed cursor, and portal URLs
     for elem_id in (

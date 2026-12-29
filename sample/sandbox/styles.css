@@ -725,9 +725,9 @@ pre code {
   flex-wrap: wrap;
 }
 
-/* === BAND 2.5 · GUIDED 4-STEP PORTAL TOUR === */
+/* === BAND 3 · GUIDED 4-STEP PORTAL TOUR === */
 .tour-band {
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   border-bottom: 1px solid var(--border-hairline);
   padding: 68px 0;
 }
@@ -766,9 +766,9 @@ pre code {
   gap: 4px;
   min-height: 62px;
   padding: 12px 14px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
-  background: var(--bg-canvas);
+  background: var(--bg-subtle);
   text-align: left;
   cursor: pointer;
   transition: border-color 120ms ease, background-color 120ms ease;
@@ -776,6 +776,7 @@ pre code {
 
 .tour-step-tab:hover {
   background: var(--bg-hover);
+  border-color: var(--border-strong);
 }
 
 .tour-step-tab.is-active {
@@ -1136,8 +1137,8 @@ pre code {
 
 /* === BAND 3.5 · PRICING SUMMARY ON HOMEPAGE === */
 .pricing-summary-band {
-  background: var(--bg-canvas);
-  border-top: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  border-top: none;
   border-bottom: 1px solid var(--border-hairline);
   padding: 64px 0;
 }
@@ -1171,7 +1172,7 @@ pre code {
 }
 
 .pricing-summary-card.is-free {
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
 }
 
 .pricing-summary-card.is-featured {
@@ -1236,7 +1237,7 @@ pre code {
   border: 1px solid var(--border-strong);
   border-left: 3px solid var(--accent);
   border-radius: var(--radius-sm);
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
   text-decoration: none;
   color: var(--ink-secondary);
   font-size: 13px;
@@ -1795,7 +1796,7 @@ pre code {
 .diag-inline-home-card {
   margin-top: 26px;
   background: var(--bg-canvas);
-  border: 1px solid #cfdcd4;
+  border: 1px solid var(--accent-border);
   border-left: 3px solid var(--accent);
   border-radius: var(--radius-md);
   padding: 18px 22px;
@@ -3362,8 +3363,10 @@ h1 {
   }
 }
 
-/* === BAND 3 · STREAMLINED SANDBOX === */
+/* === BAND 2.5 · STREAMLINED SANDBOX === */
 .sandbox-band {
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-hairline);
   padding: 76px 0;
 }
 
@@ -4823,6 +4826,21 @@ h1 {
   padding: 20px 0 26px;
   font-size: 12px;
   color: var(--ink-muted);
+}
+
+/* Homepage strict alternating canvas/subtle rhythm (preserves subpages untouched) */
+body.page-home .cta-band {
+  background: var(--bg-canvas);
+  border-top: none;
+}
+
+body.page-home .cta-box {
+  background: var(--bg-subtle);
+  border-color: var(--border-hairline);
+}
+
+body.page-home .site-footer {
+  background: var(--bg-subtle);
 }
 
 .footer-inner {
