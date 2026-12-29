@@ -681,13 +681,13 @@ def test_legal_subpages_enforce_strict_csp_and_zero_personal_identity() -> None:
     mentions = MENTIONS_HTML.read_text(encoding="utf-8")
     for token in (
         "LCEN",
-        "[À compléter avant ouverture publique]",
         "Cloudflare Workers Static Assets",
         "europe-west1",
         "eur3",
         "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
     ):
         assert token in mentions, f"Missing required LCEN token {token!r} in mentions-legales.html"
+    assert "[À compléter" not in mentions
 
     conditions = CONDITIONS_HTML.read_text(encoding="utf-8")
     for token in (

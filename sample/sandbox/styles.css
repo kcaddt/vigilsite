@@ -2067,49 +2067,6 @@ pre code {
 }
 
 /* Legal sub-page helpers */
-.legal-placeholder-box {
-  margin: 14px 0;
-  padding: 16px 18px;
-  border: 1px solid var(--signal-warn-border);
-  border-left: 3px solid var(--signal-warn-ink);
-  border-radius: var(--radius-sm);
-  background: var(--signal-warn-bg);
-}
-
-.legal-placeholder-title {
-  margin: 0 0 10px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--signal-warn-ink);
-}
-
-.legal-meta-list {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.legal-meta-row {
-  display: grid;
-  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
-  gap: 12px;
-  font-size: 13.5px;
-}
-
-.legal-meta-row dt {
-  font-weight: 600;
-  color: var(--ink-primary);
-}
-
-.legal-meta-row dd {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  color: var(--signal-warn-ink);
-}
-
 .legal-list {
   margin: 10px 0 12px;
   padding-left: 20px;
@@ -5441,11 +5398,6 @@ h1 {
   .tarifs-quote-actions .btn-primary {
     width: 100%;
     min-height: 44px;
-  }
-
-  .legal-meta-row {
-    grid-template-columns: 1fr;
-    gap: 4px;
   }
 
   .hero-band {
