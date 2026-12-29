@@ -21,7 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed — v1 Pre-Launch Remediation
 - **Scenario R Pricing & Commercial Alignment (`P1-1`, `P1-6`, `P1-7`)**:
-  - Recalibrated `Essentiel` to `125 EUR HT/mo` annual (`1,500 EUR HT/yr`, `150 EUR HT/mo` monthly, `300 EUR` annual savings) so 100% of paid annual tiers qualify the Day-90 gate (`>= 1,500 EUR/yr`), defaulted upgrade recommendations to `Portefeuille`, added `pilot_60d` request support, replaced `Parquet / CSV` with `CSV / JSON`, aligned `/connecteurs` JSON preview with `GET /v1/sites/{siret}`, and synchronized Annual/Monthly pricing toggles across storefront and portal.
+  - Kept `Essentiel` at `75 EUR HT/mo` annual (`900 EUR HT/yr`, `90 EUR HT/mo` monthly, `180 EUR` annual savings) with `default_gate_j90_qualified=True`, defaulted upgrade recommendations to `Portefeuille`, added `pilot_60d` request support, replaced `Parquet / CSV` with `CSV / JSON`, aligned `/connecteurs` JSON preview with `GET /v1/sites/{siret}`, and synchronized Annual/Monthly pricing toggles across storefront and portal.
 - **Canonical 2025–2026 National Statistics (`P0-5`, `P0-6`)**:
   - Unified all storefront, SEO hubs, `schemas/mcp-tools.json`, `verticals.json`, `sitemap.xml`, and `llms.txt` copy on verified national census metrics (`56,886` metro A+E sites, `92.86%` SIRET, `3,544` APMD, `9,416` non-conformities, `90.8%` scanned PDFs, `64.3%` deadlines `<= 3` months, `68.8%` overdue without published lifting, `5.3%` L.171-8 II suspension mention) and removed stale `24%` / DREAL inspection OCR claims.
 - **Portal UX, Responsive Tables, & Admin Hygiene (`P1-3`..`P1-7`, `P1-11`..`P1-13`, `P2-1`..`P2-6`)**:
