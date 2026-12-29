@@ -67,21 +67,69 @@ Before prioritizing new engineering work, all roadmap items anchor strictly to t
 
 ---
 
-## 3. Multi-Horizon Product & Data Moat Roadmap (`H0 -> H1 -> H2`)
+## 3. Priority Enhancement `H0-SEO` — Programmatic SIRET Pages ("Teaser Public SEO -> Paywall OCR")
+
+> **Horizon & Gate:** **Pre-`GO_GRADUATE` (`H0`, Post-Lot 4B Only)** for **Pilot (`500` pages)** and gated **Scale 1 (`~4,500` pages)**; **Scale 2 (`~50,000+` sites)** remains strictly **Post-`GO_GRADUATE` (`H1`/`H2`)**.  
+> **Scope-Lock & Budget Compliance:** Uses strictly existing pre-indexed **API Géorisques** metadata in `catalog.sqlite` (`0 EUR` external data license, `0` live OCR calls, `~0 EUR` marginal compute via Cloudflare edge cache `s-maxage=86400`).  
+> **Hard Prerequisite (Zero Delay to Lot 4B):** Never ship before **Lot 4B** lifts `ALLOWED_LOGIN_DOMAINS=vigilsite.com` (public teaser CTAs are dead links while external corporate login is closed).
+
+### 3.1 Strategic Rationale & Risk Trade-Off (Why Pre-`GO_GRADUATE` for Pilot `500`)
+
+- **Why Run a Bounded Pilot Before Day-90:** Generic French BOFU ICPE search volume is micro-niche (`~170–200` searches/mo), whereas nominative establishment queries (`"<Plant Name> ICPE"`, `"<Company> mise en demeure DREAL"`, `"<SIRET> ICPE"`, `"<Site> Seveso"`) face near-zero competition (`Géorisques` SPA pages rank poorly on nominative queries and `Pappers` currently has `0` ICPE endpoints). Because a new domain needs `4–12` weeks to index in Google, deferring even a `500`-page pilot until after Day 90 guarantees zero empirical long-tail PLG signal during the `90–120` day Canary window.
+- **Why Cap Pre-Gate Strictly at `500` -> `~4,500` High-Density Sites:** Publishing `54,600+` near-empty clean pages (`0` APMD) on a young `DR ~0` domain risks Google *Scaled Content Abuse* penalties and crawl-budget dilution across the `94` existing pillar pages.
+
+### 3.2 Exact Public vs. Locked Server-Side Boundary (Zero Fake CSS Blur)
+
+> **Non-Negotiable Anti-Scraping Invariant:** Locked OCR fields MUST **never** be emitted in the public HTML DOM, inline JSON scripts, or hidden elements blurred via CSS. The server renders strictly public metadata + aggregate teaser counts + empty structural placeholder cards.
+
+| Dossier Component | Public SEO Page (`/fr/icpe/siret/<siret>/`) | Locked Inside `app.vigilsite.com` (`5 SIRET` Free / Paid) | Rationale |
+|---|---|---|---|
+| **Corporate Identity & Site Metadata** | Legal-entity name (`personne morale` only), `SIRET`, `Code AIOT`, city/dept, `Autorisation`/`Enregistrement`, `Seveso`, `IED`, DREAL service | Identical | Captures exact nominative search intent with zero RGPD exposure. |
+| **Authorized ICPE Rubriques** | Full table of published rubrique codes, regimes, and authorized quantities (`1510`, `2925`, `m³`, `t`) | Identical | High unique technical density per page (anti-*thin content*) + clean internal links to `/fr/icpe/rubrique/<code>/`. |
+| **Enforcement Activity & Lifecycle Status** | **Factual teaser only:** `X` inspections, `Y` acts, `"1 arrêté de mise en demeure publié le DD/MM/YYYY (PDF scanné de N pages) · K prescriptions identifiées · Thème : <Macro Category>"`. **Never display public `"Échéance dépassée"` or `"Suspension L.171-8 II"` accusations on unauthenticated pages.** | Consolidated status (`OVERDUE`/`OPEN`/`LIFTED`/`SANCTIONED`), exact deadline dates, overdue days | Proves concrete OCR value without cannibalizing the `5 SIRET` paywall **and** eliminates public defamation/staleness risk in Google Search snippets. |
+| **Extracted Prescriptions, `L.171-8 II` & AI Synthesis** | **Omitted from DOM** — generic locked preview cards (`Échéances calculées : réservé`, `Mention L.171-8 II : réservé`, `Synthèse IA : réservé`) | Full OCR prescription summaries, cited legal articles, `L.171-8 II` flag, fine/astreinte amounts, `ai_summary` | Prevents `5 SIRET` paywall bypass and bulk OCR harvesting by competitors (`Pappers`, `Explore.fr`). |
+| **Chronology & PDF Links** | Skeleton timeline (`Date · Act Type` only) + single attribution link to the general official **Géorisques establishment page** (`Etalab v2.0` compliance) | Inspection/act summaries, fast private GCS mirrored PDFs anchored `#page=N`, email alerts, CSV exports | Preserves public-data access transparency while monetizing extraction, deadlines, alerts, and multi-SIRET workflows. |
+
+### 3.3 Conversion Tunnel, Architecture & Legal/RGPD Guardrails
+
+1. **Deep-Link Conversion Funnel (`CWE-601` Safe):**
+   - Primary CTA: `Débloquer les prescriptions, échéances et la synthèse (gratuit)` -> `https://app.vigilsite.com/connexion?source=siret_teaser&site_id=<site_id>` (validated strictly server-side against `SITE_ID_PATTERN` + `catalog_repo.get_site_dossier(site_id)` existence; never arbitrary URLs).
+   - Post-login: pre-proposes the target site for 1-click watchlist addition (`1 / 5 SIRET`), letting the existing `5 SIRET` + `2 swaps / 30d` shield naturally convert recurring buyers to `Essentiel` (`75 EUR/mo`).
+   - Secondary CTA: routes multi-site visitors directly to `/fr/diagnostic-icpe/` (Free CSV Diagnostic up to `500` SIRETs).
+2. **Zero-Static-File SSR + Cloudflare Edge Cache Architecture:**
+   - Keep `vigilsite.com` `100%` static on Cloudflare Workers Static Assets (avoiding the `20,000`-file Free cap and Git bloat).
+   - Route `/fr/icpe/siret/*` and `/sitemap-siret-*.xml` via Cloudflare proxy to a read-only public SSR route on `vigilsite-app` (FastAPI + Jinja2 reading the in-RAM `catalog.sqlite`), cached at Cloudflare edge with `Cache-Control: public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600`.
+   - Enforce `HTML-only` responses (zero unauthenticated JSON API), Cloudflare WAF rate limits, and zero on-demand OCR.
+3. **Google Search & Legal/RGPD Compliance:**
+   - **Mandatory Sole-Proprietor (`EI`) Exclusion (RGPD Blocker):** Before publishing any SIRET page, filter out `nature_juridique == "1000"` (natural persons) offline via free DINUM / SIRENE verification and return `404` / omit from sitemap. *(Note: `catalog.sqlite` does not yet persist `nature_juridique`; adding a boolean `is_legal_entity` flag during offline catalog builds is a hard prerequisite for Pilot `500`.)*
+   - **Zero Cloaking + Structured Markup:** Serve identical HTML to Googlebot and anonymous visitors; mark locked preview containers with Google's official `WebPage.hasPart` (`WebPageElement`, `isAccessibleForFree: false`).
+   - **Duplicate-SIRET Handling & Freshness Safe Harbor:** Canonicalize `1:1` SIRETs at `/fr/icpe/siret/<siret>/` (disambiguating shared-SIRET establishments by `code_aiot`); include a visible `"Signaler un arrêté de levée ou une mise à jour"` link paired with a standard `CRPA art. L.321-1` / corporate-only legal response template; rely on `vigilsite-sync-job` + `24h` edge TTL so lifting orders propagate within `<= 24h`.
+
+### 3.4 Gated Rollout Sequence
+
+| Stage | Timing | Page Volume | Selection Criteria | Promotion Gate |
+|---|---|---|---|---|
+| **Pilot `500`** | **Pre-`GO_GRADUATE` (`H0`, Post-Lot 4B)** | **`500` pages** | Top `500` verified `personne morale` **Seveso / IED / `1510`** sites with `2025–2026` APMD, tracked via isolated `sitemap-siret-1.xml`. | `4–6` weeks GSC observation: `> 60%` indexed, measurable pro signups (`source=siret_teaser`), zero pillar-page ranking drop, manageable operator rectification volume. |
+| **Scale 1** | **Pre-`GO_GRADUATE` (`H0`, Conditional)** | **`~4,500` pages** | All verified `personne morale` sites with `2025–2026` enforcement (`3,544`) + all `Seveso` sites (`~1,300`). | Verified B2B signup-to-pilot attribution and stable crawl health. |
+| **Scale 2** | **Post-`GO_GRADUATE` (`H1`/`H2`)** | **`~50,000+` pages** | Full metropolitan `A + E` corporate catalog (excluding `nature_juridique == "1000"`). | Domain authority (`DR`) + proven paid conversion; otherwise leave clean sites inside authenticated portal search only. |
+
+---
+
+## 4. Multi-Horizon Product & Data Moat Roadmap (`H0 -> H1 -> H2`)
 
 Full competitive benchmarks, empirical 10-SIRET probe data, 65-source scores, and red-team counter-arguments are documented in [`docs/COMPETITIVE_MOAT_AND_DATA_SOURCES.md`](COMPETITIVE_MOAT_AND_DATA_SOURCES.md).
 
 | Phase | Entry Gate / Budget | Planned Deliverables | Primary ICP Unlock |
 |---|---|---|---|
 | **Now — Lot 4B Public Launch** | Complete LCEN `/mentions-legales` fields; clear `ALLOWED_LOGIN_DOMAINS` (`< 10 EUR/mo`) | Open `app.vigilsite.com` publicly, run **Day-45 Distribution Check** (GSC indexation, `data.gouv.fr` edition, outbound campaign + `discovery/founder_event_digest.py`), gather real buyer feedback in `discovery/INTERVIEW_LOG.md`. | All 5 ICPs (validation) |
-| **`H0` — Post-Lot 4B Quick Win** *(Pre-Gate Safe)* | Lot 4B live + first user/outbound signal (`0 EUR` LLM, `< 10 EUR/mo`) | Ship **`H0-S02` Phase 1** (DREAL inspection native-text streaming `PROPOSED_APMD` + allowlisted control bodies/SSPs + J+1 high-signal alerts + enriched Free CSV diagnostic). Stage `H0*` (`S03` InfoSols, `S04` NatCat, `S19` DINUM/GLEIF) off-portal unless Scope Lock is explicitly lifted. | SSP, Insurers/Brokers, EHS OEM, PLG Conversion |
+| **`H0` — Post-Lot 4B Quick Wins** *(Pre-Gate Safe)* | Lot 4B live + `ALLOWED_LOGIN_DOMAINS=""` (`0 EUR` LLM, `< 10 EUR/mo`) | 1. **`H0-SEO` Pilot (`500` -> conditional `~4,500` pages):** Ship SSR + Cloudflare-cached `/fr/icpe/siret/<siret>/` Teaser -> Paywall OCR pages (`personne morale` verified, isolated `sitemap-siret-1.xml`) to unlock nominative long-tail PLG acquisition inside the 90–120d Canary window.<br>2. **`H0-S02` Phase 1:** Ship DREAL inspection native-text streaming (`PROPOSED_APMD` + allowlisted control bodies/SSPs + J+1 high-signal alerts + enriched Free CSV diagnostic).<br>3. Stage `H0*` (`S03` InfoSols, `S04` NatCat, `S19` DINUM/GLEIF) off-portal unless Scope Lock is explicitly lifted. | All 5 ICPs (organic PLG + SSP/Insurers/OEM depth) |
 | **`GO / KILL` GATE** *(Day 90; max Day 120)* | **`>= 3` paid pilots or priced LOIs at `>= 900 EUR/yr` (`>= 90 EUR/mo`)** | **Pass (`GO_GRADUATE`):** Lift Scope Lock, enable billing, launch `H1` sprints.<br>**Fail (`NO_GO_KILL`):** Halt crons, archive repo, log post-mortem in `daas-labs`. | Commercial Validation |
 | **`H1` — France Compound Enforcement Graph** *(Months 4–9)* | Post-`GO_GRADUATE`; **`0 EUR` 3rd-party license COGS** (`100% Etalab v2.0 / CC0`) | - **Sprint 1:** Activate `H0*` (`S03` InfoSols, `S04` NatCat, `S19` DINUM finances + GLEIF with hard `personne physique` strip); ship **`S18` BODACC** (*Orphan Polluted Site Alarm* — strip liquidator PII) + **`S14` IGN Cadastre (`idu`) bundled with `S13` DGFiP Personnes Morales** (*Landlord vs. 3PL Tenant Matrix*, mandatory `EURL/SASU` disclaimer).<br>- **Sprint 2:** **`S16` Sitadel** (demolition/extension triggers), **`S21` Hub'Eau ADES/Naïades PFAS** (mandatory non-causal safe harbor), **`S15` GPU PLU**; optional **`H0-S02` Phase 2** selective hybrid LLM on watched sites.<br>- **Sprint 3:** **`S10` Open Data Justice Admin XML** + **`S11` Judilibre PISTE** (mandatory criminal `Art. L.10 CJA` / `L.111-13 COJ` magistrate strip), **`S05` GEREP/IREP**, **`S22` Trackdéchets**, monitor **`S01` Arrêtify** bulk HTML rollout. | Insurers, Logistics REITs, SSP, Env/M&A Law, **Track 2 Tier A Reverse-OEM** (`Provigis`, `Once For All`, `Prewave`, `EcoVadis`, `Infolegale`, `Ellisphere`, `BlueKanGo`, `Lefebvre Dalloz`) |
 | **`H2` — Enterprise BYOK & EU `IED 2.0` Scale** *(Months 10–18)* | **`>= 100k EUR ARR`** or funded Track 2 OEM anchor | - **Track 1 `Entreprise` BYOK Vault** (strictly quarantined from Track 2 OEM): customer-supplied keys for `Infolegale`, `Altares`, `Ellisphere`, `Creditsafe`, `JBA Flood`, `Explore CRE`, `EcoVadis`, optional `Pappers` Track-1 litigation; optional `Sentinel Hub Basic` (`~999 EUR/yr`) only after free CDSE `10k PU/mo` proof.<br>- **EU Phase 2:** Mirror **`S26` EEA Industrial Emissions Portal** bulk spine; empirical notice-density audit and launch **`S28` Netherlands (`Omgevingswet` SRU 2.0)** first, followed by **`S31` Belgium** & **`S29` Spain** (`S32` Germany 16 Länder deferred until team > 1). | Pan-EU Insurers, Pan-EU Logistics REITs, Global Supply-Chain OEMs (`15k–24k+ EUR/yr`) |
 
 ---
 
-## 4. Explicit Non-Goals & Rejected Traps (Do Not Build)
+## 5. Explicit Non-Goals & Rejected Traps (Do Not Build)
 
 - **Wholesale paid commercial data resale (`0 / 33` approved in H0/H1):** Destroys Scenario R gross margins (`Pappers` financial scores, `Infogreffe` paid API, `Moody's Orbis`, `Verisk`, `RMS`, `Kayrros`, `Trucost`) and breaks Track 2 OEM legality.
 - **Statutorily barred or ToS-prohibited sources (`C4 = 0`):** Never ingest `CEREMA Fichiers Fonciers / MAJIC` (barred to private SaaS under `LPF L.107 A/B`), `RBE / UBO` (CJEU *Sovim* + Zero-PII), `GIDAF`, `DREETS`, `COFRAC` directory (`C-762/19`), or liquidated `namR`.
