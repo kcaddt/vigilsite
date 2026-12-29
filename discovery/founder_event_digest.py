@@ -80,7 +80,8 @@ DEFAULT_OUT_DIR = Path("data/founder_digest")
 DEFAULT_PDF_CACHE_DIR = Path("data/founder_digest/inspections_cache")
 DEFAULT_DINUM_CACHE_FILE = Path("data/founder_digest/dinum_cache.json")
 DINUM_CACHE_TTL_DAYS = 30
-MAX_SQLITE_GZ_UNCOMPRESSED_BYTES = 200 * 1024 * 1024
+# Real 58,160-site FTS5 production catalog.sqlite.gz (~33 MiB) decompresses to ~259 MiB.
+MAX_SQLITE_GZ_UNCOMPRESSED_BYTES = 512 * 1024 * 1024
 _SQLITE_MAGIC = b"SQLite format 3\x00"
 _DROM_DEPT_PREFIXES: tuple[str, ...] = ("971", "972", "973", "974", "976")
 _SSP_CATALOG_CATEGORIES: frozenset[str] = frozenset(
@@ -89,14 +90,14 @@ _SSP_CATALOG_CATEGORIES: frozenset[str] = frozenset(
 _RUBRIQUE_4DIGIT_RE = re.compile(r"^\d{4}")
 _RUBRIQUE_4DIGIT_TOKEN_RE = re.compile(r"(?<!\d)\d{4}(?!\d)")
 _CATALOG_SITES_QUERY = (
-    "SELECT s.site_id, s.siret, s.siren, s.name, s.city, s.dept, s.regime, s.seveso, "
-    "s.is_ied, s.is_national_priority, s.act_date, s.status_code, s.status_label, "
-    "s.lifted_date, s.sanction_date, s.primary_category, s.pdf_url, s.pdf_doc_id, "
-    "s.georisques_date_maj, s.rubriques_json, s.ncs_json, s.timeline_json, "
-    "f.rubriques_text "
-    "FROM sites s "
-    "LEFT JOIN sites_fts f ON f.site_id = s.site_id"
+    "SELECT site_id, siret, siren, name, city, dept, regime, seveso, "
+    "is_ied, is_national_priority, act_date, status_code, status_label, "
+    "lifted_date, sanction_date, primary_category, pdf_url, pdf_doc_id, "
+    "georisques_date_maj, rubriques_json, ncs_json, timeline_json "
+    "FROM sites "
+    "WHERE status_code != 'NONE'"
 )
+_CATALOG_FTS_RUBRIQUES_QUERY = "SELECT site_id, rubriques_text FROM sites_fts"
 
 NOISE_AGRI_PREFIX = "21"
 NOISE_QUARRY_RUBRIQUES: frozenset[str] = frozenset({"2510", "2515", "2516", "2517"})
@@ -481,7 +482,10 @@ def _ssp_category_suffix(primary_category: str, ncs_json: str) -> str:
     return f" ({', '.join(tags)})" if tags else ""
 
 
-def _catalog_row_to_candidates(row: sqlite3.Row) -> list[DigestCandidate]:
+def _catalog_row_to_candidates(
+    row: sqlite3.Row,
+    fts_rubriques_text: str = "",
+) -> list[DigestCandidate]:
     """Convert one ``sites`` row from ``catalog.sqlite`` into ``DigestCandidate`` records."""
     site_id = str(row["site_id"] or "").strip()
     if not site_id:
@@ -494,7 +498,7 @@ def _catalog_row_to_candidates(row: sqlite3.Row) -> list[DigestCandidate]:
     is_seveso = seveso_status in ("SEUIL_HAUT", "SEUIL_BAS")
     rubriques = _extract_rubrique_codes_from_catalog(
         str(row["rubriques_json"] or "[]"),
-        str(row["rubriques_text"] or ""),
+        fts_rubriques_text,
     )
     ssp_suffix = _ssp_category_suffix(
         str(row["primary_category"] or ""), str(row["ncs_json"] or "[]")
@@ -650,6 +654,17 @@ def load_candidates_from_sqlite(
             conn.row_factory = sqlite3.Row
             conn.execute("PRAGMA query_only = ON")
             rows = conn.execute(_CATALOG_SITES_QUERY).fetchall()
+            # Avoid joining on UNINDEXED sites_fts.site_id (O(N^2) nested loop on 58k sites);
+            # fetch FTS fallback text in a single linear pass only for sites missing detailed JSON.
+            missing_rub_ids = {
+                str(r["site_id"]) for r in rows if str(r["rubriques_json"] or "[]").strip() == "[]"
+            }
+            fts_rubriques_by_site: dict[str, str] = {}
+            if missing_rub_ids:
+                for fts_row in conn.execute(_CATALOG_FTS_RUBRIQUES_QUERY):
+                    sid = str(fts_row[0] or "")
+                    if sid in missing_rub_ids:
+                        fts_rubriques_by_site[sid] = str(fts_row[1] or "")
         except sqlite3.Error as exc:
             raise DigestError(f"Failed reading SQLite catalog {path.name}: {exc}") from exc
         finally:
@@ -659,7 +674,10 @@ def load_candidates_from_sqlite(
         seen: set[tuple[str, str]] = set()
         loaded: list[DigestCandidate] = []
         for row in rows:
-            for cand in _catalog_row_to_candidates(row):
+            sid = str(row["site_id"] or "")
+            for cand in _catalog_row_to_candidates(
+                row, fts_rubriques_text=fts_rubriques_by_site.get(sid, "")
+            ):
                 key = (cand.site_id, cand.url)
                 if key not in seen:
                     seen.add(key)
