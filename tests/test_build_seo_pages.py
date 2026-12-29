@@ -1047,10 +1047,11 @@ def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invarian
         assert 'href="/favicon.svg"' in html
         assert 'href="/fr/tarifs/"' in html
         assert 'href="/fr/icpe/"' in html
-        assert 'href="https://app.vigilsite.com/connexion?source=seo_nav"' in html
+        assert ">Intégration<" in html
+        assert 'href="https://app.vigilsite.com/connexion?source=seo_nav"' not in html
         assert 'href="https://app.vigilsite.com/connexion?source=seo_nav_cta"' in html
-        assert ">Connexion<" in html
-        assert ">Espace gratuit<" in html
+        assert ">Accéder à la plateforme<" in html
+        assert ">Connexion<" not in html
         assert 'href="/mentions-legales"' in html
         assert 'href="/conditions"' in html
         assert 'href="/confidentialite"' in html
@@ -1735,8 +1736,10 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
             assert 'href="/fr/tarifs/"' in html, f"Missing /fr/tarifs/ link in {rel_path}"
             assert 'href="/mentions-legales"' in html, f"Missing /mentions-legales in {rel_path}"
             assert 'href="/conditions"' in html, f"Missing /conditions in {rel_path}"
-            assert 'href="https://app.vigilsite.com/connexion?source=seo_nav"' in html
+            assert ">Intégration<" in html, f"Missing Intégration nav link in {rel_path}"
+            assert 'href="https://app.vigilsite.com/connexion?source=seo_nav"' not in html
             assert 'href="https://app.vigilsite.com/connexion?source=seo_nav_cta"' in html
+            assert ">Accéder à la plateforme<" in html
             assert len(title_text) <= 65, f"Title > 65 chars ({len(title_text)}) in {rel_path}"
             assert len(desc_text) <= 160, f"Desc > 160 chars ({len(desc_text)}) in {rel_path}"
             assert not re.search(r"&(?!(?:lt|gt|quot);)", html), f"Forbidden raw '&' in {rel_path}"

@@ -36,7 +36,12 @@ MOCKUP_HTML = Path("design/storefront_mockup.html")
 HEADERS_FILE = SANDBOX_DIR / "_headers"
 NOT_FOUND_HTML = SANDBOX_DIR / "404.html"
 
-_TOUR_SITE_IDS = ("0003900069", "0005205103", "0003700143", "0003013111")
+_TOUR_WEBP_FILES = (
+    "01-portefeuille.webp",
+    "02-fiche-dreal.webp",
+    "03-echeances.webp",
+    "04-diagnostic-csv.webp",
+)
 _OLD_VERBOSE_MAP_CTA = "Ouvrir la fiche complète (historique & rubriques)"
 _SHORT_MAP_CTA = "Fiche complète"
 
@@ -274,8 +279,11 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "Veille réglementaire ICPE" in html
     assert "Portail de données Géorisques" not in html
     assert 'class="topbar-nav"' in html
-    assert 'href="https://app.vigilsite.com/connexion?source=nav_login"' in html
+    assert ">Intégration<" in html
+    assert "Intégrations et API" not in html
+    assert 'href="https://app.vigilsite.com/connexion?source=nav_login"' not in html
     assert 'href="https://app.vigilsite.com/connexion?source=nav_cta"' in html
+    assert ">Accéder à la plateforme<" in html
     assert 'href="https://app.vigilsite.com/connexion?source=home_hero"' in html
     assert 'href="https://app.vigilsite.com/connexion?source=home_angles"' in html
     assert 'href="https://app.vigilsite.com/connexion?source=home_contact_shortcut"' in html
@@ -293,9 +301,13 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
         '<h1 id="hero-heading">Une veille continue des arrêtés ICPE, indexés par SIRET</h1>' in html
     )
     assert (
-        "Plus de 25 000 inspections ICPE réalisées en France (25 920 en 2025)." in normalized_html
+        "Plus de 25 000 inspections ICPE sont réalisées chaque année en France." in normalized_html
     )
-    assert "Gratuit jusqu'à 5 SIRET · Sans engagement · Email pro requis" in normalized_html
+    assert "(25 920 en 2025)" not in normalized_html
+    assert (
+        "Gratuit jusqu'à 5 SIRET · Sans engagement · Email professionnel requis" in normalized_html
+    )
+    assert "Email pro requis" not in normalized_html
     assert "Explorer l'observatoire ↓" in normalized_html
     assert "Explorer les 50 exemples" not in html
     # Use-case prioritization: Assureurs and Foncières 1510 lead before SSP and Avocats/SaaS
@@ -313,22 +325,26 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
         in normalized_html
     )
     assert "Intégrer les actes structurés dans votre flux de travail." in normalized_html
-    # 4 Angles Morts (#capabilities) with canonical national census figures
+    # 4 Angles Morts (#capabilities) with canonical national census figures + OCR tooltip
     assert 'id="capabilities"' in html
+    assert 'id="ocr-tooltip-def"' in html
+    assert 'role="tooltip"' in html
     for stat_token in (
         "56 886",
-        "92,86 %",
+        "6,2 %",
         "3 821 / an",
         "90,8 %",
         "3 544",
         "64,3 %",
         "68,8 %",
         "9 416",
-        "45 000 € · 4 500 €/j",
+        "4 500 €/j",
+        "45 000 € d'amende",
         "5,3 %",
         "187 sur 3 544",
     ):
         assert stat_token in normalized_html, f"Missing national census figure: {stat_token!r}"
+    assert "45 000 € · 4 500 €/j" not in normalized_html
     # Pricing summary (#pricing-summary) with Scenario R and clickable OEM banner
     assert 'id="pricing-summary"' in html
     for price_token in (
@@ -505,13 +521,11 @@ def _extract_rule_body(css_fragment: str, selector: str) -> str:
 
 
 def test_siret_overview_band_contract_and_static_fallback() -> None:
-    """Band 2.5 (#siret-overview) locks the 4-step Guided Portal Tour without blur or clipping."""
+    """Band 2.5 (#siret-overview) locks the 4 real WebP shots and Play overlay."""
     html = INDEX_HTML.read_text(encoding="utf-8")
     normalized_html = " ".join(html.split())
     css = STYLES_CSS.read_text(encoding="utf-8")
     js = APP_JS.read_text(encoding="utf-8")
-    bundle = json.loads(DATA_JSON.read_text(encoding="utf-8"))
-    dataset_ids = {rec["site_id"] for rec in bundle["records"]}
 
     # Strict band order: use-cases < capabilities < siret-overview < sandbox < pricing < contact
     positions = [
@@ -524,40 +538,51 @@ def test_siret_overview_band_contract_and_static_fallback() -> None:
     ]
     assert positions == sorted(positions)
 
-    # Guided 4-step tour IDs, zero blur overlay, and real portal URLs
+    # Guided 4-step real-screenshot demo IDs, white Play overlay, haloed cursor, and portal URLs
     for elem_id in (
         "siret-overview",
         "siret-overview-heading",
         "tour-play-toggle",
         "tour-step-tablist",
+        "tour-stage",
         "tour-panel-portfolio",
         "tour-panel-dossier",
         "tour-panel-deadlines",
-        "tour-panel-connectors",
+        "tour-panel-csv",
+        "tour-start-overlay",
+        "tour-start-btn",
+        "tour-explore-btn",
+        "tour-demo-cursor",
+        "tour-caption-text",
         "tour-url-bar",
     ):
         assert f'id="{elem_id}"' in html, f"Missing Band 2.5 tour DOM id: #{elem_id}"
-    assert "tour-start-overlay" not in html
     assert "backdrop-blur" not in html
-    assert "app.vigilsite.com/dossier/0005205103" in js
+    assert "app.vigilsite.com/dossier/0003802000" in js
     assert "app.vigilsite.com/sites/" not in js
     assert "app.vigilsite.com/portefeuille" not in js
 
-    for site_id in _TOUR_SITE_IDS:
-        assert site_id in dataset_ids
-        assert f'"{site_id}"' in js
+    # Authentic real-portal WebP screenshots exist on disk and pass RIFF/WEBP magic-byte validation
+    tour_dir = SANDBOX_DIR / "assets" / "tour"
+    for filename in _TOUR_WEBP_FILES:
+        webp_path = tour_dir / filename
+        assert webp_path.is_file(), f"Missing tour screenshot: {webp_path}"
+        header = webp_path.read_bytes()[:12]
+        assert header[:4] == b"RIFF" and header[8:12] == b"WEBP", (
+            f"Invalid WebP magic header in {webp_path}"
+        )
+        assert f"./assets/tour/{filename}" in html
 
     assert "01 · Portefeuille" in normalized_html
-    assert "02 · Fiche DREAL et Synthèse IA" in normalized_html
+    assert "02 · Fiche établissement" in normalized_html
     assert "03 · Échéances" in normalized_html
-    assert "04 · Connecteurs" in normalized_html
+    assert "04 · Diagnostic CSV" in normalized_html
     assert "&amp;" not in html, "Prefer plain French 'et' instead of ampersands in index.html"
 
     for fn_name in (
         "TOUR_STEPS",
-        "TOUR_SITE_IDS",
-        "renderTourPortfolio",
-        "renderTourDossier",
+        "TOUR_STEP_META",
+        "dismissTourOverlay",
         "selectTourStep",
         "initPortalTour",
         "initMobileDrawer",
@@ -569,9 +594,13 @@ def test_siret_overview_band_contract_and_static_fallback() -> None:
         ".tour-step-tabs",
         ".tour-step-tab",
         ".tour-window",
-        ".tour-shell",
-        ".tour-sidebar",
-        ".tour-workspace",
+        ".tour-stage",
+        ".tour-screenshot",
+        ".tour-start-overlay",
+        ".tour-demo-cursor",
+        ".tour-caption-bar",
+        ".vs-tooltip-term",
+        ".vs-tooltip-bubble",
         ".capabilities-grid",
         ".pricing-summary-grid",
         ".pricing-oem-banner",

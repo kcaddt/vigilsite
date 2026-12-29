@@ -4298,14 +4298,13 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
         <nav class="topbar-nav" aria-label="Navigation principale">
           <a class="topbar-nav-link" href="/fr/tarifs/">Tarifs</a>
           <a class="topbar-nav-link"{obs_current} href="/fr/icpe/">Observatoire</a>
-          <a class="topbar-nav-link"{api_current} href="/fr/api/">API</a>
+          <a class="topbar-nav-link"{api_current} href="/fr/api/">Intégration</a>
         </nav>
         <div class="topbar-actions">
-          <a class="topbar-login-link" href="{APP_CONNEXION_URL}?source=seo_nav">Connexion</a>
           <a
             class="btn-primary topbar-cta"
             href="{APP_CONNEXION_URL}?source=seo_nav_cta"
-          >Espace gratuit</a>
+          >Accéder à la plateforme</a>
         </div>
       </div>
     </header>
