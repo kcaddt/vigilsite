@@ -577,18 +577,9 @@
               </h2>
               <p class="overview-lead">
                 Centralisez vos établissements sur un même espace, lisez une synthèse automatique
-                de chaque historique et anticipez vos échéances.
+                de chaque historique et évaluez l'exposition d'un parc jusqu'à 5 000 SIRET.
               </p>
             </div>
-            <button
-              id="tour-play-toggle"
-              type="button"
-              class="btn-secondary tour-play-btn"
-              aria-pressed="false"
-              aria-label="Lancer la visite guidée des 4 écrans de la plateforme"
-            >
-              ▶ Lancer la démo
-            </button>
           </div>
 
           <!-- 4 Step Tabs -->
@@ -623,7 +614,7 @@
               class="tour-step-tab"
             >
               <span class="tour-step-num">02 · Fiche établissement</span>
-              <span class="tour-step-sub">Synthèse automatique et PDF p. N</span>
+              <span class="tour-step-sub">Synthèse automatique et PDF officiel</span>
               <span class="tour-progress-bar" aria-hidden="true"></span>
             </button>
             <button
@@ -641,22 +632,22 @@
               <span class="tour-progress-bar" aria-hidden="true"></span>
             </button>
             <button
-              id="tour-tab-csv"
+              id="tour-tab-diagnostic"
               type="button"
               role="tab"
               aria-selected="false"
-              aria-controls="tour-panel-csv"
+              aria-controls="tour-panel-diagnostic"
               tabindex="-1"
-              data-tour-step="csv"
+              data-tour-step="diagnostic"
               class="tour-step-tab"
             >
-              <span class="tour-step-num">04 · Diagnostic CSV</span>
-              <span class="tour-step-sub">Testez jusqu'à 500 SIRET en un lot</span>
+              <span class="tour-step-num">04 · Diagnostic parc</span>
+              <span class="tour-step-sub">Évaluez jusqu'à 5 000 SIRET sans quota</span>
               <span class="tour-progress-bar" aria-hidden="true"></span>
             </button>
           </div>
 
-          <!-- Real Portal Screenshot Showcase + White Play Overlay -->
+          <!-- Real Portal Screenshot Showcase + White Play Overlay + Option 1 Floating Dark Card -->
           <div class="tour-window">
             <div class="tour-chrome">
               <div class="tour-chrome-dots" aria-hidden="true">
@@ -678,7 +669,7 @@
                   src="./assets/tour/01-portefeuille.webp"
                   width="1440"
                   height="820"
-                  alt="Capture réelle du portefeuille VigilSite : 4 établissements suivis triés par urgence, statuts APMD et mention de suspension L.171-8 II"
+                  alt="Capture réelle du portefeuille VigilSite : 4 établissements suivis triés par urgence, statuts APMD variés et mention de suspension L.171-8 II"
                   class="tour-screenshot"
                   loading="eager"
                   decoding="async"
@@ -724,25 +715,25 @@
               </div>
 
               <div
-                id="tour-panel-csv"
+                id="tour-panel-diagnostic"
                 role="tabpanel"
-                aria-labelledby="tour-tab-csv"
-                data-tour-panel="csv"
+                aria-labelledby="tour-tab-diagnostic"
+                data-tour-panel="diagnostic"
                 class="tour-shot-panel"
                 hidden
               >
                 <img
-                  src="./assets/tour/04-diagnostic-csv.webp"
+                  src="./assets/tour/04-diagnostic-parc.webp"
                   width="1440"
                   height="820"
-                  alt="Capture réelle du diagnostic CSV gratuit VigilSite : analyse agrégée d'un lot de SIRET avec couverture Géorisques et compteurs d'exposition"
+                  alt="Capture réelle de la page Diagnostic parc VigilSite : couverture Géorisques, compteurs d'exposition agrégés et historique des diagnostics"
                   class="tour-screenshot"
                   loading="lazy"
                   decoding="async"
                 />
               </div>
 
-              <!-- Animated haloed demo cursor (visible only during active demo playback) -->
+              <!-- Animated haloed demo cursor (visible during active demo playback) -->
               <div
                 id="tour-demo-cursor"
                 class="tour-demo-cursor"
@@ -767,6 +758,53 @@
                     stroke-linejoin="round"
                   />
                 </svg>
+              </div>
+
+              <!-- Option 1: Compact floating dark translucent caption card + inline controls -->
+              <div
+                id="tour-caption-overlay"
+                class="tour-caption-overlay"
+                role="region"
+                aria-live="polite"
+                hidden
+              >
+                <div class="tour-caption-copy">
+                  <div class="tour-caption-kicker">
+                    <span class="tour-caption-dot" aria-hidden="true"></span>
+                    <span id="tour-caption-kicker">01 · Portefeuille</span>
+                  </div>
+                  <p class="tour-caption-text" id="tour-caption-text">
+                    Suivez vos sites à risque en un coup d'œil : échéances dépassées, mises en
+                    demeure en cours et mentions de suspension L.171-8 II.
+                  </p>
+                </div>
+                <div class="tour-caption-controls">
+                  <button
+                    id="tour-prev-btn"
+                    type="button"
+                    class="tour-ov-btn"
+                    aria-label="Écran précédent"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    id="tour-play-toggle"
+                    type="button"
+                    class="tour-ov-btn"
+                    aria-pressed="false"
+                    aria-label="Lancer la visite guidée des 4 écrans de la plateforme"
+                  >
+                    ▶
+                  </button>
+                  <button
+                    id="tour-next-btn"
+                    type="button"
+                    class="tour-ov-btn"
+                    aria-label="Écran suivant"
+                  >
+                    ›
+                  </button>
+                </div>
               </div>
 
               <!-- White translucent Play overlay (user-triggered start) -->
@@ -803,22 +841,11 @@
                 </div>
               </div>
             </div>
-
-            <div class="tour-caption-bar">
-              <p class="tour-caption-text" id="tour-caption-text">
-                Visualisez instantanément vos sites à risque : échéances dépassées, arrêtés en
-                cours et mentions de suspension L.171-8 II.
-              </p>
-              <span class="tour-caption-hint">Captures réelles d'app.vigilsite.com</span>
-            </div>
           </div>
 
           <div class="tour-footer-actions">
-            <a class="btn-secondary" href="/fr/diagnostic-icpe/">Diagnostic CSV gratuit →</a>
-            <a class="btn-secondary" href="/fr/tarifs/">Voir les tarifs →</a>
-            <a class="btn-primary" href="https://app.vigilsite.com/connexion?source=home_tour"
-              >Accéder à la plateforme</a
-            >
+            <a class="btn-secondary" href="/fr/tarifs/">Voir les tarifs</a>
+            <a class="btn-primary" href="/fr/diagnostic-icpe/">Diagnostic gratuit →</a>
           </div>
         </div>
       </section>

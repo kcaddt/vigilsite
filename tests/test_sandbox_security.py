@@ -41,7 +41,7 @@ _TOUR_WEBP_FILES = (
     "01-portefeuille.webp",
     "02-fiche-dreal.webp",
     "03-echeances.webp",
-    "04-diagnostic-csv.webp",
+    "04-diagnostic-parc.webp",
 )
 _OLD_VERBOSE_MAP_CTA = "Ouvrir la fiche complète (historique & rubriques)"
 _SHORT_MAP_CTA = "Fiche complète"
@@ -556,12 +556,16 @@ def test_siret_overview_band_contract_and_static_fallback() -> None:
         "tour-panel-portfolio",
         "tour-panel-dossier",
         "tour-panel-deadlines",
-        "tour-panel-csv",
+        "tour-panel-diagnostic",
         "tour-start-overlay",
         "tour-start-btn",
         "tour-explore-btn",
         "tour-demo-cursor",
+        "tour-caption-overlay",
+        "tour-caption-kicker",
         "tour-caption-text",
+        "tour-prev-btn",
+        "tour-next-btn",
         "tour-url-bar",
     ):
         assert f'id="{elem_id}"' in html, f"Missing Band 2.5 tour DOM id: #{elem_id}"
@@ -584,7 +588,9 @@ def test_siret_overview_band_contract_and_static_fallback() -> None:
     assert "01 · Portefeuille" in normalized_html
     assert "02 · Fiche établissement" in normalized_html
     assert "03 · Échéances" in normalized_html
-    assert "04 · Diagnostic CSV" in normalized_html
+    assert "04 · Diagnostic parc" in normalized_html
+    assert "Diagnostic gratuit →" in normalized_html
+    assert "Diagnostic CSV gratuit" not in normalized_html
     assert "&amp;" not in html, "Prefer plain French 'et' instead of ampersands in index.html"
 
     for fn_name in (
@@ -606,7 +612,8 @@ def test_siret_overview_band_contract_and_static_fallback() -> None:
         ".tour-screenshot",
         ".tour-start-overlay",
         ".tour-demo-cursor",
-        ".tour-caption-bar",
+        ".tour-caption-overlay",
+        ".tour-ov-btn",
         ".vs-tooltip-term",
         ".vs-tooltip-bubble",
         ".capabilities-grid",

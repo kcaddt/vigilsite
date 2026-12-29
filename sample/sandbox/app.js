@@ -272,32 +272,36 @@ const HERO_FLAGSHIP_KEYS = ["arkema", "lubrizol", "roquette"];
 const HERO_ROTATION_MS = 5500;
 let heroRotationTimer = null;
 
-const TOUR_STEPS = ["portfolio", "dossier", "deadlines", "csv"];
+const TOUR_STEPS = ["portfolio", "dossier", "deadlines", "diagnostic"];
 const TOUR_AUTOPLAY_MS = 5000;
 const TOUR_STEP_META = {
   portfolio: {
     stepLabel: "Étape 1 / 4",
+    kicker: "01 · Portefeuille",
     url: "app.vigilsite.com/",
     caption:
-      "Visualisez instantanément vos sites à risque : échéances dépassées, arrêtés en cours et mentions de suspension L.171-8 II.",
+      "Suivez vos sites à risque en un coup d'œil : échéances dépassées, mises en demeure en cours et mentions de suspension L.171-8 II.",
   },
   dossier: {
     stepLabel: "Étape 2 / 4",
+    kicker: "02 · Fiche établissement",
     url: "app.vigilsite.com/dossier/0003802000",
     caption:
       "Consultez la synthèse automatique de l'historique, chaque prescription extraite et le lien direct vers la page exacte de l'arrêté PDF.",
   },
   deadlines: {
     stepLabel: "Étape 3 / 4",
+    kicker: "03 · Échéances",
     url: "app.vigilsite.com/echeances",
     caption:
       "Filtrez vos échéances dépassées, sous 30 jours ou 90 jours et exportez votre calendrier en CSV en un clic.",
   },
-  csv: {
+  diagnostic: {
     stepLabel: "Étape 4 / 4",
-    url: "app.vigilsite.com/ · Diagnostic CSV",
+    kicker: "04 · Diagnostic parc",
+    url: "app.vigilsite.com/diagnostic",
     caption:
-      "Déposez une liste jusqu'à 500 SIRET pour évaluer instantanément votre exposition globale avant même d'importer vos sites.",
+      "Déposez jusqu'à 5 000 SIRET pour mesurer l'exposition ICPE d'un parc sans consommer votre quota et retrouvez vos anciens bilans.",
   },
 };
 let tourActiveStep = "portfolio";
@@ -1229,6 +1233,10 @@ function dismissTourOverlay() {
   if (overlay) {
     overlay.hidden = true;
   }
+  const captionOverlay = document.getElementById("tour-caption-overlay");
+  if (captionOverlay) {
+    captionOverlay.hidden = false;
+  }
 }
 
 function updateTourPlayButton() {
@@ -1236,11 +1244,7 @@ function updateTourPlayButton() {
   const cursor = document.getElementById("tour-demo-cursor");
   if (btn) {
     btn.setAttribute("aria-pressed", String(tourPlaying));
-    btn.textContent = tourPlaying
-      ? "❚❚ Pause"
-      : tourStarted
-        ? "▶ Reprendre la démo"
-        : "▶ Lancer la démo";
+    btn.textContent = tourPlaying ? "❚❚" : "▶";
     btn.setAttribute(
       "aria-label",
       tourPlaying
@@ -1322,6 +1326,7 @@ function selectTourStep(stepId, fromAutoplay = false) {
   const meta = TOUR_STEP_META[stepId] || TOUR_STEP_META.portfolio;
   const urlBar = document.getElementById("tour-url-bar");
   const stepBadge = document.getElementById("tour-step-badge");
+  const kickerEl = document.getElementById("tour-caption-kicker");
   const captionEl = document.getElementById("tour-caption-text");
   const cursor = document.getElementById("tour-demo-cursor");
 
@@ -1330,6 +1335,9 @@ function selectTourStep(stepId, fromAutoplay = false) {
   }
   if (stepBadge) {
     stepBadge.textContent = meta.stepLabel;
+  }
+  if (kickerEl) {
+    kickerEl.textContent = meta.kicker;
   }
   if (captionEl) {
     captionEl.textContent = meta.caption;
@@ -1409,6 +1417,28 @@ function initPortalTour() {
       } else {
         startTourAutoplay();
       }
+    });
+  }
+
+  const prevBtn = document.getElementById("tour-prev-btn");
+  if (prevBtn && prevBtn.dataset.tourPrevBound !== "true") {
+    prevBtn.dataset.tourPrevBound = "true";
+    prevBtn.addEventListener("click", () => {
+      dismissTourOverlay();
+      const idx = TOUR_STEPS.indexOf(tourActiveStep);
+      const prevStep = TOUR_STEPS[(idx - 1 + TOUR_STEPS.length) % TOUR_STEPS.length];
+      selectTourStep(prevStep, false);
+    });
+  }
+
+  const nextBtn = document.getElementById("tour-next-btn");
+  if (nextBtn && nextBtn.dataset.tourNextBound !== "true") {
+    nextBtn.dataset.tourNextBound = "true";
+    nextBtn.addEventListener("click", () => {
+      dismissTourOverlay();
+      const idx = TOUR_STEPS.indexOf(tourActiveStep);
+      const nextStep = TOUR_STEPS[(idx + 1) % TOUR_STEPS.length];
+      selectTourStep(nextStep, false);
     });
   }
 
