@@ -830,7 +830,7 @@ pre code {
 .tour-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 1440 / 820;
+  aspect-ratio: 1344 / 764;
   background: var(--bg-subtle);
   overflow: hidden;
 }

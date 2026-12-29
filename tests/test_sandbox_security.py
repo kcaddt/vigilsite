@@ -566,11 +566,25 @@ def test_siret_overview_band_contract_and_static_fallback() -> None:
     tour_footer_html = html[tour_footer_start:tour_footer_end]
     assert "Diagnostic gratuit →" in tour_footer_html
     assert "Voir les tarifs" not in tour_footer_html
-    # Topbar nav follows reading order: Observatoire before Aperçu
-    nav_start = html.index('class="topbar-nav"')
-    nav_end = html.index("</nav>", nav_start)
-    nav_html = html[nav_start:nav_end]
-    assert nav_html.index("Observatoire") < nav_html.index("Aperçu") < nav_html.index("Diagnostic")
+    # Topbar nav follows reading order: Observatoire before Aperçu across ALL storefront pages
+    expected_nav_labels = ["Observatoire", "Aperçu", "Diagnostic", "Tarifs", "Intégration"]
+    nav_pages_checked = 0
+    for page_path in sorted(SANDBOX_DIR.rglob("*.html")):
+        page_html = page_path.read_text(encoding="utf-8")
+        nav_match = re.search(
+            r'<nav class="topbar-nav"[^>]*>(.*?)</nav>',
+            page_html,
+            flags=re.DOTALL,
+        )
+        if nav_match is not None:
+            labels = [
+                lbl.strip() for lbl in re.findall(r">([^<]+)<", nav_match.group(1)) if lbl.strip()
+            ]
+            assert labels == expected_nav_labels, (
+                f"Inconsistent topbar-nav order/items in {page_path}: {labels}"
+            )
+            nav_pages_checked += 1
+    assert nav_pages_checked >= 130
 
     # Guided 4-step real-screenshot demo IDs, white Play overlay, haloed cursor, and portal URLs
     for elem_id in (
@@ -600,14 +614,17 @@ def test_siret_overview_band_contract_and_static_fallback() -> None:
     assert "app.vigilsite.com/sites/" not in js
     assert "app.vigilsite.com/portefeuille" not in js
 
-    # Authentic real-portal WebP screenshots exist on disk and pass RIFF/WEBP magic-byte validation
+    # Authentic real-portal WebP screenshots exist on disk and pass RIFF/WEBP lossless validation
     tour_dir = SANDBOX_DIR / "assets" / "tour"
     for filename in _TOUR_WEBP_FILES:
         webp_path = tour_dir / filename
         assert webp_path.is_file(), f"Missing tour screenshot: {webp_path}"
-        header = webp_path.read_bytes()[:12]
+        header = webp_path.read_bytes()[:16]
         assert header[:4] == b"RIFF" and header[8:12] == b"WEBP", (
             f"Invalid WebP magic header in {webp_path}"
+        )
+        assert header[12:16] == b"VP8L", (
+            f"Tour UI screenshot must use lossless VP8L RGB (no blurry yuv420p): {webp_path}"
         )
         assert f"./assets/tour/{filename}" in html
 
