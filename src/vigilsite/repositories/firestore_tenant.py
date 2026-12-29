@@ -857,6 +857,17 @@ class FirestoreTenantRepository:
 
         return self._run_op(_op)
 
+    def get_canary_request(self, request_id: str) -> CanaryRequest | None:
+        """Fetch a single Canary request by identifier."""
+
+        def _op() -> CanaryRequest | None:
+            snap = self._col(COL_CANARY_REQUESTS).document(request_id).get()
+            if not snap.exists:
+                return None
+            return CanaryRequest.model_validate(snap.to_dict())
+
+        return self._run_op(_op)
+
     def update_canary_request_status(
         self,
         request_id: str,
@@ -907,6 +918,164 @@ class FirestoreTenantRepository:
         return self._run_op(_op)
 
     # --- Privileged Admin Mutation & RGPD Deletion ---
+
+    def admin_approve_independent_request(
+        self,
+        request_id: str,
+        *,
+        workspace_name: str,
+        email_canonical: str,
+        email_masked: str,
+        domain: str,
+        now: datetime,
+    ) -> tuple[CanaryRequest, Workspace, User, bool]:
+        """Atomically approve an independent freemail request and provision a free space."""
+        email = email_canonical.strip().lower()
+        dom = domain.strip().lower()
+        ts = _ensure_utc(now)
+
+        def _txn(transaction: Any) -> tuple[CanaryRequest, Workspace, User, bool]:
+            # Phase 1: all transactional reads before writes.
+            req_ref = self._col(COL_CANARY_REQUESTS).document(request_id)
+            req_snap = req_ref.get(transaction=transaction)
+            if not req_snap.exists:
+                raise NotFoundError("Canary request not found.")
+            existing_req = CanaryRequest.model_validate(req_snap.to_dict())
+
+            member_snaps = list(
+                self._col(COL_WORKSPACE_MEMBERS)
+                .where(filter=FieldFilter("email_canonical", "==", email))
+                .limit(1)
+                .stream(transaction=transaction)
+            )
+            user_snaps = list(
+                self._col(COL_USERS)
+                .where(filter=FieldFilter("email_canonical", "==", email))
+                .limit(1)
+                .stream(transaction=transaction)
+            )
+            existing_member = (
+                WorkspaceMember.model_validate(member_snaps[0].to_dict()) if member_snaps else None
+            )
+            existing_user = User.model_validate(user_snaps[0].to_dict()) if user_snaps else None
+
+            existing_ws: Workspace | None = None
+            member_user: User | None = None
+            if existing_member is not None:
+                ws_snap = (
+                    self._col(COL_WORKSPACES)
+                    .document(existing_member.workspace_id)
+                    .get(transaction=transaction)
+                )
+                if ws_snap.exists:
+                    existing_ws = Workspace.model_validate(ws_snap.to_dict())
+                member_user_snap = (
+                    self._col(COL_USERS)
+                    .document(existing_member.user_id)
+                    .get(transaction=transaction)
+                )
+                if member_user_snap.exists:
+                    member_user = User.model_validate(member_user_snap.to_dict())
+
+            # Phase 2: transactional writes.
+            if existing_member is not None and existing_ws is not None:
+                base_user = member_user or existing_user
+                if base_user is None:
+                    user = User(
+                        user_id=existing_member.user_id,
+                        email_canonical=email,
+                        email_masked=email_masked,
+                        domain=dom,
+                        freemail_approved=True,
+                        created_at=ts,
+                        last_login_at=None,
+                    )
+                else:
+                    user = base_user.model_copy(
+                        update={"freemail_approved": True, "email_masked": email_masked}
+                    )
+                updated_req = existing_req.model_copy(
+                    update={
+                        "status": "done",
+                        "workspace_id": existing_ws.workspace_id,
+                        "updated_at": ts,
+                    }
+                )
+                transaction.set(self._col(COL_USERS).document(user.user_id), user.model_dump())
+                transaction.update(
+                    req_ref,
+                    {
+                        "status": "done",
+                        "workspace_id": existing_ws.workspace_id,
+                        "updated_at": ts,
+                    },
+                )
+                return updated_req, existing_ws, user, False
+
+            if existing_user is not None:
+                user = existing_user.model_copy(
+                    update={"freemail_approved": True, "email_masked": email_masked}
+                )
+            else:
+                user = User(
+                    user_id=f"usr_{uuid4().hex[:16]}",
+                    email_canonical=email,
+                    email_masked=email_masked,
+                    domain=dom,
+                    freemail_approved=True,
+                    created_at=ts,
+                    last_login_at=None,
+                )
+
+            free_spec = get_tier_spec("free")
+            ws = Workspace(
+                workspace_id=f"ws_{uuid4().hex[:16]}",
+                name=workspace_name.strip() or _default_workspace_name(dom),
+                domain=dom,
+                tier="free",
+                siret_limit=free_spec.siret_limit,
+                member_limit=free_spec.member_limit,
+                status="active",
+                digest_enabled=True,
+                digest_freq="weekly",
+                gate_j90_qualified=False,
+                internal_note="Accès indépendant approuvé par le fondateur.",
+                created_at=ts,
+                updated_at=ts,
+            )
+            member = WorkspaceMember(
+                workspace_id=ws.workspace_id,
+                user_id=user.user_id,
+                email_canonical=email,
+                email_masked=email_masked,
+                added_at=ts,
+            )
+            updated_req = existing_req.model_copy(
+                update={
+                    "status": "done",
+                    "workspace_id": ws.workspace_id,
+                    "updated_at": ts,
+                }
+            )
+            transaction.set(self._col(COL_USERS).document(user.user_id), user.model_dump())
+            transaction.set(self._col(COL_WORKSPACES).document(ws.workspace_id), ws.model_dump())
+            transaction.set(
+                self._col(COL_WORKSPACE_MEMBERS).document(
+                    _composite_id(ws.workspace_id, user.user_id)
+                ),
+                member.model_dump(),
+            )
+            transaction.update(
+                req_ref,
+                {
+                    "status": "done",
+                    "workspace_id": ws.workspace_id,
+                    "updated_at": ts,
+                },
+            )
+            return updated_req, ws, user, True
+
+        return self._run_transaction(_txn)
 
     def admin_update_workspace(
         self,

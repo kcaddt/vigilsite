@@ -243,6 +243,7 @@ async def get_portfolio(
     sort: Annotated[str, Query()] = "URGENCY",
     page: Annotated[int, Query(ge=1)] = 1,
     flash: Annotated[str | None, Query()] = None,
+    open: Annotated[str | None, Query()] = None,
 ) -> Response:
     """Render the workspace-scoped ICPE portfolio or 0-SIRET onboarding flow."""
     services = get_services(request)
@@ -281,6 +282,7 @@ async def get_portfolio(
             "dept_filter": portfolio.dept_filter,
             "sort_by": portfolio.sort_by,
             "quick_suggestions": quick_suggestions,
+            "auto_open_diagnostic": (open or "").strip().lower() == "diagnostic",
         }
     )
     return services.templates.TemplateResponse(

@@ -238,6 +238,43 @@ def strip_subaddress(email_canonical: str) -> str:
     return f"{base_local or local}@{domain}"
 
 
+def is_freemail_domain(domain: str) -> bool:
+    """Return True if ``domain`` matches or is a subdomain of a blocked freemail host.
+
+    Args:
+        domain: Normalized lowercase email domain.
+
+    Returns:
+        True when ``domain`` is a consumer freemail provider.
+    """
+    return _domain_matches_blocklist(domain.strip().lower(), FREEMAIL_DOMAINS)
+
+
+def normalize_and_validate_independent_email(raw_email: str) -> tuple[str, str, str]:
+    """Validate email syntax and block disposable hosts while allowing freemail.
+
+    Used strictly for founder-reviewed independent access requests and
+    nominatively approved independent accounts (``User.freemail_approved``).
+    Disposable / throwaway domains remain unconditionally blocked.
+
+    Args:
+        raw_email: Untrusted user-submitted email address.
+
+    Returns:
+        Tuple of ``(email_canonical, email_masked, domain)``.
+
+    Raises:
+        ValidationError: If the email is syntactically malformed.
+        BlockedEmailDomainError: If the email domain belongs to a disposable host.
+    """
+    email_canonical, email_masked, domain = _parse_and_validate_syntax(raw_email)
+
+    if _domain_matches_blocklist(domain, DISPOSABLE_DOMAINS):
+        raise BlockedEmailDomainError(domain=domain, kind="disposable")
+
+    return email_canonical, email_masked, domain
+
+
 def normalize_and_validate_corporate_email(raw_email: str) -> tuple[str, str, str]:
     """Validate corporate email syntax and enforce disposable/freemail blocks.
 

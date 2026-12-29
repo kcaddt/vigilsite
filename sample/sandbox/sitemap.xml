@@ -7,6 +7,12 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://vigilsite.com/fr/diagnostic-icpe/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>

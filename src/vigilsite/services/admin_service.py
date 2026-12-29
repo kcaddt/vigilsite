@@ -24,6 +24,7 @@ from vigilsite.domain.models import (
     CanaryRequest,
     CanaryRequestStatus,
     MemberSpec,
+    User,
     Workspace,
     WorkspaceMember,
     WorkspaceStatus,
@@ -34,9 +35,17 @@ from vigilsite.domain.tiers import (
     TierCode,
     get_tier_spec,
 )
-from vigilsite.exceptions import BlockedEmailDomainError, ForbiddenError, ValidationError
+from vigilsite.exceptions import (
+    BlockedEmailDomainError,
+    ForbiddenError,
+    NotFoundError,
+    ValidationError,
+)
 from vigilsite.repositories.interfaces import TenantRepository
-from vigilsite.security.email_policy import normalize_and_validate_corporate_email
+from vigilsite.security.email_policy import (
+    normalize_and_validate_corporate_email,
+    normalize_and_validate_independent_email,
+)
 
 ALLOWED_ADMIN_SEGMENTS: Final[frozenset[str]] = frozenset(
     {"ALL", "FREE", "PAID", "QUOTA_80", "SUSPENDED", "GATE_J90"}
@@ -49,6 +58,7 @@ ALLOWED_CANARY_TYPES: Final[frozenset[str]] = frozenset(
         "TEAM_MEMBERS_REQUEST",
         "TEAM_ONBOARDING_REQUEST",
         "WORKSPACE_CLOSE_REQUEST",
+        "INDEPENDENT_ACCESS_REQUEST",
         "QUOTA_80PCT",
         "SIGNUP_PRO",
     }
@@ -105,16 +115,20 @@ def _parse_corporate_member_specs(
     member_emails: Sequence[str],
     *,
     member_limit: int,
+    approved_independent_emails: frozenset[str] = frozenset(),
 ) -> list[MemberSpec]:
-    """Validate and deduplicate corporate member emails via the shared email policy.
+    """Validate and deduplicate member emails via the shared email policy.
 
     Delegates syntax, control-character, freemail, disposable, and subdomain
-    checks to ``vigilsite.security.email_policy.normalize_and_validate_corporate_email``
-    so admin provisioning and Magic Link login share one authoritative parser.
+    checks to ``vigilsite.security.email_policy``. Only emails explicitly
+    pre-approved as independent accounts (``approved_independent_emails``) may
+    retain a consumer freemail address when editing their workspace.
 
     Args:
         member_emails: Candidate email addresses provided by the founder admin.
         member_limit: Maximum authorized members allowed for the workspace.
+        approved_independent_emails: Lowercase emails already holding
+            ``User.freemail_approved=True`` in this workspace.
 
     Returns:
         Ordered list of validated ``MemberSpec`` entries.
@@ -138,7 +152,16 @@ def _parse_corporate_member_specs(
         try:
             canonical, masked, domain = normalize_and_validate_corporate_email(raw_email)
         except BlockedEmailDomainError as exc:
-            raise ValidationError(str(exc)) from exc
+            if exc.kind == "freemail":
+                cand_canonical, cand_masked, cand_domain = normalize_and_validate_independent_email(
+                    raw_email
+                )
+                if cand_canonical in approved_independent_emails:
+                    canonical, masked, domain = cand_canonical, cand_masked, cand_domain
+                else:
+                    raise ValidationError(str(exc)) from exc
+            else:
+                raise ValidationError(str(exc)) from exc
 
         if canonical in seen:
             msg = "Duplicate member email addresses are not allowed."
@@ -317,6 +340,77 @@ class AdminService:
         self._tenant_repo.append_audit_log(audit)
         return updated
 
+    def approve_independent_request(
+        self,
+        ctx: AuthenticatedContext,
+        request_id: str,
+        *,
+        now: datetime | None = None,
+    ) -> tuple[CanaryRequest, Workspace, User, bool]:
+        """Approve an independent access request, provisioning a free space and email override.
+
+        Args:
+            ctx: Authenticated founder context.
+            request_id: Target ``INDEPENDENT_ACCESS_REQUEST`` identifier.
+            now: Optional UTC timestamp.
+
+        Returns:
+            Tuple of ``(updated_request, workspace, user, created_new_workspace)``.
+
+        Raises:
+            ForbiddenError: If the caller is not an authorized founder admin.
+            ValidationError: If the request is malformed or not an independent request.
+            NotFoundError: If ``request_id`` does not exist.
+        """
+        self._require_founder(ctx)
+        cleaned_id = request_id.strip()
+        if not cleaned_id or len(cleaned_id) > _MAX_ID_LENGTH:
+            msg = "Invalid request_id."
+            raise ValidationError(msg)
+
+        req = self._tenant_repo.get_canary_request(cleaned_id)
+        if req is None:
+            raise NotFoundError("Canary request not found.")
+        if req.event_type != "INDEPENDENT_ACCESS_REQUEST":
+            msg = "Only INDEPENDENT_ACCESS_REQUEST records can be approved via this action."
+            raise ValidationError(msg)
+        if not req.user_email:
+            msg = "Independent access request is missing a valid canonical email."
+            raise ValidationError(msg)
+
+        try:
+            email_canonical, email_masked, domain = normalize_and_validate_independent_email(
+                req.user_email
+            )
+        except BlockedEmailDomainError as exc:
+            raise ValidationError(str(exc)) from exc
+
+        ws_name = (req.requested_workspace_name or "").strip() or f"Espace {email_canonical}"
+        now_utc = _utc_now(now)
+        updated_req, workspace, user, created = self._tenant_repo.admin_approve_independent_request(
+            cleaned_id,
+            workspace_name=ws_name,
+            email_canonical=email_canonical,
+            email_masked=email_masked,
+            domain=domain,
+            now=now_utc,
+        )
+
+        audit = AuditLogEntry(
+            entry_id=f"aud-{secrets.token_hex(8)}",
+            actor_user_id=ctx.user.user_id,
+            actor_masked_email=ctx.user.email_masked,
+            workspace_id=workspace.workspace_id,
+            action="ADMIN_APPROVE_INDEPENDENT_ACCESS",
+            summary=(
+                f"Approved independent access request {cleaned_id} for {email_masked} "
+                f"(workspace_id={workspace.workspace_id}, created={created})."
+            ),
+            created_at=now_utc,
+        )
+        self._tenant_repo.append_audit_log(audit)
+        return updated_req, workspace, user, created
+
     def list_workspaces_summary(
         self,
         ctx: AuthenticatedContext,
@@ -443,13 +537,19 @@ class AdminService:
             raise ValidationError(msg)
 
         member_specs: list[MemberSpec] | None = None
+        existing_members = self._tenant_repo.list_workspace_members(cleaned_ws_id)
         if member_emails is not None:
+            approved_indep: set[str] = set()
+            for member in existing_members:
+                existing_user = self._tenant_repo.get_user(member.user_id)
+                if existing_user is not None and existing_user.freemail_approved:
+                    approved_indep.add(member.email_canonical)
             member_specs = _parse_corporate_member_specs(
                 member_emails,
                 member_limit=member_limit,
+                approved_independent_emails=frozenset(approved_indep),
             )
         else:
-            existing_members = self._tenant_repo.list_workspace_members(cleaned_ws_id)
             if len(existing_members) > member_limit:
                 msg = (
                     f"Existing member count ({len(existing_members)}) exceeds new "

@@ -1726,6 +1726,299 @@ pre code {
   color: var(--ink-primary);
 }
 
+/* === STANDALONE /FR/DIAGNOSTIC-ICPE/ PAGE === */
+.diag-hero-band {
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 28px 0 56px;
+}
+
+.diag-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 48px;
+  align-items: center;
+  margin-top: 20px;
+}
+
+.diag-hero-copy h1 {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  color: var(--ink-primary);
+  max-width: 19ch;
+}
+
+.diag-hero-lead {
+  margin: 0 0 24px;
+  font-size: 15.5px;
+  line-height: 1.58;
+  color: var(--ink-secondary);
+  max-width: 48ch;
+}
+
+.diag-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.diag-trust-note {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.diag-specimen {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  box-shadow: inset 3px 0 0 var(--accent), 0 8px 24px rgba(17, 24, 39, 0.05);
+  overflow: hidden;
+}
+
+.diag-specimen-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 16px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.diag-specimen-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-primary);
+}
+
+.diag-specimen-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border-hairline);
+}
+
+.diag-kpi-cell {
+  background: var(--bg-canvas);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+}
+
+.diag-kpi-cell.is-warn {
+  background: var(--signal-warn-bg);
+}
+
+.diag-kpi-cell.is-crit {
+  background: var(--signal-critical-bg);
+}
+
+.diag-kpi-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.diag-kpi-num {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+}
+
+.diag-kpi-num.is-accent {
+  color: var(--accent);
+}
+
+.diag-kpi-num.is-crit {
+  color: var(--signal-critical-ink);
+}
+
+.diag-why-band {
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 44px 0;
+}
+
+.diag-why-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.diag-why-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 22px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.diag-why-metric {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.diag-why-card h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.diag-why-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.diag-preview-band {
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 56px 0;
+}
+
+.diag-preview-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.diag-inline-steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.diag-inline-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.diag-inline-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.diag-inline-arrow {
+  color: var(--border-strong);
+}
+
+.diag-shot-wrap {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(17, 24, 39, 0.06);
+}
+
+.diag-shot-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.diag-scope-note {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.diag-faq-band {
+  background: var(--bg-subtle);
+  padding: 52px 0 60px;
+}
+
+.diag-faq-heading {
+  margin-bottom: 18px;
+}
+
+.diag-faq-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.diag-faq-card {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 0 20px;
+  background: var(--bg-canvas);
+}
+
+.diag-side-cta {
+  padding: 24px;
+  border: 1px solid var(--accent-border);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.diag-side-cta h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.diag-side-cta p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.diag-side-cta .btn-primary {
+  width: 100%;
+  justify-content: center;
+}
+
 @media (max-width: 1180px) {
   .brand-sep,
   .brand-tagline {
@@ -4895,7 +5188,10 @@ h1 {
   }
 
   .tarifs-grid,
-  .tarifs-explainer-grid {
+  .tarifs-explainer-grid,
+  .diag-hero-grid,
+  .diag-why-grid,
+  .diag-faq-layout {
     grid-template-columns: 1fr;
   }
 
@@ -5038,9 +5334,14 @@ h1 {
   }
 
   .tarifs-free-cta,
-  .tarifs-quote-actions .btn-primary {
+  .tarifs-quote-actions .btn-primary,
+  .diag-hero-actions .btn-primary {
     width: 100%;
     min-height: 44px;
+  }
+
+  .diag-hero-band {
+    padding: 20px 0 36px;
   }
 
   .hero-band {

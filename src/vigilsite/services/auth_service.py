@@ -20,6 +20,7 @@ single-use 15-minute Magic Links delivered to verified corporate mailboxes.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Final
 
@@ -31,6 +32,7 @@ from vigilsite.domain.models import (
     CanaryRequest,
     MagicTokenRecord,
     SessionRecord,
+    normalize_auth_next,
     normalize_auth_source,
 )
 from vigilsite.domain.tiers import FREE_WORKSPACES_PER_DOMAIN_CAP
@@ -38,11 +40,15 @@ from vigilsite.exceptions import (
     BlockedEmailDomainError,
     DomainWorkspaceCapError,
     InvalidOrExpiredTokenError,
+    RateLimitExceededError,
+    ValidationError,
+    VigilSiteError,
     WorkspaceSuspendedError,
 )
 from vigilsite.repositories.interfaces import TenantRepository
 from vigilsite.security.email_policy import (
-    normalize_and_validate_corporate_email,
+    is_freemail_domain,
+    normalize_and_validate_independent_email,
     strip_subaddress,
 )
 from vigilsite.security.rate_limit import SlidingWindowRateLimiter
@@ -65,6 +71,16 @@ SESSION_TOUCH_THRESHOLD_HOURS: Final[int] = 24
 MAGIC_LINK_IP_LIMIT: Final[int] = 10
 MAGIC_LINK_EMAIL_LIMIT: Final[int] = 3
 MAGIC_LINK_RATE_WINDOW_SECONDS: Final[int] = 900
+
+INDEPENDENT_REQ_IP_LIMIT: Final[int] = 3
+INDEPENDENT_REQ_IP_WINDOW_SECONDS: Final[int] = 3_600
+INDEPENDENT_REQ_EMAIL_LIMIT: Final[int] = 1
+INDEPENDENT_REQ_EMAIL_WINDOW_SECONDS: Final[int] = 86_400
+INDEPENDENT_REQ_FOUNDER_EMAIL_DAILY_CAP: Final[int] = 10
+INDEPENDENT_WS_NAME_MIN_LEN: Final[int] = 2
+INDEPENDENT_WS_NAME_MAX_LEN: Final[int] = 80
+INDEPENDENT_NOTE_MAX_LEN: Final[int] = 300
+_SIRET_IN_TEXT_RE: Final[re.Pattern[str]] = re.compile(r"\b\d{14}\b")
 
 
 def _normalize_now(now: datetime | None) -> datetime:
@@ -135,14 +151,16 @@ class AuthService:
         *,
         client_ip: str,
         source: str | None = None,
+        next_action: str | None = None,
         now: datetime | None = None,
     ) -> MagicLinkRequestResult:
-        """Validate a corporate email, enforce guardrails, and send a Magic Link.
+        """Validate a corporate (or approved independent) email and send a Magic Link.
 
         Args:
             raw_email: Untrusted email string submitted on ``POST /connexion``.
             client_ip: Extracted client IP address for privacy-safe rate limiting.
             source: Optional allow-listed attribution slug (e.g. ``home_hero``).
+            next_action: Optional allow-listed post-login UI action (e.g. ``diagnostic``).
             now: Optional UTC timestamp override for deterministic tests.
 
         Returns:
@@ -152,7 +170,7 @@ class AuthService:
         Raises:
             RateLimitExceededError: If IP or base-email rate limits are exceeded.
             ValidationError: If ``raw_email`` fails structural syntax validation.
-            BlockedEmailDomainError: If the domain is disposable or freemail.
+            BlockedEmailDomainError: If the domain is disposable or non-approved freemail.
             WorkspaceSuspendedError: If the user's workspace is suspended.
             DomainWorkspaceCapError: If creating a new free workspace would
                 exceed the 2-workspace-per-domain cap.
@@ -160,6 +178,7 @@ class AuthService:
         current_now = _normalize_now(now)
         ip_hash = hash_ip(client_ip, self._settings.session_hmac_key)
         clean_source = normalize_auth_source(source)
+        clean_next = normalize_auth_next(next_action)
 
         if self._settings.rate_limit_enabled:
             self._rate_limiter.check_and_record(
@@ -169,10 +188,9 @@ class AuthService:
                 now=current_now,
             )
 
-        email_canonical, email_masked, domain = normalize_and_validate_corporate_email(raw_email)
-
-        if not self._settings.is_login_domain_allowed(domain):
-            raise BlockedEmailDomainError(domain=domain, kind="restricted")
+        email_canonical, email_masked, domain, is_approved_independent = self._validate_login_email(
+            raw_email
+        )
 
         if self._settings.rate_limit_enabled:
             # Bucket on the subaddress-stripped base address so +alias variants
@@ -188,7 +206,11 @@ class AuthService:
                 now=current_now,
             )
 
-        self._enforce_account_eligibility(email_canonical=email_canonical, domain=domain)
+        self._enforce_account_eligibility(
+            email_canonical=email_canonical,
+            domain=domain,
+            is_approved_independent=is_approved_independent,
+        )
 
         raw_token = generate_opaque_token(32)
         token_record = MagicTokenRecord(
@@ -199,6 +221,7 @@ class AuthService:
             consumed_at=None,
             request_ip_hash=ip_hash,
             source=clean_source,
+            next_action=clean_next,
         )
         self._tenant_repo.create_magic_token(token_record)
 
@@ -215,6 +238,134 @@ class AuthService:
             domain=domain,
             expires_in_minutes=MAGIC_LINK_TTL_MINUTES,
         )
+
+    def submit_independent_access_request(
+        self,
+        *,
+        raw_email: str,
+        workspace_name: str,
+        note: str = "",
+        client_ip: str,
+        now: datetime | None = None,
+    ) -> CanaryRequest:
+        """Record a manual access request from an independent user without a corporate domain.
+
+        Enforces strict IP and per-email rate limits, still rejects disposable
+        domains and 14-digit SIRET patterns, persists an ``INDEPENDENT_ACCESS_REQUEST``
+        record for ``/admin/demandes``, and sends a daily-capped Resend founder alert.
+
+        Args:
+            raw_email: Untrusted email submitted via the ``/connexion`` modal.
+            workspace_name: Requested workspace/practice display name (2..80 chars).
+            note: Optional short activity description (max 300 chars).
+            client_ip: Extracted verified client IP address.
+            now: Optional UTC timestamp override.
+
+        Returns:
+            Persisted :class:`CanaryRequest` record.
+
+        Raises:
+            RateLimitExceededError: If IP or per-email submission caps are exceeded.
+            ValidationError: If email syntax, workspace name, or note is invalid.
+            BlockedEmailDomainError: If the email domain is disposable.
+        """
+        current_now = _normalize_now(now)
+        ip_hash = hash_ip(client_ip, self._settings.session_hmac_key)
+
+        if self._settings.rate_limit_enabled:
+            self._rate_limiter.check_and_record(
+                f"indep_req:ip:{ip_hash}",
+                limit=INDEPENDENT_REQ_IP_LIMIT,
+                window_seconds=INDEPENDENT_REQ_IP_WINDOW_SECONDS,
+                now=current_now,
+            )
+
+        email_canonical, email_masked, domain = normalize_and_validate_independent_email(raw_email)
+
+        if "\x00" in workspace_name or "\x00" in note:
+            raise ValidationError("Invalid control character in independent access request.")
+        clean_ws_name = workspace_name.replace("\r", " ").replace("\n", " ").strip()
+        if (
+            len(clean_ws_name) < INDEPENDENT_WS_NAME_MIN_LEN
+            or len(clean_ws_name) > INDEPENDENT_WS_NAME_MAX_LEN
+        ):
+            msg = (
+                f"Le nom d'espace doit contenir entre {INDEPENDENT_WS_NAME_MIN_LEN} "
+                f"et {INDEPENDENT_WS_NAME_MAX_LEN} caractères."
+            )
+            raise ValidationError(msg)
+
+        clean_note = note.replace("\r", " ").replace("\n", " ").strip()
+        if len(clean_note) > INDEPENDENT_NOTE_MAX_LEN:
+            clean_note = clean_note[:INDEPENDENT_NOTE_MAX_LEN].rstrip()
+
+        if _SIRET_IN_TEXT_RE.search(clean_ws_name) or _SIRET_IN_TEXT_RE.search(clean_note):
+            raise ValidationError("Do not include 14-digit SIRET numbers in access requests.")
+
+        if self._settings.rate_limit_enabled:
+            base_email_hash = hash_ip(
+                strip_subaddress(email_canonical),
+                self._settings.session_hmac_key,
+            )
+            self._rate_limiter.check_and_record(
+                f"indep_req:email:{base_email_hash}",
+                limit=INDEPENDENT_REQ_EMAIL_LIMIT,
+                window_seconds=INDEPENDENT_REQ_EMAIL_WINDOW_SECONDS,
+                now=current_now,
+            )
+
+        summary = f"Demande d'accès indépendant — Espace : {clean_ws_name}"
+        if clean_note:
+            summary = f"{summary} · {clean_note}"
+
+        canary_req = CanaryRequest(
+            request_id=f"req_{generate_opaque_token(16)}",
+            workspace_id="pending_independent",
+            user_email=email_canonical,
+            user_masked_email=email_masked,
+            event_type="INDEPENDENT_ACCESS_REQUEST",
+            status="new",
+            requested_workspace_name=clean_ws_name,
+            payload_summary=summary,
+            suggested_tier="free",
+            created_at=current_now,
+        )
+        self._tenant_repo.create_canary_request(canary_req)
+
+        # Best-effort founder alert strictly capped per 24h so distributed bots
+        # cannot starve interactive Magic Link quota on Resend's free tier.
+        founders = self._settings.founder_admin_email_set
+        if founders:
+            can_send_alert = True
+            if self._settings.rate_limit_enabled:
+                try:
+                    self._rate_limiter.check_and_record(
+                        "indep_req:founder_email:global",
+                        limit=INDEPENDENT_REQ_FOUNDER_EMAIL_DAILY_CAP,
+                        window_seconds=INDEPENDENT_REQ_EMAIL_WINDOW_SECONDS,
+                        now=current_now,
+                    )
+                except RateLimitExceededError:
+                    can_send_alert = False
+            if can_send_alert:
+                try:
+                    self._email_sender.send_canary_alert(
+                        to_emails=founders,
+                        event_type="INDEPENDENT_ACCESS_REQUEST",
+                        workspace_name=clean_ws_name,
+                        summary=(
+                            f"{summary} (Email : {email_canonical}) — "
+                            f"Traiter sur {self._settings.normalized_app_base_url}/admin/demandes"
+                        ),
+                    )
+                except VigilSiteError as exc:
+                    logger.warning(
+                        "Founder alert for independent access request failed (%s).",
+                        exc.error_code,
+                    )
+
+        logger.info("Recorded independent access request for %s (domain=%s).", email_masked, domain)
+        return canary_req
 
     def inspect_magic_link(
         self,
@@ -243,7 +394,11 @@ class AuthService:
             return MagicLinkInspection(is_valid=False)
 
         record_domain = record.email_canonical.partition("@")[2]
-        if not self._settings.is_login_domain_allowed(record_domain):
+        existing_user = self._tenant_repo.get_user_by_email(record.email_canonical)
+        is_approved_independent = existing_user is not None and existing_user.freemail_approved
+        if not is_approved_independent and not self._settings.is_login_domain_allowed(
+            record_domain
+        ):
             return MagicLinkInspection(is_valid=False)
 
         return MagicLinkInspection(
@@ -286,12 +441,16 @@ class AuthService:
             now=current_now,
         )
 
-        # Defense-in-depth re-check of corporate domain policy and pre-launch allowlist.
-        email_canonical, email_masked, domain = normalize_and_validate_corporate_email(
+        # Defense-in-depth re-check of domain policy and founder-approved independent override.
+        email_canonical, email_masked, domain, is_approved_independent = self._validate_login_email(
             token_record.email_canonical
         )
-        if not self._settings.is_login_domain_allowed(domain):
-            raise BlockedEmailDomainError(domain=domain, kind="restricted")
+        if is_approved_independent:
+            self._enforce_account_eligibility(
+                email_canonical=email_canonical,
+                domain=domain,
+                is_approved_independent=True,
+            )
 
         user, workspace, is_new_workspace = self._tenant_repo.get_or_create_user_and_workspace(
             email_canonical=email_canonical,
@@ -331,6 +490,7 @@ class AuthService:
             workspace=workspace,
             session=session,
             is_founder_admin=self._settings.is_founder_admin(user.email_canonical),
+            post_login_action=token_record.next_action,
         )
         logger.info(
             "Authenticated session established for %s (workspace_id=%s, new_workspace=%s).",
@@ -383,7 +543,10 @@ class AuthService:
             or not workspace.is_active
             or membership is None
             or membership.workspace_id != session.workspace_id
-            or not self._settings.is_login_domain_allowed(user.domain)
+            or (
+                not user.freemail_approved
+                and not self._settings.is_login_domain_allowed(user.domain)
+            )
         ):
             self._tenant_repo.revoke_session(session_hash, now=current_now)
             return None
@@ -442,7 +605,27 @@ class AuthService:
             now=current_now,
         )
 
-    def _enforce_account_eligibility(self, *, email_canonical: str, domain: str) -> None:
+    def _validate_login_email(self, raw_email: str) -> tuple[str, str, str, bool]:
+        """Validate email against corporate policy with nominative independent override."""
+        email_canonical, email_masked, domain = normalize_and_validate_independent_email(raw_email)
+        existing_user = self._tenant_repo.get_user_by_email(email_canonical)
+        is_approved_independent = existing_user is not None and existing_user.freemail_approved
+
+        if is_freemail_domain(domain) and not is_approved_independent:
+            raise BlockedEmailDomainError(domain=domain, kind="freemail")
+
+        if not is_approved_independent and not self._settings.is_login_domain_allowed(domain):
+            raise BlockedEmailDomainError(domain=domain, kind="restricted")
+
+        return email_canonical, email_masked, domain, is_approved_independent
+
+    def _enforce_account_eligibility(
+        self,
+        *,
+        email_canonical: str,
+        domain: str,
+        is_approved_independent: bool = False,
+    ) -> None:
         """Verify workspace suspension status and per-domain free-workspace cap."""
         existing_user = self._tenant_repo.get_user_by_email(email_canonical)
         membership = (
@@ -458,6 +641,11 @@ class AuthService:
             if workspace is None or not workspace.is_active:
                 raise WorkspaceSuspendedError(workspace_id=membership.workspace_id)
             return
+
+        # Approved freemail accounts may only access their founder-provisioned workspace;
+        # never let them self-provision additional free workspaces if removed.
+        if is_approved_independent and is_freemail_domain(domain):
+            raise BlockedEmailDomainError(domain=domain, kind="freemail")
 
         free_count = self._tenant_repo.count_free_workspaces_for_domain(domain)
         if free_count >= FREE_WORKSPACES_PER_DOMAIN_CAP:

@@ -28,15 +28,18 @@ PDF_GCS_OBJECT_PATTERN: Final[re.Pattern[str]] = re.compile(
 SIRET_PATTERN: Final[re.Pattern[str]] = re.compile(r"^\d{14}$")
 SIREN_PATTERN: Final[re.Pattern[str]] = re.compile(r"^\d{9}$")
 AUTH_SOURCE_PATTERN: Final[re.Pattern[str]] = re.compile(r"^[a-z0-9_-]{1,48}$")
+ALLOWED_AUTH_NEXT_ACTIONS: Final[frozenset[str]] = frozenset({"diagnostic"})
 
 WorkspaceStatus = Literal["active", "suspended"]
 DigestFrequency = Literal["weekly", "daily"]
+AuthNextAction = Literal["diagnostic"]
 CanaryEventType = Literal[
     "UPGRADE_REQUEST",
     "API_ACCESS_REQUEST",
     "TEAM_MEMBERS_REQUEST",
     "TEAM_ONBOARDING_REQUEST",
     "WORKSPACE_CLOSE_REQUEST",
+    "INDEPENDENT_ACCESS_REQUEST",
     "QUOTA_80PCT",
     "SIGNUP_PRO",
 ]
@@ -146,6 +149,26 @@ def normalize_auth_source(value: str | None) -> str | None:
     return cleaned
 
 
+def normalize_auth_next(value: str | None) -> AuthNextAction | None:
+    """Normalize an optional post-login deep-link action against a closed allowlist.
+
+    Strictly prevents Open Redirect (CWE-601) by accepting only explicitly
+    allow-listed internal UI actions (currently ``"diagnostic"``).
+
+    Args:
+        value: Untrusted query or form ``next`` parameter.
+
+    Returns:
+        Validated :data:`AuthNextAction` literal, or ``None`` if absent/invalid.
+    """
+    if value is None:
+        return None
+    cleaned = value.strip().lower()
+    if cleaned == "diagnostic":
+        return "diagnostic"
+    return None
+
+
 def _validate_auth_source(value: str | None) -> str | None:
     """Validate optional magic-link attribution source slug."""
     if value is None or value == "":
@@ -225,7 +248,7 @@ class Workspace(BaseModel):
 
 
 class User(BaseModel):
-    """B2B corporate user authenticated via passwordless Magic Link."""
+    """B2B corporate user (or founder-approved independent) authenticated via Magic Link."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -233,6 +256,7 @@ class User(BaseModel):
     email_canonical: CanonicalEmail = Field(min_length=3, max_length=254)
     email_masked: str = Field(min_length=3, max_length=254)
     domain: str = Field(min_length=1, max_length=255)
+    freemail_approved: bool = False
     created_at: UtcDateTime
     last_login_at: UtcDateTime | None = None
 
@@ -295,6 +319,7 @@ class MagicTokenRecord(BaseModel):
     consumed_at: UtcDateTime | None = None
     request_ip_hash: str = Field(default="", max_length=128)
     source: AuthSourceStr = None
+    next_action: AuthNextAction | None = None
 
 
 class SessionRecord(BaseModel):
@@ -335,6 +360,7 @@ class CanaryRequest(BaseModel):
     event_type: CanaryEventType
     status: CanaryRequestStatus = "new"
     payload_summary: str = Field(min_length=1, max_length=2000)
+    requested_workspace_name: str | None = Field(default=None, max_length=120)
     suggested_tier: TierCode | None = None
     created_at: UtcDateTime
     updated_at: UtcDateTime | None = None
@@ -368,6 +394,7 @@ class AuthenticatedContext(BaseModel):
     workspace: Workspace
     session: SessionRecord
     is_founder_admin: bool = False
+    post_login_action: AuthNextAction | None = None
 
 
 # ---------------------------------------------------------------------------

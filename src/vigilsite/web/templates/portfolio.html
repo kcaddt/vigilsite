@@ -64,7 +64,12 @@
 
 {% block content %}
   <!-- 4 Interactive KPI Filter Tiles -->
-  <div class="vs-kpi-grid" role="group" aria-label="Indicateurs clés du portefeuille">
+  <div
+    class="vs-kpi-grid"
+    role="group"
+    aria-label="Indicateurs clés du portefeuille"
+    {% if auto_open_diagnostic %}data-auto-open-diagnostic="true"{% endif %}
+  >
     <a href="/" class="vs-kpi-tile vs-focus {% if status_filter == 'ALL' and not query and dept_filter == 'ALL' %}is-active{% endif %}">
       <div class="vs-kpi-label">Sites suivis</div>
       <div class="vs-kpi-val-row">

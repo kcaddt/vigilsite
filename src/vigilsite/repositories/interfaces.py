@@ -513,6 +513,17 @@ class TenantRepository(Protocol):
         """
         ...
 
+    def get_canary_request(self, request_id: str) -> CanaryRequest | None:
+        """Fetch a single Canary request by identifier.
+
+        Args:
+            request_id: Target Canary request identifier.
+
+        Returns:
+            Matching ``CanaryRequest`` or ``None``.
+        """
+        ...
+
     def update_canary_request_status(
         self,
         request_id: str,
@@ -561,6 +572,38 @@ class TenantRepository(Protocol):
         ...
 
     # --- Privileged Admin Mutation & RGPD Self-Serve Deletion ---
+
+    def admin_approve_independent_request(
+        self,
+        request_id: str,
+        *,
+        workspace_name: str,
+        email_canonical: str,
+        email_masked: str,
+        domain: str,
+        now: datetime,
+    ) -> tuple[CanaryRequest, Workspace, User, bool]:
+        """Atomically approve an independent freemail request and provision a free space.
+
+        Sets ``User.freemail_approved = True`` strictly for ``email_canonical``,
+        provisions an isolated 5-SIRET free workspace if the user does not
+        already belong to one, and marks ``request_id`` as ``"done"``.
+
+        Args:
+            request_id: Target ``INDEPENDENT_ACCESS_REQUEST`` identifier.
+            workspace_name: Validated workspace display name.
+            email_canonical: Validated lowercase canonical email.
+            email_masked: Masked email representation.
+            domain: Lowercase email domain.
+            now: Current UTC timestamp.
+
+        Returns:
+            Tuple of ``(updated_request, workspace, user, created_new_workspace)``.
+
+        Raises:
+            NotFoundError: If ``request_id`` does not exist.
+        """
+        ...
 
     def admin_update_workspace(
         self,

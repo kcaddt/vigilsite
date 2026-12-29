@@ -31,6 +31,7 @@ SOURCES_HTML = SANDBOX_DIR / "sources.html"
 MENTIONS_HTML = SANDBOX_DIR / "mentions-legales.html"
 CONDITIONS_HTML = SANDBOX_DIR / "conditions.html"
 TARIFS_HTML = SANDBOX_DIR / "fr" / "tarifs" / "index.html"
+DIAGNOSTIC_HTML = SANDBOX_DIR / "fr" / "diagnostic-icpe" / "index.html"
 TARIFS_JS = SANDBOX_DIR / "assets" / "tarifs.js"
 MOCKUP_HTML = Path("design/storefront_mockup.html")
 HEADERS_FILE = SANDBOX_DIR / "_headers"
@@ -831,6 +832,53 @@ def test_tarifs_page_enforces_strict_csp_scenario_r_pricing_and_faq_parity() -> 
         flags=re.DOTALL,
     )
     assert len(ld_questions) == 7
+    assert visible_summaries == ld_questions
+
+
+def test_diagnostic_icpe_page_enforces_strict_csp_deeplink_and_faq_parity() -> None:
+    """/fr/diagnostic-icpe/ enforces strict CSP, ?next=diagnostic deep-link, and 4-FAQ parity."""
+    assert DIAGNOSTIC_HTML.is_file(), f"Missing static page: {DIAGNOSTIC_HTML}"
+    html = DIAGNOSTIC_HTML.read_text(encoding="utf-8")
+    normalized = " ".join(html.split())
+
+    assert 'http-equiv="Content-Security-Policy"' in html
+    assert "default-src 'self'" in html
+    assert "unsafe-inline" not in html
+    assert "unsafe-eval" not in html
+    assert "frame-ancestors" not in html
+    assert not re.search(r"\son[a-z]+\s*=", html, flags=re.IGNORECASE)
+    assert not re.search(r"\sstyle\s*=", html, flags=re.IGNORECASE)
+    assert not re.search(r"&(?!(?:lt|gt|quot);)", html)
+    assert html.count("<h1") == 1
+    assert _EMAIL_RE.findall(html) == []
+    assert "varacca" not in html.lower()
+    assert '<link rel="canonical" href="https://vigilsite.com/fr/diagnostic-icpe/" />' in html
+    assert 'href="https://app.vigilsite.com/connexion?next=diagnostic"' in html
+    assert "/assets/tour/04-diagnostic-csv.webp" in html
+    assert "Évaluez l'exposition ICPE de votre portefeuille" in normalized
+    assert "Siège ou établissement" in normalized
+    assert "0 octet stocké" not in normalized
+    assert "Capture réelle" not in normalized
+    assert "Email professionnel requis" in normalized
+    assert "Email pro requis" not in normalized
+
+    # FAQPage JSON-LD parity with visible <summary> elements (4 items)
+    ld_match = re.search(
+        r'<script type="application/ld\+json">(.*?)</script>',
+        html,
+        flags=re.DOTALL,
+    )
+    assert ld_match is not None
+    ld_data = json.loads(ld_match.group(1))
+    faq_nodes = [node for node in ld_data["@graph"] if node.get("@type") == "FAQPage"]
+    assert len(faq_nodes) == 1
+    ld_questions = [item["name"] for item in faq_nodes[0]["mainEntity"]]
+    visible_summaries = re.findall(
+        r'<details class="faq-item"[^>]*>\s*<summary class="faq-summary">(.*?)</summary>',
+        html,
+        flags=re.DOTALL,
+    )
+    assert len(ld_questions) == 4
     assert visible_summaries == ld_questions
 
 

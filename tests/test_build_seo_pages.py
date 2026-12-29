@@ -1323,14 +1323,15 @@ def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invarian
     )
     assert report.schema_copy_path.read_bytes() == REAL_SCHEMA_PATH.read_bytes()
 
-    # Verify deterministic sitemap.xml with exact 49 indexable URLs (10 thin hubs noindexed).
+    # Verify deterministic sitemap.xml with exact 50 indexable URLs (10 thin hubs noindexed).
     sitemap_path = sandbox_dir / "sitemap.xml"
     root = ET.fromstring(sitemap_path.read_text(encoding="utf-8"))
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     locs = [elem.text for elem in root.findall("sm:url/sm:loc", ns)]
-    assert len(locs) == 49
-    assert len(set(locs)) == 49
+    assert len(locs) == 50
+    assert len(set(locs)) == 50
     assert "https://vigilsite.com/" in locs
+    assert "https://vigilsite.com/fr/diagnostic-icpe/" in locs
     assert "https://vigilsite.com/fr/tarifs/" in locs
     assert "https://vigilsite.com/mentions-legales" in locs
     assert "https://vigilsite.com/conditions" in locs
@@ -1630,7 +1631,8 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
     generated_fr_html = [
         p
         for p in sorted((sandbox_dir / "fr").rglob("*.html"))
-        if p.relative_to(sandbox_dir).as_posix() != "fr/tarifs/index.html"
+        if p.relative_to(sandbox_dir).as_posix()
+        not in {"fr/tarifs/index.html", "fr/diagnostic-icpe/index.html"}
     ]
     assert len(generated_fr_html) == 124
     assert not (sandbox_dir / "fr" / "guides" / "api-georisques-pdf-scannes-ocr").exists()
@@ -1656,9 +1658,10 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
     sitemap_root = ET.fromstring((sandbox_dir / "sitemap.xml").read_text(encoding="utf-8"))
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     sitemap_locs = [elem.text for elem in sitemap_root.findall("sm:url/sm:loc", ns) if elem.text]
-    assert len(sitemap_locs) == 97
-    assert len(set(sitemap_locs)) == 97
+    assert len(sitemap_locs) == 98
+    assert len(set(sitemap_locs)) == 98
     assert "https://vigilsite.com/fr/tarifs/" in sitemap_locs
+    assert "https://vigilsite.com/fr/diagnostic-icpe/" in sitemap_locs
     assert "https://vigilsite.com/mentions-legales" in sitemap_locs
     assert "https://vigilsite.com/conditions" in sitemap_locs
 

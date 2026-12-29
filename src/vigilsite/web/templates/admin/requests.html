@@ -9,6 +9,7 @@
   'TEAM_ONBOARDING_REQUEST': 'Onboarding équipe',
   'API_ACCESS_REQUEST': 'API et OEM',
   'WORKSPACE_CLOSE_REQUEST': 'Clôture espace',
+  'INDEPENDENT_ACCESS_REQUEST': 'Accès indépendant',
   'QUOTA_80PCT': 'Quota 80 %+',
   'SIGNUP_PRO': 'Inscription pro'
 } %}
@@ -35,6 +36,7 @@
           <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=TEAM_ONBOARDING_REQUEST" class="vs-chip vs-focus {% if active_type == 'TEAM_ONBOARDING_REQUEST' %}is-active{% endif %}">Onboarding équipe</a>
           <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=API_ACCESS_REQUEST" class="vs-chip vs-focus {% if active_type == 'API_ACCESS_REQUEST' %}is-active{% endif %}">API et OEM</a>
           <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=WORKSPACE_CLOSE_REQUEST" class="vs-chip vs-focus {% if active_type == 'WORKSPACE_CLOSE_REQUEST' %}is-active{% endif %}">Clôtures</a>
+          <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=INDEPENDENT_ACCESS_REQUEST" class="vs-chip vs-focus {% if active_type == 'INDEPENDENT_ACCESS_REQUEST' %}is-active{% endif %}">Indépendants</a>
           <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=QUOTA_80PCT" class="vs-chip vs-focus {% if active_type == 'QUOTA_80PCT' %}is-active{% endif %}">Quotas 80 %+</a>
           <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=SIGNUP_PRO" class="vs-chip vs-focus {% if active_type == 'SIGNUP_PRO' %}is-active{% endif %}">Inscriptions pro</a>
         </div>
@@ -63,11 +65,13 @@
       <article class="vs-modal-row">
         <div class="vs-stack-xs min-w-0">
           <div class="vs-row">
-            <span class="vs-badge {% if req.event_type == 'UPGRADE_REQUEST' %}vs-badge-crit{% elif req.event_type == 'QUOTA_80PCT' %}vs-badge-warn{% elif req.event_type == 'SIGNUP_PRO' %}vs-badge-clear{% else %}vs-badge-info{% endif %}">
+            <span class="vs-badge {% if req.event_type == 'UPGRADE_REQUEST' %}vs-badge-crit{% elif req.event_type in ['QUOTA_80PCT', 'INDEPENDENT_ACCESS_REQUEST'] %}vs-badge-warn{% elif req.event_type == 'SIGNUP_PRO' %}vs-badge-clear{% else %}vs-badge-info{% endif %}">
               {{ event_labels.get(req.event_type, req.event_type) }}
             </span>
             <span class="font-mono vs-text-muted">{{ req.display_email }}</span>
-            <span class="vs-text-dim font-mono">{{ req.workspace_id }}</span>
+            {% if req.workspace_id != 'pending_independent' %}
+              <span class="vs-text-dim font-mono">{{ req.workspace_id }}</span>
+            {% endif %}
             {% if req.status == 'done' %}
               <span class="vs-badge vs-badge-neutral">Traité</span>
             {% endif %}
@@ -80,13 +84,22 @@
         </div>
 
         <div class="vs-row shrink-0">
+          {% if req.event_type == 'INDEPENDENT_ACCESS_REQUEST' and req.status == 'new' %}
+          <form method="post" action="/admin/demandes/{{ req.request_id }}/approuver-independant" class="vs-inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="return_status" value="{{ active_status }}">
+            <input type="hidden" name="return_event_type" value="{{ active_type }}">
+            <button type="submit" class="vs-btn vs-btn-sm vs-btn-primary vs-btn-strong vs-focus">Approuver et créer l'espace</button>
+          </form>
+          {% elif req.workspace_id != 'pending_independent' %}
           <a href="/admin/espaces?q={{ req.workspace_id | urlencode }}" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Modifier l'espace</a>
+          {% endif %}
           <form method="post" action="/admin/demandes/{{ req.request_id }}/statut" class="vs-inline-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="status" value="{% if req.status == 'new' %}done{% else %}new{% endif %}">
             <input type="hidden" name="return_status" value="{{ active_status }}">
             <input type="hidden" name="return_event_type" value="{{ active_type }}">
-            <button type="submit" class="vs-btn vs-btn-sm {% if req.status == 'new' %}vs-btn-primary{% else %}vs-btn-secondary{% endif %} vs-focus">
+            <button type="submit" class="vs-btn vs-btn-sm {% if req.status == 'new' and req.event_type != 'INDEPENDENT_ACCESS_REQUEST' %}vs-btn-primary{% else %}vs-btn-secondary{% endif %} vs-focus">
               {% if req.status == 'new' %}Marquer traité{% else %}Rouvrir{% endif %}
             </button>
           </form>

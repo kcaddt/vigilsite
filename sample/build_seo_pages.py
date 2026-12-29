@@ -9115,6 +9115,12 @@ def write_llms_txt(
             "email required)."
         ),
         (
+            f"- [Diagnostic CSV ICPE gratuit (jusqu'à 500 SIRET)]"
+            f"({SITE_BASE_URL}/fr/diagnostic-icpe/): Aggregated in-memory portfolio exposure "
+            "diagnostic (recognized ICPE sites, SIREN headquarters fallback, active APMDs, "
+            "overdue deadlines, and L.171-8 II suspension signals; zero SIRET stored)."
+        ),
+        (
             f"- [Pricing and Plans — Tarifs VigilSite]({SITE_BASE_URL}/fr/tarifs/): "
             "B2B tiers (Gratuit 0 EUR, Essentiel 75 EUR/mo annual / 900 EUR/yr or 90 EUR/mo "
             "monthly, Portefeuille 150 EUR/mo / 1,800 EUR/yr, Entreprise 325 EUR/mo / "
@@ -9226,6 +9232,7 @@ def write_llms_txt(
             "## Legal and Contact",
             "",
             f"- [Tarifs et offres]({SITE_BASE_URL}/fr/tarifs/)",
+            f"- [Diagnostic CSV ICPE gratuit]({SITE_BASE_URL}/fr/diagnostic-icpe/)",
             f"- [Espace gratuit (5 SIRET)]({APP_CONNEXION_URL})",
             f"- [Mentions légales]({SITE_BASE_URL}/mentions-legales)",
             f"- [Conditions générales d'utilisation]({SITE_BASE_URL}/conditions)",
@@ -9275,6 +9282,7 @@ def build_all(
     sitemap_entries: list[SitemapEntry] = [
         SitemapEntry(f"{SITE_BASE_URL}/", published_date, "weekly", "1.0"),
         SitemapEntry(f"{SITE_BASE_URL}/fr/tarifs/", published_date, "weekly", "0.9"),
+        SitemapEntry(f"{SITE_BASE_URL}/fr/diagnostic-icpe/", published_date, "weekly", "0.9"),
         SitemapEntry(f"{SITE_BASE_URL}/sources", published_date, "monthly", "0.5"),
         SitemapEntry(f"{SITE_BASE_URL}/mentions-legales", published_date, "monthly", "0.4"),
         SitemapEntry(f"{SITE_BASE_URL}/conditions", published_date, "monthly", "0.4"),
@@ -9284,6 +9292,8 @@ def build_all(
     for meta, html_doc in rendered_pages:
         if meta.slug == "fr/tarifs" or meta.slug.startswith("fr/tarifs/"):
             raise SeoBuildError("Refusing to overwrite hand-authored /fr/tarifs/ page.")
+        if meta.slug == "fr/diagnostic-icpe" or meta.slug.startswith("fr/diagnostic-icpe/"):
+            raise SeoBuildError("Refusing to overwrite hand-authored /fr/diagnostic-icpe/ page.")
         if meta.slug in seen_slugs:
             raise SeoBuildError(f"Duplicate page slug detected: {meta.slug}")
         if meta.title in seen_titles:

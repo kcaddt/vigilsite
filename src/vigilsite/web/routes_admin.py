@@ -181,6 +181,31 @@ async def post_admin_request_status(
     return RedirectResponse(url=f"/admin/demandes?{urlencode(params)}", status_code=303)
 
 
+@router.post("/demandes/{request_id}/approuver-independant", dependencies=[Depends(require_csrf)])
+async def post_admin_approve_independent(
+    request: Request,
+    request_id: str,
+    ctx: Annotated[AuthenticatedContext, Depends(require_founder_admin)],
+    return_status: Annotated[str, Form()] = "",
+    return_event_type: Annotated[str, Form()] = "",
+) -> Response:
+    """Approve an independent access request and provision a 5-SIRET free space."""
+    services = get_services(request)
+    services.admin_service.approve_independent_request(ctx, request_id)
+
+    params: list[tuple[str, str]] = []
+    raw_ret_status = return_status.strip().lower()
+    if raw_ret_status in ALLOWED_CANARY_STATUSES or raw_ret_status == "all":
+        params.append(("status", raw_ret_status))
+
+    raw_ret_type = return_event_type.strip().upper()
+    if raw_ret_type in ALLOWED_CANARY_TYPES:
+        params.append(("event_type", raw_ret_type))
+
+    params.append(("flash", "indep_approved"))
+    return RedirectResponse(url=f"/admin/demandes?{urlencode(params)}", status_code=303)
+
+
 @router.get("/espaces")
 async def get_admin_workspaces(
     request: Request,

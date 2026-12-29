@@ -1225,6 +1225,13 @@ button:disabled {
   color: var(--vs-forest);
 }
 
+.vs-alert-info {
+  background-color: var(--vs-forest-tint);
+  border: 1px solid var(--vs-forest-tint-border);
+  border-left: 3px solid var(--vs-forest);
+  color: var(--vs-text);
+}
+
 .vs-alert-neutral {
   background-color: var(--vs-subtle);
   border: 1px solid var(--vs-border);

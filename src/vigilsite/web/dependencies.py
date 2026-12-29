@@ -87,6 +87,11 @@ FLASH_MESSAGES: Final[dict[str, tuple[str, str]]] = {
         "warning",
     ),
     "req_updated": ("Statut de la demande mis à jour.", "success"),
+    "indep_approved": (
+        "Accès indépendant approuvé et espace gratuit créé (5 SIRET). "
+        "L'utilisateur peut désormais se connecter sur /connexion.",
+        "success",
+    ),
     "ws_updated": ("Configuration de l'espace enregistrée.", "success"),
     "dossier_watch_required": (
         "Ajoutez cet établissement à votre portefeuille pour consulter "

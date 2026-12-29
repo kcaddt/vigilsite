@@ -26,6 +26,7 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 ## Interactive Portal and Open Data
 
 - [Authenticated Free Monitoring Portal (Espace gratuit jusqu'à 5 SIRET)](https://app.vigilsite.com/connexion): Self-serve B2B monitoring portal (up to 5 SIRETs, weekly Monday email alerts, CSV exports, and aggregated free CSV diagnostic; corporate email required).
+- [Diagnostic CSV ICPE gratuit (jusqu'à 500 SIRET)](https://vigilsite.com/fr/diagnostic-icpe/): Aggregated in-memory portfolio exposure diagnostic (recognized ICPE sites, SIREN headquarters fallback, active APMDs, overdue deadlines, and L.171-8 II suspension signals; zero SIRET stored).
 - [Pricing and Plans — Tarifs VigilSite](https://vigilsite.com/fr/tarifs/): B2B tiers (Gratuit 0 EUR, Essentiel 75 EUR/mo annual / 900 EUR/yr or 90 EUR/mo monthly, Portefeuille 150 EUR/mo / 1,800 EUR/yr, Entreprise 325 EUR/mo / 3,900 EUR/yr, OEM license from 9,000 EUR/yr in CSV/JSON; API/Webhooks/MCP activated on request).
 - [Interactive Portal and Per-SIRET Showcase (250 établissements ICPE)](https://vigilsite.com/): Interactive France map (`"Carte"` with `"Fiche complète"` and `"PDF officiel"` actions), per-SIRET search, multi-SIRET CSV export, and developer previews.
 - [Structured Sample Dataset (250 établissements ICPE, 246 SIRET uniques)](https://vigilsite.com/data/sample_250.json): Full enriched sample JSON (includes public legal-entity names and SIRETs; no extracted emails or phones; 6 sole-proprietor natural-person names redacted — unlike the anonymized aggregates below).
@@ -68,6 +69,7 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 ## Legal and Contact
 
 - [Tarifs et offres](https://vigilsite.com/fr/tarifs/)
+- [Diagnostic CSV ICPE gratuit](https://vigilsite.com/fr/diagnostic-icpe/)
 - [Espace gratuit (5 SIRET)](https://app.vigilsite.com/connexion)
 - [Mentions légales](https://vigilsite.com/mentions-legales)
 - [Conditions générales d'utilisation](https://vigilsite.com/conditions)

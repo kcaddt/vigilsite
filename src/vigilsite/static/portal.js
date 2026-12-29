@@ -94,7 +94,7 @@
     lastModalTrigger = triggerEl || document.activeElement;
     activeModal = modalEl;
     modalEl.classList.remove("hidden");
-    setInert($("app-shell"), true);
+    setInert($("app-shell") || $("main-content"), true);
     var focusTarget = focusSel ? modalEl.querySelector(focusSel) : null;
     if (focusTarget && typeof focusTarget.focus === "function") focusTarget.focus();
   }
@@ -103,7 +103,7 @@
     if (!target || target.classList.contains("hidden")) return;
     target.classList.add("hidden");
     if (activeModal === target) activeModal = null;
-    setInert($("app-shell"), false);
+    setInert($("app-shell") || $("main-content"), false);
     if (lastModalTrigger && typeof lastModalTrigger.focus === "function") lastModalTrigger.focus();
   }
   function bindModalClose(modalEl, buttonIds) {
@@ -624,6 +624,78 @@
     on($("free-diag-reset-btn"), "click", function () { showFreeDiagError(""); showFreeDiagStep(false); });
     on($("free-diag-analyze-btn"), "click", function () { submitFreeDiagnostic(null); });
     bindCsvDropzone($("free-diag-dropzone"), $("free-diag-file-input"), submitFreeDiagnostic);
+  }
+
+  /* 4c. Deep-Link Auto-Open Diagnostic Modal (?open=diagnostic) */
+  if (document.querySelector('[data-auto-open-diagnostic="true"]')) {
+    if (freeDiagModal) {
+      showFreeDiagError("");
+      showFreeDiagStep(false);
+      openModal(freeDiagModal, "#free-diag-dropzone", null);
+    } else if (csvModal) {
+      showCsvError("");
+      showCsvStep(1);
+      openModal(csvModal, "#csv-dropzone", null);
+    }
+    if (window.history && typeof window.history.replaceState === "function") {
+      try {
+        var cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete("open");
+        var nextHref = cleanUrl.pathname + (cleanUrl.search || "") + (cleanUrl.hash || "");
+        window.history.replaceState(null, "", nextHref);
+      } catch (_err) {
+        /* ignore malformed URL edge cases */
+      }
+    }
+  }
+
+  /* 4d. Independent Access Request Modal on /connexion */
+  var indepModal = $("indep-access-modal");
+  var indepForm = $("indep-access-form");
+  function showIndepError(msg) { setText("indep-form-error", msg || ""); setHidden("indep-form-error", !msg); }
+  function showIndepSuccess(msg) { setText("indep-form-success", msg || ""); setHidden("indep-form-success", !msg); }
+  if (indepModal && indepForm) {
+    document.querySelectorAll("[data-open-indep-modal]").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        showIndepError("");
+        showIndepSuccess("");
+        var submitBtn = $("submit-indep-btn");
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Envoyer ma demande"; }
+        var authEmail = $("auth-email-input");
+        var indepEmail = $("indep-email-input");
+        if (authEmail && indepEmail && authEmail.value.trim()) {
+          indepEmail.value = authEmail.value.trim();
+        }
+        openModal(indepModal, indepEmail && indepEmail.value.trim() ? "#indep-workspace-input" : "#indep-email-input", e.currentTarget);
+      });
+    });
+    bindModalClose(indepModal, ["close-indep-modal", "cancel-indep-modal"]);
+    indepForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      showIndepError("");
+      showIndepSuccess("");
+      var submitBtn = $("submit-indep-btn");
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Envoi en cours…"; }
+      var fd = new FormData(indepForm);
+      var csrfVal = ($("indep-csrf-input") && $("indep-csrf-input").value) || "";
+      fetchJson("/connexion/demande-independant", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Accept": "application/json",
+          "X-CSRF-Token": csrfVal
+        },
+        body: fd
+      }, "Impossible d'envoyer votre demande.")
+        .then(function (data) {
+          showIndepSuccess((data && data.message) || "Votre demande a bien été transmise.");
+          if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Demande envoyée"; }
+        })
+        .catch(function (err) {
+          showIndepError(err && err.message ? err.message : "Impossible d'envoyer votre demande.");
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Envoyer ma demande"; }
+        });
+    });
   }
 
   /* 5. Dossier 2-Step Inline Removal & 6. Members RGPD "SUPPRIMER" Gate */

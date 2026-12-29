@@ -549,6 +549,11 @@ class MemoryTenantRepository:
             matches.sort(key=lambda r: (r.created_at, r.request_id), reverse=True)
             return matches
 
+    def get_canary_request(self, request_id: str) -> CanaryRequest | None:
+        """Fetch a single Canary request by identifier."""
+        with self._lock:
+            return self._canary_requests.get(request_id)
+
     def update_canary_request_status(
         self,
         request_id: str,
@@ -589,6 +594,109 @@ class MemoryTenantRepository:
             return filtered[:capped]
 
     # --- Privileged Admin Mutation & RGPD Deletion ---
+
+    def admin_approve_independent_request(
+        self,
+        request_id: str,
+        *,
+        workspace_name: str,
+        email_canonical: str,
+        email_masked: str,
+        domain: str,
+        now: datetime,
+    ) -> tuple[CanaryRequest, Workspace, User, bool]:
+        """Atomically approve an independent freemail request and provision a free space."""
+        email = email_canonical.strip().lower()
+        dom = domain.strip().lower()
+        ts = _ensure_utc(now)
+
+        with self._lock:
+            existing_req = self._canary_requests.get(request_id)
+            if existing_req is None:
+                raise NotFoundError("Canary request not found.")
+
+            existing_membership = self.get_membership_by_email(email)
+            existing_user = self.get_user_by_email(email)
+
+            if existing_membership is not None:
+                ws = self._workspaces.get(existing_membership.workspace_id)
+                if ws is not None:
+                    base_user = self._users.get(existing_membership.user_id) or existing_user
+                    if base_user is None:
+                        user = User(
+                            user_id=existing_membership.user_id,
+                            email_canonical=email,
+                            email_masked=email_masked,
+                            domain=dom,
+                            freemail_approved=True,
+                            created_at=ts,
+                            last_login_at=None,
+                        )
+                    else:
+                        user = base_user.model_copy(
+                            update={"freemail_approved": True, "email_masked": email_masked}
+                        )
+                    self._users[user.user_id] = user
+                    updated_req = existing_req.model_copy(
+                        update={
+                            "status": "done",
+                            "workspace_id": ws.workspace_id,
+                            "updated_at": ts,
+                        }
+                    )
+                    self._canary_requests[request_id] = updated_req
+                    return updated_req, ws, user, False
+
+            if existing_user is not None:
+                user = existing_user.model_copy(
+                    update={"freemail_approved": True, "email_masked": email_masked}
+                )
+            else:
+                user = User(
+                    user_id=f"usr_{uuid4().hex[:16]}",
+                    email_canonical=email,
+                    email_masked=email_masked,
+                    domain=dom,
+                    freemail_approved=True,
+                    created_at=ts,
+                    last_login_at=None,
+                )
+
+            free_spec = get_tier_spec("free")
+            ws = Workspace(
+                workspace_id=f"ws_{uuid4().hex[:16]}",
+                name=workspace_name.strip() or _default_workspace_name(dom),
+                domain=dom,
+                tier="free",
+                siret_limit=free_spec.siret_limit,
+                member_limit=free_spec.member_limit,
+                status="active",
+                digest_enabled=True,
+                digest_freq="weekly",
+                gate_j90_qualified=False,
+                internal_note="Accès indépendant approuvé par le fondateur.",
+                created_at=ts,
+                updated_at=ts,
+            )
+            member = WorkspaceMember(
+                workspace_id=ws.workspace_id,
+                user_id=user.user_id,
+                email_canonical=email,
+                email_masked=email_masked,
+                added_at=ts,
+            )
+            updated_req = existing_req.model_copy(
+                update={
+                    "status": "done",
+                    "workspace_id": ws.workspace_id,
+                    "updated_at": ts,
+                }
+            )
+            self._users[user.user_id] = user
+            self._workspaces[ws.workspace_id] = ws
+            self._members[(ws.workspace_id, user.user_id)] = member
+            self._canary_requests[request_id] = updated_req
+            return updated_req, ws, user, True
 
     def admin_update_workspace(
         self,

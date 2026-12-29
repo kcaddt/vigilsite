@@ -797,16 +797,24 @@ def test_prelaunch_remediation_portal_ui_contracts() -> None:
     assert sample_csv.splitlines()[0] == "siret;libelle"
     assert len(sample_csv.splitlines()) == 4
 
-    # 2. auth.html legal URLs, independent link, source hidden input, resend & verify back link.
+    # 2. auth.html legal URLs, independent modal, source input, resend & verify back link.
     auth_login_ctx = _sample_context(is_paid=False, xss=False)
     auth_login_ctx.update(
-        {"auth_step": "login", "auth_source": "home_hero", "email_error": "Refusé"}
+        {
+            "auth_step": "login",
+            "auth_source": "home_hero",
+            "email_error": "Refusé",
+            "show_independent_fallback": True,
+        }
     )
     auth_login_html = env.get_template("auth.html").render(**auth_login_ctx)
     assert "https://vigilsite.com/conditions" in auth_login_html
     assert "https://vigilsite.com/confidentialite" in auth_login_html
     assert "confidentialite.html" not in auth_login_html
-    assert "https://vigilsite.com/?from=independent-access#audit-request-box" in auth_login_html
+    assert "from=independent-access" not in auth_login_html
+    assert 'data-open-indep-modal="true"' in auth_login_html
+    assert 'id="indep-access-modal"' in auth_login_html
+    assert 'action="/connexion/demande-independant"' in auth_login_html
     assert '<input type="hidden" name="source" value="home_hero">' in auth_login_html
 
     auth_sent_ctx = _sample_context(is_paid=False, xss=False)

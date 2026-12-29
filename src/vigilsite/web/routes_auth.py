@@ -10,9 +10,9 @@ from __future__ import annotations
 from typing import Annotated, Any, Final
 
 from fastapi import APIRouter, Depends, Form, Query, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
-from vigilsite.domain.models import normalize_auth_source
+from vigilsite.domain.models import normalize_auth_next, normalize_auth_source
 from vigilsite.exceptions import (
     BlockedEmailDomainError,
     DomainWorkspaceCapError,
@@ -54,6 +54,11 @@ _NOTICE_BANNERS: Final[dict[str, tuple[str, str]]] = {
         "supprimés conformément à votre demande RGPD.",
         "success",
     ),
+    "indep_req_ok": (
+        "Votre demande d'accès indépendant a bien été transmise. "
+        "Nous l'examinons sous 24 h ouvrées.",
+        "success",
+    ),
 }
 
 
@@ -69,6 +74,7 @@ def _auth_context(
     sent_email_masked: str = "",
     sent_email_raw: str = "",
     auth_source: str = "",
+    auth_next: str = "",
     domain_cap_host: str = "",
     suspended_email_masked: str = "",
     verify_token: str = "",
@@ -87,6 +93,7 @@ def _auth_context(
         "sent_email_masked": sent_email_masked,
         "sent_email_raw": sent_email_raw,
         "auth_source": auth_source,
+        "auth_next": auth_next,
         "domain_cap_host": domain_cap_host,
         "suspended_email_masked": suspended_email_masked,
         "verify_token": verify_token,
@@ -135,11 +142,23 @@ async def get_connexion(
     request: Request,
     notice: Annotated[str | None, Query()] = None,
     source: Annotated[str | None, Query()] = None,
+    next: Annotated[str | None, Query()] = None,
 ) -> Response:
-    """Render the standalone Magic Link login page with an anonymous CSRF cookie."""
+    """Render the standalone Magic Link login page (or bounce already-signed-in users)."""
     services = get_services(request)
+    clean_next = normalize_auth_next(next) or ""
+
+    raw_session_id = request.cookies.get(session_cookie_name(services.settings))
+    if raw_session_id:
+        existing_ctx = services.auth_service.authenticate_session(raw_session_id)
+        if existing_ctx is not None:
+            target = "/?open=diagnostic" if clean_next == "diagnostic" else "/"
+            return RedirectResponse(url=target, status_code=303)
+
     anon_token, must_set = get_or_create_anon_csrf_token(request, services.settings)
-    clean_source = normalize_auth_source(source) or ""
+    clean_source = normalize_auth_source(source) or (
+        "diag_csv" if clean_next == "diagnostic" else ""
+    )
 
     banner: str | None = None
     tone = "info"
@@ -151,9 +170,11 @@ async def get_connexion(
     ctx = _auth_context(
         auth_step="login",
         anon_csrf_token=anon_token,
+        show_independent_fallback=True,
         context_banner=banner,
         context_tone=tone,
         auth_source=clean_source,
+        auth_next=clean_next,
     )
     return _render_auth(
         request,
@@ -168,13 +189,15 @@ async def post_connexion(
     request: Request,
     email: Annotated[str, Form()] = "",
     source: Annotated[str, Form()] = "",
+    next_action: Annotated[str, Form()] = "",
 ) -> Response:
-    """Validate a corporate email, enforce anti-abuse rules, and send a Magic Link."""
+    """Validate a corporate (or approved independent) email and send a Magic Link."""
     services = get_services(request)
     anon_token, must_set = get_or_create_anon_csrf_token(request, services.settings)
     csrf_to_set = anon_token if must_set else None
     cleaned_email = email.strip()
     clean_source = normalize_auth_source(source) or ""
+    clean_next = normalize_auth_next(next_action) or ""
 
     client_ip = _resolve_client_ip(request)
 
@@ -183,6 +206,7 @@ async def post_connexion(
             cleaned_email,
             client_ip=client_ip,
             source=clean_source or None,
+            next_action=clean_next or None,
         )
     except BlockedEmailDomainError as exc:
         if exc.kind == "restricted":
@@ -198,6 +222,7 @@ async def post_connexion(
                     ),
                     show_independent_fallback=False,
                     auth_source=clean_source,
+                    auth_next=clean_next,
                 ),
                 status_code=403,
                 set_csrf_token=csrf_to_set,
@@ -221,6 +246,7 @@ async def post_connexion(
                 email_error=msg,
                 show_independent_fallback=True,
                 auth_source=clean_source,
+                auth_next=clean_next,
             ),
             status_code=400,
             set_csrf_token=csrf_to_set,
@@ -233,6 +259,7 @@ async def post_connexion(
                 anon_csrf_token=anon_token,
                 domain_cap_host=exc.domain,
                 auth_source=clean_source,
+                auth_next=clean_next,
             ),
             status_code=403,
             set_csrf_token=csrf_to_set,
@@ -245,6 +272,7 @@ async def post_connexion(
                 anon_csrf_token=anon_token,
                 suspended_email_masked=mask_email(cleaned_email),
                 auth_source=clean_source,
+                auth_next=clean_next,
             ),
             status_code=403,
             set_csrf_token=csrf_to_set,
@@ -266,6 +294,7 @@ async def post_connexion(
                     "Veuillez patienter quelques minutes avant de réessayer."
                 ),
                 auth_source=clean_source,
+                auth_next=clean_next,
             ),
             status_code=429,
             headers=headers,
@@ -280,6 +309,7 @@ async def post_connexion(
                 email_value=cleaned_email,
                 email_error="Saisissez une adresse email professionnelle valide.",
                 auth_source=clean_source,
+                auth_next=clean_next,
             ),
             status_code=400,
             set_csrf_token=csrf_to_set,
@@ -296,6 +326,7 @@ async def post_connexion(
                     "Veuillez réessayer dans un instant."
                 ),
                 auth_source=clean_source,
+                auth_next=clean_next,
             ),
             status_code=502,
             set_csrf_token=csrf_to_set,
@@ -310,10 +341,113 @@ async def post_connexion(
             sent_email_masked=result.email_masked,
             sent_email_raw=cleaned_email,
             auth_source=clean_source,
+            auth_next=clean_next,
         ),
         status_code=200,
         set_csrf_token=csrf_to_set,
     )
+
+
+@router.post("/connexion/demande-independant", dependencies=[Depends(require_anon_csrf)])
+async def post_independent_access_request(
+    request: Request,
+    email: Annotated[str, Form()] = "",
+    workspace_name: Annotated[str, Form()] = "",
+    note: Annotated[str, Form()] = "",
+    website: Annotated[str, Form()] = "",
+) -> Response:
+    """Accept an independent user access request from the ``/connexion`` modal."""
+    services = get_services(request)
+    wants_json = "application/json" in (request.headers.get("accept") or "").lower()
+    success_msg = (
+        "Votre demande a bien été transmise. Nous vérifions votre accès sous 24 h ouvrées "
+        "avant activation de votre espace."
+    )
+
+    # Silent honeypot absorption: bots filling the hidden website field get 200 without writes.
+    if website.strip():
+        if wants_json:
+            return JSONResponse({"ok": True, "message": success_msg})
+        return RedirectResponse(url="/connexion?notice=indep_req_ok", status_code=303)
+
+    client_ip = _resolve_client_ip(request)
+    try:
+        services.auth_service.submit_independent_access_request(
+            raw_email=email,
+            workspace_name=workspace_name,
+            note=note,
+            client_ip=client_ip,
+        )
+    except RateLimitExceededError as exc:
+        headers = (
+            {"Retry-After": str(exc.retry_after_seconds)}
+            if exc.retry_after_seconds is not None
+            else None
+        )
+        detail = (
+            "Une demande a déjà été enregistrée récemment pour cette adresse ou connexion. "
+            "Veuillez patienter avant de réessayer."
+        )
+        if wants_json:
+            return JSONResponse({"detail": detail}, status_code=429, headers=headers)
+        anon_token, must_set = get_or_create_anon_csrf_token(request, services.settings)
+        return _render_auth(
+            request,
+            _auth_context(
+                auth_step="login",
+                anon_csrf_token=anon_token,
+                email_value=email.strip(),
+                email_error=detail,
+                show_independent_fallback=True,
+            ),
+            status_code=429,
+            headers=headers,
+            set_csrf_token=anon_token if must_set else None,
+        )
+    except BlockedEmailDomainError:
+        detail = "Les adresses email temporaires ou jetables ne sont pas acceptées."
+        if wants_json:
+            return JSONResponse({"detail": detail}, status_code=400)
+        anon_token, must_set = get_or_create_anon_csrf_token(request, services.settings)
+        return _render_auth(
+            request,
+            _auth_context(
+                auth_step="login",
+                anon_csrf_token=anon_token,
+                email_value=email.strip(),
+                email_error=detail,
+                show_independent_fallback=True,
+            ),
+            status_code=400,
+            set_csrf_token=anon_token if must_set else None,
+        )
+    except ValidationError as exc:
+        raw_err = str(exc)
+        if "SIRET" in raw_err:
+            detail = "N'indiquez pas de numéro SIRET à 14 chiffres dans votre demande d'accès."
+        elif "nom d'espace" in raw_err:
+            detail = raw_err
+        else:
+            detail = "Vérifiez votre adresse email et le nom d'espace saisi (2 à 80 caractères)."
+        if wants_json:
+            return JSONResponse({"detail": detail}, status_code=400)
+        anon_token, must_set = get_or_create_anon_csrf_token(request, services.settings)
+        return _render_auth(
+            request,
+            _auth_context(
+                auth_step="login",
+                anon_csrf_token=anon_token,
+                email_value=email.strip(),
+                email_error=detail,
+                show_independent_fallback=True,
+            ),
+            status_code=400,
+            set_csrf_token=anon_token if must_set else None,
+        )
+
+    if wants_json:
+        return JSONResponse({"ok": True, "message": success_msg})
+    return RedirectResponse(url="/connexion?notice=indep_req_ok", status_code=303)
 
 
 @router.get("/auth/verify")
@@ -376,7 +510,7 @@ async def post_auth_verify(
     csrf_to_set = anon_token if must_set else None
 
     try:
-        raw_session_id, _ctx = services.auth_service.verify_magic_link_post(token.strip())
+        raw_session_id, auth_ctx = services.auth_service.verify_magic_link_post(token.strip())
     except InvalidOrExpiredTokenError:
         return _render_auth(
             request,
@@ -439,7 +573,8 @@ async def post_auth_verify(
             set_csrf_token=csrf_to_set,
         )
 
-    response = RedirectResponse(url="/", status_code=303)
+    redirect_target = "/?open=diagnostic" if auth_ctx.post_login_action == "diagnostic" else "/"
+    response = RedirectResponse(url=redirect_target, status_code=303)
     set_session_cookie(response, raw_session_id, services.settings)
     return response
 

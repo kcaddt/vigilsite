@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added — PLG Diagnostic Page, Deep-Link & Independent Access Workflow
+- **Static PLG Page `/fr/diagnostic-icpe/`**: Added hand-authored landing page (`sample/sandbox/fr/diagnostic-icpe/index.html`, protected in `build_seo_pages.py`, indexed in `sitemap.xml` and `llms.txt`) introducing the free 500-SIRET aggregated CSV diagnostic with centered KPI specimen, 2 concise benchmarks, portal preview, and aligned FAQ/CTA.
+- **Allowlisted Deep-Link (`?next=diagnostic`)**: Added closed-allowlist `next_action` propagation (`vigilsite.com/fr/diagnostic-icpe/` -> `app.vigilsite.com/connexion?next=diagnostic` -> `/?open=diagnostic`) with CWE-601 open-redirect prevention, already-signed-in direct bounce, continuity banner, and strict-CSP modal auto-open + URL cleanup.
+- **Independent Access Popup & 1-Click Founder Approval**: Replaced the broken external independent link on `/connexion` with native modal `#indep-access-modal` (`POST /connexion/demande-independant` with CSRF, honeypot, disposable-domain & 14-digit SIRET guards, IP/email rate limits, and 10/24 h Resend founder-alert shield) plus `/admin/demandes` filter and atomic 1-click `Approuver et créer l'espace` provisioning a 5-SIRET Free workspace and nominative `User.freemail_approved=True` override.
+
 ### Added — v1 Pre-Launch Remediation (Option A Public Readiness)
 - **Scheduled Email Digest & Resend Quota Shield (`P0-3`)**:
   - Added `src/vigilsite/pipeline/digest_dispatcher.py` (`vigilsite-digest-job`) dispatching weekly digests (`0 8 * * 1`, `Europe/Paris`) and paid-only trigger-filtered daily digests + 24 h founder `SIGNUP_PRO` / `QUOTA_80PCT` rollups (`30 7 * * 1-5`, `Europe/Paris`) with atomic Firestore `digest_deliveries` idempotency, bounded HTTP `429` retry, `0.6 s` pacing, and a hard `MAX_DAILY_DIGEST_EMAILS=60` ceiling preserving `>= 40` emails/day for interactive Magic Links.

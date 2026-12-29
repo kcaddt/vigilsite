@@ -413,6 +413,12 @@ class _LocalFakeTenantRepository:
             results = [r for r in results if r.workspace_id == workspace_id]
         return results
 
+    def get_canary_request(self, request_id: str) -> CanaryRequest | None:
+        for req in self.canary_requests:
+            if req.request_id == request_id:
+                return req
+        return None
+
     def update_canary_request_status(
         self,
         request_id: str,
@@ -432,6 +438,18 @@ class _LocalFakeTenantRepository:
         limit: int = 100,
     ) -> list[AuditLogEntry]:
         return self.audit_logs[:limit]
+
+    def admin_approve_independent_request(
+        self,
+        request_id: str,
+        *,
+        workspace_name: str,
+        email_canonical: str,
+        email_masked: str,
+        domain: str,
+        now: datetime,
+    ) -> tuple[CanaryRequest, Workspace, User, bool]:
+        raise NotImplementedError
 
     def admin_update_workspace(
         self,

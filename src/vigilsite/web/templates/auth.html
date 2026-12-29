@@ -6,6 +6,7 @@
   <title>Connexion · VIGILSITE</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/portal.css{% if static_css_v %}?v={{ static_css_v }}{% endif %}">
+  <script src="/static/portal.js{% if static_js_v %}?v={{ static_js_v }}{% endif %}" defer></script>
 </head>
 <body>
   <a id="skip-to-content" href="#main-content" class="vs-skip-link">Aller au contenu principal</a>
@@ -61,6 +62,7 @@
                   <input type="hidden" name="csrf_token" value="{{ anon_csrf_token }}">
                   <input type="hidden" name="email" value="{{ resend_email }}">
                   <input type="hidden" name="source" value="{{ auth_source | default('') }}">
+                  <input type="hidden" name="next_action" value="{{ auth_next | default('') }}">
                   <button type="submit" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Renvoyer un lien</button>
                 </form>
                 {% endif %}
@@ -203,9 +205,16 @@
                 </p>
               </div>
 
+              {% if auth_next == 'diagnostic' %}
+              <div id="auth-next-diagnostic-banner" class="vs-alert-box vs-alert-info">
+                <strong>Diagnostic CSV gratuit (jusqu'à 500 SIRET) :</strong> après validation de votre lien de connexion, la fenêtre « Tester mon parc (.csv) » s'ouvrira automatiquement.
+              </div>
+              {% endif %}
+
               <form method="post" action="/connexion" class="vs-stack-md">
                 <input type="hidden" name="csrf_token" value="{{ anon_csrf_token }}">
                 <input type="hidden" name="source" value="{{ auth_source | default('') }}">
+                <input type="hidden" name="next_action" value="{{ auth_next | default('') }}">
                 <div class="vs-stack-xs">
                   <label for="auth-email-input" class="vs-label">Adresse email professionnelle</label>
                   <input
@@ -218,15 +227,18 @@
                     placeholder="prenom.nom@entreprise.fr"
                     class="vs-input vs-focus"
                   >
-                  <p class="vs-help">Adresse email professionnelle requise (les messageries personnelles et jetables ne sont pas acceptées).</p>
+                  <p class="vs-help">
+                    Adresse email professionnelle requise (les messageries personnelles et jetables ne sont pas acceptées).{% if show_independent_fallback and not email_error %}
+                    <button type="button" data-open-indep-modal="true" class="vs-link-underline vs-link-btn vs-focus">Indépendant sans domaine dédié ?</button>{% endif %}
+                  </p>
                   {% if email_error %}
                   <div id="auth-email-error" role="alert" class="vs-alert-box vs-alert-crit vs-stack-xs">
                     <div>{{ email_error }}</div>
                     {% if show_independent_fallback %}
                     <div>
-                      <a href="https://vigilsite.com/?from=independent-access#audit-request-box" target="_blank" rel="noopener noreferrer" class="vs-link-underline vs-focus">
-                        Indépendant sans domaine dédié ? Contactez-nous ↗
-                      </a>
+                      <button type="button" data-open-indep-modal="true" class="vs-link-underline vs-link-btn vs-focus">
+                        Indépendant sans domaine dédié ? Demander un accès →
+                      </button>
                     </div>
                     {% endif %}
                   </div>
@@ -285,5 +297,87 @@
       </div>
     </div>
   </section>
+
+  <!-- Native Modal: Independent Access Request (No Corporate Domain) -->
+  <div
+    id="indep-access-modal"
+    class="vs-modal-backdrop hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="indep-modal-title"
+  >
+    <div class="vs-modal">
+      <div class="vs-modal-head">
+        <div class="min-w-0">
+          <h2 id="indep-modal-title" class="vs-h2">Demander un accès indépendant</h2>
+          <p class="vs-text-xs vs-text-muted">Validation manuelle sous 24 h ouvrées (espace gratuit 5 SIRET)</p>
+        </div>
+        <button id="close-indep-modal" type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus shrink-0" aria-label="Fermer la fenêtre">Fermer</button>
+      </div>
+
+      <form id="indep-access-form" method="post" action="/connexion/demande-independant">
+        <input id="indep-csrf-input" type="hidden" name="csrf_token" value="{{ anon_csrf_token }}">
+        <div class="sr-only" aria-hidden="true">
+          <label for="indep-website-hp">Site web</label>
+          <input id="indep-website-hp" type="text" name="website" tabindex="-1" autocomplete="off" value="">
+        </div>
+
+        <div class="vs-modal-body vs-stack-md">
+          <p class="vs-text-xs vs-text-muted">
+            Vous exercez en indépendant (consultant SSP, courtier, avocat) sans nom de domaine dédié ? Renseignez votre email et le nom souhaité pour votre espace.
+          </p>
+
+          <div class="vs-stack-xs">
+            <label for="indep-email-input" class="vs-label">Adresse email</label>
+            <input
+              id="indep-email-input"
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              value="{{ email_value | default('') }}"
+              placeholder="prenom.nom@gmail.com"
+              class="vs-input vs-focus"
+            >
+            <p class="vs-help">Les adresses temporaires ou jetables restent refusées.</p>
+          </div>
+
+          <div class="vs-stack-xs">
+            <label for="indep-workspace-input" class="vs-label">Nom de l'espace / cabinet</label>
+            <input
+              id="indep-workspace-input"
+              name="workspace_name"
+              type="text"
+              required
+              minlength="2"
+              maxlength="80"
+              placeholder="Ex. Cabinet Dupont — Audit ICPE"
+              class="vs-input vs-focus"
+            >
+          </div>
+
+          <div class="vs-stack-xs">
+            <label for="indep-note-input" class="vs-label">Activité ou besoin (optionnel)</label>
+            <input
+              id="indep-note-input"
+              name="note"
+              type="text"
+              maxlength="300"
+              placeholder="Ex. Consultant indépendant, ~15 sites suivis"
+              class="vs-input vs-focus"
+            >
+          </div>
+
+          <div id="indep-form-error" role="alert" class="vs-alert-box vs-alert-crit hidden"></div>
+          <div id="indep-form-success" role="status" aria-live="polite" class="vs-alert-box vs-alert-clear hidden"></div>
+        </div>
+
+        <div class="vs-modal-foot">
+          <button id="cancel-indep-modal" type="button" class="vs-btn vs-btn-secondary vs-focus">Annuler</button>
+          <button id="submit-indep-btn" type="submit" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Envoyer ma demande</button>
+        </div>
+      </form>
+    </div>
+  </div>
 </body>
 </html>
