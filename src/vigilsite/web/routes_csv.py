@@ -277,6 +277,9 @@ async def post_csv_diagnostic(
     )
 
     csv_service = get_csv_import_service(request)
+    raw_label = form.get("label")
+    label = raw_label if isinstance(raw_label, str) else None
+
     file_item = form.get("file")
     if isinstance(file_item, UploadFile):
         raw_bytes = await _read_bounded_upload(
@@ -288,6 +291,7 @@ async def post_csv_diagnostic(
             ctx,
             filename=file_item.filename or "",
             raw_bytes=raw_bytes,
+            label=label,
         )
         return JSONResponse(report.model_dump(mode="json"))
 
@@ -304,7 +308,12 @@ async def post_csv_diagnostic(
             if isinstance(filename_item, str) and filename_item.strip()
             else "diagnostic_siret.csv"
         )
-        report = csv_service.diagnostic_free_text(ctx, text=raw_text_item, filename=filename)
+        report = csv_service.diagnostic_free_text(
+            ctx,
+            text=raw_text_item,
+            filename=filename,
+            label=label,
+        )
         return JSONResponse(report.model_dump(mode="json"))
 
     raise ValidationError("Fournissez un fichier CSV/TXT ou une liste de SIRET.")

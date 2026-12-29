@@ -19,6 +19,7 @@ from vigilsite.domain.models import (
     CanaryEventType,
     CanaryRequest,
     CanaryRequestStatus,
+    DiagnosticRunRecord,
     DigestFrequency,
     MagicTokenRecord,
     MemberSpec,
@@ -89,6 +90,7 @@ class MemoryTenantRepository:
         self._swap_events: dict[str, SwapEvent] = {}
         self._canary_requests: dict[str, CanaryRequest] = {}
         self._audit_logs: list[AuditLogEntry] = []
+        self._diagnostic_runs: dict[str, DiagnosticRunRecord] = {}
         self._digest_deliveries: dict[str, DigestDeliveryRecord] = {}
 
     # --- Magic Link Tokens ---
@@ -834,6 +836,10 @@ class MemoryTenantRepository:
                 del self._swap_events[ev_id]
             for key in [k for k in self._members if k[0] == workspace_id]:
                 del self._members[key]
+            for run_id in [
+                rid for rid, r in self._diagnostic_runs.items() if r.workspace_id == workspace_id
+            ]:
+                del self._diagnostic_runs[run_id]
 
             # Delete user records only when they have zero remaining workspace memberships.
             remaining_member_user_ids = {m.user_id for m in self._members.values()}
@@ -855,6 +861,52 @@ class MemoryTenantRepository:
 
             del self._workspaces[workspace_id]
             return revoked
+
+    # --- Persisted Aggregate Diagnostic History ---
+
+    def create_diagnostic_run(self, run: DiagnosticRunRecord) -> None:
+        """Persist an aggregate diagnostic snapshot scoped to ``run.workspace_id``."""
+        with self._lock:
+            self._diagnostic_runs[run.run_id] = run
+
+    def list_diagnostic_runs(
+        self,
+        workspace_id: str,
+        *,
+        limit: int = 50,
+    ) -> list[DiagnosticRunRecord]:
+        """List saved diagnostic snapshots for ``workspace_id``, newest first."""
+        capped = max(1, min(limit, 200))
+        with self._lock:
+            runs = [
+                run for run in self._diagnostic_runs.values() if run.workspace_id == workspace_id
+            ]
+        runs.sort(key=lambda r: (r.created_at, r.run_id), reverse=True)
+        return runs[:capped]
+
+    def get_diagnostic_run(
+        self,
+        workspace_id: str,
+        run_id: str,
+    ) -> DiagnosticRunRecord | None:
+        """Fetch one diagnostic snapshot verifying strict ``workspace_id`` ownership."""
+        with self._lock:
+            run = self._diagnostic_runs.get(run_id)
+            if run is None or run.workspace_id != workspace_id:
+                return None
+            return run
+
+    def delete_diagnostic_run(
+        self,
+        workspace_id: str,
+        run_id: str,
+    ) -> None:
+        """Delete one diagnostic snapshot strictly owned by ``workspace_id``."""
+        with self._lock:
+            run = self._diagnostic_runs.get(run_id)
+            if run is None or run.workspace_id != workspace_id:
+                raise NotFoundError("Diagnostic run not found.")
+            del self._diagnostic_runs[run_id]
 
     # --- Scheduled Digest Delivery Idempotency ---
 

@@ -11,13 +11,15 @@ from __future__ import annotations
 import json
 import logging
 import re
-from typing import Annotated, Final, Literal, cast
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Any, Final, Literal, cast
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Form, Query, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from vigilsite.domain.models import AuthenticatedContext, DigestFrequency
+from vigilsite.domain.models import AuthenticatedContext, DiagnosticRunRecord, DigestFrequency
 from vigilsite.domain.tiers import TIER_ORDER, TIER_SPECS, TierCode
 from vigilsite.exceptions import (
     ForbiddenError,
@@ -34,6 +36,7 @@ from vigilsite.web.dependencies import (
     clear_session_cookie,
     enforce_api_rate_limit,
     get_catalog_repo,
+    get_csv_import_service,
     get_digest_service,
     get_portfolio_service,
     get_services,
@@ -246,6 +249,9 @@ async def get_portfolio(
     open: Annotated[str | None, Query()] = None,
 ) -> Response:
     """Render the workspace-scoped ICPE portfolio or 0-SIRET onboarding flow."""
+    if (open or "").strip().lower() == "diagnostic":
+        return RedirectResponse(url="/diagnostic", status_code=303)
+
     services = get_services(request)
     portfolio_service = get_portfolio_service(request)
     catalog_repo = get_catalog_repo(request)
@@ -282,7 +288,6 @@ async def get_portfolio(
             "dept_filter": portfolio.dept_filter,
             "sort_by": portfolio.sort_by,
             "quick_suggestions": quick_suggestions,
-            "auto_open_diagnostic": (open or "").strip().lower() == "diagnostic",
         }
     )
     return services.templates.TemplateResponse(
@@ -1113,3 +1118,145 @@ async def post_extension(
         summary=summary,
     )
     return RedirectResponse(url="/offres?flash=upgrade_req_ok", status_code=303)
+
+
+_PARIS_TZ: Final[ZoneInfo] = ZoneInfo("Europe/Paris")
+_DIAGNOSTIC_DAILY_LIMIT: Final[int] = 5
+
+
+def _format_pct_fr(part: int | None, total: int) -> str:
+    """Format a French percentage string (e.g. ``11,4 %``) safely."""
+    if part is None or total <= 0:
+        return "0 %"
+    pct_val = (part * 100.0) / total
+    return f"{pct_val:.1f}".replace(".", ",") + " %"
+
+
+def _format_paris_stamp(dt: datetime) -> str:
+    """Format a UTC datetime into ``DD/MM/YYYY · HHhMM`` in Europe/Paris."""
+    local_dt = dt.astimezone(_PARIS_TZ)
+    return local_dt.strftime("%d/%m/%Y · %Hh%M")
+
+
+def _compute_coverage_segments(run: DiagnosticRunRecord) -> dict[str, int]:
+    """Compute non-overlapping SVG bar offsets (0..100) with zero inline styles."""
+    total = max(run.total_rows, 1)
+    direct_hits = max(0, run.matched_icpe_count - run.hq_siren_detected_count)
+    w_icpe = min(100, round((direct_hits * 100) / total))
+    w_hq = min(100 - w_icpe, round((run.hq_siren_detected_count * 100) / total))
+    raw_inv = round((run.invalid_count * 100) / total)
+    w_inv = min(100 - w_icpe - w_hq, max(2 if run.invalid_count > 0 else 0, raw_inv))
+    w_unk = max(0, 100 - w_icpe - w_hq - w_inv)
+    return {
+        "x_icpe": 0,
+        "w_icpe": w_icpe,
+        "x_hq": w_icpe,
+        "w_hq": w_hq,
+        "x_unk": w_icpe + w_hq,
+        "w_unk": w_unk,
+        "x_inv": w_icpe + w_hq + w_unk,
+        "w_inv": w_inv,
+    }
+
+
+@router.get("/diagnostic")
+async def get_diagnostic_page(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    run: Annotated[str | None, Query()] = None,
+    flash: Annotated[str | None, Query()] = None,
+) -> Response:
+    """Render the dedicated workspace-scoped portfolio diagnostic & history page."""
+    services = get_services(request)
+    csv_service = get_csv_import_service(request)
+    runs = csv_service.list_diagnostic_runs(ctx, limit=50)
+
+    selected_run: DiagnosticRunRecord | None = None
+    if run:
+        selected_run = csv_service.get_diagnostic_run(ctx, run)
+    if selected_run is None and runs:
+        selected_run = runs[0]
+
+    now_utc = datetime.now(UTC)
+    cutoff_24h = now_utc - timedelta(hours=24)
+    runs_last_24h = sum(1 for item in runs if item.created_at >= cutoff_24h)
+    remaining_runs_24h = max(0, _DIAGNOSTIC_DAILY_LIMIT - runs_last_24h)
+
+    run_rows = [
+        {
+            "run": item,
+            "created_fr": _format_paris_stamp(item.created_at),
+            "apmd_pct": _format_pct_fr(item.apmd_active_count, item.matched_icpe_count),
+            "is_selected": selected_run is not None and item.run_id == selected_run.run_id,
+        }
+        for item in runs
+    ]
+
+    selected_view: dict[str, Any] | None = None
+    if selected_run is not None:
+        selected_view = {
+            "run": selected_run,
+            "created_fr": _format_paris_stamp(selected_run.created_at),
+            "is_stale": (now_utc - selected_run.created_at) >= timedelta(hours=24),
+            "matched_pct": _format_pct_fr(
+                selected_run.matched_icpe_count,
+                selected_run.valid_sirets_count,
+            ),
+            "apmd_pct": _format_pct_fr(
+                selected_run.apmd_active_count,
+                selected_run.matched_icpe_count,
+            ),
+            "overdue_pct": _format_pct_fr(
+                selected_run.overdue_count,
+                selected_run.matched_icpe_count,
+            ),
+            "suspension_pct": _format_pct_fr(
+                selected_run.suspension_risk_count,
+                selected_run.matched_icpe_count,
+            ),
+            "lifted_pct": _format_pct_fr(
+                selected_run.lifted_count,
+                selected_run.matched_icpe_count,
+            ),
+            "bar": _compute_coverage_segments(selected_run),
+        }
+
+    flash_msg, flash_tone = resolve_flash_message(flash)
+    context = build_portal_context(
+        request,
+        ctx,
+        active_nav="diagnostic",
+        page_title="Diagnostic parc",
+        page_subtitle=(
+            "Mesurez l'exposition ICPE d'une liste jusqu'à 5 000 SIRET "
+            "sans consommer votre quota de veille"
+        ),
+        flash_message=flash_msg,
+        flash_tone=flash_tone,
+    )
+    context.update(
+        {
+            "diagnostic_runs": run_rows,
+            "selected_diag": selected_view,
+            "remaining_runs_24h": remaining_runs_24h,
+            "daily_diagnostic_limit": _DIAGNOSTIC_DAILY_LIMIT,
+        }
+    )
+    return services.templates.TemplateResponse(
+        request=request,
+        name="diagnostic.html",
+        context=context,
+    )
+
+
+@router.post("/diagnostic/{run_id}/supprimer")
+async def post_delete_diagnostic_run(
+    run_id: str,
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+    _csrf: Annotated[None, Depends(require_csrf)],
+) -> Response:
+    """Delete one persisted diagnostic snapshot strictly owned by caller's workspace."""
+    csv_service = get_csv_import_service(request)
+    csv_service.delete_diagnostic_run(ctx, run_id)
+    return RedirectResponse(url="/diagnostic?flash=diag_deleted", status_code=303)

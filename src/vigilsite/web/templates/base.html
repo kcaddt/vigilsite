@@ -101,7 +101,7 @@
             </span>
           </a>
 
-          <button id="sidebar-diagnostic-btn" type="button" data-open-free-diag-modal="true" class="vs-nav-item vs-nav-btn vs-focus-light">
+          <a href="/diagnostic" id="sidebar-diagnostic-link" class="vs-nav-item vs-focus-light {% if active_nav == 'diagnostic' %}vs-nav-active{% endif %}" {% if active_nav == 'diagnostic' %}aria-current="page"{% endif %}>
             <span class="vs-nav-label">
               <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
                 <path d="M2.5 13.5h11"></path>
@@ -111,7 +111,10 @@
               </svg>
               <span class="truncate">Diagnostic parc</span>
             </span>
-          </button>
+            {% if diagnostic_runs_count %}
+            <span class="vs-sb-badge tabular-nums">{{ diagnostic_runs_count }}</span>
+            {% endif %}
+          </a>
 
           <div class="vs-nav-section">Intégrations</div>
 
@@ -344,7 +347,7 @@
           {% if ctx.workspace.is_paid %}
             <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Importer CSV (lot)</button>
           {% endif %}
-          <button type="button" data-open-free-diag-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Diagnostic parc</button>
+          <a href="/diagnostic" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Diagnostic parc</a>
         </div>
         <button id="catalog-batch-add-btn" type="button" class="vs-btn vs-btn-sm vs-btn-primary vs-btn-strong vs-focus" disabled>
           Ajouter la sélection
@@ -447,148 +450,6 @@
     </div>
   </div>
   {% endif %}
-
-  <!-- MODAL: READ-ONLY AGGREGATE PORTFOLIO DIAGNOSTIC (ALL TIERS, k >= 10) -->
-  <div id="free-csv-diagnostic-modal" class="vs-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="free-diag-title">
-    <div class="vs-modal vs-modal-lg">
-      <div class="vs-modal-head">
-        <div class="min-w-0">
-          <h2 id="free-diag-title" class="vs-h2">Diagnostic parc</h2>
-          <div id="free-diag-subtitle" class="vs-text-xs vs-text-muted">Analyse agrégée en lecture seule (jusqu'à 5 000 SIRET, 5 diagnostics / 24 h)</div>
-        </div>
-        <button id="close-free-diag-modal" type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus shrink-0">Fermer</button>
-      </div>
-
-      <div id="free-diag-step-upload" class="vs-modal-body">
-        <div id="free-diag-dropzone" tabindex="0" role="button" aria-label="Déposer un fichier CSV ou cliquer pour parcourir" class="vs-dropzone vs-focus">
-          <div class="vs-dropzone-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square">
-              <path d="M12 16V4"></path>
-              <path d="M7.5 8.5L12 4l4.5 4.5"></path>
-              <path d="M4 16v3h16v-3"></path>
-            </svg>
-          </div>
-          <div class="vs-h3">Glissez-déposez votre fichier CSV ici</div>
-          <p class="vs-text-xs vs-text-muted">
-            Format accepté : <code class="font-mono">.csv</code> ou <code class="font-mono">.txt</code> (2 Mo max, jusqu'à 5 000 lignes, colonne SIRET 14 chiffres). Aucun fichier n'est conservé.
-          </p>
-          <span class="vs-btn vs-btn-sm vs-btn-primary vs-btn-strong">Parcourir un fichier</span>
-          <input id="free-diag-file-input" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden">
-        </div>
-
-        <div class="vs-stack-xs">
-          <div class="vs-row-between">
-            <label for="free-diag-paste-input" class="vs-label">Ou collez directement votre liste de SIRET</label>
-            <a href="/static/modele_siret_vigilsite.csv" download class="vs-link-underline vs-text-xs vs-focus">Télécharger le modèle CSV (.csv)</a>
-          </div>
-          <textarea
-            id="free-diag-paste-input"
-            rows="3"
-            placeholder="siret;libelle&#10;12345678900011;Entrepôt Nord"
-            class="vs-textarea font-mono vs-focus"
-          ></textarea>
-          <p id="free-diag-error" role="alert" class="hidden vs-text-xs vs-text-crit"></p>
-        </div>
-
-        <div class="vs-row-end">
-          <button id="free-diag-analyze-btn" type="button" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Lancer le diagnostic agrégé →</button>
-        </div>
-      </div>
-
-      <div id="free-diag-result" class="vs-csv-step-wrap hidden">
-        <div class="vs-modal-body">
-          <div class="vs-row-between">
-            <div id="free-diag-meta" class="vs-text-xs">Fichier analysé</div>
-            <button id="free-diag-reset-btn" type="button" class="vs-link vs-link-btn vs-focus">← Tester un autre fichier</button>
-          </div>
-
-          <div class="vs-stack-xs">
-            <div class="vs-section-heading">Couverture dans le catalogue Géorisques pré-indexé</div>
-            <div class="vs-kpi-grid">
-              <div class="vs-kpi-tile">
-                <div class="vs-kpi-label">Reconnus ICPE</div>
-                <div id="free-diag-matched" class="vs-kpi-val vs-text-forest tabular-nums">0</div>
-              </div>
-              <div class="vs-kpi-tile">
-                <div class="vs-kpi-label">Sièges SIREN détectés</div>
-                <div id="free-diag-hq" class="vs-kpi-val vs-text-warn tabular-nums">0</div>
-              </div>
-              <div class="vs-kpi-tile">
-                <div class="vs-kpi-label">Absents du catalogue</div>
-                <div id="free-diag-unknown" class="vs-kpi-val vs-text-muted tabular-nums">0</div>
-              </div>
-              <div class="vs-kpi-tile">
-                <div class="vs-kpi-label">Invalides</div>
-                <div id="free-diag-invalid" class="vs-kpi-val vs-text-crit tabular-nums">0</div>
-              </div>
-            </div>
-          </div>
-
-          <div id="free-diag-suppressed-box" class="vs-alert-box vs-alert-warn vs-stack-sm hidden">
-            <strong>Diagnostic de risque agrégé disponible à partir de 10 sites ICPE reconnus</strong>
-            {% if ctx.workspace.is_paid %}
-            <p class="vs-text-xs">
-              Les indicateurs agrégés de mises en demeure sont affichés dès 10 établissements ICPE reconnus dans un même lot. Ajoutez ces établissements à votre portefeuille ou importez-les en lot pour consulter leurs fiches détaillées.
-            </p>
-            <div class="vs-row">
-              <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-sm vs-btn-primary vs-focus">Importer CSV (lot)</button>
-              <button type="button" data-open-add-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Ajouter un SIRET</button>
-            </div>
-            {% else %}
-            <p class="vs-text-xs">
-              Pour préserver le cadre d'évaluation gratuit, les indicateurs agrégés de mises en demeure sont affichés dès 10 établissements ICPE reconnus dans un même lot. Vous pouvez ajouter jusqu'à 5 SIRET directement dans votre portefeuille pour consulter leurs fiches détaillées, ou charger un lot d'au moins 10 sites ICPE.
-            </p>
-            <div class="vs-row">
-              <button type="button" data-open-add-modal="true" class="vs-btn vs-btn-sm vs-btn-primary vs-focus">Ajouter jusqu'à 5 SIRET</button>
-              <a href="/offres?reason=csv_batch" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Voir les offres multi-sites →</a>
-            </div>
-            {% endif %}
-          </div>
-
-          <div id="free-diag-risk-panel" class="vs-stack-sm hidden">
-            <div class="vs-section-heading">Exposition agrégée du parc (compteurs globaux uniquement)</div>
-            <div class="vs-kpi-grid">
-              <div class="vs-kpi-tile">
-                <div class="vs-kpi-label">APMD actives</div>
-                <div id="free-diag-apmd" class="vs-kpi-val vs-text-crit tabular-nums">0</div>
-              </div>
-              <div class="vs-kpi-tile">
-                <div class="vs-kpi-label">Échéances dépassées</div>
-                <div id="free-diag-overdue" class="vs-kpi-val vs-text-crit tabular-nums">0</div>
-              </div>
-              <div class="vs-kpi-tile">
-                <div class="vs-kpi-label">Suspension L.171-8 II</div>
-                <div id="free-diag-suspension" class="vs-kpi-val vs-text-warn tabular-nums">0</div>
-              </div>
-              <div class="vs-kpi-tile">
-                <div class="vs-kpi-label">Levées publiées</div>
-                <div id="free-diag-lifted" class="vs-kpi-val vs-text-forest tabular-nums">0</div>
-              </div>
-            </div>
-            {% if ctx.workspace.is_paid %}
-            <div class="vs-alert-box vs-alert-clear vs-row-between">
-              <span>Mettez ces établissements sous veille nominative (fiches DREAL, PDF et alertes) ou étendez la capacité de votre espace.</span>
-              <div class="vs-row shrink-0">
-                <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-sm vs-btn-primary vs-btn-strong vs-focus">Importer CSV (lot)</button>
-                <a href="/offres?reason=quota" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Augmenter le volume →</a>
-              </div>
-            </div>
-            {% else %}
-            <div class="vs-alert-box vs-alert-clear vs-row-between">
-              <span>Débloquez l'import CSV en lot, les fiches DREAL nominatives et les alertes quotidiennes J+1 sur tout votre portefeuille.</span>
-              <a href="/offres?reason=csv_batch" class="vs-btn vs-btn-sm vs-btn-primary vs-btn-strong vs-focus shrink-0">Passer à l'import en lot →</a>
-            </div>
-            {% endif %}
-          </div>
-        </div>
-
-        <div class="vs-modal-foot">
-          <span class="vs-text-dim">Diagnostic en mémoire uniquement : aucun SIRET n'est enregistré.</span>
-          <button id="free-diag-close-btn" type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Fermer</button>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="vs-toast hidden"></div>
 </body>

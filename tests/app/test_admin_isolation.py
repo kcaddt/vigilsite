@@ -15,6 +15,7 @@ from vigilsite.domain.models import (
     CanaryEventType,
     CanaryRequest,
     CanaryRequestStatus,
+    DiagnosticRunRecord,
     DigestFrequency,
     MagicTokenRecord,
     MemberSpec,
@@ -367,6 +368,20 @@ class PoisonedAdminTenantRepo:
         return request
 
     def delete_free_workspace_atomic(self, workspace_id: str, *, now: datetime) -> int:
+        raise NotImplementedError
+
+    def create_diagnostic_run(self, run: DiagnosticRunRecord) -> None:
+        raise NotImplementedError
+
+    def list_diagnostic_runs(
+        self, workspace_id: str, *, limit: int = 50
+    ) -> list[DiagnosticRunRecord]:
+        return []
+
+    def get_diagnostic_run(self, workspace_id: str, run_id: str) -> DiagnosticRunRecord | None:
+        return None
+
+    def delete_diagnostic_run(self, workspace_id: str, run_id: str) -> None:
         raise NotImplementedError
 
     def claim_digest_delivery(

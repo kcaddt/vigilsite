@@ -68,7 +68,6 @@
     class="vs-kpi-grid"
     role="group"
     aria-label="Indicateurs clés du portefeuille"
-    {% if auto_open_diagnostic %}data-auto-open-diagnostic="true"{% endif %}
   >
     <a href="/" class="vs-kpi-tile vs-focus {% if status_filter == 'ALL' and not query and dept_filter == 'ALL' %}is-active{% endif %}">
       <div class="vs-kpi-label">Sites suivis</div>
@@ -121,7 +120,7 @@
           </p>
         </div>
         <div class="vs-row shrink-0">
-          <button type="button" data-open-free-diag-modal="true" class="vs-btn vs-btn-secondary vs-focus">Diagnostic parc</button>
+          <a href="/diagnostic" class="vs-btn vs-btn-secondary vs-focus">Diagnostic parc</a>
           {% if ctx.workspace.is_paid %}
             <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Importer CSV (lot)</button>
           {% endif %}
@@ -240,13 +239,13 @@
         <span>Vous disposez déjà d'une liste de SIRET au format tableur ?</span>
         <div class="vs-row">
           <a href="/static/modele_siret_vigilsite.csv" download class="vs-link-underline vs-focus">Modèle CSV</a>
-          <button type="button" data-open-free-diag-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Diagnostic parc</button>
+          <a href="/diagnostic" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Diagnostic parc</a>
           <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Importer CSV (lot)</button>
         </div>
       {% else %}
         <span>Vous suivez déjà plus de {{ ctx.workspace.siret_limit }} établissements industriels ou logistiques ?</span>
         <div class="vs-row">
-          <button type="button" data-open-free-diag-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Diagnostic parc</button>
+          <a href="/diagnostic" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Diagnostic parc</a>
           <a href="/offres?reason=quota" class="vs-link vs-focus">Voir les offres d'extension →</a>
         </div>
       {% endif %}
@@ -322,7 +321,7 @@
       </div>
 
       <div class="vs-row">
-        <button type="button" data-open-free-diag-modal="true" class="vs-btn vs-btn-secondary vs-focus">Diagnostic parc</button>
+        <a href="/diagnostic" class="vs-btn vs-btn-secondary vs-focus">Diagnostic parc</a>
         {% if ctx.workspace.is_paid %}
           <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-secondary vs-focus">Importer CSV (lot)</button>
         {% endif %}

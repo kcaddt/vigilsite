@@ -23,6 +23,7 @@ from vigilsite.domain.models import (
     CanaryRequestStatus,
     CatalogMeta,
     DeadlineEntry,
+    DiagnosticRunRecord,
     DigestFrequency,
     EnforcementStatusCode,
     MagicTokenRecord,
@@ -668,6 +669,65 @@ class TenantRepository(Protocol):
         Raises:
             NotFoundError: If ``workspace_id`` does not exist.
             ForbiddenError: If the workspace tier is not ``"free"``.
+        """
+        ...
+
+    # --- Persisted Aggregate Diagnostic History (Zero SIRET Stored) ---
+
+    def create_diagnostic_run(self, run: DiagnosticRunRecord) -> None:
+        """Persist an aggregate diagnostic snapshot scoped to ``run.workspace_id``.
+
+        Args:
+            run: Frozen aggregate snapshot containing scalar counters only.
+        """
+        ...
+
+    def list_diagnostic_runs(
+        self,
+        workspace_id: str,
+        *,
+        limit: int = 50,
+    ) -> list[DiagnosticRunRecord]:
+        """List saved diagnostic snapshots for ``workspace_id``, newest first.
+
+        Args:
+            workspace_id: Target workspace identifier.
+            limit: Maximum number of snapshots to return.
+
+        Returns:
+            List of ``DiagnosticRunRecord`` strictly owned by ``workspace_id``.
+        """
+        ...
+
+    def get_diagnostic_run(
+        self,
+        workspace_id: str,
+        run_id: str,
+    ) -> DiagnosticRunRecord | None:
+        """Fetch one diagnostic snapshot verifying strict ``workspace_id`` ownership.
+
+        Args:
+            workspace_id: Caller's verified workspace identifier.
+            run_id: Target diagnostic snapshot identifier.
+
+        Returns:
+            Matching ``DiagnosticRunRecord`` if owned by ``workspace_id``, else ``None``.
+        """
+        ...
+
+    def delete_diagnostic_run(
+        self,
+        workspace_id: str,
+        run_id: str,
+    ) -> None:
+        """Delete one diagnostic snapshot strictly owned by ``workspace_id``.
+
+        Args:
+            workspace_id: Caller's verified workspace identifier.
+            run_id: Target diagnostic snapshot identifier.
+
+        Raises:
+            NotFoundError: If ``run_id`` does not exist or belongs to another workspace.
         """
         ...
 

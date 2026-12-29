@@ -621,6 +621,9 @@ class TestExceptionsAndProtocols:
             "revoke_workspace_sessions",
             "admin_update_workspace",
             "delete_free_workspace_atomic",
+            "list_diagnostic_runs",
+            "get_diagnostic_run",
+            "delete_diagnostic_run",
         )
         for method_name in workspace_scoped_methods:
             method = getattr(TenantRepository, method_name)

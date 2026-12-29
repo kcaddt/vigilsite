@@ -23,13 +23,16 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PureWindowsPath
 from typing import Final
+from uuid import uuid4
 
 from vigilsite.domain.models import (
+    DIAGNOSTIC_RUN_ID_PATTERN,
     SIRET_PATTERN,
     SITE_ID_PATTERN,
     AuthenticatedContext,
     CsvPreviewReport,
     CsvRowPreview,
+    DiagnosticRunRecord,
     FreeCsvDiagnosticReport,
     SiteSummary,
     WatchlistEntry,
@@ -54,8 +57,21 @@ _ACTIVE_APMD_STATUSES: Final[frozenset[str]] = frozenset({"OVERDUE", "OPEN", "SA
 _HEADER_SIRET_RE: Final[re.Pattern[str]] = re.compile(r"^siret$", re.IGNORECASE)
 _DISALLOWED_CONTROL_RE: Final[re.Pattern[str]] = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 _MAX_FILENAME_LENGTH: Final[int] = 255
+_MAX_DIAGNOSTIC_LABEL_LEN: Final[int] = 120
 _MAX_RAW_SIRET_LEN: Final[int] = 128
 _MAX_LABEL_LEN: Final[int] = 300
+
+
+def _sanitize_diagnostic_label(label: str | None, fallback_filename: str) -> str:
+    """Clean an optional diagnostic batch label, rejecting control characters."""
+    if label is not None:
+        if "\x00" in label or _DISALLOWED_CONTROL_RE.search(label):
+            msg = "Diagnostic label contains disallowed control characters."
+            raise ValidationError(msg)
+        cleaned = " ".join(label.strip().split())
+        if cleaned:
+            return cleaned[:_MAX_DIAGNOSTIC_LABEL_LEN]
+    return fallback_filename[:_MAX_DIAGNOSTIC_LABEL_LEN]
 
 
 @dataclass(frozen=True)
@@ -256,20 +272,25 @@ class CsvImportService:
         *,
         filename: str,
         raw_bytes: bytes,
+        label: str | None = None,
+        now: datetime | None = None,
     ) -> FreeCsvDiagnosticReport:
-        """Run a memory-only read-only aggregate CSV diagnostic (any active tier).
+        """Run a memory-only aggregate CSV diagnostic and persist scalar counters only.
 
-        Performs zero persistence and zero live OCR. Enforces the k-anonymity
-        threshold (``matched_icpe_count >= 10``) before revealing aggregate
-        enforcement risk counters and never returns per-row site data.
+        Never persists raw CSV files or SIRET numbers and never triggers live OCR.
+        Enforces the k-anonymity threshold (``matched_icpe_count >= 10``) before
+        revealing or persisting aggregate enforcement risk counters.
 
         Args:
             ctx: Authenticated caller context (active Free or paid workspace).
             filename: Untrusted client-supplied filename.
             raw_bytes: Raw UTF-8 file payload capped at ``MAX_DIAGNOSTIC_CSV_BYTES`` (2 MiB).
+            label: Optional human-readable batch label for diagnostic history.
+            now: Optional UTC timestamp override.
 
         Returns:
-            ``FreeCsvDiagnosticReport`` with aggregate coverage and guarded risk counts.
+            ``FreeCsvDiagnosticReport`` with aggregate coverage, guarded risk counts,
+            and persisted ``run_id``.
 
         Raises:
             WorkspaceSuspendedError: If the workspace is suspended.
@@ -277,6 +298,7 @@ class CsvImportService:
         """
         _require_active_workspace(ctx)
         safe_name = _sanitize_and_validate_filename(filename)
+        safe_label = _sanitize_diagnostic_label(label, safe_name)
 
         if len(raw_bytes) > MAX_DIAGNOSTIC_CSV_BYTES:
             msg = f"CSV upload exceeds maximum size of {MAX_DIAGNOSTIC_CSV_BYTES} bytes."
@@ -291,7 +313,8 @@ class CsvImportService:
             msg = "CSV file must be valid UTF-8 encoded text."
             raise ValidationError(msg) from exc
 
-        return self._parse_and_diagnose(safe_name=safe_name, text=text)
+        report = self._parse_and_diagnose(safe_name=safe_name, text=text)
+        return self._persist_diagnostic_run(ctx, report=report, label=safe_label, now=now)
 
     def diagnostic_free_text(
         self,
@@ -299,16 +322,21 @@ class CsvImportService:
         *,
         text: str,
         filename: str = "diagnostic_siret.csv",
+        label: str | None = None,
+        now: datetime | None = None,
     ) -> FreeCsvDiagnosticReport:
-        """Run a memory-only aggregate CSV diagnostic on pasted text (any active tier).
+        """Run a memory-only aggregate CSV diagnostic on pasted text and persist summary.
 
         Args:
             ctx: Authenticated caller context (active Free or paid workspace).
             text: UTF-8 CSV/SIRET text payload capped at ``MAX_DIAGNOSTIC_CSV_BYTES`` (2 MiB).
             filename: Logical display filename with ``.csv`` or ``.txt`` extension.
+            label: Optional human-readable batch label for diagnostic history.
+            now: Optional UTC timestamp override.
 
         Returns:
-            ``FreeCsvDiagnosticReport`` with zero per-row details and k >= 10 guard.
+            ``FreeCsvDiagnosticReport`` with zero per-row details, k >= 10 guard,
+            and persisted ``run_id``.
 
         Raises:
             WorkspaceSuspendedError: If the workspace is suspended.
@@ -316,6 +344,7 @@ class CsvImportService:
         """
         _require_active_workspace(ctx)
         safe_name = _sanitize_and_validate_filename(filename)
+        safe_label = _sanitize_diagnostic_label(label, safe_name)
 
         if "\x00" in text:
             msg = "Null bytes are not accepted in CSV text."
@@ -325,7 +354,82 @@ class CsvImportService:
             raise ValidationError(msg)
 
         cleaned_text = text.removeprefix("\ufeff")
-        return self._parse_and_diagnose(safe_name=safe_name, text=cleaned_text)
+        report = self._parse_and_diagnose(safe_name=safe_name, text=cleaned_text)
+        return self._persist_diagnostic_run(ctx, report=report, label=safe_label, now=now)
+
+    def list_diagnostic_runs(
+        self,
+        ctx: AuthenticatedContext,
+        *,
+        limit: int = 50,
+    ) -> list[DiagnosticRunRecord]:
+        """List persisted aggregate diagnostic snapshots for the caller's workspace."""
+        workspace_id, _ = _require_active_workspace(ctx)
+        return self._tenant_repo.list_diagnostic_runs(workspace_id, limit=limit)
+
+    def get_diagnostic_run(
+        self,
+        ctx: AuthenticatedContext,
+        run_id: str,
+    ) -> DiagnosticRunRecord | None:
+        """Fetch one persisted diagnostic snapshot strictly scoped to caller's workspace."""
+        workspace_id, _ = _require_active_workspace(ctx)
+        cleaned = run_id.strip()
+        if not DIAGNOSTIC_RUN_ID_PATTERN.fullmatch(cleaned):
+            return None
+        return self._tenant_repo.get_diagnostic_run(workspace_id, cleaned)
+
+    def delete_diagnostic_run(
+        self,
+        ctx: AuthenticatedContext,
+        run_id: str,
+    ) -> None:
+        """Delete one persisted diagnostic snapshot strictly owned by caller's workspace."""
+        workspace_id, _ = _require_active_workspace(ctx)
+        cleaned = run_id.strip()
+        if not DIAGNOSTIC_RUN_ID_PATTERN.fullmatch(cleaned):
+            raise NotFoundError("Diagnostic run not found.")
+        self._tenant_repo.delete_diagnostic_run(workspace_id, cleaned)
+
+    def _persist_diagnostic_run(
+        self,
+        ctx: AuthenticatedContext,
+        *,
+        report: FreeCsvDiagnosticReport,
+        label: str,
+        now: datetime | None = None,
+    ) -> FreeCsvDiagnosticReport:
+        """Persist scalar-only diagnostic snapshot and return annotated report."""
+        ts = _utc_now(now)
+        run_id = f"diag_{uuid4().hex[:16]}"
+        record = DiagnosticRunRecord(
+            run_id=run_id,
+            workspace_id=ctx.workspace.workspace_id,
+            created_by_user_id=ctx.user.user_id,
+            created_at=ts,
+            label=label,
+            filename=report.filename,
+            total_rows=report.total_rows,
+            valid_sirets_count=report.valid_sirets_count,
+            matched_icpe_count=report.matched_icpe_count,
+            hq_siren_detected_count=report.hq_siren_detected_count,
+            invalid_count=report.invalid_count,
+            unknown_count=report.unknown_count,
+            min_batch_threshold=report.min_batch_threshold,
+            risk_suppressed_below_min_batch=report.risk_suppressed_below_min_batch,
+            apmd_active_count=report.apmd_active_count,
+            overdue_count=report.overdue_count,
+            suspension_risk_count=report.suspension_risk_count,
+            lifted_count=report.lifted_count,
+        )
+        self._tenant_repo.create_diagnostic_run(record)
+        return report.model_copy(
+            update={
+                "run_id": run_id,
+                "label": label,
+                "created_at": ts,
+            }
+        )
 
     def confirm_import(
         self,

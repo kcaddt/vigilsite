@@ -152,7 +152,7 @@ async def get_connexion(
     if raw_session_id:
         existing_ctx = services.auth_service.authenticate_session(raw_session_id)
         if existing_ctx is not None:
-            target = "/?open=diagnostic" if clean_next == "diagnostic" else "/"
+            target = "/diagnostic" if clean_next == "diagnostic" else "/"
             return RedirectResponse(url=target, status_code=303)
 
     anon_token, must_set = get_or_create_anon_csrf_token(request, services.settings)
@@ -573,7 +573,7 @@ async def post_auth_verify(
             set_csrf_token=csrf_to_set,
         )
 
-    redirect_target = "/?open=diagnostic" if auth_ctx.post_login_action == "diagnostic" else "/"
+    redirect_target = "/diagnostic" if auth_ctx.post_login_action == "diagnostic" else "/"
     response = RedirectResponse(url=redirect_target, status_code=303)
     set_session_cookie(response, raw_session_id, services.settings)
     return response

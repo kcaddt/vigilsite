@@ -20,6 +20,7 @@ import pytest
 from vigilsite.domain.models import (
     AuditLogEntry,
     CanaryRequest,
+    DiagnosticRunRecord,
     MagicTokenRecord,
     MemberSpec,
     SessionRecord,
@@ -1034,6 +1035,76 @@ def test_unlimited_swaps_and_membership_lookups_and_admin_conflicts(
 
     with pytest.raises(NotFoundError):
         tenant_repo.delete_free_workspace_atomic("ws_nonexistent", now=now)
+
+
+def test_diagnostic_runs_parity_idor_and_rgpd_purge(tenant_repo: TenantRepository) -> None:
+    """Memory and Firestore enforce identical CRUD, IDOR isolation, and RGPD purge on runs."""
+    now = datetime(2026, 12, 29, 14, 0, 0, tzinfo=UTC)
+    u1, ws1, _ = tenant_repo.get_or_create_user_and_workspace(
+        email_canonical="alice@diag-parity.fr",
+        email_masked="a***@diag-parity.fr",
+        domain="diag-parity.fr",
+        now=now,
+    )
+    _, ws2, _ = tenant_repo.get_or_create_user_and_workspace(
+        email_canonical="bob@diag-other.fr",
+        email_masked="b***@diag-other.fr",
+        domain="diag-other.fr",
+        now=now,
+    )
+
+    run1 = DiagnosticRunRecord(
+        run_id="diag_1111111111111111",
+        workspace_id=ws1.workspace_id,
+        created_by_user_id=u1.user_id,
+        created_at=now - timedelta(days=2),
+        label="Ancien bilan",
+        filename="old.csv",
+        total_rows=30,
+        valid_sirets_count=30,
+        matched_icpe_count=15,
+        hq_siren_detected_count=2,
+        invalid_count=0,
+        unknown_count=13,
+        risk_suppressed_below_min_batch=False,
+        apmd_active_count=4,
+        overdue_count=2,
+        suspension_risk_count=1,
+        lifted_count=2,
+    )
+    run2 = DiagnosticRunRecord(
+        run_id="diag_2222222222222222",
+        workspace_id=ws1.workspace_id,
+        created_by_user_id=u1.user_id,
+        created_at=now,
+        label="Dernier bilan",
+        filename="new.csv",
+        total_rows=12,
+        valid_sirets_count=12,
+        matched_icpe_count=6,
+        hq_siren_detected_count=1,
+        invalid_count=0,
+        unknown_count=5,
+        risk_suppressed_below_min_batch=True,
+    )
+    tenant_repo.create_diagnostic_run(run1)
+    tenant_repo.create_diagnostic_run(run2)
+
+    listed = tenant_repo.list_diagnostic_runs(ws1.workspace_id)
+    assert [r.run_id for r in listed] == [run2.run_id, run1.run_id]
+    assert tenant_repo.list_diagnostic_runs(ws2.workspace_id) == []
+
+    # Cross-tenant get & delete fail closed.
+    assert tenant_repo.get_diagnostic_run(ws2.workspace_id, run1.run_id) is None
+    with pytest.raises(NotFoundError):
+        tenant_repo.delete_diagnostic_run(ws2.workspace_id, run1.run_id)
+    assert tenant_repo.get_diagnostic_run(ws1.workspace_id, run1.run_id) is not None
+
+    # Owner delete succeeds; RGPD workspace deletion purges remaining diagnostic runs.
+    tenant_repo.delete_diagnostic_run(ws1.workspace_id, run1.run_id)
+    assert [r.run_id for r in tenant_repo.list_diagnostic_runs(ws1.workspace_id)] == [run2.run_id]
+    tenant_repo.delete_free_workspace_atomic(ws1.workspace_id, now=now + timedelta(minutes=5))
+    assert tenant_repo.list_diagnostic_runs(ws1.workspace_id) == []
 
 
 # ---------------------------------------------------------------------------

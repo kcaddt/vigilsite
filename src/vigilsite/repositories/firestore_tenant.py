@@ -23,6 +23,7 @@ from vigilsite.domain.models import (
     CanaryEventType,
     CanaryRequest,
     CanaryRequestStatus,
+    DiagnosticRunRecord,
     DigestFrequency,
     MagicTokenRecord,
     MemberSpec,
@@ -61,6 +62,7 @@ COL_MAGIC_TOKENS: Final[str] = "magic_tokens"
 COL_SESSIONS: Final[str] = "sessions"
 COL_CANARY_REQUESTS: Final[str] = "canary_requests"
 COL_AUDIT_LOG: Final[str] = "audit_log"
+COL_DIAGNOSTIC_RUNS: Final[str] = "diagnostic_runs"
 COL_DIGEST_DELIVERIES: Final[str] = "digest_deliveries"
 
 RGPD_REDACTED_LABEL: Final[str] = "[supprimé RGPD]"
@@ -1297,6 +1299,11 @@ class FirestoreTenantRepository:
                 .where(filter=FieldFilter("workspace_id", "==", workspace_id))
                 .stream(transaction=transaction)
             )
+            diag_snaps = list(
+                self._col(COL_DIAGNOSTIC_RUNS)
+                .where(filter=FieldFilter("workspace_id", "==", workspace_id))
+                .stream(transaction=transaction)
+            )
 
             removed_user_ids = sorted(
                 {WorkspaceMember.model_validate(snap.to_dict()).user_id for snap in member_snaps}
@@ -1331,6 +1338,8 @@ class FirestoreTenantRepository:
                 transaction.delete(snap.reference)
             for snap in member_snaps:
                 transaction.delete(snap.reference)
+            for snap in diag_snaps:
+                transaction.delete(snap.reference)
             for user_ref in orphan_user_refs:
                 transaction.delete(user_ref)
             for snap in canary_snaps:
@@ -1347,6 +1356,77 @@ class FirestoreTenantRepository:
             return revoked
 
         return self._run_transaction(_txn)
+
+    # --- Persisted Aggregate Diagnostic History ---
+
+    def create_diagnostic_run(self, run: DiagnosticRunRecord) -> None:
+        """Persist an aggregate diagnostic snapshot in Firestore (zero SIRET stored)."""
+        try:
+            self._col(COL_DIAGNOSTIC_RUNS).document(run.run_id).set(run.model_dump(mode="python"))
+        except Exception as exc:
+            logger.exception("Failed to create diagnostic run in Firestore.")
+            msg = "Unable to save diagnostic snapshot."
+            raise VigilSiteError(msg) from exc
+
+    def list_diagnostic_runs(
+        self,
+        workspace_id: str,
+        *,
+        limit: int = 50,
+    ) -> list[DiagnosticRunRecord]:
+        """List saved diagnostic snapshots for ``workspace_id``, newest first."""
+        capped = max(1, min(limit, 200))
+        try:
+            snaps = (
+                self._col(COL_DIAGNOSTIC_RUNS)
+                .where(filter=FieldFilter("workspace_id", "==", workspace_id))
+                .stream()
+            )
+            runs = [DiagnosticRunRecord.model_validate(s.to_dict()) for s in snaps]
+            runs.sort(key=lambda r: (r.created_at, r.run_id), reverse=True)
+            return runs[:capped]
+        except Exception as exc:
+            logger.exception("Failed to list diagnostic runs from Firestore.")
+            msg = "Unable to read diagnostic history."
+            raise VigilSiteError(msg) from exc
+
+    def get_diagnostic_run(
+        self,
+        workspace_id: str,
+        run_id: str,
+    ) -> DiagnosticRunRecord | None:
+        """Fetch one diagnostic snapshot verifying strict ``workspace_id`` ownership."""
+        try:
+            snap = self._col(COL_DIAGNOSTIC_RUNS).document(run_id).get()
+            if not snap.exists:
+                return None
+            run = DiagnosticRunRecord.model_validate(snap.to_dict())
+            if run.workspace_id != workspace_id:
+                return None
+            return run
+        except Exception as exc:
+            logger.exception("Failed to read diagnostic run from Firestore.")
+            msg = "Unable to read diagnostic snapshot."
+            raise VigilSiteError(msg) from exc
+
+    def delete_diagnostic_run(
+        self,
+        workspace_id: str,
+        run_id: str,
+    ) -> None:
+        """Atomically verify ownership and delete one diagnostic snapshot."""
+
+        def _txn(transaction: Any) -> None:
+            doc_ref = self._col(COL_DIAGNOSTIC_RUNS).document(run_id)
+            snap = doc_ref.get(transaction=transaction)
+            if not snap.exists:
+                raise NotFoundError("Diagnostic run not found.")
+            run = DiagnosticRunRecord.model_validate(snap.to_dict())
+            if run.workspace_id != workspace_id:
+                raise NotFoundError("Diagnostic run not found.")
+            transaction.delete(doc_ref)
+
+        self._run_transaction(_txn)
 
     # --- Scheduled Digest Delivery Idempotency ---
 

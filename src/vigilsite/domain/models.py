@@ -27,6 +27,7 @@ PDF_GCS_OBJECT_PATTERN: Final[re.Pattern[str]] = re.compile(
 )
 SIRET_PATTERN: Final[re.Pattern[str]] = re.compile(r"^\d{14}$")
 SIREN_PATTERN: Final[re.Pattern[str]] = re.compile(r"^\d{9}$")
+DIAGNOSTIC_RUN_ID_PATTERN: Final[re.Pattern[str]] = re.compile(r"^diag_[0-9a-f]{16}$")
 AUTH_SOURCE_PATTERN: Final[re.Pattern[str]] = re.compile(r"^[a-z0-9_-]{1,48}$")
 ALLOWED_AUTH_NEXT_ACTIONS: Final[frozenset[str]] = frozenset({"diagnostic"})
 
@@ -67,6 +68,14 @@ def _validate_site_id(value: str) -> str:
     """Validate safe AIOT/ICPE site identifier format."""
     if not SITE_ID_PATTERN.fullmatch(value):
         msg = "site_id must match ^[0-9A-Za-z._-]{4,32}$."
+        raise ValueError(msg)
+    return value
+
+
+def _validate_diagnostic_run_id(value: str) -> str:
+    """Validate safe diagnostic run identifier format."""
+    if not DIAGNOSTIC_RUN_ID_PATTERN.fullmatch(value):
+        msg = "run_id must match ^diag_[0-9a-f]{16}$."
         raise ValueError(msg)
     return value
 
@@ -619,6 +628,9 @@ class FreeCsvDiagnosticReport(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
+    run_id: Annotated[str, AfterValidator(_validate_diagnostic_run_id)] | None = None
+    label: str = Field(default="", max_length=120)
+    created_at: UtcDateTime | None = None
     filename: str = Field(default="", max_length=255)
     total_rows: int = Field(ge=0)
     valid_sirets_count: int = Field(ge=0)
@@ -636,6 +648,51 @@ class FreeCsvDiagnosticReport(BaseModel):
     @model_validator(mode="after")
     def _enforce_k_anonymity_invariant(self) -> FreeCsvDiagnosticReport:
         """Fail closed if enforcement risk counters are exposed below k-anonymity threshold."""
+        if self.matched_icpe_count < self.min_batch_threshold:
+            if not self.risk_suppressed_below_min_batch or any(
+                val is not None
+                for val in (
+                    self.apmd_active_count,
+                    self.overdue_count,
+                    self.suspension_risk_count,
+                    self.lifted_count,
+                )
+            ):
+                msg = (
+                    "Risk counters must be suppressed (None) when matched_icpe_count "
+                    "is below min_batch_threshold."
+                )
+                raise ValueError(msg)
+        return self
+
+
+class DiagnosticRunRecord(BaseModel):
+    """Persisted workspace-scoped aggregate diagnostic snapshot (zero SIRET stored)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    run_id: Annotated[str, AfterValidator(_validate_diagnostic_run_id)]
+    workspace_id: str = Field(min_length=1, max_length=128)
+    created_by_user_id: str = Field(min_length=1, max_length=128)
+    created_at: UtcDateTime
+    label: str = Field(min_length=1, max_length=120)
+    filename: str = Field(min_length=1, max_length=255)
+    total_rows: int = Field(ge=0)
+    valid_sirets_count: int = Field(ge=0)
+    matched_icpe_count: int = Field(ge=0)
+    hq_siren_detected_count: int = Field(ge=0)
+    invalid_count: int = Field(ge=0)
+    unknown_count: int = Field(ge=0)
+    min_batch_threshold: int = Field(default=10, ge=1)
+    risk_suppressed_below_min_batch: bool
+    apmd_active_count: int | None = Field(default=None, ge=0)
+    overdue_count: int | None = Field(default=None, ge=0)
+    suspension_risk_count: int | None = Field(default=None, ge=0)
+    lifted_count: int | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def _enforce_k_anonymity_invariant(self) -> DiagnosticRunRecord:
+        """Fail closed if enforcement risk counters are stored below k-anonymity threshold."""
         if self.matched_icpe_count < self.min_batch_threshold:
             if not self.risk_suppressed_below_min_batch or any(
                 val is not None

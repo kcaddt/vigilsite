@@ -103,6 +103,7 @@ FLASH_MESSAGES: Final[dict[str, tuple[str, str]]] = {
         "vérifiez les emails saisis et les plafonds.",
         "warning",
     ),
+    "diag_deleted": ("Diagnostic supprimé de l'historique.", "info"),
 }
 
 
@@ -459,6 +460,9 @@ def build_portal_context(
 
     view = portfolio_view or portfolio_service.get_portfolio_view(ctx)
     members_count = len(services.tenant_repo.list_workspace_members(ctx.workspace.workspace_id))
+    diagnostic_runs_count = len(
+        services.tenant_repo.list_diagnostic_runs(ctx.workspace.workspace_id, limit=50)
+    )
     catalog_meta: CatalogMeta = catalog_repo.get_meta()
     csrf_token = generate_csrf_token(ctx.session.csrf_secret, services.settings.csrf_secret)
 
@@ -472,6 +476,7 @@ def build_portal_context(
         "kpis": view.kpis,
         "swap_status": view.swap_status,
         "members_count": members_count,
+        "diagnostic_runs_count": diagnostic_runs_count,
         "catalog_meta": catalog_meta,
         "pdf_mirror_enabled": services.settings.pdf_mirror_enabled,
         "flash_message": flash_message,

@@ -342,15 +342,6 @@ button, input, select, textarea {
   color: var(--vs-surface);
 }
 
-.vs-nav-btn {
-  background-color: transparent;
-  border-top: 0;
-  border-right: 0;
-  border-bottom: 0;
-  font-family: inherit;
-  cursor: pointer;
-}
-
 .vs-nav-item.vs-nav-active {
   background-color: var(--vs-forest-nav-active);
   color: var(--vs-surface);
@@ -2421,6 +2412,123 @@ button:disabled {
   .vs-w-dl-site { width: 23%; }
   .vs-w-dl-nc { width: 42%; }
   .vs-w-dl-action { width: 13%; }
+}
+
+/* Dedicated /diagnostic page (Proposition A — Strict CSP zero inline style) */
+.vs-diag-meta-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vs-diag-upload-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.vs-diag-paste-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vs-diag-tile-forest {
+  background-color: var(--vs-forest-tint-alt);
+  border-color: var(--vs-forest-tint-border);
+}
+
+.vs-diag-tile-crit {
+  background-color: var(--vs-crit-bg);
+  border-color: var(--vs-crit-border);
+}
+
+.vs-diag-tile-warn {
+  background-color: var(--vs-warn-bg);
+  border-color: var(--vs-warn-border);
+}
+
+.vs-cov-wrap {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vs-cov-svg {
+  display: block;
+  width: 100%;
+  height: 8px;
+  border-radius: var(--vs-radius-sm);
+  background-color: var(--vs-border);
+  overflow: hidden;
+}
+
+.vs-cov-seg-icpe { fill: var(--vs-forest); }
+.vs-cov-seg-hq { fill: var(--vs-warn-icon); }
+.vs-cov-seg-unk { fill: #CBD5E1; }
+.vs-cov-seg-inv { fill: var(--vs-crit); }
+
+.vs-cov-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--vs-text-muted);
+}
+
+.vs-cov-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--vs-radius-xs);
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.vs-cov-dot-icpe { background-color: var(--vs-forest); }
+.vs-cov-dot-hq { background-color: var(--vs-warn-icon); }
+.vs-cov-dot-unk { background-color: #CBD5E1; }
+.vs-cov-dot-inv { background-color: var(--vs-crit); }
+
+.vs-btn-ghost-crit {
+  background-color: transparent;
+  color: var(--vs-text-dim);
+  border-color: transparent;
+}
+
+.vs-btn-ghost-crit:hover {
+  background-color: var(--vs-crit-bg);
+  color: var(--vs-crit);
+  border-color: var(--vs-crit-border);
+}
+
+.vs-diag-history-row {
+  cursor: pointer;
+}
+
+.vs-diag-row-selected {
+  background-color: var(--vs-forest-tint);
+}
+
+.vs-table tbody tr.vs-diag-row-selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--vs-forest);
+}
+
+@media (min-width: 768px) {
+  .vs-diag-meta-row {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  .vs-diag-meta-row > .vs-stack-xs {
+    flex: 1 1 auto;
+  }
+  .vs-diag-upload-grid {
+    grid-template-columns: 1.15fr 1fr;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -562,47 +562,28 @@
       .catch(function (err) { $("csv-confirm-import-btn").disabled = false; showToast(err && err.message ? err.message : "Import impossible."); });
   });
 
-  /* 4b. Free Read-Only Aggregate CSV Diagnostic Modal (k >= 10) */
-  var freeDiagModal = $("free-csv-diagnostic-modal");
-  function showFreeDiagError(msg) { setText("free-diag-error", msg || ""); setHidden("free-diag-error", !msg); }
-  function showFreeDiagStep(showResult) {
-    setHidden("free-diag-step-upload", showResult);
-    setHidden("free-diag-result", !showResult);
-  }
-  function renderFreeDiagResult(report) {
-    var total = Number(report.total_rows || 0);
-    var valid = Number(report.valid_sirets_count || 0);
-    setText("free-diag-meta", "Fichier analysé : " + (report.filename || "parc.csv") + " · " + total + " ligne(s), " + valid + " SIRET valide(s)");
-    setText("free-diag-matched", Number(report.matched_icpe_count || 0));
-    setText("free-diag-hq", Number(report.hq_siren_detected_count || 0));
-    setText("free-diag-unknown", Number(report.unknown_count || 0));
-    setText("free-diag-invalid", Number(report.invalid_count || 0));
-    var suppressed = Boolean(report.risk_suppressed_below_min_batch);
-    setHidden("free-diag-suppressed-box", !suppressed);
-    setHidden("free-diag-risk-panel", suppressed);
-    if (!suppressed) {
-      setText("free-diag-apmd", report.apmd_active_count === null ? 0 : Number(report.apmd_active_count || 0));
-      setText("free-diag-overdue", report.overdue_count === null ? 0 : Number(report.overdue_count || 0));
-      setText("free-diag-suspension", report.suspension_risk_count === null ? 0 : Number(report.suspension_risk_count || 0));
-      setText("free-diag-lifted", report.lifted_count === null ? 0 : Number(report.lifted_count || 0));
-    }
-    showFreeDiagStep(true);
-  }
-  function submitFreeDiagnostic(fileObj) {
-    showFreeDiagError("");
+  /* 4b. Dedicated /diagnostic Page Controller (5 000 SIRET / 2 MiB, Zero SIRET Stored) */
+  var diagUploadCard = $("diag-upload-card");
+  function showDiagError(msg) { setText("diag-error", msg || ""); setHidden("diag-error", !msg); }
+  function submitDiagnosticPage(fileObj) {
+    showDiagError("");
     var fd = new FormData();
+    var labelInput = $("diag-label-input");
+    if (labelInput && labelInput.value.trim()) {
+      fd.append("label", labelInput.value.trim());
+    }
     if (fileObj) {
-      if (!ALLOWED_CSV_EXT.test(fileObj.name || "")) { showFreeDiagError("Seuls les fichiers .csv ou .txt sont acceptés."); return; }
-      if (fileObj.size > MAX_DIAGNOSTIC_CSV_BYTES) { showFreeDiagError("Fichier trop volumineux (limite maximale : 2 Mo)."); return; }
+      if (!ALLOWED_CSV_EXT.test(fileObj.name || "")) { showDiagError("Seuls les fichiers .csv ou .txt sont acceptés."); return; }
+      if (fileObj.size > MAX_DIAGNOSTIC_CSV_BYTES) { showDiagError("Fichier trop volumineux (limite maximale : 2 Mo)."); return; }
       fd.append("file", fileObj);
     } else {
-      var pasted = $("free-diag-paste-input") ? $("free-diag-paste-input").value.trim() : "";
-      if (!pasted) { showFreeDiagError("Déposez un fichier CSV ou collez au moins un numéro SIRET."); return; }
-      if (pasted.length > MAX_DIAGNOSTIC_CSV_BYTES) { showFreeDiagError("Texte trop volumineux (limite maximale : 2 Mo)."); return; }
+      var pasted = $("diag-paste-input") ? $("diag-paste-input").value.trim() : "";
+      if (!pasted) { showDiagError("Déposez un fichier CSV ou collez au moins un numéro SIRET."); return; }
+      if (pasted.length > MAX_DIAGNOSTIC_CSV_BYTES) { showDiagError("Texte trop volumineux (limite maximale : 2 Mo)."); return; }
       fd.append("raw_text", pasted);
       fd.append("filename", "diagnostic_siret.csv");
     }
-    var btn = $("free-diag-analyze-btn");
+    var btn = $("diag-analyze-btn");
     if (btn) { btn.disabled = true; btn.textContent = "Analyse en cours…"; }
     fetchJson("/api/csv/diagnostic", {
       method: "POST",
@@ -610,45 +591,34 @@
       headers: { "X-CSRF-Token": getCsrfToken() },
       body: fd
     }, "Diagnostic CSV impossible.")
-      .then(renderFreeDiagResult)
-      .catch(function (err) { showFreeDiagError(err && err.message ? err.message : "Diagnostic CSV impossible."); })
-      .finally(function () { if (btn) { btn.disabled = false; btn.textContent = "Lancer le diagnostic agrégé →"; } });
+      .then(function (report) {
+        var nextUrl = report && report.run_id ? "/diagnostic?run=" + encodeURIComponent(String(report.run_id)) : "/diagnostic";
+        window.location.href = nextUrl;
+      })
+      .catch(function (err) {
+        showDiagError(err && err.message ? err.message : "Diagnostic CSV impossible.");
+        if (btn) { btn.disabled = false; btn.textContent = "Lancer le diagnostic →"; }
+      });
   }
-  if (freeDiagModal) {
-    document.querySelectorAll("[data-open-free-diag-modal]").forEach(function (btn) {
-      btn.addEventListener("click", function (e) {
-        showFreeDiagError("");
-        showFreeDiagStep(false);
-        openModal(freeDiagModal, "#free-diag-dropzone", e.currentTarget);
+  if (diagUploadCard) {
+    bindCsvDropzone($("diag-dropzone"), $("diag-file-input"), submitDiagnosticPage);
+    on($("diag-analyze-btn"), "click", function () { submitDiagnosticPage(null); });
+    var toggleBtn = $("diag-toggle-upload-btn");
+    var uploadBody = $("diag-upload-body");
+    if (toggleBtn && uploadBody) {
+      toggleBtn.addEventListener("click", function () {
+        var collapsed = uploadBody.classList.toggle("hidden");
+        toggleBtn.setAttribute("aria-expanded", String(!collapsed));
+        toggleBtn.textContent = collapsed ? "+ Nouveau diagnostic" : "Réduire";
+      });
+    }
+    document.querySelectorAll("tr[data-diag-href]").forEach(function (row) {
+      row.addEventListener("click", function (e) {
+        if (e.target && e.target.closest && e.target.closest("a, button, form, input")) return;
+        var href = row.getAttribute("data-diag-href");
+        if (href && href.indexOf("/diagnostic?run=") === 0) window.location.href = href;
       });
     });
-    bindModalClose(freeDiagModal, ["close-free-diag-modal", "free-diag-close-btn"]);
-    on($("free-diag-reset-btn"), "click", function () { showFreeDiagError(""); showFreeDiagStep(false); });
-    on($("free-diag-analyze-btn"), "click", function () { submitFreeDiagnostic(null); });
-    bindCsvDropzone($("free-diag-dropzone"), $("free-diag-file-input"), submitFreeDiagnostic);
-  }
-
-  /* 4c. Deep-Link Auto-Open Diagnostic Modal (?open=diagnostic) */
-  if (document.querySelector('[data-auto-open-diagnostic="true"]')) {
-    if (freeDiagModal) {
-      showFreeDiagError("");
-      showFreeDiagStep(false);
-      openModal(freeDiagModal, "#free-diag-dropzone", null);
-    } else if (csvModal) {
-      showCsvError("");
-      showCsvStep(1);
-      openModal(csvModal, "#csv-dropzone", null);
-    }
-    if (window.history && typeof window.history.replaceState === "function") {
-      try {
-        var cleanUrl = new URL(window.location.href);
-        cleanUrl.searchParams.delete("open");
-        var nextHref = cleanUrl.pathname + (cleanUrl.search || "") + (cleanUrl.hash || "");
-        window.history.replaceState(null, "", nextHref);
-      } catch (_err) {
-        /* ignore malformed URL edge cases */
-      }
-    }
   }
 
   /* 4d. Independent Access Request Modal on /connexion */

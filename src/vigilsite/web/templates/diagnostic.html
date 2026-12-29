@@ -1,0 +1,363 @@
+{% extends "base.html" %}
+
+{% block topbar_right %}
+  <span class="vs-badge vs-badge-neutral tabular-nums vs-sm-inline">{{ remaining_runs_24h }} / {{ daily_diagnostic_limit }} diagnostics restants (24 h)</span>
+  <button id="header-add-site-btn" type="button" data-open-add-modal="true" class="vs-btn vs-btn-primary vs-focus">
+    <span>+</span><span class="vs-sm-inline">Ajouter un SIRET</span><span class="vs-sm-hidden">SIRET</span>
+  </button>
+{% endblock %}
+
+{% block content %}
+  <!-- 1. NEW DIAGNOSTIC CARD (Collapsible once a snapshot exists) -->
+  <section id="diag-upload-card" class="vs-card">
+    <div class="vs-card-header">
+      <div class="vs-row-between w-full">
+        <h2 class="vs-h2">Nouveau diagnostic</h2>
+        {% if selected_diag %}
+        <button
+          id="diag-toggle-upload-btn"
+          type="button"
+          class="vs-btn vs-btn-sm vs-btn-secondary vs-focus"
+          aria-expanded="true"
+          aria-controls="diag-upload-body"
+        >Réduire</button>
+        {% endif %}
+      </div>
+    </div>
+
+    <div id="diag-upload-body" class="vs-card-pad vs-stack-md">
+      <div class="vs-diag-meta-row">
+        <div class="vs-stack-xs min-w-0">
+          <label for="diag-label-input" class="vs-label">Nom du diagnostic (optionnel — pour le retrouver dans l'historique)</label>
+          <input
+            id="diag-label-input"
+            type="text"
+            maxlength="120"
+            placeholder="Ex. Parc clients Île-de-France — T1 2026"
+            class="vs-input vs-focus"
+          >
+        </div>
+        <a href="/static/modele_siret_vigilsite.csv" download class="vs-btn vs-btn-sm vs-btn-secondary vs-focus shrink-0">
+          Télécharger le modèle (.csv)
+        </a>
+      </div>
+
+      <div class="vs-diag-upload-grid">
+        <div
+          id="diag-dropzone"
+          tabindex="0"
+          role="button"
+          aria-label="Déposer un fichier CSV ou cliquer pour parcourir"
+          class="vs-dropzone vs-focus"
+        >
+          <div class="vs-dropzone-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square">
+              <path d="M12 16V4"></path>
+              <path d="M7.5 8.5L12 4l4.5 4.5"></path>
+              <path d="M4 16v3h16v-3"></path>
+            </svg>
+          </div>
+          <div class="vs-h3">Glissez-déposez votre fichier CSV ici</div>
+          <p class="vs-text-xs vs-text-muted">
+            <code class="font-mono">.csv</code> ou <code class="font-mono">.txt</code> · jusqu'à 5 000 lignes (2 Mo max)
+          </p>
+          <span class="vs-btn vs-btn-sm vs-btn-primary vs-btn-strong">Parcourir un fichier</span>
+          <input id="diag-file-input" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden">
+        </div>
+
+        <div class="vs-diag-paste-col">
+          <div class="vs-stack-xs">
+            <label for="diag-paste-input" class="vs-label">Ou collez directement une liste de SIRET</label>
+            <textarea
+              id="diag-paste-input"
+              rows="4"
+              placeholder="siret;libelle&#10;31963279000733;Site Nord&#10;55208853601964;Entrepôt 1510"
+              class="vs-textarea font-mono vs-focus"
+            ></textarea>
+            <p id="diag-error" role="alert" class="hidden vs-text-xs vs-text-crit"></p>
+          </div>
+
+          <div class="vs-row-between">
+            <span class="vs-text-xs vs-text-dim">Les SIRET ne sont pas stockés</span>
+            <button id="diag-analyze-btn" type="button" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">
+              Lancer le diagnostic →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. ACTIVE DIAGNOSTIC SNAPSHOT -->
+  {% if selected_diag %}
+  {% set run = selected_diag.run %}
+  <section id="diag-result-card" class="vs-card">
+    <div class="vs-card-header">
+      <div class="vs-row-start w-full">
+        <div class="vs-stack-xs min-w-0">
+          <h2 class="vs-h2">{{ run.label }}</h2>
+          <div class="vs-text-xs vs-text-dim tabular-nums">
+            Instantané du {{ selected_diag.created_fr }} · Source : <span class="font-mono">{{ run.filename }}</span> · {{ run.total_rows }} ligne{% if run.total_rows > 1 %}s{% endif %} ({{ run.valid_sirets_count }} SIRET valide{% if run.valid_sirets_count > 1 %}s{% endif %})
+          </div>
+        </div>
+        <form method="post" action="/diagnostic/{{ run.run_id }}/supprimer" class="vs-inline-form shrink-0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="vs-btn vs-btn-sm vs-btn-ghost-crit vs-focus">Supprimer de l'historique</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="vs-card-pad vs-stack-md">
+      {% if selected_diag.is_stale %}
+      <div class="vs-alert-box vs-alert-info vs-row-between">
+        <span>
+          <strong>Instantané du {{ selected_diag.created_fr }}</strong> — Ce bilan reflète le catalogue Géorisques à cette date. Il n'est pas réactualisé automatiquement.
+        </span>
+      </div>
+      {% endif %}
+
+      <div class="vs-stack-xs">
+        <div class="vs-section-heading">Couverture dans le catalogue Géorisques</div>
+        <div class="vs-kpi-grid">
+          <div class="vs-kpi-tile vs-diag-tile-forest">
+            <div class="vs-kpi-label">Reconnus ICPE</div>
+            <div class="vs-kpi-val-row">
+              <span class="vs-kpi-val vs-text-forest tabular-nums">{{ run.matched_icpe_count }}</span>
+              <span class="vs-kpi-sub tabular-nums">{{ selected_diag.matched_pct }}</span>
+            </div>
+          </div>
+          <div class="vs-kpi-tile">
+            <div class="vs-kpi-label">Sièges SIREN résolus</div>
+            <div class="vs-kpi-val-row">
+              <span class="vs-kpi-val vs-text-warn tabular-nums">{{ run.hq_siren_detected_count }}</span>
+            </div>
+          </div>
+          <div class="vs-kpi-tile">
+            <div class="vs-kpi-label">Hors périmètre ICPE</div>
+            <div class="vs-kpi-val-row">
+              <span class="vs-kpi-val vs-text-muted tabular-nums">{{ run.unknown_count }}</span>
+            </div>
+          </div>
+          <div class="vs-kpi-tile">
+            <div class="vs-kpi-label">SIRET invalides</div>
+            <div class="vs-kpi-val-row">
+              <span class="vs-kpi-val vs-text-crit tabular-nums">{{ run.invalid_count }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="vs-cov-wrap">
+          <svg class="vs-cov-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="{{ selected_diag.bar.x_icpe }}" y="0" width="{{ selected_diag.bar.w_icpe }}" height="8" class="vs-cov-seg-icpe"></rect>
+            <rect x="{{ selected_diag.bar.x_hq }}" y="0" width="{{ selected_diag.bar.w_hq }}" height="8" class="vs-cov-seg-hq"></rect>
+            <rect x="{{ selected_diag.bar.x_unk }}" y="0" width="{{ selected_diag.bar.w_unk }}" height="8" class="vs-cov-seg-unk"></rect>
+            <rect x="{{ selected_diag.bar.x_inv }}" y="0" width="{{ selected_diag.bar.w_inv }}" height="8" class="vs-cov-seg-inv"></rect>
+          </svg>
+          <div class="vs-cov-legend tabular-nums">
+            <span><span class="vs-cov-dot vs-cov-dot-icpe" aria-hidden="true"></span>Reconnus ICPE ({{ run.matched_icpe_count }})</span>
+            <span><span class="vs-cov-dot vs-cov-dot-hq" aria-hidden="true"></span>Rattachés via SIREN ({{ run.hq_siren_detected_count }})</span>
+            <span><span class="vs-cov-dot vs-cov-dot-unk" aria-hidden="true"></span>Hors ICPE ({{ run.unknown_count }})</span>
+            <span><span class="vs-cov-dot vs-cov-dot-inv" aria-hidden="true"></span>Invalides ({{ run.invalid_count }})</span>
+          </div>
+        </div>
+      </div>
+
+      {% if run.risk_suppressed_below_min_batch %}
+      <div class="vs-alert-box vs-alert-warn vs-stack-sm">
+        <strong>Exposition agrégée affichée à partir de {{ run.min_batch_threshold }} sites ICPE reconnus ({{ run.matched_icpe_count }} détecté{% if run.matched_icpe_count > 1 %}s{% endif %} ici)</strong>
+        {% if ctx.workspace.is_paid %}
+        <p class="vs-text-xs">
+          Les compteurs de mises en demeure sont masqués sous {{ run.min_batch_threshold }} établissements ICPE reconnus. Ajoutez ces établissements à votre portefeuille ou importez-les en lot pour consulter leurs fiches détaillées.
+        </p>
+        <div class="vs-row">
+          <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-sm vs-btn-primary vs-focus">Importer CSV (lot)</button>
+          <button type="button" data-open-add-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Ajouter un SIRET</button>
+        </div>
+        {% else %}
+        <p class="vs-text-xs">
+          Pour préserver le cadre d'évaluation gratuit, les indicateurs agrégés de mises en demeure sont affichés dès {{ run.min_batch_threshold }} établissements ICPE reconnus dans un même lot. Vous pouvez ajouter jusqu'à {{ ctx.workspace.siret_limit }} SIRET dans votre portefeuille pour consulter leurs fiches détaillées.
+        </p>
+        <div class="vs-row">
+          <button type="button" data-open-add-modal="true" class="vs-btn vs-btn-sm vs-btn-primary vs-focus">Ajouter jusqu'à {{ ctx.workspace.siret_limit }} SIRET</button>
+          <a href="/offres?reason=csv_batch" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Voir les offres multi-sites →</a>
+        </div>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="vs-stack-xs">
+        <div class="vs-section-heading">Exposition réglementaire agrégée (sur {{ run.matched_icpe_count }} sites ICPE reconnus)</div>
+        <div class="vs-kpi-grid">
+          <div class="vs-kpi-tile vs-diag-tile-crit">
+            <div class="vs-kpi-label">APMD actives</div>
+            <div class="vs-kpi-val-row">
+              <span class="vs-kpi-val vs-text-crit tabular-nums">{{ run.apmd_active_count }}</span>
+              <span class="vs-kpi-sub tabular-nums">{{ selected_diag.apmd_pct }}</span>
+            </div>
+          </div>
+          <div class="vs-kpi-tile vs-diag-tile-crit">
+            <div class="vs-kpi-label">Échéances dépassées</div>
+            <div class="vs-kpi-val-row">
+              <span class="vs-kpi-val vs-text-crit tabular-nums">{{ run.overdue_count }}</span>
+              <span class="vs-kpi-sub tabular-nums">{{ selected_diag.overdue_pct }}</span>
+            </div>
+          </div>
+          <div class="vs-kpi-tile vs-diag-tile-warn">
+            <div class="vs-kpi-label">Suspension L.171-8 II</div>
+            <div class="vs-kpi-val-row">
+              <span class="vs-kpi-val vs-text-warn tabular-nums">{{ run.suspension_risk_count }}</span>
+              <span class="vs-kpi-sub tabular-nums">{{ selected_diag.suspension_pct }}</span>
+            </div>
+          </div>
+          <div class="vs-kpi-tile vs-diag-tile-forest">
+            <div class="vs-kpi-label">Levées publiées</div>
+            <div class="vs-kpi-val-row">
+              <span class="vs-kpi-val vs-text-forest tabular-nums">{{ run.lifted_count }}</span>
+              <span class="vs-kpi-sub tabular-nums">{{ selected_diag.lifted_pct }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {% if ctx.workspace.is_paid %}
+      <div class="vs-alert-box vs-alert-clear vs-row-between">
+        <span>
+          <strong>{{ run.apmd_active_count }} établissement{% if run.apmd_active_count > 1 %}s{% endif %} sous mise en demeure détecté{% if run.apmd_active_count > 1 %}s{% endif %}.</strong>
+          Passez ces sites sous veille nominative (fiches DREAL, PDF officiel et alertes) ou étendez votre quota.
+        </span>
+        <div class="vs-row shrink-0">
+          <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-sm vs-btn-primary vs-btn-strong vs-focus">Importer CSV (lot)</button>
+          <a href="/offres?reason=quota" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Augmenter le volume →</a>
+        </div>
+      </div>
+      {% else %}
+      <div class="vs-alert-box vs-alert-clear vs-row-between">
+        <span>
+          <strong>{{ run.apmd_active_count }} établissement{% if run.apmd_active_count > 1 %}s{% endif %} sous mise en demeure détecté{% if run.apmd_active_count > 1 %}s{% endif %}.</strong>
+          Débloquez l'import CSV en lot, les fiches DREAL nominatives et les alertes quotidiennes J+1.
+        </span>
+        <a href="/offres?reason=csv_batch" class="vs-btn vs-btn-sm vs-btn-primary vs-btn-strong vs-focus shrink-0">Passer à l'import en lot →</a>
+      </div>
+      {% endif %}
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- 3. DIAGNOSTIC HISTORY TABLE -->
+  <section id="diag-history-card" class="vs-card">
+    <div class="vs-card-header">
+      <div class="vs-row-between w-full">
+        <div>
+          <h2 class="vs-h2">Historique des diagnostics</h2>
+          {% if diagnostic_runs %}
+          <div class="vs-text-xs vs-text-dim">Cliquez sur une ligne pour consulter l'instantané</div>
+          {% endif %}
+        </div>
+        <span class="vs-badge vs-badge-neutral tabular-nums">
+          {% if diagnostic_runs %}
+            {{ diagnostic_runs | length }} bilan{% if diagnostic_runs | length > 1 %}s{% endif %}
+          {% else %}
+            0 bilan enregistré
+          {% endif %}
+        </span>
+      </div>
+    </div>
+
+    {% if diagnostic_runs %}
+    <div class="vs-desktop-only vs-table-wrap">
+      <table class="vs-table">
+        <caption class="sr-only">Historique des diagnostics de portefeuille</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Libellé / Source</th>
+            <th scope="col" class="vs-col-right">Lignes</th>
+            <th scope="col" class="vs-col-right">Sites ICPE</th>
+            <th scope="col" class="vs-col-right">APMD actives</th>
+            <th scope="col" class="vs-col-right vs-col-xl">Dépassées</th>
+            <th scope="col" class="vs-col-right vs-col-xl">L.171-8 II</th>
+            <th scope="col" class="vs-col-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in diagnostic_runs %}
+          {% set item = row.run %}
+          <tr class="vs-diag-history-row {% if row.is_selected %}vs-diag-row-selected{% endif %}" data-diag-href="/diagnostic?run={{ item.run_id }}">
+            <td class="tabular-nums vs-text-xs vs-text-muted nowrap">{{ row.created_fr }}</td>
+            <td>
+              <a href="/diagnostic?run={{ item.run_id }}" class="vs-link vs-focus">{{ item.label }}</a>
+              <div class="vs-text-xs vs-text-dim font-mono">{{ item.filename }}</div>
+            </td>
+            <td class="vs-col-right tabular-nums">{{ item.total_rows }}</td>
+            <td class="vs-col-right tabular-nums"><strong class="vs-text-forest">{{ item.matched_icpe_count }}</strong></td>
+            <td class="vs-col-right tabular-nums">
+              {% if item.risk_suppressed_below_min_batch %}
+                <span class="vs-badge vs-badge-neutral">&lt; {{ item.min_batch_threshold }} ICPE</span>
+              {% else %}
+                <strong class="vs-text-crit">{{ item.apmd_active_count }}</strong>
+                <span class="vs-text-xs vs-text-dim">({{ row.apmd_pct }})</span>
+              {% endif %}
+            </td>
+            <td class="vs-col-right vs-col-xl tabular-nums">
+              {% if item.risk_suppressed_below_min_batch %}
+                <span class="vs-text-dim">—</span>
+              {% else %}
+                <span class="vs-text-crit">{{ item.overdue_count }}</span>
+              {% endif %}
+            </td>
+            <td class="vs-col-right vs-col-xl tabular-nums">
+              {% if item.risk_suppressed_below_min_batch %}
+                <span class="vs-text-dim">—</span>
+              {% else %}
+                <span class="vs-badge vs-badge-warn">{{ item.suspension_risk_count }}</span>
+              {% endif %}
+            </td>
+            <td class="vs-col-right nowrap">
+              <a href="/diagnostic?run={{ item.run_id }}" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">
+                {% if row.is_selected %}Affiché{% else %}Consulter{% endif %}
+              </a>
+              <form method="post" action="/diagnostic/{{ item.run_id }}/supprimer" class="vs-inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="vs-btn vs-btn-sm vs-btn-ghost-crit vs-focus" aria-label="Supprimer le diagnostic {{ item.label }}">✕</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="vs-mobile-only vs-divide">
+      {% for row in diagnostic_runs %}
+      {% set item = row.run %}
+      <article class="vs-card-pad vs-stack-xs {% if row.is_selected %}vs-diag-row-selected{% endif %}">
+        <div class="vs-row-between">
+          <a href="/diagnostic?run={{ item.run_id }}" class="vs-link vs-focus">{{ item.label }}</a>
+          <span class="vs-text-xs vs-text-dim tabular-nums">{{ row.created_fr }}</span>
+        </div>
+        <div class="vs-text-xs vs-text-dim font-mono">{{ item.filename }}</div>
+        <div class="vs-row tabular-nums">
+          <span class="vs-badge vs-badge-clear">{{ item.matched_icpe_count }} ICPE</span>
+          {% if item.risk_suppressed_below_min_batch %}
+            <span class="vs-badge vs-badge-neutral">&lt; {{ item.min_batch_threshold }} ICPE</span>
+          {% else %}
+            <span class="vs-badge vs-badge-crit">{{ item.apmd_active_count }} APMD</span>
+          {% endif %}
+        </div>
+        <div class="vs-row-between">
+          <a href="/diagnostic?run={{ item.run_id }}" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">
+            {% if row.is_selected %}Affiché{% else %}Consulter{% endif %}
+          </a>
+          <form method="post" action="/diagnostic/{{ item.run_id }}/supprimer" class="vs-inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="vs-btn vs-btn-sm vs-btn-ghost-crit vs-focus">Supprimer</button>
+          </form>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="vs-card-pad vs-text-xs vs-text-muted">Vos prochains diagnostics apparaîtront ici.</div>
+    {% endif %}
+  </section>
+{% endblock %}

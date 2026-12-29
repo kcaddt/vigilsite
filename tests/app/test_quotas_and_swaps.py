@@ -16,6 +16,7 @@ from vigilsite.domain.models import (
     CanaryRequestStatus,
     CatalogMeta,
     DeadlineEntry,
+    DiagnosticRunRecord,
     DigestFrequency,
     EnforcementStatusCode,
     MagicTokenRecord,
@@ -426,6 +427,33 @@ class FakeTenantRepository:
         self.members.pop(workspace_id, None)
         del self.workspaces[workspace_id]
         return revoked
+
+    def create_diagnostic_run(self, run: DiagnosticRunRecord) -> None:
+        runs: dict[str, DiagnosticRunRecord] = getattr(self, "diagnostic_runs", {})
+        runs[run.run_id] = run
+        self.diagnostic_runs = runs
+
+    def list_diagnostic_runs(
+        self, workspace_id: str, *, limit: int = 50
+    ) -> list[DiagnosticRunRecord]:
+        runs: dict[str, DiagnosticRunRecord] = getattr(self, "diagnostic_runs", {})
+        matched = [r for r in runs.values() if r.workspace_id == workspace_id]
+        matched.sort(key=lambda r: (r.created_at, r.run_id), reverse=True)
+        return matched[:limit]
+
+    def get_diagnostic_run(self, workspace_id: str, run_id: str) -> DiagnosticRunRecord | None:
+        runs: dict[str, DiagnosticRunRecord] = getattr(self, "diagnostic_runs", {})
+        run = runs.get(run_id)
+        if run is None or run.workspace_id != workspace_id:
+            return None
+        return run
+
+    def delete_diagnostic_run(self, workspace_id: str, run_id: str) -> None:
+        runs: dict[str, DiagnosticRunRecord] = getattr(self, "diagnostic_runs", {})
+        run = runs.get(run_id)
+        if run is None or run.workspace_id != workspace_id:
+            raise NotFoundError("Diagnostic run not found.")
+        del runs[run_id]
 
     def claim_digest_delivery(
         self,

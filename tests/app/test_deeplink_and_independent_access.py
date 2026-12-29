@@ -198,29 +198,30 @@ def test_next_diagnostic_full_magic_link_flow_and_auto_open(
     assert 'name="next_action" value=""' in evil_resp.text
     assert "evil.com" not in evil_resp.text
 
-    # 3. Completing Magic Link login redirects 303 to /?open=diagnostic
+    # 3. Completing Magic Link login redirects 303 directly to /diagnostic
     location = _login_user(
         client,
         email_sender,
         "alice@assur-corp.fr",
         query="?next=diagnostic",
     )
-    assert location == "/?open=diagnostic"
+    assert location == "/diagnostic"
 
-    # 4. GET /?open=diagnostic emits data-auto-open-diagnostic="true" (strict CSP)
-    port_resp = client.get("/?open=diagnostic")
-    assert port_resp.status_code == 200
-    assert 'data-auto-open-diagnostic="true"' in port_resp.text
+    # 4. GET /diagnostic renders the dedicated diagnostic page (strict CSP, zero modal)
+    diag_resp = client.get("/diagnostic")
+    assert diag_resp.status_code == 200
+    assert 'id="diag-upload-card"' in diag_resp.text
+    assert 'id="free-csv-diagnostic-modal"' not in diag_resp.text
 
-    # 5. Plain GET / does NOT auto-open
-    plain_resp = client.get("/")
-    assert plain_resp.status_code == 200
-    assert 'data-auto-open-diagnostic="true"' not in plain_resp.text
+    # 5. Legacy GET /?open=diagnostic redirects 303 -> /diagnostic
+    legacy_resp = client.get("/?open=diagnostic", follow_redirects=False)
+    assert legacy_resp.status_code == 303
+    assert legacy_resp.headers["location"] == "/diagnostic"
 
-    # 6. Already-authenticated GET /connexion?next=diagnostic bounces directly to /?open=diagnostic
+    # 6. Already-authenticated GET /connexion?next=diagnostic bounces directly to /diagnostic
     bounce = client.get("/connexion?next=diagnostic", follow_redirects=False)
     assert bounce.status_code == 303
-    assert bounce.headers["location"] == "/?open=diagnostic"
+    assert bounce.headers["location"] == "/diagnostic"
 
     # 7. Already-authenticated GET /connexion?next=https://evil.com bounces safely to /
     safe_bounce = client.get("/connexion?next=https://evil.com", follow_redirects=False)
