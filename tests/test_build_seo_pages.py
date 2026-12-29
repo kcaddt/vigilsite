@@ -283,6 +283,12 @@ def mock_workspace(tmp_path: Path) -> dict[str, Path]:
         "<body><h1>Tarifs</h1></body></html>",
         encoding="utf-8",
     )
+    (sandbox_dir / "fr" / "diagnostic-icpe").mkdir(parents=True, exist_ok=True)
+    (sandbox_dir / "fr" / "diagnostic-icpe" / "index.html").write_text(
+        "<!DOCTYPE html><html><head><title>Diagnostic ICPE</title></head>"
+        "<body><h1>Diagnostic ICPE</h1></body></html>",
+        encoding="utf-8",
+    )
     (sandbox_dir / "styles.css").write_text("body {}", encoding="utf-8")
     (sandbox_dir / "favicon.svg").write_text("<svg></svg>", encoding="utf-8")
     (sandbox_dir / "schemas" / "openapi.json").write_text('{"openapi":"3.1.0"}', encoding="utf-8")

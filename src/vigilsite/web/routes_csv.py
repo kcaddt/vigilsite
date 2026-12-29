@@ -21,7 +21,11 @@ from starlette.datastructures import UploadFile
 from vigilsite.domain.models import AuthenticatedContext
 from vigilsite.exceptions import ForbiddenError, ValidationError
 from vigilsite.security.csrf import verify_csrf_token, verify_same_origin
-from vigilsite.services.csv_import_service import MAX_CSV_BYTES, MAX_CSV_ROWS
+from vigilsite.services.csv_import_service import (
+    MAX_CSV_BYTES,
+    MAX_CSV_ROWS,
+    MAX_DIAGNOSTIC_CSV_BYTES,
+)
 from vigilsite.web.dependencies import (
     enforce_api_rate_limit,
     get_csv_import_service,
@@ -31,10 +35,13 @@ from vigilsite.web.dependencies import (
 
 router = APIRouter(prefix="/api/csv", tags=["csv"])
 
-# Allow modest multipart boundary/field overhead above the 512 KiB file cap
+# Allow modest multipart boundary/field overhead above the CSV file caps
 # while still rejecting multi-megabyte DoS uploads before parsing the body.
 _MULTIPART_ENVELOPE_OVERHEAD_BYTES: Final[int] = 32 * 1024
 MAX_PREVIEW_REQUEST_BYTES: Final[int] = MAX_CSV_BYTES + _MULTIPART_ENVELOPE_OVERHEAD_BYTES
+MAX_DIAGNOSTIC_REQUEST_BYTES: Final[int] = (
+    MAX_DIAGNOSTIC_CSV_BYTES + _MULTIPART_ENVELOPE_OVERHEAD_BYTES
+)
 _READ_CHUNK_BYTES: Final[int] = 65_536
 
 
@@ -46,7 +53,12 @@ class CsvConfirmPayload(BaseModel):
     site_ids: list[str] = Field(min_length=1, max_length=MAX_CSV_ROWS)
 
 
-def _check_content_length_cap(request: Request) -> None:
+def _check_content_length_cap(
+    request: Request,
+    *,
+    max_request_bytes: int = MAX_PREVIEW_REQUEST_BYTES,
+    max_label: str = "512 Ko",
+) -> None:
     """Reject oversized bodies via ``Content-Length`` before streaming reads."""
     raw_len = request.headers.get("content-length")
     if raw_len is None:
@@ -57,15 +69,20 @@ def _check_content_length_cap(request: Request) -> None:
         raise ValidationError("En-tête Content-Length invalide.") from exc
     if declared_length < 0:
         raise ValidationError("En-tête Content-Length invalide.")
-    if declared_length > MAX_PREVIEW_REQUEST_BYTES:
+    if declared_length > max_request_bytes:
         raise HTTPException(
             status_code=413,
-            detail="Fichier trop volumineux (limite maximale : 512 Ko).",
+            detail=f"Fichier trop volumineux (limite maximale : {max_label}).",
         )
 
 
-async def _read_bounded_upload(upload: UploadFile) -> bytes:
-    """Read an uploaded file in bounded chunks, rejecting > ``MAX_CSV_BYTES`` with 413."""
+async def _read_bounded_upload(
+    upload: UploadFile,
+    *,
+    max_bytes: int = MAX_CSV_BYTES,
+    max_label: str = "512 Ko",
+) -> bytes:
+    """Read an uploaded file in bounded chunks, rejecting > ``max_bytes`` with 413."""
     chunks: list[bytes] = []
     total = 0
     while True:
@@ -73,10 +90,10 @@ async def _read_bounded_upload(upload: UploadFile) -> bytes:
         if not chunk:
             break
         total += len(chunk)
-        if total > MAX_CSV_BYTES:
+        if total > max_bytes:
             raise HTTPException(
                 status_code=413,
-                detail="Fichier trop volumineux (limite maximale : 512 Ko).",
+                detail=f"Fichier trop volumineux (limite maximale : {max_label}).",
             )
         chunks.append(chunk)
     return b"".join(chunks)
@@ -210,7 +227,7 @@ async def post_csv_diagnostic(
 ) -> JSONResponse:
     """Run a read-only aggregate CSV diagnostic (accessible to Free & paid spaces).
 
-    Strictly memory-only (``<= 512 KiB``, ``<= 500`` rows), zero persistence,
+    Strictly memory-only (``<= 2 MiB``, ``<= 5 000`` rows), zero persistence,
     zero per-row site details, k-anonymity guard (``k >= 10`` matched sites
     before exposing aggregate risk counts), and ``5 / 24h`` per-workspace cap.
     """
@@ -230,12 +247,16 @@ async def post_csv_diagnostic(
             services.settings.csrf_secret,
         )
 
-    _check_content_length_cap(request)
+    _check_content_length_cap(
+        request,
+        max_request_bytes=MAX_DIAGNOSTIC_REQUEST_BYTES,
+        max_label="2 Mo",
+    )
 
     form = await request.form(
         max_files=1,
         max_fields=10,
-        max_part_size=MAX_CSV_BYTES,
+        max_part_size=MAX_DIAGNOSTIC_CSV_BYTES,
     )
 
     if header_csrf is None:
@@ -258,7 +279,11 @@ async def post_csv_diagnostic(
     csv_service = get_csv_import_service(request)
     file_item = form.get("file")
     if isinstance(file_item, UploadFile):
-        raw_bytes = await _read_bounded_upload(file_item)
+        raw_bytes = await _read_bounded_upload(
+            file_item,
+            max_bytes=MAX_DIAGNOSTIC_CSV_BYTES,
+            max_label="2 Mo",
+        )
         report = csv_service.diagnostic_free_upload(
             ctx,
             filename=file_item.filename or "",
@@ -268,10 +293,10 @@ async def post_csv_diagnostic(
 
     raw_text_item = form.get("raw_text")
     if isinstance(raw_text_item, str):
-        if len(raw_text_item.encode("utf-8")) > MAX_CSV_BYTES:
+        if len(raw_text_item.encode("utf-8")) > MAX_DIAGNOSTIC_CSV_BYTES:
             raise HTTPException(
                 status_code=413,
-                detail="Contenu trop volumineux (limite maximale : 512 Ko).",
+                detail="Contenu trop volumineux (limite maximale : 2 Mo).",
             )
         filename_item = form.get("filename")
         filename = (

@@ -49,7 +49,7 @@ from vigilsite.security.headers import SecurityHeadersMiddleware
 from vigilsite.security.rate_limit import SlidingWindowRateLimiter
 from vigilsite.services.admin_service import AdminService
 from vigilsite.services.auth_service import AuthService
-from vigilsite.services.csv_import_service import MAX_CSV_BYTES
+from vigilsite.services.csv_import_service import MAX_CSV_BYTES, MAX_DIAGNOSTIC_CSV_BYTES
 from vigilsite.services.email_sender import (
     EmailSender,
     MemoryEmailSender,
@@ -74,6 +74,7 @@ DEV_SAMPLE_JSON_RELATIVE: Final[Path] = Path("sample") / "sandbox" / "data" / "s
 ALLOWED_HTTP_METHODS: Final[frozenset[str]] = frozenset({"GET", "POST", "HEAD"})
 MAX_DEFAULT_REQUEST_BODY_BYTES: Final[int] = 64 * 1024
 MAX_CSV_PREVIEW_REQUEST_BODY_BYTES: Final[int] = MAX_CSV_BYTES + (32 * 1024)
+MAX_CSV_DIAGNOSTIC_REQUEST_BODY_BYTES: Final[int] = MAX_DIAGNOSTIC_CSV_BYTES + (32 * 1024)
 CSV_UPLOAD_PATHS: Final[frozenset[str]] = frozenset({"/api/csv/preview", "/api/csv/diagnostic"})
 
 
@@ -88,8 +89,9 @@ class MaxRequestBodySizeMiddleware:
     """Pure-ASGI middleware enforcing upfront and streaming request body byte caps.
 
     Prevents memory exhaustion and ``/tmp`` disk spooling from oversized or
-    chunked ``Transfer-Encoding`` multipart uploads (``544 KiB`` on
-    ``/api/csv/preview``, ``64 KiB`` on all other routes).
+    chunked ``Transfer-Encoding`` multipart uploads (``2 080 KiB`` on
+    ``/api/csv/diagnostic``, ``544 KiB`` on ``/api/csv/preview``, ``64 KiB``
+    on all other routes).
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -108,11 +110,12 @@ class MaxRequestBodySizeMiddleware:
             return
 
         path = str(scope.get("path", ""))
-        max_bytes = (
-            MAX_CSV_PREVIEW_REQUEST_BODY_BYTES
-            if path in CSV_UPLOAD_PATHS
-            else MAX_DEFAULT_REQUEST_BODY_BYTES
-        )
+        if path == "/api/csv/diagnostic":
+            max_bytes = MAX_CSV_DIAGNOSTIC_REQUEST_BODY_BYTES
+        elif path == "/api/csv/preview":
+            max_bytes = MAX_CSV_PREVIEW_REQUEST_BODY_BYTES
+        else:
+            max_bytes = MAX_DEFAULT_REQUEST_BODY_BYTES
 
         # Upfront Content-Length validation before invoking downstream parsers.
         raw_headers = scope.get("headers", ())
@@ -587,11 +590,12 @@ def _register_exception_handlers(app: FastAPI) -> None:
             detail = "Ressource introuvable."
         elif status_code == 413:
             title = "Fichier trop volumineux"
-            desc = "La taille maximale autorisée pour l'import CSV est de 512 Ko."
+            max_label = "2 Mo" if request.url.path == "/api/csv/diagnostic" else "512 Ko"
+            desc = f"La taille maximale autorisée pour ce fichier CSV est de {max_label}."
             detail = (
                 exc.detail
                 if isinstance(exc.detail, str)
-                else "Fichier trop volumineux (limite maximale : 512 Ko)."
+                else f"Fichier trop volumineux (limite maximale : {max_label})."
             )
         elif status_code == 405:
             title = "Méthode non autorisée"

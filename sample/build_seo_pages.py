@@ -4296,6 +4296,7 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
           <span class="brand-tagline">Veille réglementaire ICPE</span>
         </div>
         <nav class="topbar-nav" aria-label="Navigation principale">
+          <a class="topbar-nav-link" href="/fr/diagnostic-icpe/">Diagnostic</a>
           <a class="topbar-nav-link" href="/fr/tarifs/">Tarifs</a>
           <a class="topbar-nav-link"{obs_current} href="/fr/icpe/">Observatoire</a>
           <a class="topbar-nav-link"{api_current} href="/fr/api/">Intégration</a>

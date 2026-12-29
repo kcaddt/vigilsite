@@ -9,7 +9,7 @@
     />
     <meta
       name="description"
-      content="Évaluez gratuitement l'exposition ICPE de jusqu'à 500 SIRET : sites classés, mises en demeure 2025-2026 et risques de suspension, sans stockage."
+      content="Évaluez gratuitement l'exposition ICPE de votre portefeuille par fichier CSV : sites classés, mises en demeure actives et risques de suspension."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#143d2b" />
@@ -27,7 +27,7 @@
     />
     <meta
       property="og:description"
-      content="Déposez jusqu'à 500 SIRET pour mesurer gratuitement votre exposition ICPE : sites classés, mises en demeure actives et risques de suspension."
+      content="Renseignez vos établissements et identifiez en moins d'une minute vos sites classés ICPE, mises en demeure actives et risques de suspension."
     />
     <meta property="og:image" content="https://vigilsite.com/assets/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -37,11 +37,12 @@
     />
     <meta
       name="twitter:description"
-      content="Mesurez gratuitement l'exposition ICPE de jusqu'à 500 SIRET (mises en demeure et risques de suspension), sans stockage."
+      content="Mesurez gratuitement l'exposition ICPE de votre portefeuille (mises en demeure actives et risques de suspension)."
     />
     <meta name="twitter:image" content="https://vigilsite.com/assets/og-image.png" />
     <title>Diagnostic ICPE gratuit par SIRET · VIGILSITE</title>
     <link rel="stylesheet" href="/styles.css" />
+    <script src="/assets/diagnostic.js" defer></script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -77,10 +78,10 @@
             "mainEntity": [
               {
                 "@type": "Question",
-                "name": "Pourquoi faut-il au moins 10 sites ICPE pour afficher les APMD ?",
+                "name": "Que contient exactement le diagnostic gratuit ?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Le diagnostic gratuit mesure l'exposition d'un portefeuille sans se substituer au suivi nominatif. Pour auditer 1 à 5 sites précis, ajoutez-les directement dans votre espace gratuit (5 SIRET inclus)."
+                  "text": "Le bilan affiche le nombre de sites ICPE reconnus dans votre fichier, les sièges rattachés par SIREN et les compteurs d'exposition (mises en demeure actives, échéances dépassées et risques de suspension). Pour ouvrir des fiches nominatives, suivez 5 sites gratuitement dans votre espace."
                 }
               },
               {
@@ -97,14 +98,6 @@
                 "acceptedAnswer": {
                   "@type": "Answer",
                   "text": "Non. L'analyse s'exécute en mémoire vive sur la base publique Géorisques pré-indexée : aucune persistance sur disque ni en base."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Quel est le périmètre couvert et la valeur juridique ?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "France métropolitaine, régimes Autorisation et Enregistrement (APMD 2025-2026, Licence Ouverte Etalab v2.0). Seul l'arrêté PDF officiel publié sur Géorisques fait foi."
                 }
               }
             ]
@@ -145,6 +138,12 @@
 
         <nav class="topbar-nav" aria-label="Navigation principale">
           <a class="topbar-nav-link" href="/#siret-overview">Aperçu</a>
+          <a
+            class="topbar-nav-link is-current-nav"
+            href="/fr/diagnostic-icpe/"
+            aria-current="page"
+            >Diagnostic</a
+          >
           <a class="topbar-nav-link" href="/fr/tarifs/">Tarifs</a>
           <a class="topbar-nav-link" href="/fr/icpe/">Observatoire</a>
           <a class="topbar-nav-link" href="/fr/api/">Intégration</a>
@@ -161,148 +160,308 @@
     </header>
 
     <main id="main-content">
-      <!-- BAND 1 · HERO ÉPURÉ + EXEMPLE 4 CHIFFRES CENTRÉS -->
-      <section class="diag-hero-band" aria-labelledby="diag-hero-heading">
+      <!-- BAND 1 · HERO VERT FORÊT ÉPURÉ (LAYOUT B) -->
+      <section class="diag-tool-hero" aria-labelledby="diag-hero-heading">
         <div class="container">
-          <nav class="breadcrumb-nav" aria-label="Fil d'Ariane">
-            <ol class="breadcrumb-list">
-              <li class="breadcrumb-item"><a href="/">Accueil</a></li>
-              <li class="breadcrumb-sep" aria-hidden="true">/</li>
-              <li class="breadcrumb-item"><span aria-current="page">Diagnostic ICPE</span></li>
-            </ol>
-          </nav>
+          <div class="diag-tool-hero-inner">
+            <nav class="breadcrumb-nav" aria-label="Fil d'Ariane">
+              <ol class="breadcrumb-list">
+                <li class="breadcrumb-item"><a href="/">Accueil</a></li>
+                <li class="breadcrumb-sep" aria-hidden="true">/</li>
+                <li class="breadcrumb-item"><span aria-current="page">Diagnostic ICPE</span></li>
+              </ol>
+            </nav>
 
-          <div class="diag-hero-grid">
-            <div class="diag-hero-copy">
-              <h1 id="diag-hero-heading">Évaluez l'exposition ICPE de votre portefeuille</h1>
-              <p class="diag-hero-lead">
-                Déposez jusqu'à 500 établissements pour mesurer gratuitement votre exposition :
-                sites classés ICPE, mises en demeure actives et risques de suspension.
-              </p>
-              <div class="diag-hero-actions">
-                <a
-                  class="btn-primary"
-                  href="https://app.vigilsite.com/connexion?next=diagnostic"
-                  >Lancer mon diagnostic gratuit →</a
-                >
-              </div>
-              <p class="diag-trust-note">
-                Gratuit · Sans stockage de vos SIRET · Email professionnel requis
-              </p>
+            <h1 id="diag-hero-heading">Évaluez l'exposition ICPE de votre portefeuille</h1>
+            <p class="diag-tool-lead">
+              Renseignez vos établissements et identifiez en moins d'une minute vos sites classés
+              ICPE, mises en demeure actives et risques de suspension.
+            </p>
+
+            <div class="diag-tool-cta-row">
+              <a
+                class="btn-diag-on-dark"
+                href="https://app.vigilsite.com/connexion?next=diagnostic"
+                >Lancer mon diagnostic gratuit →</a
+              >
             </div>
-
-            <aside
-              class="diag-specimen"
-              aria-label="Exemple de bilan agrégé sur 150 établissements"
-            >
-              <div class="diag-specimen-top">
-                <div class="diag-specimen-file">
-                  <span class="diagram-file-tag">CSV</span>
-                  <span>parc_clients.csv · 150 SIRET</span>
-                </div>
-                <span class="badge badge-brand">Exemple</span>
-              </div>
-
-              <div class="diag-specimen-kpis">
-                <div class="diag-kpi-cell">
-                  <span class="diag-kpi-label">Sites ICPE reconnus</span>
-                  <span class="diag-kpi-num is-accent">112</span>
-                </div>
-                <div class="diag-kpi-cell is-warn">
-                  <span class="diag-kpi-label">APMD actives</span>
-                  <span class="diag-kpi-num">8</span>
-                </div>
-                <div class="diag-kpi-cell">
-                  <span class="diag-kpi-label">Échéances dépassées</span>
-                  <span class="diag-kpi-num">5</span>
-                </div>
-                <div class="diag-kpi-cell is-crit">
-                  <span class="diag-kpi-label">Suspension L.171-8 II</span>
-                  <span class="diag-kpi-num is-crit">2</span>
-                </div>
-              </div>
-            </aside>
+            <p class="diag-tool-trust">
+              Gratuit · Confidentialité garantie · Email professionnel requis
+            </p>
           </div>
         </div>
       </section>
 
-      <!-- BAND 2 · 2 REPÈRES CONCIS -->
-      <section class="diag-why-band" aria-label="Intérêt du diagnostic par lot">
+      <!-- BAND 2 · CONTEXTE VISITEUR DIRECT + ANIMATION INTERACTIVE 3 ÉTAPES -->
+      <section class="diag-stage-section" aria-labelledby="diag-anim-heading">
         <div class="container">
-          <div class="diag-why-grid">
-            <article class="diag-why-card">
-              <div class="diag-why-metric">6,2 % sous APMD</div>
-              <h2>Éviter le faux négatif sur 5 SIRET</h2>
-              <p>
-                Sur 56 886 sites ICPE, 3 544 ont une mise en demeure 2025–2026 : tester 5 SIRET au
-                hasard laisse 72,5 % de risque de ne rien détecter.
-              </p>
-            </article>
+          <div class="diag-stage-frame">
+            <p class="diag-intro-context">
+              <strong>VigilSite</strong> structure les arrêtés préfectoraux ICPE publiés sur
+              Géorisques (mises en demeure, délais de mise en conformité et sanctions). Déposez
+              votre fichier de SIRET pour croiser instantanément votre portefeuille avec les
+              56 886 installations industrielles françaises.
+            </p>
 
-            <article class="diag-why-card">
-              <div class="diag-why-metric">Siège ou établissement</div>
-              <h2>Détection automatique par SIREN</h2>
-              <p>
-                Si votre export contient le SIRET du siège social, le diagnostic repère les
-                établissements ICPE rattachés au même SIREN.
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- BAND 3 · PARCOURS EXPRESS + CAPTURE PORTAIL -->
-      <section class="diag-preview-band" aria-labelledby="diag-preview-heading">
-        <div class="container">
-          <div class="diag-preview-head">
-            <div>
-              <h2 id="diag-preview-heading" class="section-heading">
+            <div class="diag-stage-head">
+              <h2 id="diag-anim-heading" class="diag-stage-head-title">
                 Un bilan en moins d'une minute
               </h2>
-            </div>
-            <div class="diag-inline-steps" aria-label="Étapes du diagnostic">
-              <span class="diag-inline-step">
-                <span class="diag-inline-num">1</span> Email professionnel (30 s)
-              </span>
-              <span class="diag-inline-arrow" aria-hidden="true">→</span>
-              <span class="diag-inline-step">
-                <span class="diag-inline-num">2</span> Dépôt CSV (≤ 500 SIRET)
-              </span>
-              <span class="diag-inline-arrow" aria-hidden="true">→</span>
-              <span class="diag-inline-step">
-                <span class="diag-inline-num">3</span> Compteurs d'exposition
-              </span>
-            </div>
-          </div>
-
-          <div class="diag-shot-wrap">
-            <div class="tour-chrome">
-              <div class="tour-chrome-dots" aria-hidden="true">
-                <span></span><span></span><span></span>
+              <div class="diag-anim-controls" role="group" aria-label="Étapes animées du diagnostic">
+                <button
+                  type="button"
+                  class="diag-step-pill is-active"
+                  data-anim-step="1"
+                  aria-pressed="true"
+                >
+                  <span class="diag-step-pill-num">1</span> Dépôt CSV
+                </button>
+                <button
+                  type="button"
+                  class="diag-step-pill"
+                  data-anim-step="2"
+                  aria-pressed="false"
+                >
+                  <span class="diag-step-pill-num">2</span> Analyse 56 886 sites
+                </button>
+                <button
+                  type="button"
+                  class="diag-step-pill"
+                  data-anim-step="3"
+                  aria-pressed="false"
+                >
+                  <span class="diag-step-pill-num">3</span> Bilan d'exposition
+                </button>
+                <button
+                  id="diag-anim-toggle"
+                  type="button"
+                  class="btn-secondary diag-anim-toggle"
+                  aria-pressed="true"
+                >
+                  ⏸ Pause
+                </button>
               </div>
-              <div class="tour-url-bar">app.vigilsite.com/?open=diagnostic</div>
             </div>
-            <img
-              src="/assets/tour/04-diagnostic-csv.webp"
-              width="1440"
-              height="820"
-              alt="Interface du diagnostic CSV gratuit sur app.vigilsite.com affichant les compteurs agrégés d'exposition ICPE"
-              class="diag-shot-img"
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
 
-          <p class="diag-scope-note">
-            Compteurs agrégés uniquement (affichés dès 10 sites ICPE reconnus · 5 diagnostics / 24 h)
-            sur les installations Autorisation et Enregistrement en France métropolitaine. Pour
-            consulter des fiches nominatives, suivez 5 sites gratuitement ou passez sur Essentiel ou
-            Portefeuille.
-          </p>
+            <div class="diag-shot-wrap">
+              <div class="tour-chrome">
+                <div class="tour-chrome-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <div class="tour-url-bar">app.vigilsite.com/?open=diagnostic</div>
+              </div>
+              <div class="diag-anim-progress" aria-hidden="true">
+                <div
+                  id="diag-anim-progress-fill"
+                  class="diag-anim-progress-fill"
+                  data-step="1"
+                ></div>
+              </div>
+
+              <div class="diag-anim-stage">
+                <div class="diag-anim-modal">
+                  <div class="diag-anim-modal-head">
+                    <div>
+                      <strong>Diagnostic CSV gratuit de votre parc</strong>
+                      <span id="diag-anim-subtitle"
+                        >Étape 1 / 3 · Déposez votre fichier (.csv ou .txt)</span
+                      >
+                    </div>
+                    <span class="badge badge-brand">En mémoire vive</span>
+                  </div>
+
+                  <div class="diag-anim-modal-body">
+                    <div id="anim-scene-1" class="diag-anim-scene">
+                      <div id="anim-dropzone" class="anim-dropzone">
+                        <div class="anim-dropzone-title">
+                          Glissez-déposez votre fichier CSV ici
+                        </div>
+                        <p class="anim-dropzone-sub">
+                          Colonne SIRET 14 chiffres (siège ou établissement) · aucun fichier
+                          enregistré
+                        </p>
+                        <span class="btn-primary anim-dropzone-btn">Parcourir un fichier</span>
+
+                        <div class="anim-file-chip" aria-hidden="true">
+                          <span>CSV</span>
+                          <span>parc_clients.csv · 150 SIRET</span>
+                        </div>
+                        <div class="anim-cursor" aria-hidden="true">
+                          <span class="anim-cursor-halo"></span>
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                            <path
+                              d="M5 3.5L19.5 11.5L12.6 13.6L9.8 20.5L5 3.5Z"
+                              fill="#143D2B"
+                              stroke="#FFFFFF"
+                              stroke-width="2"
+                              stroke-linejoin="round"
+                            />
+                          </svg>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div id="anim-scene-2" class="diag-anim-scene" hidden>
+                      <div class="anim-scan-box">
+                        <div class="anim-scan-head">
+                          <strong>Croisement en cours sur 56 886 établissements ICPE…</strong>
+                          <span id="anim-scan-pct" class="anim-scan-pct">0 %</span>
+                        </div>
+                        <div class="anim-scan-bar-track">
+                          <div
+                            id="anim-scan-bar-fill"
+                            class="anim-scan-bar-fill"
+                            data-scan="0"
+                          ></div>
+                        </div>
+                        <div class="anim-scan-steps">
+                          <div id="scan-tile-1" class="anim-scan-tile">
+                            <strong>150</strong>
+                            <span>lignes SIRET validées</span>
+                          </div>
+                          <div id="scan-tile-2" class="anim-scan-tile">
+                            <strong>14</strong>
+                            <span>sièges rattachés par SIREN</span>
+                          </div>
+                          <div id="scan-tile-3" class="anim-scan-tile">
+                            <strong>112</strong>
+                            <span>sites ICPE reconnus</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div id="anim-scene-3" class="diag-anim-scene" hidden>
+                      <div class="anim-res-kicker">
+                        Exposition détectée sur parc_clients.csv (112 sites ICPE reconnus)
+                      </div>
+                      <div class="anim-res-grid">
+                        <div class="anim-res-tile is-accent" data-res-idx="0">
+                          <div class="anim-res-lbl">Sites ICPE</div>
+                          <div class="anim-res-val">112</div>
+                        </div>
+                        <div class="anim-res-tile is-warn" data-res-idx="1">
+                          <div class="anim-res-lbl">APMD actives</div>
+                          <div class="anim-res-val">8</div>
+                        </div>
+                        <div class="anim-res-tile" data-res-idx="2">
+                          <div class="anim-res-lbl">Dépassées</div>
+                          <div class="anim-res-val">5</div>
+                        </div>
+                        <div class="anim-res-tile is-crit" data-res-idx="3">
+                          <div class="anim-res-lbl">L.171-8 II</div>
+                          <div class="anim-res-val">2</div>
+                        </div>
+                      </div>
+                      <div class="anim-res-cta">
+                        <span
+                          >Consultez gratuitement vos <strong>5 premiers sites</strong> ou passez à
+                          l'import complet du lot.</span
+                        >
+                        <span class="btn-primary anim-res-cta-btn">Ouvrir mon espace →</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <p class="diag-scope-note">
+              Compteurs agrégés sur les installations Autorisation et Enregistrement en France
+              métropolitaine. Pour consulter des fiches nominatives, suivez 5 sites gratuitement ou
+              passez sur Essentiel ou Portefeuille.
+            </p>
+          </div>
         </div>
       </section>
 
-      <!-- BAND 4 · FAQ COURTE ALIGNÉE AVEC LE CTA LATÉRAL -->
+      <!-- BAND 3 · DU BILAN AGRÉGÉ AU SUIVI NOMINATIF -->
+      <section class="diag-bridge-band" aria-labelledby="diag-bridge-title">
+        <div class="container">
+          <div class="diag-bridge-head">
+            <h2 id="diag-bridge-title" class="section-heading">
+              Du bilan agrégé au suivi nominatif de vos sites
+            </h2>
+            <p>
+              40 % des sites industriels sont contrôlés ou visés sur deux ans, et une seule
+              astreinte (4 500 €/j) ou suspension peut bloquer un actif.
+            </p>
+          </div>
+
+          <div class="diag-bridge-grid">
+            <article class="diag-bridge-card">
+              <div>
+                <div class="diag-bridge-kicker">Étape 1 · Diagnostic gratuit (0 €)</div>
+                <h3>Cartographiez votre exposition sans préparation</h3>
+                <ul class="diag-bridge-list">
+                  <li>
+                    <span class="diag-bridge-chk" aria-hidden="true">✓</span>
+                    <span
+                      ><strong>Import en un seul fichier (.csv)</strong> : aucune saisie manuelle,
+                      analyse instantanée sans conservation de votre liste.</span
+                    >
+                  </li>
+                  <li>
+                    <span class="diag-bridge-chk" aria-hidden="true">✓</span>
+                    <span
+                      ><strong>Siège ou établissement</strong> : si votre export contient le SIRET
+                      du siège social, VigilSite repère automatiquement les sites ICPE rattachés au
+                      même SIREN.</span
+                    >
+                  </li>
+                  <li>
+                    <span class="diag-bridge-chk" aria-hidden="true">✓</span>
+                    <span
+                      ><strong>Vue d'ensemble immédiate</strong> : sites classés ICPE, mises en
+                      demeure actives, échéances dépassées et risques de suspension.</span
+                    >
+                  </li>
+                </ul>
+              </div>
+              <div class="v3-foot-note">
+                <span>Idéal pour qualifier un portefeuille avant mise sous veille</span>
+                <span>Gratuit</span>
+              </div>
+            </article>
+
+            <article class="diag-bridge-card is-featured">
+              <div>
+                <div class="diag-bridge-kicker">Étape 2 · Espace VigilSite (dès 0 € pour 5 sites)</div>
+                <h3>Débloquez les fiches nominatives et les alertes continues</h3>
+                <div class="v3-embed-list" aria-label="Aperçu anonymisé des fiches nominatives">
+                  <div class="v3-row">
+                    <div class="v3-redact" aria-hidden="true">
+                      <span class="v3-bar w-lg"></span>
+                      <span class="v3-bar w-sm"></span>
+                    </div>
+                    <span class="badge badge-crit">L.171-8 II visée</span>
+                  </div>
+                  <div class="v3-row">
+                    <div class="v3-redact" aria-hidden="true">
+                      <span class="v3-bar w-md"></span>
+                      <span class="v3-bar w-sm"></span>
+                    </div>
+                    <span class="badge badge-warn">Échéance dépassée</span>
+                  </div>
+                  <div class="v3-row">
+                    <div class="v3-redact" aria-hidden="true">
+                      <span class="v3-bar w-lg"></span>
+                      <span class="v3-bar w-sm"></span>
+                    </div>
+                    <span class="badge badge-brand">APMD · Synthèse IA</span>
+                  </div>
+                </div>
+              </div>
+              <div class="v3-foot-note">
+                <span>Fiches DREAL, PDF officiel et alertes hebdomadaires</span>
+                <span>5 sites à 0 € →</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- BAND 4 · FAQ ALIGNÉE AVEC LE CTA LATÉRAL -->
       <section class="diag-faq-band" aria-labelledby="diag-faq-heading">
         <div class="container">
           <h2 id="diag-faq-heading" class="section-heading diag-faq-heading">
@@ -312,11 +471,12 @@
           <div class="diag-faq-layout">
             <div class="diag-faq-card">
               <details class="faq-item" open>
-                <summary class="faq-summary">Pourquoi faut-il au moins 10 sites ICPE pour afficher les APMD ?</summary>
+                <summary class="faq-summary">Que contient exactement le diagnostic gratuit ?</summary>
                 <p class="faq-answer">
-                  Le diagnostic gratuit mesure l'exposition d'un portefeuille sans se substituer au
-                  suivi nominatif. Pour auditer 1 à 5 sites précis, ajoutez-les directement dans
-                  votre espace gratuit (5 SIRET inclus).
+                  Le bilan affiche le nombre de sites ICPE reconnus dans votre fichier, les sièges
+                  rattachés par SIREN et les compteurs d'exposition (mises en demeure actives,
+                  échéances dépassées et risques de suspension). Pour ouvrir des fiches nominatives,
+                  suivez 5 sites gratuitement dans votre espace.
                 </p>
               </details>
 
@@ -336,21 +496,12 @@
                   pré-indexée : aucune persistance sur disque ni en base.
                 </p>
               </details>
-
-              <details class="faq-item">
-                <summary class="faq-summary">Quel est le périmètre couvert et la valeur juridique ?</summary>
-                <p class="faq-answer">
-                  France métropolitaine, régimes Autorisation et Enregistrement (APMD 2025-2026,
-                  Licence Ouverte Etalab v2.0). Seul l'arrêté PDF officiel publié sur Géorisques
-                  fait foi.
-                </p>
-              </details>
             </div>
 
             <aside class="diag-side-cta">
               <h3>Évaluez votre parc maintenant</h3>
               <p>
-                Testez jusqu'à 500 SIRET gratuitement dans votre espace. Sans carte bancaire, sans
+                Testez votre portefeuille gratuitement dans votre espace. Sans carte bancaire, sans
                 engagement.
               </p>
               <a

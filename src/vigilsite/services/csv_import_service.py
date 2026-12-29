@@ -1,14 +1,16 @@
-"""Two-step paid batch CSV SIRET import service with strict memory-only parsing.
+"""Two-step paid batch CSV SIRET import and free aggregate diagnostic service.
 
 Uploads are never written to disk, never redistributed, and never trigger live
-Georisques scraping or OCR. Inputs are strictly capped at 512 KiB and 500 rows,
-decoded as strict UTF-8 text, and matched exclusively against the pre-indexed
-ICPE catalog via batched SIRET/SIREN queries.
+Georisques scraping or OCR. Paid batch import inputs are strictly capped at
+512 KiB and 500 rows; read-only aggregate diagnostic inputs are capped at
+2 MiB and 5 000 rows, decoded as strict UTF-8 text, and matched exclusively
+against the pre-indexed ICPE catalog via batched SIRET/SIREN queries.
 
 TODO(security): External antivirus scanning of uploaded CSV files is deferred
 post-GO_GRADUATE. Risk is minimized in Canary v1 because files are never saved
 to disk or served back to users: they are parsed strictly in memory as UTF-8
-text (<= 512 KiB, <= 500 lines) solely to extract 14-digit integers matching
+text (<= 512 KiB / 500 lines for paid import; <= 2 MiB / 5 000 lines for
+read-only aggregate diagnostic) solely to extract 14-digit integers matching
 ``^\\d{14}$``.
 """
 
@@ -43,6 +45,8 @@ from vigilsite.repositories.interfaces import CatalogRepository, TenantRepositor
 
 MAX_CSV_BYTES: Final[int] = 512 * 1024
 MAX_CSV_ROWS: Final[int] = 500
+MAX_DIAGNOSTIC_CSV_BYTES: Final[int] = 2 * 1024 * 1024
+MAX_DIAGNOSTIC_CSV_ROWS: Final[int] = 5_000
 MIN_FREE_DIAGNOSTIC_MATCHED_SITES: Final[int] = 10
 ALLOWED_EXTENSIONS: Final[frozenset[str]] = frozenset({".csv", ".txt"})
 _ACTIVE_APMD_STATUSES: Final[frozenset[str]] = frozenset({"OVERDUE", "OPEN", "SANCTIONED"})
@@ -262,7 +266,7 @@ class CsvImportService:
         Args:
             ctx: Authenticated caller context (active Free or paid workspace).
             filename: Untrusted client-supplied filename.
-            raw_bytes: Raw UTF-8 file payload capped at ``MAX_CSV_BYTES`` (512 KiB).
+            raw_bytes: Raw UTF-8 file payload capped at ``MAX_DIAGNOSTIC_CSV_BYTES`` (2 MiB).
 
         Returns:
             ``FreeCsvDiagnosticReport`` with aggregate coverage and guarded risk counts.
@@ -274,8 +278,8 @@ class CsvImportService:
         _require_active_workspace(ctx)
         safe_name = _sanitize_and_validate_filename(filename)
 
-        if len(raw_bytes) > MAX_CSV_BYTES:
-            msg = f"CSV upload exceeds maximum size of {MAX_CSV_BYTES} bytes."
+        if len(raw_bytes) > MAX_DIAGNOSTIC_CSV_BYTES:
+            msg = f"CSV upload exceeds maximum size of {MAX_DIAGNOSTIC_CSV_BYTES} bytes."
             raise ValidationError(msg)
         if b"\x00" in raw_bytes:
             msg = "Binary or null-byte payloads are not accepted in CSV uploads."
@@ -300,7 +304,7 @@ class CsvImportService:
 
         Args:
             ctx: Authenticated caller context (active Free or paid workspace).
-            text: UTF-8 CSV/SIRET text payload capped at ``MAX_CSV_BYTES`` (512 KiB).
+            text: UTF-8 CSV/SIRET text payload capped at ``MAX_DIAGNOSTIC_CSV_BYTES`` (2 MiB).
             filename: Logical display filename with ``.csv`` or ``.txt`` extension.
 
         Returns:
@@ -316,8 +320,8 @@ class CsvImportService:
         if "\x00" in text:
             msg = "Null bytes are not accepted in CSV text."
             raise ValidationError(msg)
-        if len(text.encode("utf-8")) > MAX_CSV_BYTES:
-            msg = f"CSV content exceeds maximum size of {MAX_CSV_BYTES} bytes."
+        if len(text.encode("utf-8")) > MAX_DIAGNOSTIC_CSV_BYTES:
+            msg = f"CSV content exceeds maximum size of {MAX_DIAGNOSTIC_CSV_BYTES} bytes."
             raise ValidationError(msg)
 
         cleaned_text = text.removeprefix("\ufeff")
@@ -446,7 +450,7 @@ class CsvImportService:
             msg = "CSV payload contains disallowed binary control characters."
             raise ValidationError(msg)
 
-        parsed_rows, valid_sirets = self._extract_rows(text)
+        parsed_rows, valid_sirets = self._extract_rows(text, max_rows=MAX_DIAGNOSTIC_CSV_ROWS)
         invalid_count = sum(1 for row in parsed_rows if row.normalized_siret is None)
 
         exact_by_siret: dict[str, SiteSummary] = (
@@ -519,8 +523,13 @@ class CsvImportService:
             lifted_count=lifted_count,
         )
 
-    def _extract_rows(self, text: str) -> tuple[list[_ParsedCsvRow], list[str]]:
-        """Extract data rows, skip optional SIRET header, and enforce 500-row cap."""
+    def _extract_rows(
+        self,
+        text: str,
+        *,
+        max_rows: int = MAX_CSV_ROWS,
+    ) -> tuple[list[_ParsedCsvRow], list[str]]:
+        """Extract data rows, skip optional SIRET header, and enforce ``max_rows`` cap."""
         non_empty: list[tuple[int, str]] = [
             (line_num, raw_line)
             for line_num, raw_line in enumerate(text.splitlines(), start=1)
@@ -533,8 +542,8 @@ class CsvImportService:
         start_idx = 1 if first_cells and _HEADER_SIRET_RE.fullmatch(first_cells[0].strip()) else 0
         data_lines = non_empty[start_idx:]
 
-        if len(data_lines) > MAX_CSV_ROWS:
-            msg = f"CSV exceeds maximum allowed limit of {MAX_CSV_ROWS} data rows."
+        if len(data_lines) > max_rows:
+            msg = f"CSV exceeds maximum allowed limit of {max_rows} data rows."
             raise ValidationError(msg)
 
         parsed_rows: list[_ParsedCsvRow] = []

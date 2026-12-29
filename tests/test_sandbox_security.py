@@ -280,13 +280,14 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "Veille réglementaire ICPE" in html
     assert "Portail de données Géorisques" not in html
     assert 'class="topbar-nav"' in html
+    assert 'href="/fr/diagnostic-icpe/">Diagnostic<' in html
     assert ">Intégration<" in html
     assert "Intégrations et API" not in html
     assert 'href="https://app.vigilsite.com/connexion?source=nav_login"' not in html
     assert 'href="https://app.vigilsite.com/connexion?source=nav_cta"' in html
     assert ">Accéder à la plateforme<" in html
     assert 'href="https://app.vigilsite.com/connexion?source=home_hero"' in html
-    assert 'href="https://app.vigilsite.com/connexion?source=home_angles"' in html
+    assert 'class="diag-inline-home-card"' in html
     assert 'href="https://app.vigilsite.com/connexion?source=home_contact_shortcut"' in html
     assert 'id="mobile-nav-drawer"' in html
     assert "Accueil (/)" not in html
@@ -326,23 +327,29 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
         in normalized_html
     )
     assert "Intégrer les actes structurés dans votre flux de travail." in normalized_html
-    # 4 Angles Morts (#capabilities) with canonical national census figures + OCR tooltip
+    # 4 Angles Morts (#capabilities) with concise rounded national census figures + OCR tooltip + H3
     assert 'id="capabilities"' in html
     assert 'id="ocr-tooltip-def"' in html
     assert 'role="tooltip"' in html
     for stat_token in (
         "56 886",
-        "6,2 %",
-        "3 821 / an",
-        "90,8 %",
+        "40 %",
+        "23 000",
+        "90 %",
         "3 544",
-        "64,3 %",
+        "64 %",
         "68,8 %",
         "9 416",
         "4 500 €/j",
         "45 000 € d'amende",
         "5,3 %",
         "187 sur 3 544",
+        "15 % en 1510",
+        "23 % en Seveso",
+        (
+            "Obtenez gratuitement le bilan d'exposition de votre parc "
+            "(sites ICPE, APMD, délais dépassés)."
+        ),
     ):
         assert stat_token in normalized_html, f"Missing national census figure: {stat_token!r}"
     assert "45 000 € · 4 500 €/j" not in normalized_html
@@ -836,8 +843,15 @@ def test_tarifs_page_enforces_strict_csp_scenario_r_pricing_and_faq_parity() -> 
 
 
 def test_diagnostic_icpe_page_enforces_strict_csp_deeplink_and_faq_parity() -> None:
-    """/fr/diagnostic-icpe/ enforces strict CSP, ?next=diagnostic deep-link, and 4-FAQ parity."""
+    """/fr/diagnostic-icpe/ enforces strict CSP, Layout B animation, ?next=diagnostic, and FAQ."""
     assert DIAGNOSTIC_HTML.is_file(), f"Missing static page: {DIAGNOSTIC_HTML}"
+    diag_js = SANDBOX_DIR / "assets" / "diagnostic.js"
+    assert diag_js.is_file(), f"Missing external CSP-strict animation script: {diag_js}"
+    js_src = diag_js.read_text(encoding="utf-8")
+    assert "innerHTML" not in js_src
+    assert "eval(" not in js_src
+    assert ".style." not in js_src
+
     html = DIAGNOSTIC_HTML.read_text(encoding="utf-8")
     normalized = " ".join(html.split())
 
@@ -854,15 +868,23 @@ def test_diagnostic_icpe_page_enforces_strict_csp_deeplink_and_faq_parity() -> N
     assert "varacca" not in html.lower()
     assert '<link rel="canonical" href="https://vigilsite.com/fr/diagnostic-icpe/" />' in html
     assert 'href="https://app.vigilsite.com/connexion?next=diagnostic"' in html
-    assert "/assets/tour/04-diagnostic-csv.webp" in html
+    assert '<script src="/assets/diagnostic.js" defer></script>' in html
+    assert 'class="diag-tool-hero"' in html
+    assert 'class="diag-intro-context"' in html
     assert "Évaluez l'exposition ICPE de votre portefeuille" in normalized
+    assert "Un bilan en moins d'une minute" in normalized
     assert "Siège ou établissement" in normalized
+    assert "Vue d'ensemble immédiate" in normalized
     assert "0 octet stocké" not in normalized
     assert "Capture réelle" not in normalized
+    assert "affichés dès 10 sites" not in normalized
+    assert "5 diagnostics / 24 h" not in normalized
+    assert "500 SIRET" not in normalized
+    assert "p. N" not in normalized
     assert "Email professionnel requis" in normalized
     assert "Email pro requis" not in normalized
 
-    # FAQPage JSON-LD parity with visible <summary> elements (4 items)
+    # FAQPage JSON-LD parity with visible <summary> elements (3 items)
     ld_match = re.search(
         r'<script type="application/ld\+json">(.*?)</script>',
         html,
@@ -878,7 +900,7 @@ def test_diagnostic_icpe_page_enforces_strict_csp_deeplink_and_faq_parity() -> N
         html,
         flags=re.DOTALL,
     )
-    assert len(ld_questions) == 4
+    assert len(ld_questions) == 3
     assert visible_summaries == ld_questions
 
 

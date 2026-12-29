@@ -295,18 +295,21 @@ def test_health_endpoint_head_methods_and_csv_diagnostic_body_cap(tmp_path: Path
         assert client.request("DELETE", "/connexion").status_code == 405
         assert client.head("/api/csv/diagnostic").status_code == 405
 
-        # Body size middleware: 100 KiB payload on /api/csv/diagnostic is NOT rejected 413
-        # (it reaches auth and returns 401), whereas > 544 KiB returns 413, and 100 KiB
-        # on /connexion returns 413.
-        medium_payload = b"a" * (100 * 1024)
+        # Body size middleware: 600 KiB payload on /api/csv/diagnostic is NOT rejected 413
+        # (2 MiB + 32 KiB cap; reaches auth -> 401), whereas > 2.08 MiB returns 413.
+        # /api/csv/preview remains capped at 544 KiB (600 KiB -> 413), and /connexion at 64 KiB.
+        medium_payload = b"a" * (600 * 1024)
         r_diag_ok_size = client.post("/api/csv/diagnostic", content=medium_payload)
         assert r_diag_ok_size.status_code != 413
 
-        huge_payload = b"a" * (600 * 1024)
+        r_preview_too_big = client.post("/api/csv/preview", content=medium_payload)
+        assert r_preview_too_big.status_code == 413
+
+        huge_payload = b"a" * (2 * 1024 * 1024 + 64 * 1024)
         r_diag_too_big = client.post("/api/csv/diagnostic", content=huge_payload)
         assert r_diag_too_big.status_code == 413
 
-        r_other_too_big = client.post("/connexion", content=medium_payload)
+        r_other_too_big = client.post("/connexion", content=b"a" * (100 * 1024))
         assert r_other_too_big.status_code == 413
 
         # Degraded /health returns 503 when catalog is absent.

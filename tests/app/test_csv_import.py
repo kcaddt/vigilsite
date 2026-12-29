@@ -24,6 +24,8 @@ from vigilsite.services.csv_import_service import (
     ALLOWED_EXTENSIONS,
     MAX_CSV_BYTES,
     MAX_CSV_ROWS,
+    MAX_DIAGNOSTIC_CSV_BYTES,
+    MAX_DIAGNOSTIC_CSV_ROWS,
     CsvImportService,
 )
 
@@ -320,3 +322,47 @@ class TestCsvPreviewClassificationAndAtomicConfirm:
         susp_ctx = _seed_ctx(tenant, "ws-susp-diag", tier="free", siret_limit=5, status="suspended")
         with pytest.raises(WorkspaceSuspendedError):
             svc.diagnostic_free_upload(susp_ctx, filename="s.csv", raw_bytes=b"89058387500020\n")
+
+    def test_free_diagnostic_allows_up_to_5000_rows_and_2mib_and_rejects_excess(
+        self, catalog: FakeCatalogRepository
+    ) -> None:
+        """Diagnostic allows up to 5 000 rows / 2 MiB while paid preview stays at 500 / 512 KiB."""
+        assert MAX_DIAGNOSTIC_CSV_ROWS == 5_000
+        assert MAX_DIAGNOSTIC_CSV_BYTES == 2 * 1024 * 1024
+        tenant = FakeTenantRepository()
+        ctx_free = _seed_ctx(tenant, "ws-free-5k", tier="free", siret_limit=5, member_limit=1)
+        svc = CsvImportService(tenant, catalog)
+
+        # 5 000 rows (~650 KiB > 512 KiB paid cap) succeeds in memory.
+        rows_5000 = ["SIRET;Nom;Adresse;Commune;CodePostal;Ref"] + [
+            (
+                f"100000000{idx:05d};Etablissement industriel numero {idx:05d};"
+                "12 Avenue de la Logistique Zone Industrielle Nord;59000;Lille;REF-ICPE"
+            )
+            for idx in range(5_000)
+        ]
+        payload_5000 = "\n".join(rows_5000).encode("utf-8")
+        assert len(payload_5000) > MAX_CSV_BYTES
+        assert len(payload_5000) < MAX_DIAGNOSTIC_CSV_BYTES
+
+        report = svc.diagnostic_free_upload(
+            ctx_free,
+            filename="grand_parc_5000.csv",
+            raw_bytes=payload_5000,
+        )
+        assert report.total_rows == 5_000
+        assert report.valid_sirets_count == 5_000
+        assert report.risk_suppressed_below_min_batch is True
+
+        # 5 001 rows fails closed with ValidationError.
+        rows_5001 = rows_5000 + ["10000000005000;Ligne en trop"]
+        with pytest.raises(ValidationError):
+            svc.diagnostic_free_text(ctx_free, filename="too_many.csv", text="\n".join(rows_5001))
+
+        # Payload > 2 MiB fails closed with ValidationError.
+        with pytest.raises(ValidationError):
+            svc.diagnostic_free_upload(
+                ctx_free,
+                filename="huge.csv",
+                raw_bytes=b"1" * (MAX_DIAGNOSTIC_CSV_BYTES + 1),
+            )

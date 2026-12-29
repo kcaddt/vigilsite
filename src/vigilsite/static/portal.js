@@ -3,6 +3,7 @@
   "use strict";
 
   var MAX_CSV_BYTES = 512 * 1024;
+  var MAX_DIAGNOSTIC_CSV_BYTES = 2 * 1024 * 1024;
   var ALLOWED_CSV_EXT = /\.(csv|txt)$/i;
   var CSV_STATUS_META = {
     READY: ["vs-badge-clear", "Reconnu ICPE"],
@@ -591,12 +592,12 @@
     var fd = new FormData();
     if (fileObj) {
       if (!ALLOWED_CSV_EXT.test(fileObj.name || "")) { showFreeDiagError("Seuls les fichiers .csv ou .txt sont acceptés."); return; }
-      if (fileObj.size > MAX_CSV_BYTES) { showFreeDiagError("Fichier trop volumineux (limite maximale : 512 Ko)."); return; }
+      if (fileObj.size > MAX_DIAGNOSTIC_CSV_BYTES) { showFreeDiagError("Fichier trop volumineux (limite maximale : 2 Mo)."); return; }
       fd.append("file", fileObj);
     } else {
       var pasted = $("free-diag-paste-input") ? $("free-diag-paste-input").value.trim() : "";
       if (!pasted) { showFreeDiagError("Déposez un fichier CSV ou collez au moins un numéro SIRET."); return; }
-      if (pasted.length > MAX_CSV_BYTES) { showFreeDiagError("Texte trop volumineux (limite maximale : 512 Ko)."); return; }
+      if (pasted.length > MAX_DIAGNOSTIC_CSV_BYTES) { showFreeDiagError("Texte trop volumineux (limite maximale : 2 Mo)."); return; }
       fd.append("raw_text", pasted);
       fd.append("filename", "diagnostic_siret.csv");
     }

@@ -47,7 +47,7 @@ from vigilsite.security.rate_limit import SlidingWindowRateLimiter
 from vigilsite.services.admin_service import AdminService
 from vigilsite.services.auth_service import AuthService
 from vigilsite.services.csv_import_service import (
-    MAX_CSV_BYTES,
+    MAX_DIAGNOSTIC_CSV_BYTES,
     MIN_FREE_DIAGNOSTIC_MATCHED_SITES,
     CsvImportService,
 )
@@ -674,17 +674,51 @@ def test_p1_9_free_csv_diagnostic_route_k_anonymity_rate_limit_and_zero_per_row_
     assert "retry-after" in blocked.headers
 
 
-def test_p1_9_free_csv_diagnostic_rejects_oversized_upload_413(
+def test_p1_9_free_csv_diagnostic_accepts_5000_rows_and_rejects_oversized_upload_413(
     web_stack: tuple[Any, ...],
 ) -> None:
-    """Oversized CSV (> 512 KiB) to /api/csv/diagnostic returns HTTP 413."""
+    """5 000-row (> 512 KiB) CSV succeeds on /api/csv/diagnostic; > 2 MiB returns HTTP 413."""
     client, _, sender, _, _, _ = web_stack
     csrf = _login_client(client, sender, "huge-diag@corp-diag.fr")
+
+    # 10 matched catalog sites + 4 990 additional valid SIRETs = 5 000 rows (~650 KiB).
+    lines_5k = (
+        ["SIRET;Libelle;Adresse;Commune;Ref"]
+        + [
+            (
+                f"{100000000 + i:09d}00015;Site ICPE catalogue {i:04d};"
+                "12 Avenue de la Logistique Zone Industrielle Nord;59000 Lille;REF-ICPE"
+            )
+            for i in range(10)
+        ]
+        + [
+            (
+                f"{200000000 + i:09d}00015;Etablissement tertiaire {i:04d};"
+                "45 Boulevard des Entreprises Parc Tertiaire Est;69000 Lyon;REF-AGENCE"
+            )
+            for i in range(4_990)
+        ]
+    )
+    payload_5k = "\n".join(lines_5k).encode("utf-8")
+    assert len(payload_5k) > 512 * 1024
+    assert len(payload_5k) < MAX_DIAGNOSTIC_CSV_BYTES
+
+    ok_resp = client.post(
+        "/api/csv/diagnostic",
+        headers={"X-CSRF-Token": csrf},
+        files={"file": ("parc_5000.csv", payload_5k, "text/csv")},
+    )
+    assert ok_resp.status_code == 200
+    body_5k = ok_resp.json()
+    assert body_5k["total_rows"] == 5_000
+    assert body_5k["matched_icpe_count"] == 10
+    assert body_5k["risk_suppressed_below_min_batch"] is False
+    assert body_5k["apmd_active_count"] == 6
 
     resp = client.post(
         "/api/csv/diagnostic",
         headers={"X-CSRF-Token": csrf},
-        files={"file": ("huge.csv", b"1" * (MAX_CSV_BYTES + 1), "text/csv")},
+        files={"file": ("huge.csv", b"1" * (MAX_DIAGNOSTIC_CSV_BYTES + 1), "text/csv")},
     )
     assert resp.status_code == 413
 

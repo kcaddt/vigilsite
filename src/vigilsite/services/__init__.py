@@ -13,6 +13,8 @@ from vigilsite.services.csv_import_service import (
     ALLOWED_EXTENSIONS,
     MAX_CSV_BYTES,
     MAX_CSV_ROWS,
+    MAX_DIAGNOSTIC_CSV_BYTES,
+    MAX_DIAGNOSTIC_CSV_ROWS,
     CsvImportService,
 )
 from vigilsite.services.digest_service import (
@@ -43,6 +45,8 @@ __all__ = [
     "DigestSettingsView",
     "MAX_CSV_BYTES",
     "MAX_CSV_ROWS",
+    "MAX_DIAGNOSTIC_CSV_BYTES",
+    "MAX_DIAGNOSTIC_CSV_ROWS",
     "PortfolioKpis",
     "PortfolioService",
     "PortfolioView",
