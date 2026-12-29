@@ -121,10 +121,9 @@
           </p>
         </div>
         <div class="vs-row shrink-0">
+          <button type="button" data-open-free-diag-modal="true" class="vs-btn vs-btn-secondary vs-focus">Diagnostic parc</button>
           {% if ctx.workspace.is_paid %}
             <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Importer CSV (lot)</button>
-          {% else %}
-            <button type="button" data-open-free-diag-modal="true" class="vs-btn vs-btn-secondary vs-focus">Tester mon parc (.csv)</button>
           {% endif %}
         </div>
       </div>
@@ -241,12 +240,13 @@
         <span>Vous disposez déjà d'une liste de SIRET au format tableur ?</span>
         <div class="vs-row">
           <a href="/static/modele_siret_vigilsite.csv" download class="vs-link-underline vs-focus">Modèle CSV</a>
+          <button type="button" data-open-free-diag-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Diagnostic parc</button>
           <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Importer CSV (lot)</button>
         </div>
       {% else %}
         <span>Vous suivez déjà plus de {{ ctx.workspace.siret_limit }} établissements industriels ou logistiques ?</span>
         <div class="vs-row">
-          <button type="button" data-open-free-diag-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Tester mon parc (.csv)</button>
+          <button type="button" data-open-free-diag-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Diagnostic parc</button>
           <a href="/offres?reason=quota" class="vs-link vs-focus">Voir les offres d'extension →</a>
         </div>
       {% endif %}
@@ -322,10 +322,9 @@
       </div>
 
       <div class="vs-row">
+        <button type="button" data-open-free-diag-modal="true" class="vs-btn vs-btn-secondary vs-focus">Diagnostic parc</button>
         {% if ctx.workspace.is_paid %}
           <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-secondary vs-focus">Importer CSV (lot)</button>
-        {% else %}
-          <button type="button" data-open-free-diag-modal="true" class="vs-btn vs-btn-secondary vs-focus">Tester mon parc (.csv)</button>
         {% endif %}
         <a href="/exports/sites.csv?q={{ query | default('') | urlencode }}&amp;status={{ status_filter | default('ALL') | urlencode }}&amp;dept={{ dept_filter | default('ALL') | urlencode }}&amp;sort={{ sort_by | default('URGENCY') | urlencode }}" class="vs-btn vs-btn-secondary vs-focus">
           Exporter les sites ({{ portfolio.total_filtered }}) (.csv)

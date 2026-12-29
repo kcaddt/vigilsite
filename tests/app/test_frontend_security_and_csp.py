@@ -840,9 +840,11 @@ def test_prelaunch_remediation_portal_ui_contracts() -> None:
         georisques_upstream_ok=False,
     )
     free_html = env.get_template("portfolio.html").render(**free_ctx)
+    assert 'id="sidebar-diagnostic-btn"' in free_html
     assert 'id="free-csv-diagnostic-modal"' in free_html
     assert "/static/modele_siret_vigilsite.csv" in free_html
-    assert "Tester mon parc (.csv)" in free_html
+    assert "Diagnostic parc" in free_html
+    assert "Passer à l'import en lot →" in free_html
     assert "arrêtés de mise en demeure récents (≥ 2025) archivés restent accessibles" in free_html
     assert "vs-inline-xl-only" in free_html
     assert 'data-auto-submit="true"' in free_html
@@ -863,7 +865,11 @@ def test_prelaunch_remediation_portal_ui_contracts() -> None:
     assert "Augmenter la capacité →" in paid_html
     assert "Sur cadrage" in paid_html
     assert ">Actif<" not in paid_html
-    assert 'id="free-csv-diagnostic-modal"' not in paid_html
+    assert 'id="sidebar-diagnostic-btn"' in paid_html
+    assert 'id="free-csv-diagnostic-modal"' in paid_html
+    assert 'id="batch-csv-modal"' in paid_html
+    assert "Diagnostic parc" in paid_html
+    assert "Augmenter le volume →" in paid_html
     assert "/static/modele_siret_vigilsite.csv" in paid_html
 
     # Paid empty onboarding omits Free wording and offers batch CSV import.

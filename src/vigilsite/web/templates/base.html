@@ -101,6 +101,18 @@
             </span>
           </a>
 
+          <button id="sidebar-diagnostic-btn" type="button" data-open-free-diag-modal="true" class="vs-nav-item vs-nav-btn vs-focus-light">
+            <span class="vs-nav-label">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true">
+                <path d="M2.5 13.5h11"></path>
+                <path d="M4.5 10.5V7.5"></path>
+                <path d="M8 10.5V4"></path>
+                <path d="M11.5 10.5V6"></path>
+              </svg>
+              <span class="truncate">Diagnostic parc</span>
+            </span>
+          </button>
+
           <div class="vs-nav-section">Intégrations</div>
 
           <a href="/connecteurs" class="vs-nav-item vs-focus-light {% if active_nav == 'connectors' %}vs-nav-active{% endif %}" {% if active_nav == 'connectors' %}aria-current="page"{% endif %}>
@@ -331,9 +343,8 @@
         <div class="vs-row">
           {% if ctx.workspace.is_paid %}
             <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Importer CSV (lot)</button>
-          {% else %}
-            <button type="button" data-open-free-diag-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Tester mon parc (.csv)</button>
           {% endif %}
+          <button type="button" data-open-free-diag-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Diagnostic parc</button>
         </div>
         <button id="catalog-batch-add-btn" type="button" class="vs-btn vs-btn-sm vs-btn-primary vs-btn-strong vs-focus" disabled>
           Ajouter la sélection
@@ -435,13 +446,14 @@
       </div>
     </div>
   </div>
-  {% else %}
-  <!-- MODAL: FREE READ-ONLY AGGREGATE CSV DIAGNOSTIC (k >= 10) -->
+  {% endif %}
+
+  <!-- MODAL: READ-ONLY AGGREGATE PORTFOLIO DIAGNOSTIC (ALL TIERS, k >= 10) -->
   <div id="free-csv-diagnostic-modal" class="vs-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="free-diag-title">
     <div class="vs-modal vs-modal-lg">
       <div class="vs-modal-head">
         <div class="min-w-0">
-          <h2 id="free-diag-title" class="vs-h2">Diagnostic CSV gratuit de votre parc</h2>
+          <h2 id="free-diag-title" class="vs-h2">Diagnostic parc</h2>
           <div id="free-diag-subtitle" class="vs-text-xs vs-text-muted">Analyse agrégée en lecture seule (jusqu'à 5 000 SIRET, 5 diagnostics / 24 h)</div>
         </div>
         <button id="close-free-diag-modal" type="button" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus shrink-0">Fermer</button>
@@ -514,6 +526,15 @@
 
           <div id="free-diag-suppressed-box" class="vs-alert-box vs-alert-warn vs-stack-sm hidden">
             <strong>Diagnostic de risque agrégé disponible à partir de 10 sites ICPE reconnus</strong>
+            {% if ctx.workspace.is_paid %}
+            <p class="vs-text-xs">
+              Les indicateurs agrégés de mises en demeure sont affichés dès 10 établissements ICPE reconnus dans un même lot. Ajoutez ces établissements à votre portefeuille ou importez-les en lot pour consulter leurs fiches détaillées.
+            </p>
+            <div class="vs-row">
+              <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-sm vs-btn-primary vs-focus">Importer CSV (lot)</button>
+              <button type="button" data-open-add-modal="true" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Ajouter un SIRET</button>
+            </div>
+            {% else %}
             <p class="vs-text-xs">
               Pour préserver le cadre d'évaluation gratuit, les indicateurs agrégés de mises en demeure sont affichés dès 10 établissements ICPE reconnus dans un même lot. Vous pouvez ajouter jusqu'à 5 SIRET directement dans votre portefeuille pour consulter leurs fiches détaillées, ou charger un lot d'au moins 10 sites ICPE.
             </p>
@@ -521,6 +542,7 @@
               <button type="button" data-open-add-modal="true" class="vs-btn vs-btn-sm vs-btn-primary vs-focus">Ajouter jusqu'à 5 SIRET</button>
               <a href="/offres?reason=csv_batch" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Voir les offres multi-sites →</a>
             </div>
+            {% endif %}
           </div>
 
           <div id="free-diag-risk-panel" class="vs-stack-sm hidden">
@@ -543,10 +565,20 @@
                 <div id="free-diag-lifted" class="vs-kpi-val vs-text-forest tabular-nums">0</div>
               </div>
             </div>
+            {% if ctx.workspace.is_paid %}
+            <div class="vs-alert-box vs-alert-clear vs-row-between">
+              <span>Mettez ces établissements sous veille nominative (fiches DREAL, PDF et alertes) ou étendez la capacité de votre espace.</span>
+              <div class="vs-row shrink-0">
+                <button type="button" data-open-csv-modal="true" class="vs-btn vs-btn-sm vs-btn-primary vs-btn-strong vs-focus">Importer CSV (lot)</button>
+                <a href="/offres?reason=quota" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Augmenter le volume →</a>
+              </div>
+            </div>
+            {% else %}
             <div class="vs-alert-box vs-alert-clear vs-row-between">
               <span>Débloquez l'import CSV en lot, les fiches DREAL nominatives et les alertes quotidiennes J+1 sur tout votre portefeuille.</span>
               <a href="/offres?reason=csv_batch" class="vs-btn vs-btn-sm vs-btn-primary vs-btn-strong vs-focus shrink-0">Passer à l'import en lot →</a>
             </div>
+            {% endif %}
           </div>
         </div>
 
@@ -557,7 +589,6 @@
       </div>
     </div>
   </div>
-  {% endif %}
 
   <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="vs-toast hidden"></div>
 </body>

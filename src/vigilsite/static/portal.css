@@ -342,6 +342,15 @@ button, input, select, textarea {
   color: var(--vs-surface);
 }
 
+.vs-nav-btn {
+  background-color: transparent;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .vs-nav-item.vs-nav-active {
   background-color: var(--vs-forest-nav-active);
   color: var(--vs-surface);

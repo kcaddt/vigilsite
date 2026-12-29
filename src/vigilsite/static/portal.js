@@ -91,6 +91,7 @@
   var lastModalTrigger = null;
   function openModal(modalEl, focusSel, triggerEl) {
     if (!modalEl) return;
+    if (sidebar && sidebar.classList.contains("is-open")) setMobileNav(false);
     if (activeModal && activeModal !== modalEl) activeModal.classList.add("hidden");
     lastModalTrigger = triggerEl || document.activeElement;
     activeModal = modalEl;
