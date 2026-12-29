@@ -14,7 +14,7 @@
   - Billing / Stripe checkout, free self-serve API keys / API rate-limiting middleware, multi-team RBAC, compliance remediation workflows, custom branded report builders, maps inside the authenticated portal, and **user-triggered live OCR or scraping** (serve strictly pre-indexed data).
 - **Mandatory Checkpoints:**
   - **Day-45 Distribution Check:** Verify GSC indexation, impressions growth, and `>= 1–2` off-site distribution pushes (`data.gouv.fr`, outbound, press/legal channels) to prevent false-negative "ghost town" verdicts.
-  - **Day-90 / Day-120 Go/Kill Gate:** `GO_GRADUATE` (enable billing & full MVP) iff **`>= 3` paid pilots or priced LOIs at `>= 300 EUR/mo`** (or `>= 1,500 EUR/yr`); otherwise `NO_GO_KILL` (halt crons, archive repo, log post-mortem in `daas-labs/docs/memory/graveyard_and_traps.md`).
+  - **Day-90 / Day-120 Go/Kill Gate:** `GO_GRADUATE` (enable billing & full MVP) iff **`>= 3` paid pilots or priced LOIs at `>= 900 EUR/yr`** (or `>= 90 EUR/mo`, aligned with Scenario R `Essentiel` 75/90 EUR entry tier); otherwise `NO_GO_KILL` (halt crons, archive repo, log post-mortem in `daas-labs/docs/memory/graveyard_and_traps.md`).
 
 ---
 
