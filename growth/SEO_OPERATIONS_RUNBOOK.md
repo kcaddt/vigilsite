@@ -1,7 +1,7 @@
 # VigilSite SEO, AI Visibility (GEO) & Wave 2 Operations Runbook
 
 > **Scope:** Post-deploy search engine registration, IndexNow automation, cookieless attribution verification, monthly AI visibility audit protocol, and post-`GO_GRADUATE` Wave 2 scale roadmap for `https://vigilsite.com/` (`01-vigilsite-icpe`).
-> **Canary PLG Guardrail (`90–120d`):** Wave 1 / Wave 1.5 storefront runs `100%` on static Cloudflare Workers Static Assets (`0 EUR` infra cost, `57` HTML files: **`46` indexed canonical URLs** in `sitemap.xml` — `3` root + `43` `/fr/` — plus `10` navigable `noindex, follow` `/fr/` hubs and `404.html`; `53` generated `/fr/` pages total after Wave 1.5 commit `53d2dcb`). A lightweight zero-billing Canary portal (`app.vigilsite.com`, `< 10 EUR/mo`, pre-indexed data only) is authorized per [`GEMINI.md`](../GEMINI.md); keep Stripe billing, heavy workflows, and paid ads disabled until Day-90/120 `GO_GRADUATE` (`>= 3` paid pilots or priced LOIs at `>= 300 EUR/mo`).
+> **Canary PLG Guardrail (`90–120d`):** Wave 2 storefront runs `100%` on static Cloudflare Workers Static Assets (`0 EUR` infra cost, `128` HTML files: **`94` indexed canonical URLs** in `sitemap.xml` — `3` root + `91` `/fr/` — plus `33` navigable `noindex, follow` `/fr/` hubs [`32` departments `6–24` sites under SEO-1 + `regularisation-suspension`] and `404.html`; `124` generated `/fr/` pages total after Wave 2 commit `95a4a5f`). A lightweight zero-billing Canary portal (`app.vigilsite.com`, `< 10 EUR/mo`, pre-indexed national `58k` catalog) is live per [`GEMINI.md`](../GEMINI.md); keep Stripe billing, heavy workflows, and paid ads disabled until Day-90/120 `GO_GRADUATE` (`>= 3` paid pilots or priced LOIs at `>= 300 EUR/mo`).
 > **Explicit Exclusions:** No LinkedIn posting calendar and no recurring newsletter cadence are part of this runbook.
 
 ---
@@ -27,7 +27,7 @@ curl -sI https://vigilsite.com/fr/page-inexistante-verification-404/ | head -n 5
 # 5. Verify robots.txt explicitly allows major search & AI retrieval crawlers + sitemap pointer
 curl -sS https://vigilsite.com/robots.txt
 
-# 6. Verify sitemap.xml exposes exactly 46 indexed canonical URLs
+# 6. Verify sitemap.xml exposes exactly 94 indexed canonical URLs
 curl -sS https://vigilsite.com/sitemap.xml | grep -c '<loc>'
 ```
 
@@ -35,14 +35,14 @@ curl -sS https://vigilsite.com/sitemap.xml | grep -c '<loc>'
 - `HTTP/2 200` on `/`, `/fr/etudes/barometre-apmd-icpe-2026/`, `/fr/icpe/`, and `/assets/fonts/InterVariable.woff2`.
 - `HTTP/2 404` on nonexistent paths (serving custom `404.html`).
 - `Cache-Control: public, max-age=31536000, immutable` on `/assets/fonts/*`.
-- `sitemap.xml` count equals `46` (`3` root + `1` Baromètre + `7` solutions/API/MCP + `7` pillar guides + `1` `/fr/icpe/` + `3` motifs + `16` rubriques + `8` departments; `10` navigable `noindex, follow` hubs and `404.html` are intentionally excluded).
+- `sitemap.xml` count equals `94` (`3` root + `1` Baromètre + `7` solutions/API/MCP + `7` pillar guides + `1` `/fr/icpe/` + `3` motifs + `16` rubriques + `56` departments `>= 25` sites under SEO-1; `33` navigable `noindex, follow` hubs and `404.html` are intentionally excluded).
 - `robots.txt` includes explicit `Allow: /` rules for `Bingbot`, `OAI-SearchBot`, `GPTBot`, `PerplexityBot`, `ClaudeBot`, `Claude-SearchBot`, `Google-Extended`, and `Applebot-Extended`.
 
 ---
 
 ## 2. Google Search Console (`vigilsite.com` Domain Property)
 
-> **Live Status (`2026-12-18`):** **Verified.** The `vigilsite.com` Domain Property is live in GSC (`TEST LIVE URL` green on `/fr/api/`). Keep the DNS `TXT` record permanently. Resubmit `sitemap.xml` after Wave 1.5 (`53d2dcb`) expanded canonical URLs from `36` to **`46`** (`+4` pillar guides, `+6` rubriques, `4` retargetings).
+> **Live Status (`2026-12-29`):** **Verified.** The `vigilsite.com` Domain Property is live in GSC (`TEST LIVE URL` green on `/fr/api/`). Keep the DNS `TXT` record permanently. Resubmit `sitemap.xml` after Wave 2 (`95a4a5f`) expanded canonical URLs from `46` to **`94`** (national `2025-2026` census Baromètre + SEO-1 `56` indexed departments `>= 25` sites).
 
 ### 2.1 Domain Property Verification via Cloudflare DNS `TXT` *(Reference — Completed)*
 
@@ -98,7 +98,7 @@ On a fresh domain, do not spam all 46 canonical URLs at once; manually inspect a
 
 ## 3. Bing Webmaster Tools & IndexNow (Critical for ChatGPT Search & Copilot)
 
-> **Live Status (`2026-12-18`):** **Verified & Active.** Bing Webmaster Tools is verified via Cloudflare `DNS only` `CNAME` (`9ead5e7b474bea4a5278ed89dd006205 -> verify.bing.com`). The static IndexNow key `39a3e3a631f5877505449bb18de08086` is committed (commit `85e09c4`) and live (`HTTP 200`); the Wave 1.5 `53d2dcb` `15`-URL batch (`4` new guides, `6` new rubriques, `4` retargeted pages, plus `/fr/icpe/`/`llms.txt`) was accepted (`HTTP 200` on `api.indexnow.org`).
+> **Live Status (`2026-12-29`):** **Verified & Active.** Bing Webmaster Tools is verified via Cloudflare `DNS only` `CNAME` (`9ead5e7b474bea4a5278ed89dd006205 -> verify.bing.com`). The static IndexNow key `39a3e3a631f5877505449bb18de08086` is committed (commit `85e09c4`) and live (`HTTP 200`); the Wave 2 (`95a4a5f`) full `95`-URL batch (`94` canonical sitemap URLs + `1` demoted `11-aude` `noindex, follow` URL) was accepted (`HTTP 200` on `api.indexnow.org` on `2026-12-29`).
 
 Bing Webmaster Tools is mandatory for Wave 1 because **ChatGPT Search** and **Microsoft Copilot** rely heavily on Bing's crawl index and IndexNow freshness notifications.
 
