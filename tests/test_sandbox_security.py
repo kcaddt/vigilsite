@@ -369,7 +369,7 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert "1 500 € HT" not in normalized_html
     assert 'class="pricing-oem-banner" href="/fr/tarifs/#oem"' in html
     assert (
-        "Des arrêtés lisibles en un coup d'œil et exploitables dès leur publication"
+        "Des arrêtés lisibles en un coup d'œil, exploitables dès leur publication"
         in normalized_html
     )
     assert "Synthèse automatique, alertes lundi, CSV et diagnostic gratuit." in normalized_html
