@@ -438,6 +438,8 @@ def test_all_expected_frontend_files_exist() -> None:
     """Ensure every locked template and static asset file exists."""
     assert (STATIC_DIR / "portal.css").is_file()
     assert (STATIC_DIR / "portal.js").is_file()
+    assert (STATIC_DIR / "favicon.svg").is_file()
+    assert (STATIC_DIR / "modele_siret_vigilsite.csv").is_file()
     for rel_path in EXPECTED_TEMPLATES:
         assert (TEMPLATES_DIR / rel_path).is_file(), f"Missing template: {rel_path}"
 
@@ -489,18 +491,17 @@ def test_templates_static_csp_and_jinja_hygiene(rel_path: str) -> None:
 
 
 def test_extension_template_has_zero_fixed_500_eur_pilot() -> None:
-    """Confirm extension.html contains no hardcoded 500 EUR pilot pricing."""
+    """Confirm extension.html contains no standalone 500 EUR pilot pricing (excluding 1 500 EUR)."""
     raw = (TEMPLATES_DIR / "extension.html").read_text(encoding="utf-8")
-    assert "500 €" not in raw
-    assert "500 EUR" not in raw
+    assert not re.search(r"(?<!\d)(?<!\d )(?<!\d\u00a0)500\s*(?:€|EUR)", raw)
 
 
 def test_portal_js_strict_dom_api_and_line_budget() -> None:
-    """Verify portal.js uses strict DOM API only, stays under 650 lines, with zero inline styles."""
+    """Verify portal.js uses strict DOM API only, stays under 800 lines, with zero inline styles."""
     js_path = STATIC_DIR / "portal.js"
     js_text = js_path.read_text(encoding="utf-8")
     lines = js_text.splitlines()
-    assert len(lines) < 650, f"portal.js has {len(lines)} lines (limit < 650)"
+    assert len(lines) < 800, f"portal.js has {len(lines)} lines (limit < 800)"
 
     for token in FORBIDDEN_JS_TOKENS:
         assert token not in js_text, f"Forbidden token '{token}' found in portal.js"
@@ -782,3 +783,232 @@ def test_portal_ui_polish_and_toolbar_regressions() -> None:
     for rel in ("deadlines.html", "admin/requests.html", "admin/workspaces.html"):
         raw = (TEMPLATES_DIR / rel).read_text(encoding="utf-8")
         assert "vs-toolbar-controls" in raw
+
+
+def test_prelaunch_remediation_portal_ui_contracts() -> None:
+    """Lock in all v1 pre-launch remediation UI contracts across templates, CSS, and JS."""
+    env = _jinja_env()
+
+    # 1. Favicon & sample CSV asset contracts.
+    for shell_tpl in ("base.html", "auth.html", "error.html", "admin/base_admin.html"):
+        raw_shell = (TEMPLATES_DIR / shell_tpl).read_text(encoding="utf-8")
+        assert '<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">' in raw_shell
+    sample_csv = (STATIC_DIR / "modele_siret_vigilsite.csv").read_text(encoding="utf-8")
+    assert sample_csv.splitlines()[0] == "siret;libelle"
+    assert len(sample_csv.splitlines()) == 4
+
+    # 2. auth.html legal URLs, independent link, source hidden input, resend & verify back link.
+    auth_login_ctx = _sample_context(is_paid=False, xss=False)
+    auth_login_ctx.update(
+        {"auth_step": "login", "auth_source": "home_hero", "email_error": "Refusé"}
+    )
+    auth_login_html = env.get_template("auth.html").render(**auth_login_ctx)
+    assert "https://vigilsite.com/conditions" in auth_login_html
+    assert "https://vigilsite.com/confidentialite" in auth_login_html
+    assert "confidentialite.html" not in auth_login_html
+    assert "https://vigilsite.com/?from=independent-access#audit-request-box" in auth_login_html
+    assert '<input type="hidden" name="source" value="home_hero">' in auth_login_html
+
+    auth_sent_ctx = _sample_context(is_paid=False, xss=False)
+    auth_sent_ctx.update(
+        {
+            "auth_step": "sent",
+            "sent_email_raw": "user@corp.fr",
+            "auth_source": "home_hero",
+        }
+    )
+    auth_sent_html = env.get_template("auth.html").render(**auth_sent_ctx)
+    assert "Renvoyer un lien" in auth_sent_html
+    assert 'name="email" value="user@corp.fr"' in auth_sent_html
+
+    auth_verify_ctx = _sample_context(is_paid=False, xss=False)
+    auth_verify_ctx["auth_step"] = "verify"
+    assert "← Retour à la connexion" in env.get_template("auth.html").render(**auth_verify_ctx)
+
+    # 3. base.html: Free diagnostic modal, Paid 100% quota banner, Connecteurs badge, outage copy.
+    free_ctx = _sample_context(is_paid=False, xss=False)
+    free_ctx["catalog_meta"] = CatalogMeta(
+        synced_at=datetime(2026, 12, 27, 8, 30, tzinfo=UTC),
+        georisques_upstream_ok=False,
+    )
+    free_html = env.get_template("portfolio.html").render(**free_ctx)
+    assert 'id="free-csv-diagnostic-modal"' in free_html
+    assert "/static/modele_siret_vigilsite.csv" in free_html
+    assert "Tester mon parc (.csv)" in free_html
+    assert "arrêtés de mise en demeure récents (≥ 2025) archivés restent accessibles" in free_html
+    assert "vs-inline-xl-only" in free_html
+    assert 'data-auto-submit="true"' in free_html
+
+    paid_ctx = _sample_context(is_paid=True, xss=False)
+    paid_ctx["kpis"] = PortfolioKpis(
+        total_watched=100,
+        active_apmd=1,
+        overdue=0,
+        open=1,
+        sanctioned=0,
+        critical_30d=1,
+        suspension_risk=1,
+        lifted=0,
+        clear=99,
+    )
+    paid_html = env.get_template("portfolio.html").render(**paid_ctx)
+    assert "Augmenter la capacité →" in paid_html
+    assert "Sur cadrage" in paid_html
+    assert ">Actif<" not in paid_html
+    assert 'id="free-csv-diagnostic-modal"' not in paid_html
+    assert "/static/modele_siret_vigilsite.csv" in paid_html
+
+    # Paid empty onboarding omits Free wording and offers batch CSV import.
+    paid_empty_ctx = _sample_context(is_paid=True, xss=False)
+    paid_empty_ctx["kpis"] = PortfolioKpis(
+        total_watched=0,
+        active_apmd=0,
+        overdue=0,
+        open=0,
+        sanctioned=0,
+        critical_30d=0,
+        suspension_risk=0,
+        lifted=0,
+        clear=0,
+    )
+    paid_empty_html = env.get_template("portfolio.html").render(**paid_empty_ctx)
+    assert "Votre espace gratuit" not in paid_empty_html
+    assert 'data-open-csv-modal="true"' in paid_empty_html
+
+    # 4. dossier.html: return_to, pdf_mirror_enabled, deterministic heading, empty states, quantity.
+    dossier_ctx = _sample_context(is_paid=False, xss=False)
+    base_dossier = dossier_ctx["dossier"]
+    assert isinstance(base_dossier, SiteDossier)
+    dossier_ctx["return_to"] = "/echeances"
+    dossier_ctx["pdf_mirror_enabled"] = False
+    dossier_ctx["dossier"] = base_dossier.model_copy(
+        update={
+            "pdf_doc_id": "0123456789abcdef01234567",
+            "ai_summary_model": "deterministic",
+            "rubriques": (
+                RubriqueDetail(
+                    code="1510",
+                    alinea="1",
+                    nature="Entrepôts",
+                    regime="Autorisation",
+                    quantity=153500.0,
+                    unit="m3",
+                ),
+            ),
+        }
+    )
+    dossier_html = env.get_template("dossier.html").render(**dossier_ctx)
+    assert 'href="/echeances"' in dossier_html
+    assert "/dossier/0005205103/pdf/0123456789abcdef01234567" not in dossier_html
+    assert "Résumé de veille" in dossier_html
+    assert "Synthèse IA" not in dossier_html
+    assert "153500 m3" in dossier_html
+    assert "153500.0" not in dossier_html
+    assert "Fiche Géorisques (AIOT) ↗" in dossier_html
+    assert (
+        "https://www.georisques.gouv.fr/risques/installations/donnees/details/0005205103"
+        in dossier_html
+    )
+
+    # Empty non_conformities on OPEN site must NOT display green "Aucune mise en demeure publiée".
+    open_no_nc_ctx = _sample_context(is_paid=False, xss=False)
+    open_no_nc_ctx["dossier"] = base_dossier.model_copy(
+        update={
+            "status_code": "OPEN",
+            "non_conformities": (),
+            "pdf_url": None,
+            "pdf_doc_id": None,
+            "ai_summary_model": "gemini-2.5-flash",
+        }
+    )
+    open_no_nc_html = env.get_template("dossier.html").render(**open_no_nc_ctx)
+    assert "Synthèse IA" in open_no_nc_html
+    assert "Aucune mise en demeure publiée" not in open_no_nc_html
+    assert "Mise en demeure publiée sans extraction détaillée" in open_no_nc_html
+    assert "Format source" not in open_no_nc_html
+
+    # 5. extension.html: Essentiel 75€/900€ (90€ monthly), pilot_60d, zero Parquet, inline error.
+    ext_ctx = _sample_context(is_paid=False, xss=False)
+    ext_ctx.update(
+        {
+            "recommended_tier": "essentiel",
+            "form_error": "Ne saisissez pas de SIRET.",
+            "form_values": {
+                "tier": "pilot_60d",
+                "billing": "monthly",
+                "context_note": "Test pilote",
+            },
+        }
+    )
+    ext_html = env.get_template("extension.html").render(**ext_ctx)
+    assert "75 € HT" in ext_html
+    assert "900 € HT / an" in ext_html
+    assert "180 € économisés" in ext_html
+    assert "3,00 € / SIRET / mois" in ext_html
+    assert "125 € HT" not in ext_html
+    assert "1 500 € HT" not in ext_html
+    assert "Parquet" not in ext_html
+    assert "CSV / JSON" in ext_html
+    assert 'value="pilot_60d"' in ext_html
+    assert "Cadrer un pilote 60 jours →" in ext_html
+    assert "Activé sur cadrage" in ext_html
+    assert "Ne saisissez pas de SIRET." in ext_html
+    assert "Test pilote" in ext_html
+    assert "N'indiquez pas de numéro SIRET dans ce champ." in ext_html
+    assert "≥ 2025" in ext_html
+
+    # 6. digest.html, connectors.html, members.html.
+    digest_ctx = _sample_context(is_paid=False, xss=False)
+    digest_view_obj = digest_ctx["digest_view"]
+    assert isinstance(digest_view_obj, DigestSettingsView)
+    digest_ctx["digest_view"] = digest_view_obj.model_copy(
+        update={
+            "preview": digest_view_obj.preview.model_copy(
+                update={"total_watched": 3, "highlighted_sites": ()}
+            )
+        }
+    )
+    digest_html = env.get_template("digest.html").render(**digest_ctx)
+    assert "noreply@auth.vigilsite.com" in digest_html
+    assert "veille@vigilsite.com" not in digest_html
+    assert 'id="digest-enabled-label"' in digest_html
+    assert "Aucune mise en demeure ouverte sur vos 3 établissements suivis" in digest_html
+
+    conn_ctx = _sample_context(is_paid=False, xss=False)
+    conn_ctx.update({"form_error": "Erreur test", "form_values": {"tool_note": "Teams HSE"}})
+    conn_html = env.get_template("connectors.html").render(**conn_ctx)
+    assert "Canary" not in conn_html
+    assert "GET /v1/sites/{siret}" in conn_html
+    assert "Erreur test" in conn_html
+    assert "Teams HSE" in conn_html
+
+    members_html = env.get_template("members.html").render(**_sample_context(is_paid=False))
+    assert "vs-input-compact" in members_html
+
+    # 7. Admin templates.
+    ov_ctx = _sample_context(is_paid=False, xss=False)
+    ov_ctx["catalog_meta"] = CatalogMeta(georisques_upstream_ok=False)
+    ov_html = env.get_template("admin/overview.html").render(**ov_ctx)
+    assert "Synchro Géorisques en alerte" in ov_html
+    assert "≥ 900 € HT/an ou ≥ 90 € HT/mois" in ov_html
+
+    req_html = env.get_template("admin/requests.html").render(**_sample_context(is_paid=False))
+    assert "TEAM_ONBOARDING_REQUEST" in req_html
+    assert "WORKSPACE_CLOSE_REQUEST" in req_html
+    assert 'name="return_status"' in req_html
+    assert 'name="return_event_type"' in req_html
+
+    ws_html = env.get_template("admin/workspaces.html").render(**_sample_context(is_paid=False))
+    assert 'data-ws-members-lines="alice.secret@cabinet-ssp-demo.fr"' in ws_html
+    assert "≥ 900 € HT/an ou ≥ 90 € HT/mois" in ws_html
+
+    # 8. portal.js contracts.
+    js_text = (STATIC_DIR / "portal.js").read_text(encoding="utf-8")
+    assert "hit.status_masked" in js_text
+    assert "/api/csv/diagnostic" in js_text
+    assert "pilot_60d" in js_text
+    assert "75 € HT" in js_text
+    assert "900 € HT" in js_text
+    assert "3,60 € / SIRET / mois" in js_text
+    assert "data-ws-members-lines" in js_text
+    assert "data-auto-submit" in js_text

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Connexion · VIGILSITE</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/portal.css{% if static_css_v %}?v={{ static_css_v }}{% endif %}">
 </head>
 <body>
@@ -53,7 +54,16 @@
                 <strong>Messagerie d'entreprise (Safe Links / Mimecast) :</strong> le lien ouvre une page de confirmation en un clic afin d'éviter qu'un filtre anti-phishing n'invalide votre accès avant ouverture.
               </div>
 
+              {% set resend_email = sent_email_raw | default('') or email_value | default('') %}
               <div class="vs-row">
+                {% if resend_email %}
+                <form method="post" action="/connexion" class="vs-inline-form">
+                  <input type="hidden" name="csrf_token" value="{{ anon_csrf_token }}">
+                  <input type="hidden" name="email" value="{{ resend_email }}">
+                  <input type="hidden" name="source" value="{{ auth_source | default('') }}">
+                  <button type="submit" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Renvoyer un lien</button>
+                </form>
+                {% endif %}
                 <a href="/connexion" class="vs-btn vs-btn-secondary vs-focus">Changer d'adresse</a>
               </div>
             </div>
@@ -87,6 +97,11 @@
                   Accéder à mon portefeuille →
                 </button>
               </form>
+            </div>
+
+            <div class="vs-auth-foot">
+              <a href="/connexion" class="vs-link vs-focus">← Retour à la connexion</a>
+              <a href="https://vigilsite.com/" target="_blank" rel="noopener noreferrer" class="vs-link vs-focus">Retour à vigilsite.com ↗</a>
             </div>
           </div>
 
@@ -190,6 +205,7 @@
 
               <form method="post" action="/connexion" class="vs-stack-md">
                 <input type="hidden" name="csrf_token" value="{{ anon_csrf_token }}">
+                <input type="hidden" name="source" value="{{ auth_source | default('') }}">
                 <div class="vs-stack-xs">
                   <label for="auth-email-input" class="vs-label">Adresse email professionnelle</label>
                   <input
@@ -208,7 +224,7 @@
                     <div>{{ email_error }}</div>
                     {% if show_independent_fallback %}
                     <div>
-                      <a href="https://vigilsite.com/#audit-request-box" target="_blank" rel="noopener noreferrer" class="vs-link-underline vs-focus">
+                      <a href="https://vigilsite.com/?from=independent-access#audit-request-box" target="_blank" rel="noopener noreferrer" class="vs-link-underline vs-focus">
                         Indépendant sans domaine dédié ? Contactez-nous ↗
                       </a>
                     </div>
@@ -223,9 +239,9 @@
 
                 <p class="vs-help">
                   En ouvrant un espace, vous acceptez nos
-                  <a href="https://vigilsite.com/confidentialite.html" target="_blank" rel="noopener noreferrer" class="vs-link-muted vs-focus">Conditions d'utilisation</a>
+                  <a href="https://vigilsite.com/conditions" target="_blank" rel="noopener noreferrer" class="vs-link-muted vs-focus">Conditions d'utilisation</a>
                   et notre
-                  <a href="https://vigilsite.com/confidentialite.html" target="_blank" rel="noopener noreferrer" class="vs-link-muted vs-focus">Politique de confidentialité</a>.
+                  <a href="https://vigilsite.com/confidentialite" target="_blank" rel="noopener noreferrer" class="vs-link-muted vs-focus">Politique de confidentialité</a>.
                 </p>
               </form>
             </div>

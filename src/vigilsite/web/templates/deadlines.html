@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% set georisques_prefix = 'https://www.georisques.gouv.fr/' %}
+{% set mirror_on = pdf_mirror_enabled | default(true) %}
 {% set cat_labels = {
   'FIRE_SAFETY_SPRINKLER': 'Sécurité incendie et extinction',
   'RETENTION_CONTAINMENT': 'Rétention et confinement',
@@ -59,7 +60,7 @@
             </div>
             <div class="vs-toolbar-controls">
               <label for="deadlines-dept-filter" class="sr-only">Filtrer les échéances par département</label>
-              <select id="deadlines-dept-filter" name="dept" class="vs-select vs-focus">
+              <select id="deadlines-dept-filter" name="dept" data-auto-submit="true" class="vs-select vs-focus">
                 <option value="ALL" {% if dept_filter == 'ALL' %}selected{% endif %}>Tous les dép.</option>
                 {% for code in available_depts %}
                 <option value="{{ code }}" {% if dept_filter == code %}selected{% endif %}>Dép. {{ code }}</option>
@@ -95,6 +96,17 @@
               <strong class="{% if dl.is_overdue %}vs-text-crit{% elif dl.days_remaining <= 30 %}vs-text-warn{% endif %}">
                 {{ dl.deadline_date.strftime('%d/%m/%Y') }}
               </strong>
+              <div class="vs-inline-xl-only">
+                {% if dl.is_overdue %}
+                  <span class="vs-badge vs-badge-crit">Dépassée ({{ dl.days_remaining | abs }} j)</span>
+                {% elif dl.days_remaining == 0 %}
+                  <span class="vs-badge vs-badge-crit">Aujourd'hui</span>
+                {% elif dl.days_remaining <= 30 %}
+                  <span class="vs-badge vs-badge-warn">J-{{ dl.days_remaining }}</span>
+                {% else %}
+                  <span class="vs-badge vs-badge-neutral">J-{{ dl.days_remaining }}</span>
+                {% endif %}
+              </div>
             </td>
             <td class="vs-col-xl tabular-nums">
               {% if dl.is_overdue %}
@@ -108,7 +120,7 @@
               {% endif %}
             </td>
             <td>
-              <a href="/dossier/{{ dl.site_id }}" class="vs-link vs-focus">{{ dl.site_name }}</a>
+              <a href="/dossier/{{ dl.site_id }}?return_to=/echeances" class="vs-link vs-focus">{{ dl.site_name }}</a>
               <div class="vs-text-xs vs-text-dim tabular-nums">
                 {% if dl.siret %}{{ dl.siret }} · {% endif %}{{ dl.city }} ({{ dl.dept }})
               </div>
@@ -119,7 +131,7 @@
             <td>
               <div><strong>{{ cat_labels.get(dl.primary_category, dl.primary_category) }}</strong></div>
               <div class="vs-text-muted">{{ dl.summary }}</div>
-              {% set dl_pdf_href = ('/dossier/' ~ dl.site_id ~ '/pdf/' ~ dl.pdf_doc_id) if dl.pdf_doc_id else (dl.pdf_url if (dl.pdf_url and dl.pdf_url.startswith(georisques_prefix)) else none) %}
+              {% set dl_pdf_href = ('/dossier/' ~ dl.site_id ~ '/pdf/' ~ dl.pdf_doc_id) if (dl.pdf_doc_id and mirror_on) else (dl.pdf_url if (dl.pdf_url and dl.pdf_url.startswith(georisques_prefix)) else none) %}
               {% if dl_pdf_href %}
               <div>
                 <a
@@ -134,7 +146,7 @@
               {% endif %}
             </td>
             <td class="vs-col-right">
-              <a href="/dossier/{{ dl.site_id }}" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Ouvrir →</a>
+              <a href="/dossier/{{ dl.site_id }}?return_to=/echeances" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Ouvrir →</a>
             </td>
           </tr>
           {% endfor %}
@@ -149,27 +161,30 @@
           <strong class="tabular-nums {% if dl.is_overdue %}vs-text-crit{% elif dl.days_remaining <= 30 %}vs-text-warn{% endif %}">
             {{ dl.deadline_date.strftime('%d/%m/%Y') }}
           </strong>
-          {% if dl.is_overdue %}
-            <span class="vs-badge vs-badge-crit">Dépassée ({{ dl.days_remaining | abs }} j)</span>
-          {% elif dl.days_remaining <= 30 %}
-            <span class="vs-badge vs-badge-warn">J-{{ dl.days_remaining }}</span>
-          {% else %}
-            <span class="vs-badge vs-badge-neutral">J-{{ dl.days_remaining }}</span>
-          {% endif %}
+          <div class="vs-row">
+            {% if dl.suspension_risk %}<span class="vs-badge vs-badge-crit">L.171-8 II</span>{% endif %}
+            {% if dl.is_overdue %}
+              <span class="vs-badge vs-badge-crit">Dépassée ({{ dl.days_remaining | abs }} j)</span>
+            {% elif dl.days_remaining <= 30 %}
+              <span class="vs-badge vs-badge-warn">J-{{ dl.days_remaining }}</span>
+            {% else %}
+              <span class="vs-badge vs-badge-neutral">J-{{ dl.days_remaining }}</span>
+            {% endif %}
+          </div>
         </div>
         <div>
-          <a href="/dossier/{{ dl.site_id }}" class="vs-link vs-text-sm vs-focus">{{ dl.site_name }}</a>
+          <a href="/dossier/{{ dl.site_id }}?return_to=/echeances" class="vs-link vs-text-sm vs-focus">{{ dl.site_name }}</a>
           <div class="vs-text-xs vs-text-dim tabular-nums">{% if dl.siret %}{{ dl.siret }} · {% endif %}{{ dl.city }} ({{ dl.dept }})</div>
         </div>
         <div class="vs-text-muted">{{ cat_labels.get(dl.primary_category, dl.primary_category) }}{% if dl.summary %} · {{ dl.summary }}{% endif %}</div>
         <div class="vs-row-between">
-          {% set dl_mob_pdf_href = ('/dossier/' ~ dl.site_id ~ '/pdf/' ~ dl.pdf_doc_id) if dl.pdf_doc_id else (dl.pdf_url if (dl.pdf_url and dl.pdf_url.startswith(georisques_prefix)) else none) %}
+          {% set dl_mob_pdf_href = ('/dossier/' ~ dl.site_id ~ '/pdf/' ~ dl.pdf_doc_id) if (dl.pdf_doc_id and mirror_on) else (dl.pdf_url if (dl.pdf_url and dl.pdf_url.startswith(georisques_prefix)) else none) %}
           {% if dl_mob_pdf_href %}
             <a href="{{ dl_mob_pdf_href }}{% if dl.source_pdf_page %}#page={{ dl.source_pdf_page }}{% endif %}" target="_blank" rel="noopener noreferrer" class="vs-link-underline vs-focus">PDF{% if dl.source_pdf_page %} p. {{ dl.source_pdf_page }}{% endif %} ↗</a>
           {% else %}
             <span></span>
           {% endif %}
-          <a href="/dossier/{{ dl.site_id }}" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Ouvrir →</a>
+          <a href="/dossier/{{ dl.site_id }}?return_to=/echeances" class="vs-btn vs-btn-sm vs-btn-secondary vs-focus">Ouvrir →</a>
         </div>
       </article>
       {% endfor %}

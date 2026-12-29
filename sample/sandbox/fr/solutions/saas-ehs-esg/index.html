@@ -112,10 +112,10 @@
         },
         {
           "@type": "Question",
-          "name": "Comment gérez-vous les PDF scannés ou mal encodés ?",
+          "name": "Comment gérez-vous les PDF scannés et les rapports d'inspection DREAL ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Chaque PDF passe d'abord par une détection de couche texte. Les arrêtés scannés (90,8 % des mises en demeure nationales) partent directement en OCR, et les PDF natifs dont l'extraction texte sort des caractères corrompus basculent automatiquement en OCR. Chaque constat inclut le lien direct vers le PDF officiel et le numéro de page pour vérification."
+            "text": "En v1, VigilSite applique un OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions — dont 90,8 % d'APMD scannés image) afin d'extraire catégories, délais, articles réglementaires et numéros de page. Les rapports d'inspection DREAL sont indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques (sans OCR en v1)."
           }
         },
         {
@@ -159,7 +159,18 @@
           <span class="brand-sep" aria-hidden="true">·</span>
           <span class="brand-tagline">Veille réglementaire ICPE</span>
         </div>
-        <a class="topbar-contact-link" href="/#sandbox">Accéder à la démo →</a>
+        <nav class="topbar-nav" aria-label="Navigation principale">
+          <a class="topbar-nav-link" href="/fr/tarifs/">Tarifs</a>
+          <a class="topbar-nav-link" href="/fr/icpe/">Observatoire</a>
+          <a class="topbar-nav-link" href="/fr/api/">API</a>
+        </nav>
+        <div class="topbar-actions">
+          <a class="topbar-login-link" href="https://app.vigilsite.com/connexion?source=seo_nav">Connexion</a>
+          <a
+            class="btn-primary topbar-cta"
+            href="https://app.vigilsite.com/connexion?source=seo_nav_cta"
+          >Espace gratuit</a>
+        </div>
       </div>
     </header>
 
@@ -196,7 +207,7 @@
           <p>En pratique, quatre contraintes reviennent systématiquement dès que l'on industrialise la collecte sur le référentiel français :</p>
           <ul class="prose-list">
             <li>Des arrêtés presque tous scannés : 90,8 % des mises en demeure nationales 2025-2026 (3 219 sur 3 544, environ 4 pages en moyenne) sont des images scannées sans couche texte. Sans OCR dédié, on ne récupère qu'un lien PDF.</li>
-            <li>Des PDF natifs parfois illisibles : même quand un rapport d'inspection DREAL contient du texte natif, des encodages de police cassés rendent l'extraction classique (<code>pdftotext</code>) inexploitable (6,8 % sur un lot contrôlé de 308 rapports) et imposent une détection qualité suivie d'une reprise OCR.</li>
+            <li>Périmètre OCR ciblé et transparent en v1 : VigilSite applique un OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) et indexe les rapports d'inspection DREAL par date avec lien vers le PDF officiel Géorisques (sans OCR en v1).</li>
             <li>Une collecte amont instable et sans historique : l'API Géorisques coupe ponctuellement les transferts volumineux (<code>IncompleteRead</code>) et écrase <code>date_maj</code> à chaque mise à jour sans conserver la première date de parution. Détecter un nouvel arrêté demande donc un polling régulier et une déduplication propre.</li>
             <li>Aucun statut consolidé : les inspections, mises en demeure, levées et sanctions sont publiées comme fichiers indépendants, sans calcul de l'état courant du site (en cours, échéance dépassée sans levée publiée, levé ou sanctionné).</li>
           </ul>
@@ -210,7 +221,7 @@
             <tbody>
             <tr><td>Clé d'entrée SIRET</td><td>Présent sur 92,86 % des 56 886 sites A et E, pas de contrôle batch dédié</td><td>Consultation par SIRET et audit batch jusqu'à 500 SIRET par requête</td></tr>
             <tr><td>Mises en demeure scannées (90,8 %)</td><td>Lien PDF image non indexé</td><td>10 catégories structurées, sévérité, délai, article visé et page PDF</td></tr>
-            <tr><td>Rapports d'inspection DREAL</td><td>Lien PDF brut, texte parfois corrompu</td><td>Détection des textes illisibles, reprise OCR et synthèse des constats</td></tr>
+            <tr><td>Rapports d'inspection DREAL</td><td>Lien PDF isolé sans frise consolidée</td><td>Indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques (sans OCR en v1)</td></tr>
             <tr><td>Statut administratif</td><td>Non calculé</td><td>Statut calculé d'après les arrêtés et levées publiés (<code>OPEN</code>, <code>OVERDUE</code>, <code>LIFTED</code>, <code>SANCTIONED</code>)</td></tr>
             <tr><td>Alertes sur portefeuille</td><td>Aucun webhook (polling requis)</td><td>Webhook <code>icpe.apmd.detected</code> signé HMAC-SHA256 dès détection</td></tr>
             <tr><td>Évolution européenne</td><td>Spécifique France</td><td>Modèle conçu pour s'étendre en Europe (<code>country_code</code>, <code>regime_framework</code>)</td></tr>
@@ -266,8 +277,8 @@
             <div class="faq-answer"><p>Oui. Les sources publiques amont (MTE / DREAL via Géorisques et DINUM via l'API Recherche d'entreprises) sont sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale sous réserve d'afficher la source, la date de mise à jour et de ne pas dénaturer les actes. Les données portent sur les personnes morales et sites industriels, sans emails ni téléphones (détail sur /confidentialite).</p></div>
           </details>
           <details class="faq-item">
-            <summary class="faq-summary">Comment gérez-vous les PDF scannés ou mal encodés ?</summary>
-            <div class="faq-answer"><p>Chaque PDF passe d'abord par une détection de couche texte. Les arrêtés scannés (90,8 % des mises en demeure nationales) partent directement en OCR, et les PDF natifs dont l'extraction texte sort des caractères corrompus basculent automatiquement en OCR. Chaque constat inclut le lien direct vers le PDF officiel et le numéro de page pour vérification.</p></div>
+            <summary class="faq-summary">Comment gérez-vous les PDF scannés et les rapports d'inspection DREAL ?</summary>
+            <div class="faq-answer"><p>En v1, VigilSite applique un OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions — dont 90,8 % d'APMD scannés image) afin d'extraire catégories, délais, articles réglementaires et numéros de page. Les rapports d'inspection DREAL sont indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques (sans OCR en v1).</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Le format est-il prêt pour d'autres pays européens ?</summary>
@@ -299,13 +310,13 @@
         <div class="container">
           <div class="seo-cta-box">
             <div class="seo-cta-copy">
-              <p class="eyebrow">INTÉGRATION · ÉDITEURS SAAS</p>
-              <h2 id="cta-heading" class="seo-section-heading">Tester le flux ICPE sur votre cas d'intégration</h2>
-              <p>Indiquez vos volumes de SIRET et votre mode d'intégration cible (REST batch, webhooks ou MCP) pour obtenir vos identifiants d'accès.</p>
+              <p class="eyebrow">LICENCE OEM · ÉDITEURS SAAS</p>
+              <h2 id="cta-heading" class="seo-section-heading">Intégrer le flux ICPE dans votre produit EHS ou ESG</h2>
+              <p>L'accès API, Webhooks et MCP est provisionné sur cadrage (licence OEM annuelle CSV ou JSON, sans clé libre-service). Indiquez vos volumes de SIRET pour cadrer votre intégration.</p>
             </div>
             <div class="seo-cta-actions">
-              <a class="btn-primary" href="/?from=solutions-saas#audit-request-box">Demander un accès API</a>
-              <a class="btn-secondary" href="/?tab=dev#sandbox">Voir un aperçu dans la démo</a>
+              <a class="btn-primary" href="/fr/tarifs/#oem">Consulter la licence OEM</a>
+              <a class="btn-secondary" href="/?from=solutions-saas#audit-request-box">Demander un cadrage API</a>
             </div>
           </div>
         </div>
@@ -339,6 +350,8 @@
             class="footer-directory"
             aria-label="Navigation et informations réglementaires"
           >
+            <a href="/fr/tarifs/">Tarifs</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/icpe/">Observatoire</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
@@ -352,6 +365,10 @@
             <a href="/fr/api/">API</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/mcp/">MCP</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/mentions-legales">Mentions légales</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/conditions">Conditions</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/confidentialite">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>

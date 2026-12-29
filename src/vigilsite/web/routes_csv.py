@@ -201,3 +201,85 @@ async def post_csv_confirm(
             "siret_limit": ctx.workspace.siret_limit,
         }
     )
+
+
+@router.post("/diagnostic")
+async def post_csv_diagnostic(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
+) -> JSONResponse:
+    """Run a read-only aggregate CSV diagnostic (accessible to Free & paid spaces).
+
+    Strictly memory-only (``<= 512 KiB``, ``<= 500`` rows), zero persistence,
+    zero per-row site details, k-anonymity guard (``k >= 10`` matched sites
+    before exposing aggregate risk counts), and ``5 / 24h`` per-workspace cap.
+    """
+    services = get_services(request)
+
+    verify_same_origin(
+        request.headers.get("origin"),
+        request.headers.get("referer"),
+        services.settings.normalized_app_base_url,
+    )
+
+    header_csrf = request.headers.get("x-csrf-token")
+    if header_csrf is not None:
+        verify_csrf_token(
+            header_csrf,
+            ctx.session.csrf_secret,
+            services.settings.csrf_secret,
+        )
+
+    _check_content_length_cap(request)
+
+    form = await request.form(
+        max_files=1,
+        max_fields=10,
+        max_part_size=MAX_CSV_BYTES,
+    )
+
+    if header_csrf is None:
+        raw_csrf = form.get("csrf_token")
+        form_csrf = raw_csrf if isinstance(raw_csrf, str) else None
+        verify_csrf_token(
+            form_csrf,
+            ctx.session.csrf_secret,
+            services.settings.csrf_secret,
+        )
+
+    enforce_api_rate_limit(
+        request,
+        scope="api:csv_diagnostic",
+        subject=ctx.workspace.workspace_id,
+        limit=5,
+        window_seconds=86_400,
+    )
+
+    csv_service = get_csv_import_service(request)
+    file_item = form.get("file")
+    if isinstance(file_item, UploadFile):
+        raw_bytes = await _read_bounded_upload(file_item)
+        report = csv_service.diagnostic_free_upload(
+            ctx,
+            filename=file_item.filename or "",
+            raw_bytes=raw_bytes,
+        )
+        return JSONResponse(report.model_dump(mode="json"))
+
+    raw_text_item = form.get("raw_text")
+    if isinstance(raw_text_item, str):
+        if len(raw_text_item.encode("utf-8")) > MAX_CSV_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail="Contenu trop volumineux (limite maximale : 512 Ko).",
+            )
+        filename_item = form.get("filename")
+        filename = (
+            filename_item.strip()
+            if isinstance(filename_item, str) and filename_item.strip()
+            else "diagnostic_siret.csv"
+        )
+        report = csv_service.diagnostic_free_text(ctx, text=raw_text_item, filename=filename)
+        return JSONResponse(report.model_dump(mode="json"))
+
+    raise ValidationError("Fournissez un fichier CSV/TXT ou une liste de SIRET.")

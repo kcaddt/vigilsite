@@ -159,7 +159,18 @@
           <span class="brand-sep" aria-hidden="true">·</span>
           <span class="brand-tagline">Veille réglementaire ICPE</span>
         </div>
-        <a class="topbar-contact-link" href="/#sandbox">Accéder à la démo →</a>
+        <nav class="topbar-nav" aria-label="Navigation principale">
+          <a class="topbar-nav-link" href="/fr/tarifs/">Tarifs</a>
+          <a class="topbar-nav-link" href="/fr/icpe/">Observatoire</a>
+          <a class="topbar-nav-link" href="/fr/api/">API</a>
+        </nav>
+        <div class="topbar-actions">
+          <a class="topbar-login-link" href="https://app.vigilsite.com/connexion?source=seo_nav">Connexion</a>
+          <a
+            class="btn-primary topbar-cta"
+            href="https://app.vigilsite.com/connexion?source=seo_nav_cta"
+          >Espace gratuit</a>
+        </div>
       </div>
     </header>
 
@@ -232,7 +243,7 @@
             <tr><td>Griefs et base textuelle</td><td>non_conformities[].category, severity, referenced_article, source_pdf_page</td><td>Contrôle rapide de la prescription visée (AM, APC, Code de l'environnement).</td></tr>
             <tr><td>Exposition procédurale</td><td>non_conformities[].compliance_deadline_date ; financial_exposure.suspension_risk, administrative_fine_eur, daily_astreinte_eur</td><td>Évaluation de l'urgence de régularisation et du risque de mesure L.171-8.</td></tr>
             <tr><td>Statut de publication</td><td>enforcement_status.code (OPEN, OVERDUE, LIFTED, SANCTIONED)</td><td>Vérification factuelle de l'existence d'un arrêté de levée publié sur Géorisques.</td></tr>
-            <tr><td>Trajectoire DREAL</td><td>site_stats, timeline[].ocr_summary (14 189 inspections et 25 342 actes recensés)</td><td>Appréciation de la récurrence des contrôles et du suivi proposé par l'inspecteur.</td></tr>
+            <tr><td>Trajectoire DREAL</td><td>site_stats, timeline[] (14 189 inspections indexées par date et 25 342 actes recensés)</td><td>Appréciation de la récurrence des contrôles avec lien direct vers chaque rapport PDF Géorisques (sans OCR des inspections en v1) et OCR structuré sur les arrêtés de police 2025-2026.</td></tr>
             </tbody>
           </table>
         </div>
@@ -299,13 +310,13 @@
         <div class="container">
           <div class="seo-cta-box">
             <div class="seo-cta-copy">
-              <p class="eyebrow">CADRAGE PILOTE · CABINETS D'AVOCATS</p>
+              <p class="eyebrow">ESPACE GRATUIT · CABINETS D'AVOCATS</p>
               <h2 id="cta-heading" class="seo-section-heading">Évaluer l'extraction sourcée sur vos cibles ICPE</h2>
-              <p>Testez la structuration par SIRET, avec citations d'articles et renvois à la page du PDF officiel, sur un périmètre représentatif de vos dossiers.</p>
+              <p>Ouvrez un espace gratuit jusqu'à 5 SIRET pour consulter les arrêtés sourcés à la page et l'historique DREAL, ou demandez un cadrage sur un périmètre dédié.</p>
             </div>
             <div class="seo-cta-actions">
-              <a class="btn-primary" href="/?from=solutions-avocats#audit-request-box">Demander un échantillon pilote</a>
-              <a class="btn-secondary" href="/?filter=SUSPENSION#sandbox">Voir les dossiers à risque L.171-8</a>
+              <a class="btn-primary" href="https://app.vigilsite.com/connexion?source=solutions-avocats">Ouvrir un espace gratuit (5 SIRET)</a>
+              <a class="btn-secondary" href="/?from=solutions-avocats#audit-request-box">Demander un cadrage dossier</a>
             </div>
           </div>
         </div>
@@ -339,6 +350,8 @@
             class="footer-directory"
             aria-label="Navigation et informations réglementaires"
           >
+            <a href="/fr/tarifs/">Tarifs</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/icpe/">Observatoire</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
@@ -352,6 +365,10 @@
             <a href="/fr/api/">API</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/mcp/">MCP</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/mentions-legales">Mentions légales</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/conditions">Conditions</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/confidentialite">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>

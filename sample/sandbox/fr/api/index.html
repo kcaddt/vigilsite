@@ -111,7 +111,7 @@
           "name": "Comment tester nos parseurs JSON en local ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Téléchargez /schemas/v1/industrial-regulatory-act.schema.json et /data/sample_250.json (250 établissements réels avec historique DREAL et synthèses d'inspections) pour valider votre désérialisation et vos types directement en local."
+            "text": "Téléchargez /schemas/v1/industrial-regulatory-act.schema.json et /data/sample_250.json (250 établissements réels avec historique chronologique DREAL et motifs d'arrêtés structurés) pour valider votre désérialisation et vos types directement en local."
           }
         },
         {
@@ -163,7 +163,18 @@
           <span class="brand-sep" aria-hidden="true">·</span>
           <span class="brand-tagline">Veille réglementaire ICPE</span>
         </div>
-        <a class="topbar-contact-link" href="/#sandbox">Accéder à la démo →</a>
+        <nav class="topbar-nav" aria-label="Navigation principale">
+          <a class="topbar-nav-link" href="/fr/tarifs/">Tarifs</a>
+          <a class="topbar-nav-link" href="/fr/icpe/">Observatoire</a>
+          <a class="topbar-nav-link" aria-current="page" href="/fr/api/">API</a>
+        </nav>
+        <div class="topbar-actions">
+          <a class="topbar-login-link" href="https://app.vigilsite.com/connexion?source=seo_nav">Connexion</a>
+          <a
+            class="btn-primary topbar-cta"
+            href="https://app.vigilsite.com/connexion?source=seo_nav_cta"
+          >Espace gratuit</a>
+        </div>
       </div>
     </header>
 
@@ -196,8 +207,8 @@
       <article class="prose-article">
         <section class="seo-section">
           <h2 class="seo-section-heading">Accès API et fichiers de spécification</h2>
-          <p>L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande. Contactez-nous pour obtenir vos identifiants d'accès et cadrer votre intégration.</p>
-          <p>Les endpoints REST, les événements Webhook et les outils MCP partagent les mêmes identifiants (<code>siret</code>, <code>siren</code>, <code>site_id</code>) ainsi que les mêmes statuts et catégories de non-conformité.</p>
+          <p>L'accès à l'API REST, aux webhooks et au serveur MCP est activé uniquement sur cadrage (il n'existe pas d'endpoint public en libre-service ni de génération autonome de clé API). Les exemples de requêtes vers <code>https://api.vigilsite.com/...</code> ci-dessous illustrent le contrat JSON cible provisionné sur demande. Pour évaluer le portail web sans attendre, un espace gratuit jusqu'à 5 SIRET est accessible sur <code>app.vigilsite.com</code>.</p>
+          <p>Périmètre d'extraction v1 : OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques (sans OCR en v1). Les endpoints REST, les événements Webhook et les outils MCP partagent les mêmes identifiants (<code>siret</code>, <code>siren</code>, <code>site_id</code>) ainsi que les mêmes statuts et catégories de non-conformité.</p>
           <ul class="prose-list">
             <li><a href="/schemas/openapi.json">Télécharger la spécification OpenAPI 3.1 (/schemas/openapi.json)</a></li>
             <li><a href="/schemas/v1/industrial-regulatory-act.schema.json">Consulter le JSON Schema d'un dossier (/schemas/v1/industrial-regulatory-act.schema.json)</a></li>
@@ -221,7 +232,7 @@
         </section>
         <section class="seo-section">
           <h2 class="seo-section-heading">Exemples de requêtes et réponse JSON</h2>
-          <p>Toutes les requêtes utilisent l'en-tête <code>Authorization: Bearer &lt;token&gt;</code>. Pour un audit multi-SIRET, <code>POST /v1/portfolios/batch</code> accepte un corps JSON typé plutôt que des paramètres d'URL.</p>
+          <p>Les commandes <code>cURL</code> vers <code>https://api.vigilsite.com/...</code> ci-dessous illustrent le contrat JSON activé sur demande (aucun endpoint public libre-service n'est ouvert sans cadrage préalable). Toutes les requêtes utilisent l'en-tête <code>Authorization: Bearer &lt;token&gt;</code>, et <code>POST /v1/portfolios/batch</code> accepte un corps JSON typé pour les audits multi-SIRET.</p>
           <div class="code-card">
             <div class="code-card-head"><span>cURL · Consultation par SIRET et contrôle batch</span></div>
             <pre class="code-block"><code># 1. Consultation d'un dossier ICPE par SIRET (14 chiffres)
@@ -351,7 +362,7 @@ curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Comment tester nos parseurs JSON en local ?</summary>
-            <div class="faq-answer"><p>Téléchargez /schemas/v1/industrial-regulatory-act.schema.json et /data/sample_250.json (250 établissements réels avec historique DREAL et synthèses d'inspections) pour valider votre désérialisation et vos types directement en local.</p></div>
+            <div class="faq-answer"><p>Téléchargez /schemas/v1/industrial-regulatory-act.schema.json et /data/sample_250.json (250 établissements réels avec historique chronologique DREAL et motifs d'arrêtés structurés) pour valider votre désérialisation et vos types directement en local.</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Comment vérifier la signature d'un webhook ?</summary>
@@ -387,13 +398,13 @@ curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
         <div class="container">
           <div class="seo-cta-box">
             <div class="seo-cta-copy">
-              <p class="eyebrow">ACCÈS · API ET WEBHOOKS</p>
+              <p class="eyebrow">ACCÈS SUR CADRAGE · API ET WEBHOOKS</p>
               <h2 id="cta-heading" class="seo-section-heading">Demander un accès API ou Webhook</h2>
-              <p>Précisez votre volumétrie de SIRET et le mode d'intégration souhaité (REST batch ou webhook) pour obtenir vos identifiants d'accès.</p>
+              <p>L'endpoint https://api.vigilsite.com est activé sur cadrage (zéro clé libre-service). Précisez votre volumétrie de SIRET et le mode d'intégration souhaité.</p>
             </div>
             <div class="seo-cta-actions">
               <a class="btn-primary" href="/?from=api#audit-request-box">Demander un accès API</a>
-              <a class="btn-secondary" href="/?tab=dev#sandbox">Voir un aperçu dans la démo</a>
+              <a class="btn-secondary" href="/fr/tarifs/#oem">Voir les tarifs et licence OEM</a>
             </div>
           </div>
         </div>
@@ -427,6 +438,8 @@ curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
             class="footer-directory"
             aria-label="Navigation et informations réglementaires"
           >
+            <a href="/fr/tarifs/">Tarifs</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/icpe/">Observatoire</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
@@ -440,6 +453,10 @@ curl -X POST "https://api.vigilsite.com/v1/portfolios/batch" \
             <a href="/fr/api/">API</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/mcp/">MCP</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/mentions-legales">Mentions légales</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/conditions">Conditions</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/confidentialite">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>

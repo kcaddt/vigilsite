@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Any
 
 SITE_BASE_URL = "https://vigilsite.com"
+APP_CONNEXION_URL = "https://app.vigilsite.com/connexion"
 DEFAULT_PUBLISHED_DATE = "2026-12-15"
 MIN_DEPARTMENT_SITES = 6
 MIN_INDEXABLE_DEPARTMENT_SITES = 8
@@ -184,6 +185,7 @@ _CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 _ISO_DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 _SIRET_RE = re.compile(r"^\d{14}$")
 _INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
+_SOURCE_SLUG_INVALID_RE = re.compile(r"[^a-z0-9_-]+")
 
 
 class SeoBuildError(ValueError):
@@ -4222,6 +4224,10 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
     og_type = "article" if meta.schema_type in {"Article", "TechArticle"} else "website"
     og_image_url = meta.og_image or f"{SITE_BASE_URL}/assets/og-image.png"
     robots_content = INDEX_ROBOTS if meta.indexable else NOINDEX_ROBOTS
+    obs_current = (
+        ' aria-current="page"' if meta.slug == "fr/icpe" or meta.slug.startswith("fr/icpe/") else ""
+    )
+    api_current = ' aria-current="page"' if meta.slug in {"fr/api", "fr/mcp"} else ""
 
     cta_section = f"\n{cta_html}\n" if cta_html else ""
     full_html = f"""<!DOCTYPE html>
@@ -4289,7 +4295,18 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
           <span class="brand-sep" aria-hidden="true">·</span>
           <span class="brand-tagline">Veille réglementaire ICPE</span>
         </div>
-        <a class="topbar-contact-link" href="/#sandbox">Accéder à la démo →</a>
+        <nav class="topbar-nav" aria-label="Navigation principale">
+          <a class="topbar-nav-link" href="/fr/tarifs/">Tarifs</a>
+          <a class="topbar-nav-link"{obs_current} href="/fr/icpe/">Observatoire</a>
+          <a class="topbar-nav-link"{api_current} href="/fr/api/">API</a>
+        </nav>
+        <div class="topbar-actions">
+          <a class="topbar-login-link" href="{APP_CONNEXION_URL}?source=seo_nav">Connexion</a>
+          <a
+            class="btn-primary topbar-cta"
+            href="{APP_CONNEXION_URL}?source=seo_nav_cta"
+          >Espace gratuit</a>
+        </div>
       </div>
     </header>
 
@@ -4327,6 +4344,8 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
             class="footer-directory"
             aria-label="Navigation et informations réglementaires"
           >
+            <a href="/fr/tarifs/">Tarifs</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/icpe/">Observatoire</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
@@ -4340,6 +4359,10 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
             <a href="/fr/api/">API</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/mcp/">MCP</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/mentions-legales">Mentions légales</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/conditions">Conditions</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/confidentialite">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>
@@ -4508,18 +4531,41 @@ def render_content_page(page_data: dict[str, Any]) -> tuple[PageMeta, str]:
     cta_raw = page_data.get("cta")
     if not isinstance(cta_raw, dict):
         raise SeoBuildError(f"[{slug}] Missing required 'cta' block.")
+    raw_primary_label = str(cta_raw.get("primary_label") or "").strip()
+    raw_primary_href = str(cta_raw.get("primary_href") or "").strip()
+    raw_secondary_label = (
+        str(cta_raw["secondary_label"]).strip() if cta_raw.get("secondary_label") else None
+    )
+    raw_secondary_href = (
+        str(cta_raw["secondary_href"]).strip() if cta_raw.get("secondary_href") else None
+    )
+    secondary_label: str | None
+    secondary_href: str | None
+    if slug.startswith("fr/guides/"):
+        # Track 1 editorial guides route primary CTA directly to the free 5-SIRET workspace.
+        guide_leaf = _SOURCE_SLUG_INVALID_RE.sub("-", slug.rsplit("/", 1)[-1].lower()).strip("-")
+        guide_source = f"guide-{guide_leaf}"[:48]
+        primary_label = "Ouvrir un espace gratuit (5 SIRET)"
+        primary_href = f"{APP_CONNEXION_URL}?source={guide_source}"
+        if raw_primary_href.startswith("/?from="):
+            secondary_label = "Demander un cadrage sur lot"
+            secondary_href = raw_primary_href
+        else:
+            secondary_label = "Voir les tarifs"
+            secondary_href = "/fr/tarifs/"
+    else:
+        primary_label = raw_primary_label
+        primary_href = raw_primary_href
+        secondary_label = raw_secondary_label
+        secondary_href = raw_secondary_href
     cta = CtaBlock(
         eyebrow=str(cta_raw.get("eyebrow") or "ACCÈS PILOTE").strip(),
         heading=str(cta_raw.get("heading") or "").strip(),
         copy=str(cta_raw.get("copy") or "").strip(),
-        primary_label=str(cta_raw.get("primary_label") or "").strip(),
-        primary_href=str(cta_raw.get("primary_href") or "").strip(),
-        secondary_label=(
-            str(cta_raw["secondary_label"]).strip() if cta_raw.get("secondary_label") else None
-        ),
-        secondary_href=(
-            str(cta_raw["secondary_href"]).strip() if cta_raw.get("secondary_href") else None
-        ),
+        primary_label=primary_label,
+        primary_href=primary_href,
+        secondary_label=secondary_label,
+        secondary_href=secondary_href,
     )
 
     main_node: dict[str, Any] = {
@@ -4815,16 +4861,16 @@ def _render_national_barometre_page(
     )
 
     cta = CtaBlock(
-        eyebrow="VEILLE NATIONALE PAR SIRET",
+        eyebrow="ESPACE GRATUIT · VEILLE NATIONALE PAR SIRET",
         heading="Surveiller automatiquement votre portefeuille d'établissements ICPE",
         copy=(
-            "Consultez la carte interactive sur le site vitrine ou transmettez votre liste de "
-            "SIRET pour tester la détection des arrêtés et le suivi des échéances."
+            "Ouvrez un espace gratuit jusqu'à 5 SIRET (alertes hebdomadaires, exports CSV et "
+            "diagnostic CSV agrégé), ou demandez un cadrage sur votre portefeuille."
         ),
-        primary_label="Tester sur une liste de SIRET",
-        primary_href="/?from=barometre#audit-request-box",
-        secondary_label="Explorer la carte interactive",
-        secondary_href="/?tab=map#sandbox",
+        primary_label="Ouvrir un espace gratuit (5 SIRET)",
+        primary_href=f"{APP_CONNEXION_URL}?source=barometre",
+        secondary_label="Voir les tarifs ou demander un cadrage",
+        secondary_href="/?from=barometre#audit-request-box",
     )
 
     other_depts_note = (
@@ -4977,7 +5023,9 @@ def _render_national_barometre_page(
                 f"métropolitaine ({_fmt_int(metrics.national_ae_sites_total)} installations) est "
                 "indexé, puis tous les arrêtés préfectoraux d'exécution publiés en 2025-2026 "
                 "(mises en demeure, levées, sanctions, mesures d'urgence) sont structurés par "
-                "OCR. Les tables ouvertes ci-dessous contiennent exclusivement des agrégats "
+                "OCR ; les rapports d'inspection DREAL sont indexés par date avec lien vers le "
+                "PDF officiel Géorisques (sans OCR en v1). Les tables ouvertes ci-dessous "
+                "contiennent exclusivement des agrégats "
                 "anonymisés sans nom d'entreprise, sans SIRET et sans donnée personnelle."
                 "</p>\n"
                 '          <h3 class="seo-subsection-heading">'
@@ -5360,16 +5408,15 @@ def render_barometre_page(
     )
 
     cta = CtaBlock(
-        eyebrow="EXPLORATION ET RÉUTILISATION",
-        heading="Explorer l'échantillon ou tester un périmètre d'établissements",
+        eyebrow="ESPACE GRATUIT · EXPLORATION ET RÉUTILISATION",
+        heading="Surveiller vos premiers SIRET ou demander un cadrage",
         copy=(
-            "Consultez les 250 établissements de l'étude sur la carte interactive (avec liens "
-            "directs vers les arrêtés PDF sur Géorisques), ou signalez un besoin d'extraction "
-            "sur une liste de SIRET."
+            "Ouvrez un espace gratuit jusqu'à 5 SIRET (alertes hebdomadaires, exports CSV et "
+            "diagnostic CSV agrégé), ou transmettez un besoin de cadrage sur votre portefeuille."
         ),
-        primary_label="Explorer la carte (250 établissements)",
-        primary_href="/?tab=map#sandbox",
-        secondary_label="Tester sur une liste de SIRET",
+        primary_label="Ouvrir un espace gratuit (5 SIRET)",
+        primary_href=f"{APP_CONNEXION_URL}?source=barometre",
+        secondary_label="Demander un cadrage sur lot",
         secondary_href="/?from=barometre#audit-request-box",
     )
 
@@ -5424,11 +5471,9 @@ def render_barometre_page(
                 "</p>\n"
                 f"{pool_table}\n"
                 '          <aside class="callout-rail"><p>'
-                "Parmi les documents natifs contrôlés en complément des 250 APMD principaux, "
-                "21 sur 308 rapports d'inspection DREAL natifs, soit 6,8 % (21 sur 311 documents "
-                "PDF natifs en incluant 3 arrêtés de levée), présentaient une table de polices "
-                "ToUnicode corrompue empêchant une extraction directe par pdftotext. Cette mesure "
-                "a été réalisée directement sur les PDF téléchargés depuis Géorisques."
+                "Périmètre d'extraction v1 : OCR structuré sur les arrêtés de police 2025-2026 "
+                "(mises en demeure, levées, sanctions) ; rapports d'inspection DREAL indexés par "
+                "date avec lien vers le PDF officiel Géorisques (sans OCR en v1)."
                 "</p></aside>\n"
                 "        </section>\n\n"
                 '        <section class="seo-section">\n'
@@ -5591,8 +5636,7 @@ def render_barometre_page(
                 "(effectifs, catégories, délais, rubriques, départements) sont publiés dans les "
                 "tables ouvertes ci-dessous sans nom d'entreprise, sans SIRET et sans donnée "
                 "personnelle ; la ventilation en neuf sous-thèmes des 96 constats « Autres "
-                "prescriptions techniques » et le décompte ToUnicode (21 sur 308 rapports "
-                "d'inspection DREAL natifs) relèvent de contrôles complémentaires documentés "
+                "prescriptions techniques » relève de contrôles complémentaires documentés "
                 "dans l'étude."
                 "</p>\n"
                 '          <h3 class="seo-subsection-heading">'
@@ -5913,24 +5957,20 @@ def _render_observatory_master(
     )
 
     cta = CtaBlock(
-        eyebrow="VEILLE PAR PORTEFEUILLE SIRET",
+        eyebrow="ESPACE GRATUIT · VEILLE PAR PORTEFEUILLE SIRET",
         heading=(
             "Passer des agrégats nationaux au suivi de vos sites"
             if metrics.is_exhaustive_census
             else "Passer des agrégats exploratoires au suivi de vos sites"
         ),
         copy=(
-            "Transmettez un échantillon de SIRET (actifs industriels, entrepôts 1510 ou cibles "
-            "d'audit) pour tester la détection des arrêtés et le suivi des échéances."
+            "Ouvrez un espace gratuit jusqu'à 5 SIRET (alertes hebdomadaires, exports CSV et "
+            "diagnostic CSV agrégé), ou demandez un cadrage sur votre portefeuille."
         ),
-        primary_label="Tester sur votre liste de SIRET",
-        primary_href="/?from=observatoire#audit-request-box",
-        secondary_label=(
-            "Explorer la carte interactive"
-            if metrics.is_exhaustive_census
-            else "Explorer la carte (250 établissements)"
-        ),
-        secondary_href="/#sandbox",
+        primary_label="Ouvrir un espace gratuit (5 SIRET)",
+        primary_href=f"{APP_CONNEXION_URL}?source=observatoire",
+        secondary_label="Voir les tarifs ou demander un cadrage",
+        secondary_href="/?from=observatoire#audit-request-box",
     )
 
     obs_lead = (
@@ -6298,21 +6338,16 @@ def _render_motif_hub(
     )
 
     cta = CtaBlock(
-        eyebrow="ALERTES PAR MOTIF DE RISQUE",
+        eyebrow="ESPACE GRATUIT · ALERTES PAR MOTIF DE RISQUE",
         heading=f"Détecter les arrêtés « {spec.short_label_fr} » sur vos SIRET",
         copy=(
-            "Recevez uniquement les mises en demeure pertinentes pour votre politique de "
-            "souscription, de gestion d'actifs, de due diligence ou de veille juridique et "
-            "contentieuse."
+            "Ouvrez un espace gratuit jusqu'à 5 SIRET pour suivre les mises en demeure "
+            "pertinentes sur votre portefeuille, ou demandez un cadrage dédié."
         ),
-        primary_label="Configurer un test pilote",
-        primary_href=f"/?from=obs-motif-{motif.key.lower()}#audit-request-box",
-        secondary_label=(
-            "Explorer les dossiers sur ce motif"
-            if metrics.is_exhaustive_census
-            else "Filtrer les 250 établissements sur ce motif"
-        ),
-        secondary_href=f"/?filter={spec.filter_param}#sandbox",
+        primary_label="Ouvrir un espace gratuit (5 SIRET)",
+        primary_href=f"{APP_CONNEXION_URL}?source=obs-motif-{motif.key.lower()}",
+        secondary_label="Demander un cadrage sur lot",
+        secondary_href=f"/?from=obs-motif-{motif.key.lower()}#audit-request-box",
     )
 
     motif_sites_txt = fr_count(
@@ -6782,16 +6817,16 @@ def _render_rubrique_hub(
     )
 
     cta = CtaBlock(
-        eyebrow=f"SURVEILLANCE RUBRIQUE {rubrique.code}",
+        eyebrow=f"ESPACE GRATUIT · SURVEILLANCE RUBRIQUE {rubrique.code}",
         heading=f"Suivre vos établissements classés rubrique {rubrique.code}",
         copy=(
-            "Identifiez les arrêtés de mise en demeure, prescriptions techniques et délais "
-            "applicables à vos sites sans dépouillement manuel des PDF scannés."
+            "Ouvrez un espace gratuit jusqu'à 5 SIRET pour suivre les arrêtés de mise en "
+            "demeure, prescriptions techniques et délais sans dépouillement manuel des PDF."
         ),
-        primary_label=f"Tester sur vos SIRET {rubrique.code}",
-        primary_href=f"/?from=obs-rubrique-{rubrique.code}#audit-request-box",
-        secondary_label="Explorer les exemples associés",
-        secondary_href=f"/?filter={rubrique.filter_param}#sandbox",
+        primary_label="Ouvrir un espace gratuit (5 SIRET)",
+        primary_href=f"{APP_CONNEXION_URL}?source=obs-rubrique-{rubrique.code}",
+        secondary_label="Demander un cadrage sur lot",
+        secondary_href=f"/?from=obs-rubrique-{rubrique.code}#audit-request-box",
     )
 
     body_html = "\n\n".join(
@@ -7301,17 +7336,16 @@ def _render_department_hub(
     )
 
     cta = CtaBlock(
-        eyebrow=f"VEILLE TERRITORIALE · DÉPARTEMENT {dept.code}",
+        eyebrow=f"ESPACE GRATUIT · VEILLE TERRITORIALE ({dept.code})",
         heading=f"Surveiller vos SIRET ICPE {dept.in_fr} ({dept.code})",
         copy=(
-            f"Recevez les nouveaux arrêtés préfectoraux (instructions {dept.dreal_authority}) "
-            "publiés sur Géorisques et suivez l'évolution des échéances et levées sur vos "
-            "établissements."
+            f"Ouvrez un espace gratuit jusqu'à 5 SIRET pour suivre les arrêtés préfectoraux "
+            f"(instructions {dept.dreal_authority}), échéances et levées sur vos établissements."
         ),
-        primary_label=f"Tester sur vos SIRET ({dept.code})",
-        primary_href=f"/?from=obs-dept-{dept.code}#audit-request-box",
-        secondary_label=f"Filtrer le département {dept.code} sur la carte",
-        secondary_href=f"/?q={dept.code}#sandbox",
+        primary_label="Ouvrir un espace gratuit (5 SIRET)",
+        primary_href=f"{APP_CONNEXION_URL}?source=obs-dept-{dept.code.lower()}",
+        secondary_label="Demander un cadrage sur lot",
+        secondary_href=f"/?from=obs-dept-{dept.code.lower()}#audit-request-box",
     )
 
     small_n_note_html = ""
@@ -7824,7 +7858,10 @@ def export_datagouv_tidy_csvs(
             "unit": "documents_pdf",
             "denominator_label": cohort_denom,
             "snapshot_date": snap,
-            "scope_note": "Rapports d'inspection récents, arrêtés de levée et sanction",
+            "scope_note": (
+                "Arrêtés de police complémentaires 2025-2026 (levées et sanctions) ; "
+                "rapports d'inspection DREAL indexés par date sans OCR en v1"
+            ),
         },
         {
             "metric_code": "COMPLEMENTARY_OCR_SITES",
@@ -8561,6 +8598,11 @@ def export_datagouv_aggregates(
                     f"{metrics.truly_unspecified_deadline_ncs_count} prescriptions sans délai "
                     "chiffré."
                 ),
+                "ocr_scope_note": (
+                    "OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, "
+                    "sanctions) ; rapports d'inspection DREAL indexés par date avec lien vers le "
+                    "PDF officiel Géorisques (sans OCR en v1)."
+                ),
                 "privacy_threshold_note": (
                     f"Seuls les {len(metrics.top_departments)} départements comptant au moins "
                     f"{MIN_DEPARTMENT_SITES} établissements sont détaillés individuellement "
@@ -8599,11 +8641,10 @@ def export_datagouv_aggregates(
                     f"{metrics.truly_unspecified_deadline_ncs_count} prescriptions sans délai "
                     "chiffré."
                 ),
-                "c_map_provenance_note": (
-                    "En complément des 250 APMD principaux, 21 sur 308 rapports d'inspection "
-                    "DREAL natifs (6,8 % ; 21 sur 311 documents PDF natifs incluant 3 arrêtés de "
-                    "levée) comportaient une table de polices ToUnicode corrompue, mesurée "
-                    "directement sur les PDF téléchargés depuis Géorisques."
+                "ocr_scope_note": (
+                    "OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, "
+                    "sanctions) ; rapports d'inspection DREAL indexés par date avec lien vers le "
+                    "PDF officiel Géorisques (sans OCR en v1)."
                 ),
                 "admin_hub_composition_note": (
                     "La catégorie OTHER (96 non-conformités sur 62 établissements : POI, ESP, "
@@ -8939,9 +8980,10 @@ def write_llms_txt(
             "(Article L.171-8 of the French Environmental Code) with exact PDF page citations."
         ),
         (
-            "3. **Reverse-chronological timeline and Level 2 OCR summaries** "
-            '(`"Historique des contrôles et arrêtés"`): DREAL inspections, formal notices, '
-            "lifting orders, and sanctions linked directly to official Géorisques HTTPS PDFs."
+            "3. **Reverse-chronological timeline and enforcement-act OCR** "
+            '(`"Historique des contrôles et arrêtés"`): structured OCR on 2025-2026 enforcement '
+            "orders (APMD, lifting orders, sanctions); DREAL inspection reports date-indexed "
+            "with direct links to official Géorisques HTTPS PDFs (no inspection OCR in v1)."
         ),
         (
             "4. **Authorized ICPE rubriques and quantified capacities** "
@@ -8956,7 +8998,10 @@ def write_llms_txt(
         "",
         (
             f"- **National ICPE census:** {metrics.national_ae_sites_total:,} metropolitan "
-            "Autorisation and Enregistrement sites indexed from API Géorisques."
+            "Autorisation and Enregistrement sites indexed from API Géorisques "
+            f"({metrics.pool_siret_fill_rate_pct:.2f}% with valid 14-digit SIRET; 58,160 total "
+            "catalog sites including DROM-COM). MTE national baselines: 3,821 APMD/year (2024) "
+            "and 25,920 DREAL inspections (2025)."
             if metrics.is_exhaustive_census
             else (
                 f"- **Upstream pool scanned:** {metrics.pool_sites_scanned:,} metropolitan ICPE "
@@ -9014,15 +9059,18 @@ def write_llms_txt(
         ),
         (
             f"- **Structured findings:** {metrics.total_non_conformities:,} extracted "
-            f"non-conformities ({metrics.ncs_per_site:.2f}/site), "
+            f"non-conformities ({metrics.ncs_per_site:.2f}/site; "
+            f"{metrics.short_deadline_ncs_pct:.1f}% deadlines <= 3 months), "
             f"{metrics.suspension_risk_count:,}/{metrics.total_sites:,} "
-            f"({metrics.suspension_risk_pct:.1f}%) citing L.171-8 suspension risk, "
+            f"({metrics.suspension_risk_pct:.1f}%) citing L.171-8 II suspension risk, "
             f"{metrics.overdue_count:,} OVERDUE ({metrics.overdue_pct:.1f}%, earliest deadline "
             "passed with no lifting order published on Géorisques — not proof of ongoing "
             "violation), "
             f"{metrics.open_count:,} OPEN ({metrics.open_pct:.1f}%), "
             f"{metrics.lifted_count:,} LIFTED ({metrics.lifted_pct:.1f}%), "
-            f"{metrics.sanctioned_count:,} SANCTIONED."
+            f"{metrics.sanctioned_count:,} SANCTIONED. "
+            "Scope v1: structured OCR on 2025-2026 enforcement orders (APMD, lifting, sanctions); "
+            "DREAL inspection reports date-indexed with official Géorisques PDF links (no OCR)."
             if metrics.is_exhaustive_census
             else (
                 f"- **Structured findings:** {metrics.total_non_conformities:,} extracted "
@@ -9061,6 +9109,19 @@ def write_llms_txt(
         "",
         "## Interactive Portal and Open Data",
         "",
+        (
+            f"- [Authenticated Free Monitoring Portal (Espace gratuit jusqu'à 5 SIRET)]"
+            f"({APP_CONNEXION_URL}): Self-serve B2B monitoring portal (up to 5 SIRETs, weekly "
+            "Monday email alerts, CSV exports, and aggregated free CSV diagnostic; corporate "
+            "email required)."
+        ),
+        (
+            f"- [Pricing and Plans — Tarifs VigilSite]({SITE_BASE_URL}/fr/tarifs/): "
+            "B2B tiers (Gratuit 0 EUR, Essentiel 75 EUR/mo annual / 900 EUR/yr or 90 EUR/mo "
+            "monthly, Portefeuille 150 EUR/mo / 1,800 EUR/yr, Entreprise 325 EUR/mo / "
+            "3,900 EUR/yr, OEM license from 9,000 EUR/yr in CSV/JSON; API/Webhooks/MCP "
+            "activated on request)."
+        ),
         (
             f"- [Interactive Portal and Per-SIRET Showcase (250 établissements ICPE)]"
             f'({SITE_BASE_URL}/): Interactive France map (`"Carte"` with `"Fiche complète"` '
@@ -9165,9 +9226,13 @@ def write_llms_txt(
             "",
             "## Legal and Contact",
             "",
-            f"- [Sources et licence Etalab v2.0]({SITE_BASE_URL}/sources)",
+            f"- [Tarifs et offres]({SITE_BASE_URL}/fr/tarifs/)",
+            f"- [Espace gratuit (5 SIRET)]({APP_CONNEXION_URL})",
+            f"- [Mentions légales]({SITE_BASE_URL}/mentions-legales)",
+            f"- [Conditions générales d'utilisation]({SITE_BASE_URL}/conditions)",
             f"- [Confidentialité RGPD]({SITE_BASE_URL}/confidentialite)",
-            f"- Contact and access requests: {SITE_BASE_URL}/#audit-request-box",
+            f"- [Sources et licence Etalab v2.0]({SITE_BASE_URL}/sources)",
+            f"- Contact and API/MCP scoping requests: {SITE_BASE_URL}/#audit-request-box",
         )
     )
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -9210,11 +9275,16 @@ def build_all(
     written_html_paths: list[Path] = []
     sitemap_entries: list[SitemapEntry] = [
         SitemapEntry(f"{SITE_BASE_URL}/", published_date, "weekly", "1.0"),
+        SitemapEntry(f"{SITE_BASE_URL}/fr/tarifs/", published_date, "weekly", "0.9"),
         SitemapEntry(f"{SITE_BASE_URL}/sources", published_date, "monthly", "0.5"),
+        SitemapEntry(f"{SITE_BASE_URL}/mentions-legales", published_date, "monthly", "0.4"),
+        SitemapEntry(f"{SITE_BASE_URL}/conditions", published_date, "monthly", "0.4"),
         SitemapEntry(f"{SITE_BASE_URL}/confidentialite", published_date, "monthly", "0.4"),
     ]
 
     for meta, html_doc in rendered_pages:
+        if meta.slug == "fr/tarifs" or meta.slug.startswith("fr/tarifs/"):
+            raise SeoBuildError("Refusing to overwrite hand-authored /fr/tarifs/ page.")
         if meta.slug in seen_slugs:
             raise SeoBuildError(f"Duplicate page slug detected: {meta.slug}")
         if meta.title in seen_titles:

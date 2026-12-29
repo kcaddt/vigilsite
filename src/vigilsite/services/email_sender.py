@@ -8,10 +8,14 @@ tokens, API credentials, and recipient PII are never written to logs.
 from __future__ import annotations
 
 import logging
+import math
 import threading
-from collections.abc import Collection
+import time
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field
-from typing import Final, Literal, Protocol, runtime_checkable
+from datetime import UTC, date, datetime
+from email.utils import parsedate_to_datetime
+from typing import TYPE_CHECKING, Final, Literal, Protocol, runtime_checkable
 from urllib.parse import urlsplit
 
 import httpx
@@ -19,10 +23,18 @@ import jinja2
 
 from vigilsite.exceptions import VigilSiteError
 
+if TYPE_CHECKING:
+    from vigilsite.domain.models import CanaryRequest
+    from vigilsite.services.digest_service import DigestPreview
+
 logger = logging.getLogger(__name__)
 
 RESEND_EMAILS_API_URL: Final[str] = "https://api.resend.com/emails"
 DEFAULT_RESEND_TIMEOUT_SECONDS: Final[float] = 10.0
+MAX_RESEND_429_RETRIES: Final[int] = 2
+DEFAULT_429_BACKOFF_SECONDS: Final[float] = 1.0
+MAX_429_RETRY_AFTER_SECONDS: Final[float] = 2.0
+MAX_DIGEST_DEADLINES_IN_EMAIL: Final[int] = 5
 
 EmailKind = Literal["magic_link", "digest", "canary_alert"]
 
@@ -71,6 +83,111 @@ _CANARY_ALERT_HTML_TEMPLATE: Final[jinja2.Template] = _EMAIL_JINJA_ENV.from_stri
     '<p style="margin:0 0 12px 0;"><strong>Espace :</strong> {{ workspace_name }}</p>'
     '<p style="margin:0;color:#334155;">'
     "{% for line in summary_lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}"
+    "</p>"
+    "</div></body></html>"
+)
+
+_DIGEST_HTML_TEMPLATE: Final[jinja2.Template] = _EMAIL_JINJA_ENV.from_string(
+    "<!DOCTYPE html>"
+    '<html lang="fr"><body style="font-family:Arial,sans-serif;color:#111827;'
+    'line-height:1.5;margin:0;padding:24px;background:#f8fafc;">'
+    '<div style="max-width:620px;margin:0 auto;background:#ffffff;'
+    'border:1px solid #e2e8f0;border-radius:8px;padding:24px;">'
+    '<h1 style="font-size:18px;margin:0 0 8px 0;color:#0f172a;">'
+    "Veille ICPE VigilSite — {{ workspace_name }}"
+    "</h1>"
+    '<p style="margin:0 0 16px 0;color:#334155;font-size:14px;">'
+    "{{ total_watched }} établissement(s) suivi(s) · "
+    "{{ active_sites_count }} APMD active(s) · "
+    "{{ overdue_count }} dépassée(s) · "
+    "{{ urgent_30d_count }} échéance(s) ≤ 30 j"
+    "{% if suspension_risk_count > 0 %} · "
+    "{{ suspension_risk_count }} risque(s) L.171-8 II{% endif %}"
+    "</p>"
+    "{% if site_rows %}"
+    '<h2 style="font-size:15px;margin:16px 0 8px 0;color:#0f172a;">'
+    "Établissements prioritaires"
+    "</h2>"
+    '<ul style="margin:0 0 16px 0;padding-left:18px;color:#1e293b;font-size:14px;">'
+    "{% for row in site_rows %}"
+    '<li style="margin:0 0 8px 0;">'
+    '<a href="{{ row.url }}" style="color:#0f172a;font-weight:600;text-decoration:none;">'
+    "{{ row.name }}"
+    "</a>"
+    "{% if row.location %} ({{ row.location }}){% endif %}"
+    " — {{ row.status_label }}"
+    "{% if row.deadline_fr %} · Échéance {{ row.deadline_fr }}{% endif %}"
+    "{% if row.suspension_risk %} · Risque suspension L.171-8 II{% endif %}"
+    "</li>"
+    "{% endfor %}"
+    "</ul>"
+    "{% else %}"
+    '<p style="margin:12px 0 16px 0;color:#334155;font-size:14px;">'
+    "Aucune mise en demeure ouverte sur vos {{ total_watched }} établissement(s) suivi(s) "
+    "— la veille reste active."
+    "</p>"
+    "{% endif %}"
+    "{% if extra_notes %}"
+    '<p style="margin:0 0 16px 0;font-size:13px;color:#475569;">'
+    "{{ extra_notes }}"
+    "</p>"
+    "{% endif %}"
+    "{% if deadline_rows %}"
+    '<h2 style="font-size:15px;margin:16px 0 8px 0;color:#0f172a;">'
+    "Prochaines échéances réglementaires"
+    "</h2>"
+    '<ul style="margin:0 0 16px 0;padding-left:18px;color:#1e293b;font-size:14px;">'
+    "{% for item in deadline_rows %}"
+    '<li style="margin:0 0 6px 0;">'
+    "<strong>{{ item.deadline_fr }}</strong> ({{ item.delta_fr }}) — "
+    "{{ item.site_name }}{% if item.summary %} : {{ item.summary }}{% endif %}"
+    "</li>"
+    "{% endfor %}"
+    "</ul>"
+    "{% endif %}"
+    '<p style="margin:20px 0 16px 0;">'
+    '<a href="{{ portfolio_url }}" style="display:inline-block;background:#143d2b;'
+    "color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;"
+    'font-weight:600;font-size:14px;">Ouvrir mon portefeuille VigilSite</a>'
+    "</p>"
+    '<p style="font-size:12px;color:#64748b;margin:0 0 8px 0;">'
+    '<a href="{{ alerts_url }}" style="color:#475569;">Gérer mes préférences d\'alertes</a>'
+    " · "
+    '<a href="{{ deadlines_url }}" style="color:#475569;">Voir toutes les échéances</a>'
+    "</p>"
+    '<p style="font-size:11px;color:#64748b;margin:0;">'
+    "Données publiques MTE / DREAL — API Géorisques (Licence Ouverte Etalab v2.0). "
+    "Cette synthèse ne vaut pas attestation de conformité réglementaire."
+    "</p>"
+    "</div></body></html>"
+)
+
+_FOUNDER_ROLLUP_HTML_TEMPLATE: Final[jinja2.Template] = _EMAIL_JINJA_ENV.from_string(
+    "<!DOCTYPE html>"
+    '<html lang="fr"><body style="font-family:Arial,sans-serif;color:#111827;'
+    'line-height:1.5;margin:0;padding:24px;background:#f8fafc;">'
+    '<div style="max-width:620px;margin:0 auto;background:#ffffff;'
+    'border:1px solid #e2e8f0;border-radius:8px;padding:24px;">'
+    '<h1 style="font-size:18px;margin:0 0 8px 0;color:#0f172a;">'
+    "Récapitulatif Canary quotidien — {{ period_key }}"
+    "</h1>"
+    '<p style="margin:0 0 16px 0;color:#334155;font-size:14px;">'
+    "{{ total_count }} signal(aux) sur les dernières 24 h "
+    "({{ signup_count }} SIGNUP_PRO · {{ quota_count }} QUOTA_80PCT)."
+    "</p>"
+    '<ul style="margin:0 0 16px 0;padding-left:18px;color:#1e293b;font-size:14px;">'
+    "{% for item in items %}"
+    '<li style="margin:0 0 8px 0;">'
+    "<strong>[{{ item.event_type }}]</strong> {{ item.display_email }} "
+    "({{ item.workspace_id }}) — {{ item.summary }} "
+    '<span style="color:#64748b;font-size:12px;">({{ item.created_at_utc }})</span>'
+    "</li>"
+    "{% endfor %}"
+    "</ul>"
+    '<p style="margin:16px 0 0 0;">'
+    '<a href="{{ admin_requests_url }}" style="display:inline-block;background:#0f172a;'
+    "color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;"
+    'font-weight:600;font-size:14px;">Ouvrir les demandes admin</a>'
     "</p>"
     "</div></body></html>"
 )
@@ -135,6 +252,266 @@ def _validate_magic_link_url(magic_link_url: str) -> str:
         return cleaned
     msg = "magic_link_url must use https:// (or http://127.0.0.1 / http://localhost in dev)."
     raise ValueError(msg)
+
+
+def _validate_app_base_url(app_base_url: str) -> str:
+    """Validate and normalize ``app_base_url`` for links embedded inside emails."""
+    validated = _validate_magic_link_url(app_base_url)
+    return validated.rstrip("/")
+
+
+def _format_date_fr(value: date | None) -> str:
+    """Format an optional calendar date as French ``DD/MM/YYYY``."""
+    if value is None:
+        return ""
+    return value.strftime("%d/%m/%Y")
+
+
+def _format_deadline_delta_fr(days_remaining: int) -> str:
+    """Format remaining days until a compliance deadline in French."""
+    if days_remaining < 0:
+        return f"Dépassée ({abs(days_remaining)} j)"
+    if days_remaining == 0:
+        return "Aujourd'hui"
+    return f"J-{days_remaining}"
+
+
+def _parse_retry_after_seconds(raw_value: str | None, *, attempt: int) -> float:
+    """Parse an HTTP ``Retry-After`` header capped strictly to ``MAX_429_RETRY_AFTER_SECONDS``."""
+    fallback = min(DEFAULT_429_BACKOFF_SECONDS * (attempt + 1), MAX_429_RETRY_AFTER_SECONDS)
+    if raw_value is None or not raw_value.strip():
+        return fallback
+    cleaned = raw_value.strip()
+    try:
+        numeric = float(cleaned)
+        if math.isfinite(numeric):
+            return min(max(0.0, numeric), MAX_429_RETRY_AFTER_SECONDS)
+    except ValueError:
+        pass
+    try:
+        parsed_dt = parsedate_to_datetime(cleaned)
+        if parsed_dt.tzinfo is None:
+            parsed_dt = parsed_dt.replace(tzinfo=UTC)
+        delta = (parsed_dt.astimezone(UTC) - datetime.now(UTC)).total_seconds()
+        return min(max(0.0, delta), MAX_429_RETRY_AFTER_SECONDS)
+    except (TypeError, ValueError, OverflowError):
+        return fallback
+
+
+def render_digest_email_bodies(
+    *,
+    workspace_name: str,
+    preview: DigestPreview,
+    app_base_url: str,
+) -> tuple[str, str]:
+    """Render auto-escaped HTML and plain-text bodies for a workspace monitoring digest.
+
+    Args:
+        workspace_name: Display name of the workspace (sanitized against CR/LF and XSS).
+        preview: Urgency-sorted ``DigestPreview`` scoped to one workspace.
+        app_base_url: Validated HTTPS (or local dev HTTP) portal base URL.
+
+    Returns:
+        Tuple of ``(html_body, text_body)``.
+    """
+    safe_base_url = _validate_app_base_url(app_base_url)
+    clean_workspace = _sanitize_header_text(workspace_name) or "Espace VigilSite"
+
+    site_rows: list[dict[str, object]] = []
+    for site in preview.highlighted_sites:
+        loc_parts = [part for part in (site.city.strip(), site.dept.strip()) if part]
+        location = ", ".join(loc_parts)
+        site_rows.append(
+            {
+                "name": _sanitize_header_text(site.name),
+                "location": _sanitize_header_text(location),
+                "status_label": _sanitize_header_text(site.status_label or site.status_code),
+                "deadline_fr": _format_date_fr(site.deadline_date),
+                "suspension_risk": site.suspension_risk,
+                "url": f"{safe_base_url}/dossier/{site.site_id}",
+            }
+        )
+
+    deadline_rows: list[dict[str, str]] = []
+    for entry in preview.upcoming_deadlines[:MAX_DIGEST_DEADLINES_IN_EMAIL]:
+        deadline_rows.append(
+            {
+                "site_name": _sanitize_header_text(entry.site_name),
+                "deadline_fr": _format_date_fr(entry.deadline_date),
+                "delta_fr": _format_deadline_delta_fr(entry.days_remaining),
+                "summary": _sanitize_header_text(entry.summary)[:180],
+            }
+        )
+
+    extra_parts: list[str] = []
+    if preview.remaining_active_count > 0:
+        extra_parts.append(f"+ {preview.remaining_active_count} autre(s) site(s) en APMD active")
+    if preview.remaining_lifted_count > 0:
+        extra_parts.append(f"{preview.remaining_lifted_count} site(s) avec levée publiée")
+    if preview.remaining_clear_count > 0:
+        extra_parts.append(f"{preview.remaining_clear_count} site(s) sans APMD publiée")
+    extra_notes = " · ".join(extra_parts)
+
+    portfolio_url = f"{safe_base_url}/"
+    alerts_url = f"{safe_base_url}/alertes"
+    deadlines_url = f"{safe_base_url}/echeances"
+
+    html_body = _DIGEST_HTML_TEMPLATE.render(
+        workspace_name=clean_workspace,
+        total_watched=preview.total_watched,
+        active_sites_count=preview.active_sites_count,
+        overdue_count=preview.overdue_count,
+        urgent_30d_count=preview.urgent_30d_count,
+        suspension_risk_count=preview.suspension_risk_count,
+        site_rows=site_rows,
+        extra_notes=extra_notes,
+        deadline_rows=deadline_rows,
+        portfolio_url=portfolio_url,
+        alerts_url=alerts_url,
+        deadlines_url=deadlines_url,
+    )
+
+    text_lines = [
+        f"Veille ICPE VigilSite — {clean_workspace}",
+        "",
+        (
+            f"{preview.total_watched} établissement(s) suivi(s) | "
+            f"{preview.active_sites_count} APMD active(s) | "
+            f"{preview.overdue_count} dépassée(s) | "
+            f"{preview.urgent_30d_count} échéance(s) <= 30 j"
+            + (
+                f" | {preview.suspension_risk_count} risque(s) L.171-8 II"
+                if preview.suspension_risk_count > 0
+                else ""
+            )
+        ),
+        "",
+    ]
+    if site_rows:
+        text_lines.append("Établissements prioritaires :")
+        for row in site_rows:
+            loc_suffix = f" ({row['location']})" if row["location"] else ""
+            dl_suffix = f" | Échéance {row['deadline_fr']}" if row["deadline_fr"] else ""
+            susp_suffix = " | Risque suspension L.171-8 II" if row["suspension_risk"] else ""
+            text_lines.append(
+                f"- {row['name']}{loc_suffix} — {row['status_label']}"
+                f"{dl_suffix}{susp_suffix} ({row['url']})"
+            )
+    else:
+        text_lines.append(
+            f"Aucune mise en demeure ouverte sur vos {preview.total_watched} "
+            "établissement(s) suivi(s) — la veille reste active."
+        )
+    if extra_notes:
+        text_lines.extend(["", extra_notes])
+    if deadline_rows:
+        text_lines.extend(["", "Prochaines échéances réglementaires :"])
+        for item in deadline_rows:
+            summary_part = f" : {item['summary']}" if item["summary"] else ""
+            text_lines.append(
+                f"- {item['deadline_fr']} ({item['delta_fr']}) — {item['site_name']}{summary_part}"
+            )
+    text_lines.extend(
+        [
+            "",
+            f"Portefeuille : {portfolio_url}",
+            f"Échéances : {deadlines_url}",
+            f"Préférences d'alertes : {alerts_url}",
+            "",
+            "Données publiques MTE / DREAL — API Géorisques (Licence Ouverte Etalab v2.0).",
+            "Cette synthèse ne vaut pas attestation de conformité réglementaire.",
+        ]
+    )
+    text_body = "\n".join(text_lines) + "\n"
+    return html_body, text_body
+
+
+def format_founder_rollup_summary(
+    *,
+    period_key: str,
+    requests: Sequence[CanaryRequest],
+    app_base_url: str,
+) -> str:
+    """Format a plain-text daily founder rollup summary for ``SIGNUP_PRO`` / ``QUOTA_80PCT``.
+
+    Args:
+        period_key: ISO date label (``YYYY-MM-DD``).
+        requests: Qualifying Canary requests from the last 24 hours.
+        app_base_url: Validated HTTPS (or local dev HTTP) portal base URL.
+
+    Returns:
+        Multi-line CR-free plain-text summary suitable for ``send_canary_alert``.
+    """
+    safe_base_url = _validate_app_base_url(app_base_url)
+    clean_period = _sanitize_header_text(period_key)
+    signup_count = sum(1 for r in requests if r.event_type == "SIGNUP_PRO")
+    quota_count = sum(1 for r in requests if r.event_type == "QUOTA_80PCT")
+
+    lines = [
+        f"Récapitulatif Canary quotidien ({clean_period}) : {len(requests)} signal(aux) sur 24 h",
+        f"- SIGNUP_PRO : {signup_count}",
+        f"- QUOTA_80PCT : {quota_count}",
+        "",
+    ]
+    for req in requests:
+        clean_email = _sanitize_header_text(req.display_email)
+        clean_ws = _sanitize_header_text(req.workspace_id)
+        clean_summary = _sanitize_header_text(req.payload_summary)
+        created_utc = req.created_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
+        lines.append(
+            f"- [{req.event_type}] {clean_email} ({clean_ws}) — {clean_summary} ({created_utc})"
+        )
+    lines.extend(["", f"Console admin : {safe_base_url}/admin/demandes"])
+    return "\n".join(lines)
+
+
+def render_founder_rollup_bodies(
+    *,
+    period_key: str,
+    requests: Sequence[CanaryRequest],
+    app_base_url: str,
+) -> tuple[str, str]:
+    """Render auto-escaped HTML and plain-text bodies for the daily founder Canary rollup.
+
+    Args:
+        period_key: ISO date label (``YYYY-MM-DD``).
+        requests: Qualifying Canary requests from the last 24 hours.
+        app_base_url: Validated HTTPS (or local dev HTTP) portal base URL.
+
+    Returns:
+        Tuple of ``(html_body, text_body)``.
+    """
+    safe_base_url = _validate_app_base_url(app_base_url)
+    clean_period = _sanitize_header_text(period_key)
+    signup_count = sum(1 for r in requests if r.event_type == "SIGNUP_PRO")
+    quota_count = sum(1 for r in requests if r.event_type == "QUOTA_80PCT")
+    items = [
+        {
+            "event_type": _sanitize_header_text(req.event_type),
+            "display_email": _sanitize_header_text(req.display_email),
+            "workspace_id": _sanitize_header_text(req.workspace_id),
+            "summary": _sanitize_header_text(req.payload_summary),
+            "created_at_utc": req.created_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC"),
+        }
+        for req in requests
+    ]
+    html_body = _FOUNDER_ROLLUP_HTML_TEMPLATE.render(
+        period_key=clean_period,
+        total_count=len(requests),
+        signup_count=signup_count,
+        quota_count=quota_count,
+        items=items,
+        admin_requests_url=f"{safe_base_url}/admin/demandes",
+    )
+    text_body = (
+        format_founder_rollup_summary(
+            period_key=clean_period,
+            requests=requests,
+            app_base_url=safe_base_url,
+        )
+        + "\n"
+    )
+    return html_body, text_body
 
 
 def _render_magic_link_email(
@@ -350,6 +727,7 @@ class ResendEmailSender:
         api_url: str = RESEND_EMAILS_API_URL,
         timeout_seconds: float = DEFAULT_RESEND_TIMEOUT_SECONDS,
         client: httpx.Client | None = None,
+        sleep_fn: Callable[[float], None] = time.sleep,
     ) -> None:
         """Configure the Resend API email sender.
 
@@ -359,6 +737,7 @@ class ResendEmailSender:
             api_url: HTTPS endpoint for the Resend email API.
             timeout_seconds: HTTP request timeout in seconds (default 10.0).
             client: Optional injected ``httpx.Client`` for testing/connection pooling.
+            sleep_fn: Injectable sleep function for bounded HTTP 429 retry tests.
 
         Raises:
             ValueError: If ``api_key`` or ``from_email`` is empty, or if
@@ -382,6 +761,7 @@ class ResendEmailSender:
         self._api_url = api_url
         self._timeout_seconds = timeout_seconds
         self._client = client
+        self._sleep_fn = sleep_fn
 
     def send_magic_link(
         self,
@@ -458,7 +838,7 @@ class ResendEmailSender:
         text_body: str,
         html_body: str,
     ) -> None:
-        """Submit a JSON email payload to Resend with strict status verification."""
+        """Submit a JSON email payload to Resend with bounded HTTP 429 retry."""
         payload = {
             "from": self._from_email,
             "to": recipients,
@@ -471,31 +851,48 @@ class ResendEmailSender:
             "Content-Type": "application/json",
         }
 
-        try:
-            if self._client is not None:
-                response = self._client.post(
-                    self._api_url,
-                    json=payload,
-                    headers=headers,
-                    timeout=self._timeout_seconds,
-                )
-            else:
-                with httpx.Client(timeout=self._timeout_seconds) as client:
-                    response = client.post(
+        for attempt in range(MAX_RESEND_429_RETRIES + 1):
+            try:
+                if self._client is not None:
+                    response = self._client.post(
                         self._api_url,
                         json=payload,
                         headers=headers,
+                        timeout=self._timeout_seconds,
                     )
-        except httpx.HTTPError as exc:
-            logger.error("Resend %s email transport failed (%s).", kind, type(exc).__name__)
-            raise EmailDeliveryError("Failed to contact transactional email provider.") from exc
+                else:
+                    with httpx.Client(timeout=self._timeout_seconds) as client:
+                        response = client.post(
+                            self._api_url,
+                            json=payload,
+                            headers=headers,
+                        )
+            except httpx.HTTPError as exc:
+                logger.error("Resend %s email transport failed (%s).", kind, type(exc).__name__)
+                raise EmailDeliveryError("Failed to contact transactional email provider.") from exc
 
-        if not (200 <= response.status_code < 300):
+            if 200 <= response.status_code < 300:
+                logger.info("Dispatched %s email via Resend.", kind)
+                return
+
+            if response.status_code == 429 and attempt < MAX_RESEND_429_RETRIES:
+                delay = _parse_retry_after_seconds(
+                    response.headers.get("retry-after"),
+                    attempt=attempt,
+                )
+                logger.warning(
+                    "Resend %s email rate-limited (HTTP 429); retrying in %.2fs (attempt %d/%d).",
+                    kind,
+                    delay,
+                    attempt + 1,
+                    MAX_RESEND_429_RETRIES,
+                )
+                self._sleep_fn(delay)
+                continue
+
             logger.error(
                 "Resend %s email rejected with HTTP status %d.",
                 kind,
                 response.status_code,
             )
             raise EmailDeliveryError("Transactional email provider rejected the request.")
-
-        logger.info("Dispatched %s email via Resend.", kind)

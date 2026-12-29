@@ -27,7 +27,7 @@
     />
     <meta
       property="og:description"
-      content="Motifs, délais et risques de suspension extraits des arrêtés préfectoraux Géorisques par SIRET : carte interactive, export CSV, API REST JSON, Webhooks et serveur MCP."
+      content="Motifs, délais et risques de suspension extraits des arrêtés préfectoraux Géorisques par SIRET : espace gratuit 5 SIRET, carte interactive, CSV, API REST JSON, Webhooks et MCP."
     />
     <meta property="og:image" content="https://vigilsite.com/assets/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -43,7 +43,7 @@
     />
     <meta
       name="twitter:description"
-      content="Arrêtés et mises en demeure ICPE (Géorisques) structurés par SIRET : motifs, délais, export CSV, API REST JSON, Webhooks et MCP."
+      content="Arrêtés et mises en demeure ICPE (Géorisques) structurés par SIRET : motifs, délais, espace gratuit 5 SIRET, CSV, API REST JSON, Webhooks et MCP."
     />
     <meta name="twitter:image" content="https://vigilsite.com/assets/og-image.png" />
     <title>VIGILSITE · Veille ICPE et mises en demeure par SIRET</title>
@@ -69,7 +69,7 @@
               "url": "https://vigilsite.com/#audit-request-box",
               "availableLanguage": ["fr", "en"]
             },
-            "description": "Veille réglementaire ICPE : suivi continu et structuration par SIRET des arrêtés préfectoraux Géorisques en France (observatoire web, export CSV, API REST JSON, Webhooks et serveur MCP)."
+            "description": "Veille réglementaire ICPE : suivi continu et structuration par SIRET des arrêtés préfectoraux Géorisques en France (portail de veille, export CSV, API REST JSON, Webhooks et serveur MCP)."
           },
           {
             "@type": "WebSite",
@@ -84,24 +84,24 @@
             "@type": "SoftwareApplication",
             "@id": "https://vigilsite.com/#app",
             "name": "VIGILSITE",
-            "url": "https://vigilsite.com/",
+            "url": "https://app.vigilsite.com/connexion",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Web",
             "inLanguage": "fr-FR",
             "publisher": { "@id": "https://vigilsite.com/#organization" },
-            "description": "Veille des arrêtés préfectoraux ICPE indexés par SIRET : motifs, délais de mise en conformité, risques de suspension (L.171-8), carte interactive, export CSV, API JSON, Webhook et MCP.",
+            "description": "Veille des arrêtés préfectoraux ICPE indexés par SIRET : motifs, délais de mise en conformité, mentions de suspension (L.171-8 II), portail de suivi gratuit 5 SIRET, export CSV, API JSON, Webhook et MCP.",
             "featureList": [
+              "Portail de veille multi-SIRET et alertes email",
               "Carte interactive des arrêtés ICPE en France",
-              "Recherche d'arrêtés préfectoraux ICPE par SIRET",
-              "Suivi multi-SIRET et export CSV",
-              "Monitoring et alerting Webhook, API REST JSON et MCP"
+              "Extraction structurée des mises en demeure 2025-2026 par SIRET",
+              "Export CSV, diagnostic CSV agrégé, API REST JSON, Webhooks et MCP"
             ]
           },
           {
             "@type": "Dataset",
             "@id": "https://vigilsite.com/#sample-dataset",
-            "name": "250 établissements ICPE suivis (historique complet, 2025–2026)",
-            "description": "250 établissements ICPE suivis (246 SIRET uniques, historique complet, rapports d'inspection 2025–2026, mises en demeure, levées et sanctions), extraits de l'API Géorisques et structurés par SIRET (motifs, rubriques quantifiées, échéances, citations de page PDF, personnes morales et installations ICPE).",
+            "name": "Extrait public de 250 établissements ICPE sous APMD (2025–2026)",
+            "description": "Extrait exploratoire de 250 établissements ICPE issus du recensement national métropolitain (56 886 sites A et E, 3 544 APMD 2025–2026, 9 416 non-conformités), extraits de l'API Géorisques et structurés par SIRET (motifs, rubriques quantifiées, échéances et citations de page PDF).",
             "inLanguage": "fr-FR",
             "spatialCoverage": "France métropolitaine",
             "isAccessibleForFree": true,
@@ -121,8 +121,10 @@
     <script type="module" src="./app.js"></script>
   </head>
   <body id="top">
-    <!-- HEADER MINIMALISTE -->
-    <header class="topbar">
+    <a class="skip-link" href="#main-content">Aller au contenu principal</a>
+
+    <!-- STICKY TOPBAR -->
+    <header class="topbar topbar-has-drawer">
       <div class="container topbar-inner">
         <div class="topbar-brand">
           <a class="brand-wordmark" href="#top">
@@ -148,11 +150,122 @@
           <span class="brand-sep" aria-hidden="true">·</span>
           <span class="brand-tagline">Veille réglementaire ICPE</span>
         </div>
-        <a class="topbar-contact-link" href="#audit-request-box">Nous contacter →</a>
+
+        <nav class="topbar-nav" aria-label="Navigation principale">
+          <a class="topbar-nav-link" href="#siret-overview">Aperçu</a>
+          <a class="topbar-nav-link" href="/fr/tarifs/">Tarifs</a>
+          <a class="topbar-nav-link" href="/fr/icpe/">Observatoire</a>
+          <a class="topbar-nav-link" href="/fr/api/">Intégrations et API</a>
+        </nav>
+
+        <div class="topbar-actions">
+          <a
+            class="topbar-login-link"
+            href="https://app.vigilsite.com/connexion?source=nav_login"
+            >Connexion</a
+          >
+          <a
+            class="btn-primary topbar-cta"
+            href="https://app.vigilsite.com/connexion?source=nav_cta"
+            >Ouvrir un espace gratuit</a
+          >
+        </div>
+
+        <div class="topbar-mobile-controls">
+          <a
+            class="btn-primary topbar-mobile-cta"
+            href="https://app.vigilsite.com/connexion?source=nav_mobile_cta"
+            >Espace gratuit</a
+          >
+          <button
+            id="mobile-menu-open"
+            type="button"
+            class="topbar-burger"
+            aria-controls="mobile-nav-drawer"
+            aria-expanded="false"
+            aria-label="Ouvrir le menu de navigation"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 18 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <line x1="2.5" y1="4.5" x2="15.5" y2="4.5" />
+              <line x1="2.5" y1="9" x2="15.5" y2="9" />
+              <line x1="2.5" y1="13.5" x2="15.5" y2="13.5" />
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
 
-    <main>
+    <!-- MOBILE NAVIGATION DRAWER -->
+    <div id="mobile-drawer-backdrop" class="mobile-drawer-backdrop" hidden></div>
+    <aside
+      id="mobile-nav-drawer"
+      class="mobile-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mobile-drawer-title"
+      hidden
+    >
+      <div class="mobile-drawer-head">
+        <span id="mobile-drawer-title" class="mobile-drawer-title">Navigation VigilSite</span>
+        <button
+          id="mobile-menu-close"
+          type="button"
+          class="mobile-drawer-close"
+          aria-label="Fermer le menu de navigation"
+        >
+          ✕
+        </button>
+      </div>
+      <nav class="mobile-drawer-nav" aria-label="Menu mobile">
+        <a class="mobile-drawer-link is-current" href="/" aria-current="page">Accueil</a>
+        <a class="mobile-drawer-link" href="#siret-overview">Aperçu du portail</a>
+        <a class="mobile-drawer-link" href="/fr/tarifs/">Tarifs et offres</a>
+        <a class="mobile-drawer-link" href="/fr/icpe/">Observatoire ICPE</a>
+        <a class="mobile-drawer-link" href="/fr/etudes/barometre-apmd-icpe-2026/"
+          >Baromètre national 2026</a
+        >
+        <a class="mobile-drawer-link" href="/fr/api/">Intégrations, API et MCP</a>
+        <div class="mobile-drawer-group-title">Solutions par métier</div>
+        <a class="mobile-drawer-link" href="/fr/solutions/assureurs-courtiers/"
+          >Assureurs et courtiers</a
+        >
+        <a class="mobile-drawer-link" href="/fr/solutions/foncieres-logistique/"
+          >Foncières et logistique 1510</a
+        >
+        <a class="mobile-drawer-link" href="/fr/solutions/bureaux-etudes-ssp/"
+          >Bureaux d'études SSP</a
+        >
+        <a class="mobile-drawer-link" href="/fr/solutions/avocats-environnement/"
+          >Avocats en environnement</a
+        >
+        <a class="mobile-drawer-link" href="/fr/solutions/saas-ehs-esg/"
+          >Éditeurs SaaS EHS et ESG</a
+        >
+      </nav>
+      <div class="mobile-drawer-footer">
+        <a
+          class="btn-secondary"
+          href="https://app.vigilsite.com/connexion?source=mobile_drawer_login"
+          >Connexion</a
+        >
+        <a
+          class="btn-primary"
+          href="https://app.vigilsite.com/connexion?source=mobile_drawer_cta"
+          >Ouvrir un espace gratuit</a
+        >
+      </div>
+    </aside>
+
+    <main id="main-content">
       <!-- BAND 1 · HERO + SCHÉMA PDF -> DONNÉES STRUCTURÉES -->
       <section class="hero-band" aria-labelledby="hero-heading">
         <div class="container hero-grid">
@@ -164,9 +277,14 @@
               mises en demeure, motifs, délais et risques de suspension pour chaque établissement.
             </p>
             <div class="hero-actions">
-              <a class="btn-primary" href="#sandbox">Explorer des exemples ↓</a>
-              <a class="btn-secondary" href="#audit-request-box">Tester sur votre cas d'usage</a>
+              <a class="btn-primary" href="https://app.vigilsite.com/connexion?source=home_hero"
+                >Ouvrir un espace gratuit</a
+              >
+              <a class="btn-secondary" href="#sandbox">Explorer l'observatoire ↓</a>
             </div>
+            <p class="hero-trust-note">
+              Gratuit jusqu'à 5 SIRET · Sans engagement · Email pro requis
+            </p>
           </div>
 
           <aside
@@ -234,15 +352,10 @@
         </div>
       </section>
 
-      <!-- BAND 2 · CAS D'USAGE PAR MÉTIER -->
+      <!-- BAND 2 · CAS D'USAGE PAR MÉTIER (PRIORITÉ ASSURANCE & FONCIÈRES 1510) -->
       <section id="use-cases" class="usecase-band" aria-label="Cas d'usage par métier">
         <div class="container">
           <div class="usecase-grid">
-            <div class="usecase-cell">
-              <h2 class="usecase-title">Bureaux d'études SSP</h2>
-              <p class="usecase-copy">Pré-qualifier instantanément le passif ICPE d'un site.</p>
-              <a class="usecase-link" href="/fr/solutions/bureaux-etudes-ssp/">Cas d'usage SSP →</a>
-            </div>
             <div class="usecase-cell">
               <h2 class="usecase-title">Assureurs et courtiers</h2>
               <p class="usecase-copy">
@@ -253,11 +366,19 @@
               </a>
             </div>
             <div class="usecase-cell">
-              <h2 class="usecase-title">Foncières et investisseurs</h2>
-              <p class="usecase-copy">Auditer un portefeuille d'actifs par liste de SIRET.</p>
+              <h2 class="usecase-title">Foncières logistiques 1510</h2>
+              <p class="usecase-copy">
+                Suivre vos entrepôts 1510 par SIRET exploitant (distinct de la SCI propriétaire) ou
+                Code AIOT.
+              </p>
               <a class="usecase-link" href="/fr/solutions/foncieres-logistique/">
                 Cas d'usage foncières →
               </a>
+            </div>
+            <div class="usecase-cell">
+              <h2 class="usecase-title">Bureaux d'études SSP</h2>
+              <p class="usecase-copy">Pré-qualifier instantanément le passif ICPE d'un site.</p>
+              <a class="usecase-link" href="/fr/solutions/bureaux-etudes-ssp/">Cas d'usage SSP →</a>
             </div>
             <div class="usecase-cell">
               <h2 class="usecase-title">Avocats et SaaS EHS</h2>
@@ -272,197 +393,730 @@
         </div>
       </section>
 
-      <!-- BAND 2.5 · APERÇU FICHE COMPLÈTE PAR SIRET (TRIPTYQUE VISUEL) -->
-      <section
-        id="siret-overview"
-        class="siret-overview-band"
-        aria-labelledby="siret-overview-heading"
-      >
+      <!-- BAND 2.25 · QUATRE ANGLES MORTS (RECENSEMENT NATIONAL 2025-2026) -->
+      <section id="capabilities" class="capabilities-band" aria-labelledby="capabilities-heading">
         <div class="container">
-          <div class="overview-header-row">
-            <div class="overview-header">
-              <p class="eyebrow">FICHE COMPLÈTE PAR SIRET</p>
-              <h2 id="siret-overview-heading" class="section-heading">
-                Tout le passif DREAL d'un site à un seul endroit
-              </h2>
-              <p class="overview-lead">
-                Pour chaque établissement, VigilSite rassemble le statut publié des procédures,
-                l'historique des décisions préfectorales et les capacités ICPE autorisées.
-              </p>
-            </div>
-
-            <div
-              class="overview-switcher"
-              role="tablist"
-              aria-label="Exemples de sites ICPE en rotation"
-            >
-              <button
-                type="button"
-                class="overview-switch-btn is-active"
-                role="tab"
-                aria-selected="true"
-                data-specimen-site="0003013111"
-              >
-                <span class="overview-switch-dot is-lifted" aria-hidden="true"></span>
-                <span>Union Investment (68)</span>
-              </button>
-              <button
-                type="button"
-                class="overview-switch-btn"
-                role="tab"
-                aria-selected="false"
-                data-specimen-site="0005205103"
-              >
-                <span class="overview-switch-dot is-open" aria-hidden="true"></span>
-                <span>Arkema Lacq (64)</span>
-              </button>
-              <button
-                type="button"
-                class="overview-switch-btn"
-                role="tab"
-                aria-selected="false"
-                data-specimen-site="0003900069"
-              >
-                <span class="overview-switch-dot is-overdue" aria-hidden="true"></span>
-                <span>Duhamel Logistique (27)</span>
-              </button>
-            </div>
+          <div class="capabilities-header">
+            <p class="eyebrow">RECENSEMENT NATIONAL 2025–2026</p>
+            <h2 id="capabilities-heading" class="section-heading">
+              Quatre angles morts d'une veille réglementaire manuelle
+            </h2>
+            <p class="capabilities-lead">
+              Sur 56 886 établissements métropolitains (Autorisation et Enregistrement, 92,86 % avec
+              SIRET valide), les arrêtés préfectoraux sont publics mais inexploitables à l'échelle
+              d'un portefeuille.
+            </p>
           </div>
 
-          <div class="overview-triptych">
-            <!-- Carte 1 : Compteurs et statut du site -->
-            <article class="overview-pillar-card">
-              <div class="overview-visual" aria-label="Exemple de compteurs et statut vérifié">
-                <div id="overview-specimen-stats" class="overview-specimen">
-                  <div class="overview-specimen-head">
-                    <span class="badge badge-ok">
-                      <span class="status-dot" aria-hidden="true"></span>Levée publiée
-                    </span>
-                    <span class="badge">Autorisation</span>
-                  </div>
-                  <div class="overview-stat-pair">
-                    <div class="overview-stat-cell">
-                      <span class="overview-stat-value">6</span>
-                      <span class="overview-stat-label">Inspections DREAL</span>
-                    </div>
-                    <div class="overview-stat-cell">
-                      <span class="overview-stat-value">10</span>
-                      <span class="overview-stat-label">Actes publiés</span>
-                    </div>
-                  </div>
-                  <p class="overview-specimen-foot">Union Investment (68) · SIRET 48084777100023</p>
+          <div class="capabilities-grid">
+            <article class="capability-card">
+              <div class="capability-body">
+                <div class="capability-top">
+                  <div class="capability-kpi">3 821 / an</div>
+                  <svg
+                    class="capability-icon"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M10 3a5 5 0 0 1 5 5v3.5l1.5 2H3.5L5 11.5V8a5 5 0 0 1 5-5Z" />
+                    <path d="M8.2 16a2 2 0 0 0 3.6 0" />
+                    <line x1="3" y1="3" x2="17" y2="17" />
+                  </svg>
                 </div>
-              </div>
-              <div class="overview-card-caption">
-                <h3 class="overview-card-title">Compteurs et statut du site</h3>
-                <p class="overview-card-desc">
-                  Distinguez immédiatement les mises en demeure en cours, levées ou à échéance
-                  dépassée.
+                <h3 class="capability-title">Mises en demeure sans alerte</h3>
+                <p class="capability-copy">
+                  25 920 inspections DREAL en 2025, sans suivi multi-sites ni notification par SIRET
+                  sur Géorisques.
                 </p>
               </div>
+              <p class="capability-foot">Source MTE (2024–2025)</p>
             </article>
 
-            <!-- Carte 2 : Historique des contrôles et arrêtés -->
-            <article class="overview-pillar-card">
-              <div
-                class="overview-visual"
-                aria-label="Exemple d'historique des contrôles et arrêtés"
-              >
-                <div id="overview-specimen-history" class="overview-specimen">
-                  <ol class="overview-mini-timeline">
-                    <li class="overview-mini-step">
-                      <span class="overview-step-dot is-lifted" aria-hidden="true"></span>
-                      <span class="overview-step-date">2026-06-23</span>
-                      <span class="overview-step-label is-lifted">Levée publiée</span>
-                    </li>
-                    <li class="overview-mini-step">
-                      <span class="overview-step-dot is-inspection" aria-hidden="true"></span>
-                      <span class="overview-step-date">2026-04-15</span>
-                      <span class="overview-step-label">Contrôle · 0 NC maj.</span>
-                    </li>
-                    <li class="overview-mini-step">
-                      <span class="overview-step-dot is-apmd" aria-hidden="true"></span>
-                      <span class="overview-step-date">2026-01-12</span>
-                      <span class="overview-step-label">Inspection · 1 NC maj.</span>
-                    </li>
-                  </ol>
-                  <p class="overview-specimen-foot">4 mises en demeure · 3 levées</p>
+            <article class="capability-card">
+              <div class="capability-body">
+                <div class="capability-top">
+                  <div class="capability-kpi">90,8 %</div>
+                  <svg
+                    class="capability-icon"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 2.5h5.5L15 6v11.5H6a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z" />
+                    <path d="M11.5 2.5V6H15" />
+                    <line x1="3" y1="10.5" x2="17" y2="10.5" stroke-dasharray="2 2" />
+                    <line x1="7.5" y1="14" x2="12.5" y2="14" />
+                  </svg>
                 </div>
-              </div>
-              <div class="overview-card-caption">
-                <h3 class="overview-card-title">Historique des contrôles et arrêtés</h3>
-                <p class="overview-card-desc">
-                  Retracez l'enchaînement des rapports DREAL, mises en demeure et décisions de
-                  levée.
+                <h3 class="capability-title">Des arrêtés sont des PDF scannés</h3>
+                <p class="capability-copy">
+                  Sans OCR sur les arrêtés de police, impossible de chercher « sprinklage », «
+                  piézomètre » ou « PFAS » dans les actes.
                 </p>
               </div>
+              <p class="capability-foot">Recensement national · 3 544 APMD</p>
             </article>
 
-            <!-- Carte 3 : Rubriques et capacités autorisées -->
-            <article class="overview-pillar-card">
-              <div
-                class="overview-visual"
-                aria-label="Exemple de rubriques et capacités autorisées"
-              >
-                <div id="overview-specimen-rubriques" class="overview-specimen">
-                  <dl class="overview-cap-list">
-                    <div class="overview-cap-row">
-                      <dt>1510 · Entrepôt</dt>
-                      <dd>1 240 100 m³</dd>
-                    </div>
-                    <div class="overview-cap-row">
-                      <dt>1530 · Papiers / cartons</dt>
-                      <dd>530 000 m³</dd>
-                    </div>
-                  </dl>
-                  <p class="overview-specimen-foot">Autorisation · 5 rubriques ICPE</p>
+            <article class="capability-card">
+              <div class="capability-body">
+                <div class="capability-top">
+                  <div class="capability-kpi">64,3 %</div>
+                  <svg
+                    class="capability-icon"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="10" cy="10.5" r="6.5" />
+                    <path d="M10 7v3.5l2.5 1.5" />
+                    <line x1="8" y1="2.5" x2="12" y2="2.5" />
+                  </svg>
                 </div>
-              </div>
-              <div class="overview-card-caption">
-                <h3 class="overview-card-title">Rubriques et capacités autorisées</h3>
-                <p class="overview-card-desc">
-                  Identifiez les volumes, surfaces et régimes ICPE déclarés pour chaque
-                  établissement.
+                <h3 class="capability-title">Délais de conformité ≤ 3 mois</h3>
+                <p class="capability-copy">
+                  Près de deux tiers des 9 416 non-conformités sont à court terme, et 68,8 % restent
+                  dépassées sans levée publiée.
                 </p>
               </div>
+              <p class="capability-foot">9 416 non-conformités · 2025–2026</p>
             </article>
+
+            <article class="capability-card">
+              <div class="capability-body">
+                <div class="capability-top">
+                  <div class="capability-kpi is-critical">45 000 € · 4 500 €/j</div>
+                  <svg
+                    class="capability-icon is-critical"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M10 3L17.5 16.5H2.5L10 3Z" />
+                    <line x1="10" y1="8.2" x2="10" y2="12" />
+                    <circle cx="10" cy="14.2" r="0.6" fill="currentColor" />
+                  </svg>
+                </div>
+                <h3 class="capability-title">Sanctions et suspension</h3>
+                <p class="capability-copy">
+                  Amende, astreinte ou arrêt d'activité (art. L.171-8 II), expressément visé dans
+                  5,3 % des mises en demeure (187 sur 3 544).
+                </p>
+              </div>
+              <p class="capability-foot">Plafonds loi Industrie Verte 2023</p>
+            </article>
+          </div>
+
+          <div class="capabilities-footer">
+            <a class="legal-inline-link" href="/fr/etudes/barometre-apmd-icpe-2026/"
+              >Consulter le baromètre national 2026 →</a
+            >
+            <a class="btn-primary" href="https://app.vigilsite.com/connexion?source=home_angles"
+              >Vérifier vos 5 premiers SIRET gratuitement →</a
+            >
           </div>
         </div>
       </section>
 
-      <!-- BAND 3 · EXEMPLE SUR 250 ÉTABLISSEMENTS -->
+      <!-- BAND 2.5 · VISITE GUIDÉE DU PORTAIL (4 ÉCRANS RÉELS SANS OVERLAY FLOUTÉ) -->
+      <section
+        id="siret-overview"
+        class="tour-band"
+        aria-labelledby="siret-overview-heading"
+      >
+        <div class="container">
+          <div class="tour-header">
+            <div class="tour-header-copy">
+              <p class="eyebrow">APERÇU DU PORTAIL APP.VIGILSITE.COM</p>
+              <h2 id="siret-overview-heading" class="section-heading">
+                Surveillez vos établissements et anticipez chaque échéance
+              </h2>
+              <p class="overview-lead">
+                Suivez votre portefeuille par SIRET, raison sociale ou Code AIOT, avec Synthèse IA,
+                suivi chronologique des délais et diagnostic CSV agrégé gratuit.
+              </p>
+            </div>
+            <button
+              id="tour-play-toggle"
+              type="button"
+              class="btn-secondary tour-play-btn"
+              aria-pressed="false"
+              aria-label="Lancer la lecture automatique des 4 écrans du portail"
+            >
+              ▶ Lecture auto
+            </button>
+          </div>
+
+          <!-- 4 Step Tabs -->
+          <div
+            id="tour-step-tablist"
+            class="tour-step-tabs"
+            role="tablist"
+            aria-label="Écrans du portail VigilSite"
+          >
+            <button
+              id="tour-tab-portfolio"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="tour-panel-portfolio"
+              tabindex="0"
+              data-tour-step="portfolio"
+              class="tour-step-tab is-active"
+            >
+              <span class="tour-step-num">01 · Portefeuille</span>
+              <span class="tour-step-sub">Vos SIRET triés par urgence</span>
+              <span class="tour-progress-bar" aria-hidden="true"></span>
+            </button>
+            <button
+              id="tour-tab-dossier"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="tour-panel-dossier"
+              tabindex="-1"
+              data-tour-step="dossier"
+              class="tour-step-tab"
+            >
+              <span class="tour-step-num">02 · Fiche DREAL et Synthèse IA</span>
+              <span class="tour-step-sub">Résumé historique et PDF p. N</span>
+              <span class="tour-progress-bar" aria-hidden="true"></span>
+            </button>
+            <button
+              id="tour-tab-deadlines"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="tour-panel-deadlines"
+              tabindex="-1"
+              data-tour-step="deadlines"
+              class="tour-step-tab"
+            >
+              <span class="tour-step-num">03 · Échéances</span>
+              <span class="tour-step-sub">Délais critiques et export CSV</span>
+              <span class="tour-progress-bar" aria-hidden="true"></span>
+            </button>
+            <button
+              id="tour-tab-connectors"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="tour-panel-connectors"
+              tabindex="-1"
+              data-tour-step="connectors"
+              class="tour-step-tab"
+            >
+              <span class="tour-step-num">04 · Connecteurs</span>
+              <span class="tour-step-sub">Teams, CRM, API et MCP</span>
+              <span class="tour-progress-bar" aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <!-- Portal Showcase Frame (No blur overlay, adaptive height) -->
+          <div class="tour-window">
+            <div class="tour-chrome">
+              <div class="tour-chrome-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <div class="tour-url-bar" id="tour-url-bar">app.vigilsite.com/</div>
+              <span class="badge badge-brand tour-step-badge" id="tour-step-badge">Étape 1 / 4</span>
+            </div>
+
+            <div class="tour-shell">
+              <!-- Authentic Portal Sidebar matching base.html -->
+              <aside class="tour-sidebar" aria-label="Menu latéral du portail">
+                <div class="tour-sb-top">
+                  <div class="tour-sb-brand">
+                    <svg width="18" height="18" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                      <rect width="32" height="32" rx="5" fill="#FFFFFF" />
+                      <path
+                        d="M9.5 10L16 23L22.5 10"
+                        stroke="#143D2B"
+                        stroke-width="2.8"
+                        stroke-linecap="square"
+                        stroke-linejoin="miter"
+                      />
+                    </svg>
+                    <div>
+                      <div class="tour-sb-wordmark">VIGILSITE</div>
+                      <div class="tour-sb-sub">Veille ICPE</div>
+                    </div>
+                  </div>
+                  <span class="tour-sb-mobile-quota">4 / 5 SIRET</span>
+                </div>
+
+                <div class="tour-sb-nav">
+                  <div class="tour-sb-group">Portefeuille</div>
+                  <button
+                    type="button"
+                    class="tour-sb-btn is-active"
+                    data-tour-jump="portfolio"
+                    data-tour-sb="portfolio"
+                  >
+                    <span>Tous les sites</span>
+                    <span class="tour-sb-badge">4 / 5</span>
+                  </button>
+                  <div class="tour-sb-nested">
+                    <button type="button" class="tour-sb-btn" data-tour-jump="portfolio">
+                      <span>Échéances dépassées</span>
+                      <span class="tour-sb-badge is-crit">2</span>
+                    </button>
+                    <button type="button" class="tour-sb-btn" data-tour-jump="dossier">
+                      <span>APMD en cours</span>
+                      <span class="tour-sb-badge is-warn">1</span>
+                    </button>
+                    <button type="button" class="tour-sb-btn" data-tour-jump="dossier">
+                      <span>Suspension (L.171-8 II)</span>
+                      <span class="tour-sb-badge is-crit">1</span>
+                    </button>
+                  </div>
+
+                  <div class="tour-sb-group">Suivi et alertes</div>
+                  <button
+                    type="button"
+                    class="tour-sb-btn"
+                    data-tour-jump="deadlines"
+                    data-tour-sb="deadlines"
+                  >
+                    <span>Échéances</span>
+                    <span class="tour-sb-badge is-crit">2</span>
+                  </button>
+                  <button type="button" class="tour-sb-btn" data-tour-jump="deadlines">
+                    <span>Alertes email</span>
+                    <span class="tour-sb-badge">Lundi</span>
+                  </button>
+
+                  <div class="tour-sb-group">Intégrations</div>
+                  <button
+                    type="button"
+                    class="tour-sb-btn"
+                    data-tour-jump="connectors"
+                    data-tour-sb="connectors"
+                  >
+                    <span>Connecteurs</span>
+                    <span class="tour-sb-badge">Extension</span>
+                  </button>
+
+                  <div class="tour-sb-group">Espace</div>
+                  <button type="button" class="tour-sb-btn" data-tour-jump="portfolio">
+                    <span>Membres</span>
+                    <span class="tour-sb-badge">1 / 1</span>
+                  </button>
+                </div>
+
+                <div class="tour-sb-footer">
+                  <div class="tour-sb-sync">✓ Données Géorisques</div>
+                  <div class="tour-sb-quota">
+                    <div class="tour-sb-quota-head">
+                      <span>Espace gratuit</span>
+                      <strong>4 / 5 SIRET</strong>
+                    </div>
+                    <div class="tour-sb-bar" aria-hidden="true">
+                      <span class="tour-sb-bar-fill"></span>
+                    </div>
+                  </div>
+                </div>
+              </aside>
+
+              <!-- Portal Main Workspace -->
+              <div class="tour-workspace">
+                <div class="tour-app-bar">
+                  <div>
+                    <div class="tour-app-title" id="tour-app-title">Portefeuille</div>
+                    <div class="tour-app-sub" id="tour-app-sub">
+                      4 établissements suivis · triés par urgence réglementaire
+                    </div>
+                  </div>
+                  <span class="tour-app-pill">+ Ajouter un SIRET</span>
+                </div>
+
+                <div class="tour-app-body">
+                  <!-- STEP 01: PORTEFEUILLE -->
+                  <div
+                    id="tour-panel-portfolio"
+                    role="tabpanel"
+                    aria-labelledby="tour-tab-portfolio"
+                    data-tour-panel="portfolio"
+                    class="tour-panel"
+                  >
+                    <div class="tour-kpi-strip">
+                      <div class="tour-kpi-cell is-accent">
+                        <span class="tour-kpi-label">Sites suivis</span>
+                        <strong class="tour-kpi-val">4 / 5</strong>
+                      </div>
+                      <div class="tour-kpi-cell">
+                        <span class="tour-kpi-label">APMD actives</span>
+                        <strong class="tour-kpi-val is-danger">3</strong>
+                      </div>
+                      <div class="tour-kpi-cell">
+                        <span class="tour-kpi-label">Échéances ≤ 30 j</span>
+                        <strong class="tour-kpi-val is-warn">2</strong>
+                      </div>
+                      <div class="tour-kpi-cell">
+                        <span class="tour-kpi-label">Suspension (L.171-8 II)</span>
+                        <strong class="tour-kpi-val">1</strong>
+                      </div>
+                    </div>
+
+                    <div class="tour-card">
+                      <div class="table-wrap tour-desktop-table">
+                        <table class="tour-table">
+                          <caption class="sr-only">
+                            Aperçu du portefeuille surveillé dans app.vigilsite.com
+                          </caption>
+                          <thead>
+                            <tr>
+                              <th scope="col">Établissement / SIRET</th>
+                              <th scope="col">Statut</th>
+                              <th scope="col">Motif</th>
+                              <th scope="col">Échéance</th>
+                              <th scope="col">Action</th>
+                            </tr>
+                          </thead>
+                          <tbody id="tour-portfolio-tbody">
+                            <tr>
+                              <td>
+                                <strong>DUHAMEL LOGISTIQUE</strong>
+                                <div class="tour-cell-meta">
+                                  SIRET 43218234300017 · Beuzeville (27)
+                                </div>
+                              </td>
+                              <td><span class="badge badge-danger">Échéance dépassée</span></td>
+                              <td>Eau / Piézomètres</td>
+                              <td class="mono-cell">2026-11-17</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  class="btn-secondary tour-inline-btn"
+                                  data-tour-open-site="0003900069"
+                                >
+                                  Voir fiche →
+                                </button>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td>
+                                <strong>ARKEMA Lacq</strong>
+                                <div class="tour-cell-meta">SIRET 31963279000733 · Lacq (64)</div>
+                              </td>
+                              <td><span class="badge badge-warn">APMD en cours</span></td>
+                              <td>Incendie / APSAD</td>
+                              <td class="mono-cell">2026-12-31</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  class="btn-secondary tour-inline-btn"
+                                  data-tour-open-site="0005205103"
+                                >
+                                  Voir fiche →
+                                </button>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td>
+                                <strong>ECOPOLE DE LAMBERT</strong>
+                                <div class="tour-cell-meta">
+                                  SIRET 80782657300014 · Narbonne (31)
+                                </div>
+                              </td>
+                              <td>
+                                <span class="badge badge-danger">Suspension (L.171-8 II)</span>
+                              </td>
+                              <td>Rétention / Confinement</td>
+                              <td class="mono-cell">2026-11-10</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  class="btn-secondary tour-inline-btn"
+                                  data-tour-open-site="0003700143"
+                                >
+                                  Voir fiche →
+                                </button>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td>
+                                <strong>UNION INVESTMENT</strong>
+                                <div class="tour-cell-meta">
+                                  SIRET 48084777100023 · Ensisheim (68)
+                                </div>
+                              </td>
+                              <td>
+                                <span class="badge badge-ok"
+                                  ><span class="status-dot" aria-hidden="true"></span>Levée
+                                  publiée</span
+                                >
+                              </td>
+                              <td>Incendie / APSAD</td>
+                              <td class="mono-cell">Levée</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  class="btn-secondary tour-inline-btn"
+                                  data-tour-open-site="0003013111"
+                                >
+                                  Voir fiche →
+                                </button>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div id="tour-portfolio-mobile" class="tour-mobile-cards"></div>
+                      <div class="tour-card-foot">
+                        Inclut aussi vos sites sans APMD active et le diagnostic CSV agrégé gratuit
+                        pour auditer un parc complet avant import.
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- STEP 02: FICHE DREAL ET SYNTHÈSE IA -->
+                  <div
+                    id="tour-panel-dossier"
+                    role="tabpanel"
+                    aria-labelledby="tour-tab-dossier"
+                    data-tour-panel="dossier"
+                    class="tour-panel"
+                    hidden
+                  >
+                    <div
+                      class="tour-dossier-switcher"
+                      role="group"
+                      aria-label="Choisir une fiche exemple"
+                    >
+                      <button
+                        type="button"
+                        class="filter-chip is-active"
+                        data-tour-dossier-site="0005205103"
+                      >
+                        ARKEMA Lacq (64)
+                      </button>
+                      <button
+                        type="button"
+                        class="filter-chip"
+                        data-tour-dossier-site="0003900069"
+                      >
+                        DUHAMEL (27)
+                      </button>
+                      <button
+                        type="button"
+                        class="filter-chip"
+                        data-tour-dossier-site="0003700143"
+                      >
+                        ECOPOLE DE LAMBERT (31)
+                      </button>
+                      <button
+                        type="button"
+                        class="filter-chip"
+                        data-tour-dossier-site="0003013111"
+                      >
+                        UNION INVESTMENT (68)
+                      </button>
+                    </div>
+                    <div id="tour-dossier-host" class="tour-dossier-host">
+                      <div class="tour-card tour-dossier-head">
+                        <div>
+                          <div class="tour-dossier-title">ARKEMA Lacq · Lacq (64)</div>
+                          <div class="tour-cell-meta">
+                            SIRET 31963279000733 · Code AIOT 0005205103 · Autorisation
+                          </div>
+                        </div>
+                        <a
+                          class="btn-primary tour-inline-btn"
+                          href="https://www.georisques.gouv.fr/webappReport/ws/installations/document/qreLjNeIDaIWJ5hXH0TEBGcux0G78GAr"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          >Arrêté PDF officiel ↗</a
+                        >
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- STEP 03: ÉCHÉANCES -->
+                  <div
+                    id="tour-panel-deadlines"
+                    role="tabpanel"
+                    aria-labelledby="tour-tab-deadlines"
+                    data-tour-panel="deadlines"
+                    class="tour-panel"
+                    hidden
+                  >
+                    <div class="tour-card">
+                      <div class="tour-card-bar">
+                        <strong>Prochaines échéances de mise en conformité</strong>
+                        <span class="badge">Exporter (.csv)</span>
+                      </div>
+                      <div class="tour-deadlines-list">
+                        <div class="tour-deadline-row is-overdue">
+                          <div class="tour-deadline-left">
+                            <span class="mono-inline">2026-11-10</span>
+                            <span class="badge badge-danger">Dépassée · L.171-8 II</span>
+                            <strong>ECOPOLE DE LAMBERT (31)</strong>
+                          </div>
+                          <span class="tour-deadline-motif">Rétention et confinement</span>
+                        </div>
+                        <div class="tour-deadline-row is-overdue">
+                          <div class="tour-deadline-left">
+                            <span class="mono-inline">2026-11-17</span>
+                            <span class="badge badge-danger">Dépassée</span>
+                            <strong>DUHAMEL LOGISTIQUE (27)</strong>
+                          </div>
+                          <span class="tour-deadline-motif">Eau et piézomètres · p. 2</span>
+                        </div>
+                        <div class="tour-deadline-row">
+                          <div class="tour-deadline-left">
+                            <span class="mono-inline">2026-12-31</span>
+                            <span class="badge badge-warn">Échéance proche</span>
+                            <strong>ARKEMA Lacq (64)</strong>
+                          </div>
+                          <span class="tour-deadline-motif">Incendie / APSAD · p. 3</span>
+                        </div>
+                        <div class="tour-deadline-row">
+                          <div class="tour-deadline-left">
+                            <span class="mono-inline">2026-06-23</span>
+                            <span class="badge badge-ok"
+                              ><span class="status-dot" aria-hidden="true"></span>Levée</span
+                            >
+                            <strong>UNION INVESTMENT (68)</strong>
+                          </div>
+                          <span class="tour-deadline-motif">Entrepôt 1510 · défense incendie</span>
+                        </div>
+                      </div>
+                      <div class="tour-card-foot">
+                        Digest hebdomadaire chaque lundi (Gratuit) · Alertes quotidiennes J+1 dès
+                        Essentiel.
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- STEP 04: CONNECTEURS -->
+                  <div
+                    id="tour-panel-connectors"
+                    role="tabpanel"
+                    aria-labelledby="tour-tab-connectors"
+                    data-tour-panel="connectors"
+                    class="tour-panel"
+                    hidden
+                  >
+                    <div class="tour-connectors-grid">
+                      <article class="tour-connector-card">
+                        <div class="tour-connector-head">
+                          <strong>Teams ou Slack</strong>
+                          <span class="badge badge-brand">Portefeuille · Sur cadrage</span>
+                        </div>
+                        <p class="tour-connector-desc">
+                          Diffusion J+1 dans le canal de l'équipe dès publication d'une APMD.
+                        </p>
+                        <div class="tour-connector-preview is-warn">
+                          <strong>ARKEMA Lacq (64) — APMD</strong>
+                          <span>Incendie / APSAD · Échéance 2026-12-31 · PDF p. 3</span>
+                        </div>
+                      </article>
+
+                      <article class="tour-connector-card">
+                        <div class="tour-connector-head">
+                          <strong>CRM, EHS et Power BI</strong>
+                          <span class="badge">Entreprise · Sur cadrage</span>
+                        </div>
+                        <p class="tour-connector-desc">
+                          Synchronisation par SIRET (GET /v1/sites/{siret} et Webhooks).
+                        </p>
+                        <div class="tour-connector-preview">
+                          <strong>SIRET 31963279000733</strong>
+                          <span>Statut : APMD en cours · Régime : Autorisation</span>
+                        </div>
+                      </article>
+
+                      <article class="tour-connector-card">
+                        <div class="tour-connector-head">
+                          <strong>Copilot / Claude (MCP)</strong>
+                          <span class="badge">Entreprise · Sur cadrage</span>
+                        </div>
+                        <p class="tour-connector-desc">
+                          Interrogation en lecture seule sourcée à la page exacte du PDF.
+                        </p>
+                        <div class="tour-connector-preview is-accent">
+                          <strong>lookup_icpe_by_siret</strong>
+                          <span>« 1 APMD incendie active : ARKEMA Lacq (p. 3). »</span>
+                        </div>
+                      </article>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tour-footer-actions">
+            <a class="btn-secondary" href="/fr/tarifs/">Voir les tarifs →</a>
+            <a class="btn-primary" href="https://app.vigilsite.com/connexion?source=home_tour"
+              >Ouvrir un espace gratuit</a
+            >
+          </div>
+        </div>
+      </section>
+
+      <!-- BAND 3 · OBSERVATOIRE INTERACTIF (CARTE CARTO POSITRON) -->
       <section id="sandbox" class="sandbox-band" aria-labelledby="sandbox-heading">
         <div class="container">
           <div class="band-intro">
-            <p class="eyebrow">EXEMPLE SUR 250 ÉTABLISSEMENTS (2025–2026)</p>
+            <p class="eyebrow">
+              EXTRAIT INTERACTIF · 250 DOSSIERS DU RECENSEMENT NATIONAL (3 544 APMD 2025–2026)
+            </p>
             <h2 id="sandbox-heading" class="section-heading">
               Carte des arrêtés et suivi de portefeuille
             </h2>
             <p class="muted-note">
-              Consultez les arrêtés en ligne, exportez vos lots (Excel, Power BI, QGIS) ou branchez
-              les alertes à vos outils (CRM, Teams, plateformes EHS) via
+              Consultez les arrêtés en ligne sur un extrait géolocalisé du recensement national,
+              exportez vos lots (Excel, Power BI, QGIS) ou branchez les alertes à vos outils (CRM,
+              Teams, plateformes EHS) via
               <a class="legal-inline-link" href="/fr/api/">API REST</a>, Webhooks ou
               <a class="legal-inline-link" href="/fr/mcp/">MCP</a> (Claude, Copilot).
             </p>
           </div>
 
-          <div
-            id="missing-siret-banner"
-            class="missing-banner"
-            hidden
-            aria-live="polite"
-          ></div>
+          <div id="missing-siret-banner" class="missing-banner" hidden aria-live="polite"></div>
           <div id="load-error-banner" class="error-banner" hidden aria-live="assertive"></div>
 
           <div class="sandbox-shell" data-nosnippet>
             <div class="sandbox-controls">
               <div class="filter-bar-row">
                 <div class="segmented-filters" role="group" aria-label="Filtres par risque">
-                  <button type="button" class="filter-chip is-active" data-filter="ALL">Tous</button>
+                  <button type="button" class="filter-chip is-active" data-filter="ALL">
+                    Tous
+                  </button>
                   <button type="button" class="filter-chip" data-filter="FIRE">Incendie</button>
-                  <button type="button" class="filter-chip" data-filter="WATER_AIR">Eau / Air</button>
+                  <button type="button" class="filter-chip" data-filter="WATER_AIR">
+                    Eau / Air
+                  </button>
                   <button type="button" class="filter-chip" data-filter="WASTE">Déchets</button>
-                  <button type="button" class="filter-chip" data-filter="ADMIN">Régularisation</button>
+                  <button type="button" class="filter-chip" data-filter="ADMIN">
+                    Régularisation
+                  </button>
                   <button type="button" class="filter-chip" data-filter="SUSPENSION">
                     Risque suspension
                   </button>
@@ -535,7 +1189,9 @@
                   <span class="map-readout" id="map-hover-readout">
                     Cliquez sur un point pour afficher l'arrêté correspondant
                   </span>
-                  <span class="map-count-meta" id="map-visible-count">250 établissements géolocalisés</span>
+                  <span class="map-count-meta" id="map-visible-count"
+                    >250 établissements géolocalisés</span
+                  >
                 </div>
                 <div class="map-canvas-wrap" id="map-canvas-wrap">
                   <svg
@@ -574,7 +1230,11 @@
                   <div class="map-attribution">© OpenStreetMap · © CARTO</div>
                 </div>
                 <div class="map-legend">
-                  <div class="map-legend-items" role="group" aria-label="Légende par type de mise en demeure">
+                  <div
+                    class="map-legend-items"
+                    role="group"
+                    aria-label="Légende par type de mise en demeure"
+                  >
                     <button type="button" class="legend-item" data-legend-filter="FIRE">
                       <span class="legend-dot is-fire" aria-hidden="true"></span>
                       <span id="legend-fire-count">Incendie / Rétention</span>
@@ -612,7 +1272,7 @@
               <article class="detail-column" id="site-detail" aria-live="polite"></article>
             </div>
 
-            <!-- Vue 2 : Tableau & CSV -->
+            <!-- Vue 3 : Tableau & CSV -->
             <div
               id="panel-portfolio"
               role="tabpanel"
@@ -643,7 +1303,7 @@
               </div>
             </div>
 
-            <!-- Vue 3 : API / JSON -->
+            <!-- Vue 4 : API / JSON -->
             <div
               id="panel-dev"
               role="tabpanel"
@@ -673,20 +1333,132 @@
               </p>
               <pre class="code-block"><code id="dev-code-output"></code></pre>
             </div>
+
+            <div class="sandbox-plg-strip">
+              <span
+                >Besoin de vérifier vos propres SIRET sur l'ensemble des 56 886 sites métropolitains
+                (Autorisation et Enregistrement) ?</span
+              >
+              <a
+                class="legal-inline-link"
+                href="https://app.vigilsite.com/connexion?source=home_sandbox"
+                >Ouvrir un espace gratuit (5 SIRET) →</a
+              >
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- BAND 4 · TESTEZ SUR VOS DONNÉES -->
+      <!-- BAND 3.5 · APERÇU TARIFS SCÉNARIO R -->
+      <section id="pricing-summary" class="pricing-summary-band" aria-labelledby="pricing-summary-heading">
+        <div class="container">
+          <div class="pricing-summary-head">
+            <div>
+              <p class="eyebrow">TARIFS HT · FACTURATION ANNUELLE (2 MOIS OFFERTS)</p>
+              <h2 id="pricing-summary-heading" class="section-heading">
+                Quatre paliers adaptés à la taille de votre portefeuille
+              </h2>
+            </div>
+            <a class="btn-secondary" href="/fr/tarifs/">Voir le comparatif complet →</a>
+          </div>
+
+          <div class="pricing-summary-grid">
+            <article class="pricing-summary-card is-free">
+              <div class="pricing-summary-name">Espace gratuit</div>
+              <div class="pricing-summary-price">
+                <strong>0 €</strong>
+                <span>5 SIRET · 1 membre · 2 swaps / 30 j</span>
+              </div>
+              <p class="pricing-summary-desc">
+                Synthèse IA, alertes lundi, CSV et diagnostic CSV agrégé gratuit.
+              </p>
+              <a
+                class="usecase-link"
+                href="https://app.vigilsite.com/connexion?source=home_pricing_free"
+                >Ouvrir gratuitement →</a
+              >
+            </article>
+
+            <article class="pricing-summary-card">
+              <div class="pricing-summary-name">Essentiel</div>
+              <div class="pricing-summary-price">
+                <strong>75 € HT <small>/ mois</small></strong>
+                <span>900 € HT / an · 25 SIRET · 3 membres</span>
+              </div>
+              <p class="pricing-summary-desc">
+                Import CSV en lot et alertes quotidiennes J+1 (90 € mensuel).
+              </p>
+              <a class="usecase-link" href="/fr/tarifs/?tier=essentiel_25#devis"
+                >Voir Essentiel →</a
+              >
+            </article>
+
+            <article class="pricing-summary-card is-featured">
+              <div class="pricing-summary-name-row">
+                <span class="pricing-summary-name">Portefeuille</span>
+                <span class="badge badge-brand">Recommandé</span>
+              </div>
+              <div class="pricing-summary-price">
+                <strong>150 € HT <small>/ mois</small></strong>
+                <span>1 800 € HT / an · 100 SIRET · 5 membres</span>
+              </div>
+              <p class="pricing-summary-desc">
+                Packs +50 SIRET · Teams / Slack activés sur cadrage (180 € mensuel).
+              </p>
+              <a class="usecase-link" href="/fr/tarifs/?tier=portfolio_100#devis"
+                >Choisir Portefeuille →</a
+              >
+            </article>
+
+            <article class="pricing-summary-card">
+              <div class="pricing-summary-name">Entreprise</div>
+              <div class="pricing-summary-price">
+                <strong>325 € HT <small>/ mois</small></strong>
+                <span>3 900 € HT / an · 500 SIRET · 15 membres</span>
+              </div>
+              <p class="pricing-summary-desc">
+                CRM, EHS, Power BI, API interne et MCP sur cadrage (390 € mensuel).
+              </p>
+              <a class="usecase-link" href="/fr/tarifs/?tier=enterprise_500#devis"
+                >Voir Entreprise →</a
+              >
+            </article>
+          </div>
+
+          <a class="pricing-oem-banner" href="/fr/tarifs/#oem">
+            <span class="pricing-oem-text">
+              <strong>Éditeur SaaS (EHS, ESG, KYB) ou redistribution commerciale ?</strong>
+              Licence OEM sur devis dès <strong>9 000 € HT / an</strong> (contrat annuel · CSV /
+              JSON, API batch 500 SIRET, Webhooks et MCP).
+            </span>
+            <span class="pricing-oem-cta">Voir la Licence OEM →</span>
+          </a>
+
+          <p class="pricing-summary-foot">
+            Chaque offre couvre un <strong>espace isolé</strong> (aucune facturation au siège, aucun
+            rattachement automatique par domaine). Pilote dédié 60 jours disponible sur cadrage.
+          </p>
+        </div>
+      </section>
+
+      <!-- BAND 4 · CONTACT ET CADRAGE -->
       <section class="cta-band" aria-labelledby="cta-heading">
         <div class="container">
           <div id="audit-request-box" class="cta-box">
             <div class="cta-copy">
-              <p class="eyebrow">CONTACT ET DÉMO</p>
+              <p class="eyebrow">CONTACT ET CADRAGE</p>
               <h2 id="cta-heading" class="section-heading">Tester sur votre cas d'usage</h2>
               <p class="muted-note">
-                Laissez vos coordonnées pour tester VigilSite sur votre portefeuille de SIRET ou
-                échanger sur vos besoins de veille ICPE.
+                Laissez vos coordonnées pour cadrer un portefeuille de plus de 5 SIRET, un pilote
+                dédié de 60 jours ou une intégration API / Licence OEM.
+              </p>
+              <p class="cta-shortcut">
+                5 SIRET ou moins ?
+                <a
+                  class="legal-inline-link"
+                  href="https://app.vigilsite.com/connexion?source=home_contact_shortcut"
+                  >Ouvrez votre espace gratuit →</a
+                >
               </p>
             </div>
 
@@ -759,9 +1531,9 @@
                 <div class="field-group">
                   <label class="field-label" for="contact-profile">Profil</label>
                   <select id="contact-profile" name="profil" class="text-input select-input">
-                    <option value="Bureau d'études SSP / ICPE">Bureau d'études SSP / ICPE</option>
                     <option value="Assureur / Courtier">Assureur / Courtier</option>
                     <option value="Foncière / Investisseur">Foncière / Investisseur</option>
+                    <option value="Bureau d'études SSP / ICPE">Bureau d'études SSP / ICPE</option>
                     <option value="Avocat / Conseil">Avocat / Conseil</option>
                     <option value="Éditeur SaaS EHS / KYB">Éditeur SaaS EHS / KYB</option>
                     <option value="Exploitant / Industriel">Exploitant / Industriel</option>
@@ -771,13 +1543,17 @@
                 <div class="field-group">
                   <label class="field-label" for="contact-need">Besoin principal</label>
                   <select id="contact-need" name="besoin_principal" class="text-input select-input">
-                    <option value="Recherche ponctuelle par SIRET">
-                      Recherche ponctuelle par SIRET
-                    </option>
                     <option value="Veille et alertes sur portefeuille">
                       Veille et alertes sur portefeuille
                     </option>
+                    <option value="Recherche ponctuelle par SIRET">
+                      Recherche ponctuelle par SIRET
+                    </option>
+                    <option value="Pilote dédié 60 jours">Pilote dédié 60 jours</option>
                     <option value="Intégration API / Webhook">Intégration API / Webhook</option>
+                    <option value="Licence OEM (redistribution SaaS)">
+                      Licence OEM (redistribution SaaS)
+                    </option>
                   </select>
                 </div>
               </div>
@@ -817,10 +1593,9 @@
             </svg>
             <span>© <span id="footer-year">2026</span> VIGILSITE. Tous droits réservés.</span>
           </div>
-          <nav
-            class="footer-directory"
-            aria-label="Navigation et informations réglementaires"
-          >
+          <nav class="footer-directory" aria-label="Navigation et informations réglementaires">
+            <a href="/fr/tarifs/">Tarifs</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/icpe/">Observatoire</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
@@ -832,6 +1607,10 @@
             <a href="/fr/api/">API</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/mcp/">MCP</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/mentions-legales">Mentions légales</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/conditions">Conditions</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/confidentialite">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>

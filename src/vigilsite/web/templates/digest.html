@@ -21,7 +21,7 @@
               {% if digest_view.digest_enabled %}checked{% endif %}
               class="vs-checkbox vs-focus"
             >
-            <span class="vs-text-xs"><strong>{% if digest_view.digest_enabled %}Actives{% else %}En pause{% endif %}</strong></span>
+            <span class="vs-text-xs"><strong id="digest-enabled-label">{% if digest_view.digest_enabled %}Actives{% else %}En pause{% endif %}</strong></span>
           </label>
         </div>
 
@@ -41,7 +41,7 @@
               class="vs-radio vs-focus"
             >
             <div class="vs-stack-xs">
-              <strong>Digest hebdomadaire (Lundi · 08h00 CET)</strong>
+              <strong>Digest hebdomadaire (Lundi · 08h00 heure de Paris)</strong>
               <span class="vs-text-muted">Inclus sur tous les espaces. Envoyé uniquement en cas de nouvel acte ou d'échéance ≤ 30 jours.</span>
             </div>
           </label>
@@ -94,8 +94,8 @@
       <div class="vs-card-header">
         <div class="vs-stack-xs w-full vs-text-xs">
           <div class="vs-row-between vs-text-dim">
-            <span>De : veille@vigilsite.com</span>
-            <span>{% if digest_view.digest_freq == 'daily' %}Envoi quotidien · 08h00 CET{% else %}Lundi · 08h00 CET{% endif %}</span>
+            <span>De : noreply@auth.vigilsite.com</span>
+            <span>{% if digest_view.digest_freq == 'daily' %}Envoi quotidien · 07h30 (Paris){% else %}Lundi · 08h00 (Paris){% endif %}</span>
           </div>
           <strong>{{ digest_view.preview.subject_fr }}</strong>
         </div>
@@ -128,7 +128,7 @@
             {% for site in digest_view.preview.highlighted_sites %}
             <div class="vs-modal-row">
               <div class="min-w-0">
-                <a href="/dossier/{{ site.site_id }}" class="vs-link vs-text-sm vs-focus">{{ site.name }}</a>
+                <a href="/dossier/{{ site.site_id }}?return_to=/alertes" class="vs-link vs-text-sm vs-focus">{{ site.name }}</a>
                 <div class="vs-text-dim tabular-nums">
                   {{ site.city }} ({{ site.dept }}){% if site.deadline_date %} · Échéance {{ site.deadline_date.strftime('%d/%m/%Y') }}{% endif %}
                 </div>
@@ -142,6 +142,10 @@
             </div>
             {% endfor %}
           </div>
+        </div>
+        {% elif digest_view.preview.total_watched > 0 %}
+        <div class="vs-alert-box vs-alert-neutral">
+          Aucune mise en demeure ouverte sur vos {{ digest_view.preview.total_watched }} établissement{% if digest_view.preview.total_watched > 1 %}s{% endif %} suivi{% if digest_view.preview.total_watched > 1 %}s{% endif %} — la veille reste active.
         </div>
         {% else %}
         <div class="vs-alert-box vs-alert-neutral">

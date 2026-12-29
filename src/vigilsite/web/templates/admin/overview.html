@@ -23,13 +23,18 @@
 
 {% block admin_content %}
   <!-- Compact Technical Health Strip -->
+  {% set upstream_ok = (not catalog_meta) or catalog_meta.georisques_upstream_ok %}
   <div role="status" class="vs-card vs-card-pad vs-row-between vs-text-xs">
     <div class="vs-row">
+      {% if upstream_ok %}
       <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="#15803D" stroke-width="1.8" stroke-linecap="square"></path></svg>
-      <strong>
-        Synchro Géorisques OK
+      {% else %}
+      <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><polygon points="5,1 9.5,9 0.5,9" fill="#B45309"></polygon></svg>
+      {% endif %}
+      <strong class="{% if not upstream_ok %}vs-text-warn{% endif %}">
+        {% if upstream_ok %}Synchro Géorisques OK{% else %}Synchro Géorisques en alerte{% endif %}
         {% if catalog_meta and catalog_meta.synced_at %}
-          · {{ catalog_meta.synced_at.strftime('%d/%m/%Y à %Hh%M UTC') }}
+          · {{ catalog_meta.synced_at.strftime('%d/%m/%Y à %Hh%M') }}
         {% elif catalog_meta and catalog_meta.synced_at_raw %}
           · {{ catalog_meta.synced_at_raw }}
         {% endif %}
@@ -78,6 +83,7 @@
         <span class="vs-kpi-sub tabular-nums">{{ overview.estimated_mrr_eur_ht }} € HT/mois est.</span>
       </div>
       <progress class="vs-progress" value="{{ overview.gate_j90_qualified_count }}" max="{{ overview.gate_j90_target }}" aria-label="Progression vers l'objectif J+90"></progress>
+      <div class="vs-kpi-sub">≥ 900 € HT/an ou ≥ 90 € HT/mois</div>
     </a>
   </div>
 

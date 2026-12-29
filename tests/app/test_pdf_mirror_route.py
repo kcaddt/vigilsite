@@ -15,6 +15,7 @@ Covers:
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import Path
 from typing import Any
 
@@ -90,6 +91,21 @@ def _login_client(client: TestClient, email_sender: MemoryEmailSender, email: st
         follow_redirects=False,
     )
     assert confirm.status_code == 303
+
+
+def _watch_site(client: TestClient, site_id: str) -> None:
+    """Add ``site_id`` to the authenticated workspace's watchlist (P0-7)."""
+    home = client.get("/")
+    assert home.status_code == 200
+    match = re.search(r'<meta\s+name="csrf-token"\s+content="([^"]+)"', home.text)
+    assert match is not None
+    resp = client.post(
+        "/watchlist/add",
+        data={"csrf_token": match.group(1), "site_id": site_id},
+        headers={"Origin": "http://127.0.0.1:8000"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
 
 
 def _build_test_app(
@@ -221,6 +237,16 @@ def test_pdf_mirror_streams_with_strict_headers_and_blocks_forged_ids(tmp_path: 
     )
     _login_client(client, email_sender, "analyst@cabinet-ssp.fr")
 
+    # 0. P0-7: unwatched site PDF returns 403 Forbidden and unwatched dossier redirects 303.
+    assert client.get(f"/dossier/0005500001/pdf/{doc_id_a}").status_code == 403
+    unwatched_dossier = client.get("/dossier/0005500001", follow_redirects=False)
+    assert unwatched_dossier.status_code == 303
+    assert unwatched_dossier.headers["location"] == "/?flash=dossier_watch_required"
+
+    # Watch both test sites so authorized PDF and dossier flows are exercised.
+    _watch_site(client, "0005500001")
+    _watch_site(client, "0005500002")
+
     # 1. Valid PDF mirror response with hardened headers.
     resp = client.get(f"/dossier/0005500001/pdf/{doc_id_a}")
     assert resp.status_code == 200
@@ -269,6 +295,7 @@ def test_pdf_mirror_enforces_workspace_rate_limit(tmp_path: Path) -> None:
         rate_limit_enabled=True,
     )
     _login_client(client, email_sender, "rate@cabinet-ssp.fr")
+    _watch_site(client, "0005500001")
 
     for _ in range(30):
         ok = client.get(f"/dossier/0005500001/pdf/{doc_id_a}")

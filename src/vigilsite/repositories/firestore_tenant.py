@@ -46,6 +46,7 @@ from vigilsite.exceptions import (
     VigilSiteError,
     WorkspaceSuspendedError,
 )
+from vigilsite.repositories.interfaces import DigestDeliveryStatus
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +61,25 @@ COL_MAGIC_TOKENS: Final[str] = "magic_tokens"
 COL_SESSIONS: Final[str] = "sessions"
 COL_CANARY_REQUESTS: Final[str] = "canary_requests"
 COL_AUDIT_LOG: Final[str] = "audit_log"
+COL_DIGEST_DELIVERIES: Final[str] = "digest_deliveries"
+
+RGPD_REDACTED_LABEL: Final[str] = "[supprimé RGPD]"
+MAX_DELIVERY_KEY_LENGTH: Final[int] = 200
+DIGEST_DELIVERY_TTL_DAYS: Final[int] = 90
+
+
+def _validate_delivery_key(delivery_key: str) -> str:
+    """Validate safe deterministic Firestore document ID for digest deliveries."""
+    cleaned = delivery_key.strip()
+    if (
+        not cleaned
+        or len(cleaned) > MAX_DELIVERY_KEY_LENGTH
+        or "/" in cleaned
+        or ".." in cleaned
+        or any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned)
+    ):
+        raise ValidationError("Invalid digest delivery key.")
+    return cleaned
 
 
 def _ensure_utc(value: datetime) -> datetime:
@@ -1068,11 +1088,11 @@ class FirestoreTenantRepository:
         *,
         now: datetime,
     ) -> int:
-        """Atomically purge a free workspace, its watchlist, members, swaps, and sessions."""
+        """Atomically purge a free workspace, orphan users, canary PII, and sessions."""
         ts = _ensure_utc(now)
 
         def _txn(transaction: Any) -> int:
-            # Phase 1: all reads before writes.
+            # Phase 1: perform ALL transaction reads before any writes.
             ws_ref = self._col(COL_WORKSPACES).document(workspace_id)
             ws_snap = ws_ref.get(transaction=transaction)
             if not ws_snap.exists:
@@ -1103,8 +1123,33 @@ class FirestoreTenantRepository:
                 .where(filter=FieldFilter("workspace_id", "==", workspace_id))
                 .stream(transaction=transaction)
             )
+            canary_snaps = list(
+                self._col(COL_CANARY_REQUESTS)
+                .where(filter=FieldFilter("workspace_id", "==", workspace_id))
+                .stream(transaction=transaction)
+            )
 
-            # Phase 2: all writes.
+            removed_user_ids = sorted(
+                {WorkspaceMember.model_validate(snap.to_dict()).user_id for snap in member_snaps}
+            )
+            orphan_user_refs: list[Any] = []
+            for uid in removed_user_ids:
+                uid_member_snaps = list(
+                    self._col(COL_WORKSPACE_MEMBERS)
+                    .where(filter=FieldFilter("user_id", "==", uid))
+                    .stream(transaction=transaction)
+                )
+                has_other_membership = any(
+                    WorkspaceMember.model_validate(m_snap.to_dict()).workspace_id != workspace_id
+                    for m_snap in uid_member_snaps
+                )
+                if not has_other_membership:
+                    user_ref = self._col(COL_USERS).document(uid)
+                    user_snap = user_ref.get(transaction=transaction)
+                    if user_snap.exists:
+                        orphan_user_refs.append(user_ref)
+
+            # Phase 2: perform ALL transaction writes.
             revoked = 0
             for snap in session_snaps:
                 sess = SessionRecord.model_validate(snap.to_dict())
@@ -1117,7 +1162,89 @@ class FirestoreTenantRepository:
                 transaction.delete(snap.reference)
             for snap in member_snaps:
                 transaction.delete(snap.reference)
+            for user_ref in orphan_user_refs:
+                transaction.delete(user_ref)
+            for snap in canary_snaps:
+                transaction.update(
+                    snap.reference,
+                    {
+                        "user_email": "",
+                        "user_masked_email": RGPD_REDACTED_LABEL,
+                        "payload_summary": RGPD_REDACTED_LABEL,
+                        "updated_at": ts,
+                    },
+                )
             transaction.delete(ws_ref)
             return revoked
 
         return self._run_transaction(_txn)
+
+    # --- Scheduled Digest Delivery Idempotency ---
+
+    def claim_digest_delivery(
+        self,
+        delivery_key: str,
+        *,
+        workspace_id: str,
+        cadence: str,
+        period_key: str,
+        recipient_count: int,
+        now: datetime,
+    ) -> bool:
+        """Atomically claim a deterministic digest delivery slot in Firestore."""
+        clean_key = _validate_delivery_key(delivery_key)
+        if recipient_count < 0:
+            raise ValidationError("recipient_count must be non-negative.")
+        ts = _ensure_utc(now)
+
+        def _txn(transaction: Any) -> bool:
+            doc_ref = self._col(COL_DIGEST_DELIVERIES).document(clean_key)
+            snap = doc_ref.get(transaction=transaction)
+            if snap.exists:
+                return False
+            transaction.set(
+                doc_ref,
+                {
+                    "delivery_key": clean_key,
+                    "workspace_id": workspace_id,
+                    "cadence": cadence,
+                    "period_key": period_key,
+                    "recipient_count": recipient_count,
+                    "sent_count": 0,
+                    "status": "claimed",
+                    "created_at": ts,
+                    "updated_at": ts,
+                    "expires_at": ts + timedelta(days=DIGEST_DELIVERY_TTL_DAYS),
+                },
+            )
+            return True
+
+        return self._run_transaction(_txn)
+
+    def mark_digest_delivery_status(
+        self,
+        delivery_key: str,
+        *,
+        status: DigestDeliveryStatus,
+        sent_count: int,
+        now: datetime,
+    ) -> None:
+        """Update the outcome status of a previously claimed digest delivery."""
+        clean_key = _validate_delivery_key(delivery_key)
+        ts = _ensure_utc(now)
+
+        def _txn(transaction: Any) -> None:
+            doc_ref = self._col(COL_DIGEST_DELIVERIES).document(clean_key)
+            snap = doc_ref.get(transaction=transaction)
+            if not snap.exists:
+                return
+            transaction.update(
+                doc_ref,
+                {
+                    "status": status,
+                    "sent_count": max(0, sent_count),
+                    "updated_at": ts,
+                },
+            )
+
+        self._run_transaction(_txn)

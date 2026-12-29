@@ -159,7 +159,18 @@
           <span class="brand-sep" aria-hidden="true">·</span>
           <span class="brand-tagline">Veille réglementaire ICPE</span>
         </div>
-        <a class="topbar-contact-link" href="/#sandbox">Accéder à la démo →</a>
+        <nav class="topbar-nav" aria-label="Navigation principale">
+          <a class="topbar-nav-link" href="/fr/tarifs/">Tarifs</a>
+          <a class="topbar-nav-link" href="/fr/icpe/">Observatoire</a>
+          <a class="topbar-nav-link" href="/fr/api/">API</a>
+        </nav>
+        <div class="topbar-actions">
+          <a class="topbar-login-link" href="https://app.vigilsite.com/connexion?source=seo_nav">Connexion</a>
+          <a
+            class="btn-primary topbar-cta"
+            href="https://app.vigilsite.com/connexion?source=seo_nav_cta"
+          >Espace gratuit</a>
+        </div>
       </div>
     </header>
 
@@ -241,7 +252,7 @@
         <section class="seo-section">
           <h2 class="seo-section-heading">Pourquoi l'API Géorisques brute ne suffit pas pour la veille portefeuille</h2>
           <p>L'API publique Géorisques expose les rubriques et les liens vers les arrêtés préfectoraux, mais 90,8 % des mises en demeure analysées (3 219 sur 3 544, 4,0 pages en moyenne) sont publiées sous forme de PDF scannés. Sur ces 3 219 PDF scannés, un traitement sans OCR ne détecte ni les griefs de sprinklage, ni les échéances, ni les mentions L.171-8.</p>
-          <p>Même certains PDF natifs piègent les extracteurs classiques : sur un lot contrôlé de 308 rapports d'inspection DREAL natifs, 21 (6,8 %) embarquent une table de police ToUnicode corrompue qui rend le texte illisible. VigilSite applique un contrôle de lisibilité et bascule automatiquement vers un traitement OCR multimodal afin d'éviter les faux négatifs silencieux.</p>
+          <p>Périmètre v1 : OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) pour extraire les 10 catégories de motifs, échéances, articles cités et mentions L.171-8 ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques (sans OCR en v1).</p>
           <aside class="callout-rail"><p>Chaque alerte et chaque ligne d'export indique le numéro de page exact du PDF officiel et renvoie directement vers georisques.gouv.fr, permettant au souscripteur ou à l'ingénieur prévention de vérifier le texte source avant tout échange avec le client.</p></aside>
         </section>
         <section class="seo-section">
@@ -300,13 +311,13 @@
         <div class="container">
           <div class="seo-cta-box">
             <div class="seo-cta-copy">
-              <p class="eyebrow">CADRAGE PILOTE · ASSURANCE ET COURTAGE</p>
-              <h2 id="cta-heading" class="seo-section-heading">Auditer un échantillon de SIRET de votre portefeuille</h2>
-              <p>Comparez vos données de prévention actuelles avec les arrêtés incendie, rétention et risques L.171-8 publiés sur un lot pilote de SIRET.</p>
+              <p class="eyebrow">ESPACE GRATUIT · ASSURANCE ET COURTAGE</p>
+              <h2 id="cta-heading" class="seo-section-heading">Surveiller vos premiers SIRET assurés gratuitement</h2>
+              <p>Créez un espace gratuit jusqu'à 5 SIRET pour suivre les mises en demeure incendie, rétention et risques L.171-8, ou demandez un cadrage sur votre portefeuille.</p>
             </div>
             <div class="seo-cta-actions">
-              <a class="btn-primary" href="/?from=solutions-assureurs#audit-request-box">Tester sur un lot de SIRET assurés</a>
-              <a class="btn-secondary" href="/?filter=FIRE#sandbox">Voir les alertes incendie dans la démo</a>
+              <a class="btn-primary" href="https://app.vigilsite.com/connexion?source=solutions-assureurs">Ouvrir un espace gratuit (5 SIRET)</a>
+              <a class="btn-secondary" href="/?from=solutions-assureurs#audit-request-box">Demander un cadrage portefeuille</a>
             </div>
           </div>
         </div>
@@ -340,6 +351,8 @@
             class="footer-directory"
             aria-label="Navigation et informations réglementaires"
           >
+            <a href="/fr/tarifs/">Tarifs</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/icpe/">Observatoire</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
@@ -353,6 +366,10 @@
             <a href="/fr/api/">API</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/mcp/">MCP</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/mentions-legales">Mentions légales</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/conditions">Conditions</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/confidentialite">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>

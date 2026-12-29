@@ -231,6 +231,10 @@ const FROM_SLUG_PRESETS = {
     profile: "Bureau d'études SSP / ICPE",
     need: "Recherche ponctuelle par SIRET",
   },
+  "independent-access": {
+    profile: "Autre",
+    need: "Veille et alertes sur portefeuille",
+  },
 };
 
 const TILE_SIZE = 256;
@@ -268,13 +272,42 @@ const HERO_FLAGSHIP_KEYS = ["arkema", "lubrizol", "roquette"];
 const HERO_ROTATION_MS = 5500;
 let heroRotationTimer = null;
 
-const OVERVIEW_SPECIMEN_IDS = ["0003013111", "0005205103", "0003900069"];
-const OVERVIEW_ROTATION_MS = 4500;
-const OVERVIEW_FADE_MS = 180;
-let overviewIndex = 0;
-let overviewPaused = false;
-let overviewRotationTimer = null;
-let overviewFadeTimer = null;
+const TOUR_STEPS = ["portfolio", "dossier", "deadlines", "connectors"];
+const TOUR_SITE_IDS = ["0003900069", "0005205103", "0003700143", "0003013111"];
+const TOUR_AUTOPLAY_MS = 6500;
+const TOUR_STEP_META = {
+  portfolio: {
+    stepLabel: "Étape 1 / 4",
+    url: "app.vigilsite.com/",
+    title: "Portefeuille",
+    sub: "4 établissements suivis · triés par urgence réglementaire",
+  },
+  dossier: {
+    stepLabel: "Étape 2 / 4",
+    url: "app.vigilsite.com/dossier/0005205103",
+    title: "Fiche DREAL et Synthèse IA",
+    sub: "Synthèse IA, motifs extraits à la page et lien PDF officiel",
+  },
+  deadlines: {
+    stepLabel: "Étape 3 / 4",
+    url: "app.vigilsite.com/echeances",
+    title: "Échéances",
+    sub: "Calendrier chronologique des délais critiques et export CSV",
+  },
+  connectors: {
+    stepLabel: "Étape 4 / 4",
+    url: "app.vigilsite.com/connecteurs",
+    title: "Connecteurs",
+    sub: "Alertes Teams, Slack, CRM, Power BI, API REST et MCP (sur cadrage)",
+  },
+};
+let tourActiveStep = "portfolio";
+let tourSelectedSiteId = "0005205103";
+let tourPlaying = false;
+let tourPausedByHover = false;
+let tourAutoplayTimer = null;
+let mobileDrawerOpen = false;
+let mobileDrawerOpener = null;
 
 /**
  * Validate that an external PDF link points strictly to an HTTPS Georisques host.
@@ -1192,301 +1225,540 @@ function formatCompactRubriqueLabel(rub) {
 }
 
 /**
- * Populate the 3 visual specimen cards inside #siret-overview strictly from verified record fields.
- * @param {Record<string, any>} record
+ * Resolve verified records for the 4-site Guided Portal Tour preview.
+ * @returns {Array<Record<string, any>>}
  */
-function hydrateOverviewSpecimens(record) {
-  const loc = record.location || {};
-  const cls = record.classification || {};
-  const profile = record.site_profile || {};
-  const stats = record.site_stats || {};
-  const enf = record.enforcement_status || {};
-  const deptSuffix = loc.department ? ` (${loc.department})` : "";
-  const shortName =
-    record.site_id === "0003013111"
-      ? "Union Investment"
-      : record.establishment_name || "Site ICPE";
-
-  // Card 1: Counters and verified status
-  const statsEl = document.getElementById("overview-specimen-stats");
-  if (statsEl) {
-    const head = el("div", { class: "overview-specimen-head" });
-    if (enf.code === "LIFTED") {
-      head.append(buildOkStatusBadge("Levée publiée"));
-    } else if (enf.code === "OVERDUE") {
-      head.append(el("span", { class: "badge badge-danger" }, "Échéance dépassée"));
-    } else if (enf.code === "SANCTIONED") {
-      head.append(el("span", { class: "badge badge-danger" }, "Sanction publiée"));
-    } else {
-      head.append(el("span", { class: "badge badge-warn" }, "En cours"));
+function getTourRecords() {
+  const byId = new Map(state.records.map((rec) => [rec.site_id, rec]));
+  const picked = [];
+  for (const sid of TOUR_SITE_IDS) {
+    const rec = byId.get(sid);
+    if (rec) {
+      picked.push(rec);
     }
+  }
+  return picked.length ? picked : state.records.slice(0, 4);
+}
 
-    if (profile.is_national_priority) {
-      head.append(el("span", { class: "badge badge-priority" }, "Priorité nationale"));
-    } else if (cls.regime && REGIME_LABELS_FR[cls.regime]) {
-      head.append(el("span", { class: "badge" }, REGIME_LABELS_FR[cls.regime]));
-    }
-
-    const pair = el("div", { class: "overview-stat-pair" });
-    const inspCell = el("div", { class: "overview-stat-cell" });
-    inspCell.append(
-      el(
-        "span",
-        { class: "overview-stat-value" },
-        typeof stats.inspections_total === "number" ? formatFrNumber(stats.inspections_total) : "—"
-      ),
-      el("span", { class: "overview-stat-label" }, "Inspections DREAL")
-    );
-    const actsCell = el("div", { class: "overview-stat-cell" });
-    actsCell.append(
-      el(
-        "span",
-        { class: "overview-stat-value" },
-        typeof stats.acts_total === "number" ? formatFrNumber(stats.acts_total) : "—"
-      ),
-      el("span", { class: "overview-stat-label" }, "Actes publiés")
-    );
-    pair.append(inspCell, actsCell);
-
-    const footParts = [`${shortName}${deptSuffix}`];
-    if (record.siret) {
-      footParts.push(`SIRET ${record.siret}`);
-    }
-    statsEl.replaceChildren(
-      head,
-      pair,
-      el("p", { class: "overview-specimen-foot" }, footParts.join(" · "))
-    );
+/**
+ * Render the Step 01 Portefeuille preview table and mobile cards from real sample_250.json records.
+ */
+function renderTourPortfolio() {
+  const tbody = document.getElementById("tour-portfolio-tbody");
+  const mobileHost = document.getElementById("tour-portfolio-mobile");
+  const records = getTourRecords();
+  if (!records.length) {
+    return;
   }
 
-  // Card 2: 3-step chronological history of inspections and orders
-  const historyEl = document.getElementById("overview-specimen-history");
-  if (historyEl) {
-    const sorted = getSortedTimeline(record);
-    const chosen = [];
-    let hasLifting = false;
-    for (const ev of sorted) {
-      if (chosen.length >= 3) {
-        break;
-      }
-      const isSignal =
-        ev.ocr_status === "EXTRACTED" ||
-        ev.ocr_status === "PRIMARY_APMD" ||
-        ev.act_type === "LIFTING_ORDER" ||
-        ev.act_type === "APMD_FORMAL_NOTICE" ||
-        ev.act_type === "SANCTION_FINE_OR_SUSPENSION";
-      if (!isSignal) {
-        continue;
-      }
-      if (ev.act_type === "LIFTING_ORDER" && hasLifting) {
-        continue;
-      }
-      chosen.push(ev);
-      if (ev.act_type === "LIFTING_ORDER") {
-        hasLifting = true;
-      }
-    }
-    const steps = chosen.length ? chosen : sorted.slice(0, 3);
-    const list = el("ol", { class: "overview-mini-timeline" });
+  if (tbody) {
+    const rows = records.map((rec) => {
+      const tr = el("tr");
+      const loc = rec.location || {};
+      const ncs = rec.non_conformities || [];
+      const leadCat = ncs[0] ? CATEGORY_LABELS_FR[ncs[0].category] || ncs[0].category : "ICPE";
 
-    for (const ev of steps) {
-      const li = el("li", { class: "overview-mini-step" });
-      let dotClass = "is-inspection";
-      let labelText = ACT_TYPE_LABELS_FR[ev.act_type] || "Acte ICPE";
-      let labelClass = "overview-step-label";
-
-      if (ev.act_type === "LIFTING_ORDER") {
-        dotClass = "is-lifted";
-        labelText = "Levée publiée";
-        labelClass = "overview-step-label is-lifted";
-      } else if (ev.act_type === "APMD_FORMAL_NOTICE") {
-        dotClass = "is-apmd";
-        labelText = "Mise en demeure";
-      } else if (ev.act_type === "INSPECTION_REPORT") {
-        const ocr = ev.ocr_summary || null;
-        if (ocr && typeof ocr.major_non_conformities_count === "number") {
-          const n = ocr.major_non_conformities_count;
-          dotClass = n > 0 && ocr.inspector_followup === "PROPOSED_APMD" ? "is-apmd" : "is-inspection";
-          labelText =
-            n === 0
-              ? "Contrôle · 0 NC maj."
-              : `Inspection · ${formatFrNumber(n)} NC maj.`;
-        } else {
-          labelText = "Rapport d'inspection";
-        }
-      }
-
-      li.append(
-        el("span", { class: `overview-step-dot ${dotClass}`, "aria-hidden": "true" }),
-        el("span", { class: "overview-step-date" }, ev.date || "—"),
-        el("span", { class: labelClass }, labelText)
+      const tdSite = el("td");
+      tdSite.append(
+        el("strong", {}, rec.establishment_name || "Site ICPE"),
+        el(
+          "div",
+          { class: "tour-cell-meta" },
+          `SIRET ${rec.siret || "N/A"} · ${loc.municipality || ""} (${loc.department || "?"})`
+        )
       );
-      list.append(li);
-    }
 
-    let historyFoot = `${formatFrNumber(stats.apmd_total || 1)} mise(s) en demeure`;
-    if (enf.code === "OVERDUE" && enf.earliest_deadline_date) {
-      historyFoot = `Échéance ${enf.earliest_deadline_date} dépassée sans levée`;
-    } else if (typeof stats.lifting_total === "number" && stats.lifting_total > 0) {
-      historyFoot = `${formatFrNumber(stats.apmd_total || 0)} mises en demeure · ${formatFrNumber(stats.lifting_total)} levée${stats.lifting_total > 1 ? "s" : ""}`;
-    } else if (typeof stats.inspections_2025_2026 === "number" && stats.inspections_2025_2026 > 0) {
-      historyFoot = `${formatFrNumber(stats.inspections_2025_2026)} inspections en 2025–2026 · ${formatFrNumber(stats.apmd_total || 1)} APMD`;
-    }
+      const tdStatus = el("td");
+      const statusStack = el("div", { class: "badge-row" });
+      const statusBadge = buildEnforcementStatusBadge(rec.enforcement_status);
+      if (statusBadge) {
+        statusStack.append(statusBadge);
+      }
+      if (rec.financial_exposure && rec.financial_exposure.suspension_risk) {
+        statusStack.append(el("span", { class: "badge badge-danger" }, "L.171-8 II"));
+      }
+      tdStatus.append(statusStack);
 
-    historyEl.replaceChildren(list, el("p", { class: "overview-specimen-foot" }, historyFoot));
+      const tdMotif = el("td", {}, leadCat);
+      const tdDl = el(
+        "td",
+        { class: "mono-cell" },
+        rec.enforcement_status && rec.enforcement_status.code === "LIFTED"
+          ? "Levée"
+          : earliestDeadlineLabel(rec)
+      );
+
+      const tdAction = el("td");
+      const btn = el(
+        "button",
+        {
+          type: "button",
+          class: "btn-secondary tour-inline-btn",
+          "data-tour-open-site": rec.site_id,
+        },
+        "Voir fiche →"
+      );
+      btn.addEventListener("click", () => {
+        stopTourAutoplay();
+        renderTourDossier(rec.site_id);
+        selectTourStep("dossier", false);
+      });
+      tdAction.append(btn);
+
+      tr.append(tdSite, tdStatus, tdMotif, tdDl, tdAction);
+      return tr;
+    });
+    tbody.replaceChildren(...rows);
   }
 
-  // Card 3: Quantified rubriques and authorized capacities
-  const rubriquesEl = document.getElementById("overview-specimen-rubriques");
-  if (rubriquesEl) {
-    const detailed = Array.isArray(record.rubriques_detailed) ? record.rubriques_detailed : [];
-    const quantified = detailed.filter(
-      (r) => typeof r.quantity === "number" && Number.isFinite(r.quantity) && r.quantity > 0
-    );
-    const nonQuantified = detailed.filter(
-      (r) => !(typeof r.quantity === "number" && Number.isFinite(r.quantity) && r.quantity > 0)
-    );
-    const prioritized = [...quantified, ...nonQuantified];
-    const preferredOrder = record.site_id === "0005205103" ? ["1414", "2770"] : [];
-    const topRows =
-      preferredOrder.length > 0
-        ? preferredOrder
-            .map((code) => prioritized.find((r) => String(r.code) === code))
-            .filter(Boolean)
-        : prioritized.slice(0, 2);
-    const rows = topRows.length ? topRows : prioritized.slice(0, 2);
+  if (mobileHost) {
+    const cards = records.map((rec) => {
+      const loc = rec.location || {};
+      const ncs = rec.non_conformities || [];
+      const leadCat = ncs[0] ? CATEGORY_LABELS_FR[ncs[0].category] || ncs[0].category : "ICPE";
+      const card = el("div", { class: "tour-mobile-card" });
 
-    const dl = el("dl", { class: "overview-cap-list" });
-    for (const rub of rows) {
-      const row = el("div", { class: "overview-cap-row" });
-      let valueText = REGIME_LABELS_FR[rub.regime] || REGIME_LABELS_FR[cls.regime] || "ICPE";
-      if (typeof rub.quantity === "number" && Number.isFinite(rub.quantity) && rub.quantity > 0) {
-        const unit = formatDisplayUnit(rub.unit);
-        valueText = unit ? `${formatFrNumber(rub.quantity)} ${unit}` : formatFrNumber(rub.quantity);
-      }
-      row.append(
-        el("dt", {}, formatCompactRubriqueLabel(rub)),
-        el("dd", {}, valueText)
+      const top = el("div", { class: "tour-mobile-card-top" });
+      const idBox = el("div");
+      idBox.append(
+        el("strong", {}, rec.establishment_name || "Site ICPE"),
+        el(
+          "div",
+          { class: "tour-cell-meta" },
+          `SIRET ${rec.siret || "N/A"} · ${loc.municipality || ""} (${loc.department || "?"})`
+        )
       );
-      dl.append(row);
-    }
+      top.append(idBox);
+      const statusBadge = buildEnforcementStatusBadge(rec.enforcement_status);
+      if (statusBadge) {
+        top.append(statusBadge);
+      }
 
-    const totalRubs = detailed.length || (Array.isArray(cls.rubriques) ? cls.rubriques.length : 0);
-    const regimeOrSeveso =
-      cls.seveso_status && SEVESO_LABELS_FR[cls.seveso_status]
-        ? SEVESO_LABELS_FR[cls.seveso_status]
-        : REGIME_LABELS_FR[cls.regime] || "ICPE";
-    const rubFoot = `${regimeOrSeveso} · ${formatFrNumber(totalRubs)} rubriques ICPE`;
+      const meta = el(
+        "div",
+        { class: "tour-cell-meta" },
+        `${leadCat} · Échéance : ${
+          rec.enforcement_status && rec.enforcement_status.code === "LIFTED"
+            ? "Levée publiée"
+            : earliestDeadlineLabel(rec)
+        }`
+      );
+      const openBtn = el(
+        "button",
+        { type: "button", class: "btn-secondary tour-mobile-open-btn" },
+        "Ouvrir la fiche DREAL →"
+      );
+      openBtn.addEventListener("click", () => {
+        stopTourAutoplay();
+        renderTourDossier(rec.site_id);
+        selectTourStep("dossier", false);
+      });
 
-    rubriquesEl.replaceChildren(dl, el("p", { class: "overview-specimen-foot" }, rubFoot));
+      card.append(top, meta, openBtn);
+      return card;
+    });
+    mobileHost.replaceChildren(...cards);
   }
 }
 
 /**
- * Switch the 3 synchronized triptych cards to a verified specimen index with subtle fade.
- * @param {number} nextIndex
- * @param {boolean} [animate]
+ * Render Step 02 (Fiche DREAL et Synthèse IA) for a verified site using real portal URL /dossier/{site_id}.
+ * @param {string} siteId
  */
-function renderOverviewTriptych(nextIndex, animate = false) {
-  if (!state.records.length) {
+function renderTourDossier(siteId) {
+  const host = document.getElementById("tour-dossier-host");
+  if (!host) {
     return;
   }
-  const len = OVERVIEW_SPECIMEN_IDS.length;
-  overviewIndex = ((nextIndex % len) + len) % len;
-  const siteId = OVERVIEW_SPECIMEN_IDS[overviewIndex];
-  const record =
-    state.records.find((rec) => rec.site_id === siteId) || state.records[0] || null;
-  if (!record) {
+  const records = getTourRecords();
+  const rec =
+    records.find((item) => item.site_id === siteId) ||
+    state.records.find((item) => item.site_id === siteId) ||
+    records[0] ||
+    null;
+  if (!rec) {
     return;
   }
+  tourSelectedSiteId = rec.site_id;
 
-  document.querySelectorAll(".overview-switch-btn[data-specimen-site]").forEach((btn) => {
-    const isActive = btn.dataset.specimenSite === record.site_id;
-    btn.classList.toggle("is-active", isActive);
-    btn.setAttribute("aria-selected", String(isActive));
+  document.querySelectorAll("[data-tour-dossier-site]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.tourDossierSite === rec.site_id);
   });
 
-  const specimens = [
-    document.getElementById("overview-specimen-stats"),
-    document.getElementById("overview-specimen-history"),
-    document.getElementById("overview-specimen-rubriques"),
-  ].filter(Boolean);
-
-  if (overviewFadeTimer !== null) {
-    window.clearTimeout(overviewFadeTimer);
-    overviewFadeTimer = null;
+  if (tourActiveStep === "dossier") {
+    const urlBar = document.getElementById("tour-url-bar");
+    if (urlBar) {
+      urlBar.textContent = `app.vigilsite.com/dossier/${rec.site_id}`;
+    }
   }
 
-  if (!animate || prefersReducedMotion() || !specimens.length) {
-    specimens.forEach((node) => node.classList.remove("is-fading"));
-    hydrateOverviewSpecimens(record);
-    return;
+  const loc = rec.location || {};
+  const cls = rec.classification || {};
+  const profile = rec.site_profile || {};
+  const stats = rec.site_stats || {};
+  const ncs = rec.non_conformities || [];
+  const leadNc = ncs[0] || null;
+  const safePdfUrl = sanitizeGeorisquesUrl(rec.source_pdf_url);
+
+  const headCard = el("div", { class: "tour-card tour-dossier-head" });
+  const headLeft = el("div", { class: "tour-dossier-id" });
+  if (profile.dreal_service) {
+    headLeft.append(el("div", { class: "tour-dossier-dreal" }, profile.dreal_service));
+  }
+  headLeft.append(
+    el(
+      "div",
+      { class: "tour-dossier-title" },
+      `${rec.establishment_name} · ${loc.municipality || ""} (${loc.department || "?"})`
+    ),
+    el(
+      "div",
+      { class: "tour-cell-meta" },
+      `SIRET ${rec.siret || "N/A"} · Code AIOT ${rec.site_id} · ${REGIME_LABELS_FR[cls.regime] || "ICPE"}`
+    )
+  );
+  const badgeRow = el("div", { class: "badge-row" });
+  const statusBadge = buildEnforcementStatusBadge(rec.enforcement_status);
+  if (statusBadge) {
+    badgeRow.append(statusBadge);
+  }
+  if (rec.financial_exposure && rec.financial_exposure.suspension_risk) {
+    badgeRow.append(el("span", { class: "badge badge-danger" }, "Suspension (L.171-8 II)"));
+  }
+  if (typeof stats.inspections_total === "number" && typeof stats.acts_total === "number") {
+    badgeRow.append(
+      el(
+        "span",
+        { class: "badge" },
+        `${formatFrNumber(stats.inspections_total)} inspections · ${formatFrNumber(stats.acts_total)} actes`
+      )
+    );
+  }
+  headLeft.append(badgeRow);
+  headCard.append(headLeft);
+
+  if (safePdfUrl) {
+    headCard.append(
+      el(
+        "a",
+        {
+          href: safePdfUrl,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          class: "btn-primary tour-inline-btn",
+        },
+        leadNc && leadNc.source_pdf_page
+          ? `PDF officiel (p. ${leadNc.source_pdf_page}) ↗`
+          : "Arrêté PDF officiel ↗"
+      )
+    );
   }
 
-  specimens.forEach((node) => node.classList.add("is-fading"));
-  overviewFadeTimer = window.setTimeout(() => {
-    overviewFadeTimer = null;
-    hydrateOverviewSpecimens(record);
-    specimens.forEach((node) => node.classList.remove("is-fading"));
-  }, OVERVIEW_FADE_MS);
+  const children = [headCard];
+
+  const aiCard = buildAiSummaryCard(rec);
+  if (aiCard) {
+    children.push(aiCard);
+  }
+
+  const detailGrid = el("div", { class: "tour-dossier-grid" });
+  if (leadNc) {
+    const ncCard = el("div", { class: "tour-card tour-dossier-nc" });
+    const ncHead = el("div", { class: "tour-card-bar" });
+    ncHead.append(
+      buildCategoryBadge(leadNc.category),
+      el("span", { class: "badge" }, `${formatDeadline(leadNc)} · p. ${leadNc.source_pdf_page || "?"}`)
+    );
+    const ncBody = el("div", { class: "tour-dossier-nc-body" });
+    ncBody.append(el("p", { class: "nc-summary" }, leadNc.summary || ""));
+    if (leadNc.referenced_article) {
+      ncBody.append(el("div", { class: "nc-foot" }, `Réf. : ${leadNc.referenced_article}`));
+    }
+    ncCard.append(ncHead, ncBody);
+    detailGrid.append(ncCard);
+  }
+
+  const rubCard = el("div", { class: "tour-card tour-dossier-rub" });
+  rubCard.append(
+    el("div", { class: "tour-card-bar" }, "Rubriques ICPE autorisées")
+  );
+  const rubList = el("dl", { class: "tour-rub-list" });
+  const rubRows = Array.isArray(rec.rubriques_detailed) ? rec.rubriques_detailed.slice(0, 3) : [];
+  for (const rub of rubRows) {
+    const row = el("div", { class: "tour-rub-row" });
+    const capText = formatRubriqueCapacity(rub);
+    row.append(
+      el("dt", {}, formatCompactRubriqueLabel(rub)),
+      el("dd", {}, capText !== "—" ? capText : REGIME_LABELS_FR[rub.regime] || "ICPE")
+    );
+    rubList.append(row);
+  }
+  if (!rubRows.length) {
+    const row = el("div", { class: "tour-rub-row" });
+    row.append(el("dt", {}, "Régime ICPE"), el("dd", {}, REGIME_LABELS_FR[cls.regime] || "ICPE"));
+    rubList.append(row);
+  }
+  rubCard.append(rubList);
+  detailGrid.append(rubCard);
+
+  children.push(detailGrid);
+  host.replaceChildren(...children);
 }
 
-/**
- * Start calm periodic rotation (every 4.5s) across the 3 verified triptych specimens.
- */
-function startOverviewRotation() {
-  if (overviewRotationTimer !== null) {
-    window.clearInterval(overviewRotationTimer);
-    overviewRotationTimer = null;
+function updateTourPlayButton() {
+  const btn = document.getElementById("tour-play-toggle");
+  if (!btn) {
+    return;
   }
+  btn.setAttribute("aria-pressed", String(tourPlaying));
+  btn.textContent = tourPlaying ? "❚❚ Pause" : "▶ Lecture auto";
+  btn.setAttribute(
+    "aria-label",
+    tourPlaying
+      ? "Mettre en pause la lecture automatique du portail"
+      : "Lancer la lecture automatique des 4 écrans du portail"
+  );
+  document.querySelectorAll(".tour-step-tab[data-tour-step]").forEach((tab) => {
+    const isActive = tab.dataset.tourStep === tourActiveStep;
+    tab.classList.toggle("is-playing", isActive && tourPlaying && !prefersReducedMotion());
+  });
+}
+
+function stopTourAutoplay() {
+  tourPlaying = false;
+  if (tourAutoplayTimer !== null) {
+    window.clearInterval(tourAutoplayTimer);
+    tourAutoplayTimer = null;
+  }
+  updateTourPlayButton();
+}
+
+function startTourAutoplay() {
   if (prefersReducedMotion()) {
     return;
   }
-  overviewRotationTimer = window.setInterval(() => {
-    if (!overviewPaused && !document.hidden) {
-      renderOverviewTriptych(overviewIndex + 1, true);
+  if (tourAutoplayTimer !== null) {
+    window.clearInterval(tourAutoplayTimer);
+  }
+  tourPlaying = true;
+  updateTourPlayButton();
+  tourAutoplayTimer = window.setInterval(() => {
+    if (!tourPlaying || tourPausedByHover || document.hidden) {
+      return;
     }
-  }, OVERVIEW_ROTATION_MS);
+    const idx = TOUR_STEPS.indexOf(tourActiveStep);
+    const nextStep = TOUR_STEPS[(idx + 1) % TOUR_STEPS.length];
+    selectTourStep(nextStep, true);
+  }, TOUR_AUTOPLAY_MS);
 }
 
 /**
- * Wire the 3-specimen carousel controls and hover/focus pause behavior for #siret-overview.
+ * Switch the Guided 4-Step Portal Tour to a given screen and sync real URL bar and sidebar.
+ * @param {string} stepId
+ * @param {boolean} [fromAutoplay]
  */
-function initSiretOverview() {
-  const buttons = document.querySelectorAll(".overview-switch-btn[data-specimen-site]");
-  buttons.forEach((btn) => {
-    if (btn.dataset.overviewBound === "true") {
+function selectTourStep(stepId, fromAutoplay = false) {
+  if (!TOUR_STEPS.includes(stepId)) {
+    return;
+  }
+  if (!fromAutoplay && tourPlaying) {
+    stopTourAutoplay();
+  }
+  tourActiveStep = stepId;
+
+  document.querySelectorAll(".tour-step-tab[data-tour-step]").forEach((tab) => {
+    const active = tab.dataset.tourStep === stepId;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", String(active));
+    tab.setAttribute("tabindex", active ? "0" : "-1");
+    tab.classList.remove("is-playing");
+    if (active && tourPlaying && !prefersReducedMotion()) {
+      void tab.offsetWidth;
+      tab.classList.add("is-playing");
+    }
+  });
+
+  document.querySelectorAll("[data-tour-panel]").forEach((panel) => {
+    panel.hidden = panel.dataset.tourPanel !== stepId;
+  });
+
+  document.querySelectorAll("[data-tour-sb]").forEach((btn) => {
+    const target = btn.dataset.tourSb;
+    const isActive = target === stepId || (stepId === "dossier" && target === "portfolio");
+    btn.classList.toggle("is-active", isActive);
+  });
+
+  const meta = TOUR_STEP_META[stepId] || TOUR_STEP_META.portfolio;
+  const urlBar = document.getElementById("tour-url-bar");
+  const stepBadge = document.getElementById("tour-step-badge");
+  const appTitle = document.getElementById("tour-app-title");
+  const appSub = document.getElementById("tour-app-sub");
+
+  if (urlBar) {
+    urlBar.textContent =
+      stepId === "dossier" ? `app.vigilsite.com/dossier/${tourSelectedSiteId}` : meta.url;
+  }
+  if (stepBadge) {
+    stepBadge.textContent = meta.stepLabel;
+  }
+  if (appTitle) {
+    appTitle.textContent = meta.title;
+  }
+  if (appSub) {
+    appSub.textContent = meta.sub;
+  }
+}
+
+/**
+ * Initialize the Guided 4-Step Portal Tour controls, keyboard navigation, and live data hydration.
+ */
+function initPortalTour() {
+  const tablist = document.getElementById("tour-step-tablist");
+  const tabs = Array.from(document.querySelectorAll(".tour-step-tab[data-tour-step]"));
+
+  tabs.forEach((tab) => {
+    if (tab.dataset.tourBound === "true") {
       return;
     }
-    btn.dataset.overviewBound = "true";
-    btn.addEventListener("click", () => {
-      const idx = OVERVIEW_SPECIMEN_IDS.indexOf(btn.dataset.specimenSite || "");
-      if (idx !== -1) {
-        renderOverviewTriptych(idx, true);
-        startOverviewRotation();
-      }
+    tab.dataset.tourBound = "true";
+    tab.addEventListener("click", () => {
+      selectTourStep(tab.dataset.tourStep || "portfolio", false);
     });
   });
 
-  const section = document.getElementById("siret-overview");
-  if (section && section.dataset.overviewHoverBound !== "true") {
-    section.dataset.overviewHoverBound = "true";
-    section.addEventListener("mouseenter", () => {
-      overviewPaused = true;
-    });
-    section.addEventListener("mouseleave", () => {
-      overviewPaused = false;
-    });
-    section.addEventListener("focusin", () => {
-      overviewPaused = true;
-    });
-    section.addEventListener("focusout", () => {
-      overviewPaused = false;
+  if (tablist && tablist.dataset.tourKeysBound !== "true") {
+    tablist.dataset.tourKeysBound = "true";
+    tablist.addEventListener("keydown", (event) => {
+      const idx = tabs.indexOf(document.activeElement);
+      if (idx < 0) {
+        return;
+      }
+      let nextIdx = -1;
+      if (event.key === "ArrowRight") {
+        nextIdx = (idx + 1) % tabs.length;
+      } else if (event.key === "ArrowLeft") {
+        nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      } else if (event.key === "Home") {
+        nextIdx = 0;
+      } else if (event.key === "End") {
+        nextIdx = tabs.length - 1;
+      }
+      if (nextIdx >= 0) {
+        event.preventDefault();
+        selectTourStep(tabs[nextIdx].dataset.tourStep || "portfolio", false);
+        tabs[nextIdx].focus();
+      }
     });
   }
 
-  renderOverviewTriptych(0, false);
-  startOverviewRotation();
+  document.querySelectorAll("[data-tour-jump]").forEach((btn) => {
+    if (btn.dataset.tourJumpBound === "true") {
+      return;
+    }
+    btn.dataset.tourJumpBound = "true";
+    btn.addEventListener("click", () => {
+      selectTourStep(btn.dataset.tourJump || "portfolio", false);
+    });
+  });
+
+  document.querySelectorAll("[data-tour-dossier-site]").forEach((btn) => {
+    if (btn.dataset.tourSiteBound === "true") {
+      return;
+    }
+    btn.dataset.tourSiteBound = "true";
+    btn.addEventListener("click", () => {
+      stopTourAutoplay();
+      renderTourDossier(btn.dataset.tourDossierSite || "0005205103");
+    });
+  });
+
+  const playBtn = document.getElementById("tour-play-toggle");
+  if (playBtn && playBtn.dataset.tourPlayBound !== "true") {
+    playBtn.dataset.tourPlayBound = "true";
+    playBtn.addEventListener("click", () => {
+      if (tourPlaying) {
+        stopTourAutoplay();
+      } else {
+        startTourAutoplay();
+      }
+    });
+  }
+
+  const section = document.getElementById("siret-overview");
+  if (section && section.dataset.tourHoverBound !== "true") {
+    section.dataset.tourHoverBound = "true";
+    section.addEventListener("mouseenter", () => {
+      tourPausedByHover = true;
+    });
+    section.addEventListener("mouseleave", () => {
+      tourPausedByHover = false;
+    });
+    section.addEventListener("focusin", () => {
+      tourPausedByHover = true;
+    });
+    section.addEventListener("focusout", () => {
+      tourPausedByHover = false;
+    });
+  }
+
+  renderTourPortfolio();
+  renderTourDossier(tourSelectedSiteId);
+  selectTourStep("portfolio", false);
+  updateTourPlayButton();
+}
+
+/**
+ * Wire the accessible mobile slide-over drawer (Escape key, backdrop click, focus return).
+ */
+function initMobileDrawer() {
+  const openBtn = document.getElementById("mobile-menu-open");
+  const closeBtn = document.getElementById("mobile-menu-close");
+  const drawer = document.getElementById("mobile-nav-drawer");
+  const backdrop = document.getElementById("mobile-drawer-backdrop");
+  if (!openBtn || !drawer || !backdrop || openBtn.dataset.drawerBound === "true") {
+    return;
+  }
+  openBtn.dataset.drawerBound = "true";
+
+  const closeDrawer = (restoreFocus) => {
+    if (!mobileDrawerOpen) {
+      return;
+    }
+    mobileDrawerOpen = false;
+    drawer.hidden = true;
+    backdrop.hidden = true;
+    openBtn.setAttribute("aria-expanded", "false");
+    if (restoreFocus && mobileDrawerOpener && mobileDrawerOpener.isConnected) {
+      mobileDrawerOpener.focus();
+    }
+    mobileDrawerOpener = null;
+  };
+
+  const openDrawer = () => {
+    mobileDrawerOpen = true;
+    mobileDrawerOpener = openBtn;
+    drawer.hidden = false;
+    backdrop.hidden = false;
+    openBtn.setAttribute("aria-expanded", "true");
+    if (closeBtn) {
+      closeBtn.focus();
+    }
+  };
+
+  openBtn.addEventListener("click", openDrawer);
+  if (closeBtn) {
+    closeBtn.addEventListener("click", () => closeDrawer(true));
+  }
+  backdrop.addEventListener("click", () => closeDrawer(true));
+  drawer.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => closeDrawer(false));
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && mobileDrawerOpen) {
+      event.preventDefault();
+      closeDrawer(true);
+    }
+  });
 }
 
 function collectContactLead() {
@@ -1819,11 +2091,21 @@ function renderMissingBanner() {
   const body = el(
     "p",
     { class: "missing-banner-body" },
-    `${label} ne figure pas dans ces ${state.records.length} exemples publics.`
+    `${label} ne figure pas dans cet extrait public de ${state.records.length} dossiers. Vérifiez vos propres SIRET sur les 56 886 sites métropolitains.`
   );
-  const actionBtn = el("button", { type: "button", class: "btn-primary" }, "Tester sur ce SIRET");
+  const actionsWrap = el("div", { class: "missing-banner-actions" });
+  const portalLink = el(
+    "a",
+    {
+      href: "https://app.vigilsite.com/connexion?source=sandbox_missing_siret",
+      class: "btn-primary",
+    },
+    "Vérifier gratuitement (5 SIRET) →"
+  );
+  const actionBtn = el("button", { type: "button", class: "btn-secondary" }, "Nous contacter");
   actionBtn.addEventListener("click", () => prefillRequestAndScroll(looksLikeId ? digits : trimmed));
-  banner.replaceChildren(body, actionBtn);
+  actionsWrap.append(portalLink, actionBtn);
+  banner.replaceChildren(body, actionsWrap);
 }
 
 /**
@@ -3481,6 +3763,7 @@ async function init() {
   }
   state.urlContext = readUrlContext();
   applyUrlContextToForm(state.urlContext);
+  initMobileDrawer();
   wireEventListeners();
   applyUrlContextToSandbox(state.urlContext);
   try {
@@ -3495,7 +3778,7 @@ async function init() {
     state.heroIndex = 0;
     renderHeroProof(state.heroRecords[0] || null);
     startHeroRotation();
-    initSiretOverview();
+    initPortalTour();
     renderAllViews();
     if (state.activeView === "map") {
       if (state.query && state.filtered.length === 1) {

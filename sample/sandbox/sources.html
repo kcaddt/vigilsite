@@ -22,7 +22,7 @@
     <header class="topbar">
       <div class="container topbar-inner">
         <div class="topbar-brand">
-          <a class="brand-wordmark" href="./">
+          <a class="brand-wordmark" href="/">
             <svg
               class="brand-mark"
               width="20"
@@ -45,7 +45,23 @@
           <span class="brand-sep" aria-hidden="true">·</span>
           <span class="brand-tagline">Veille réglementaire ICPE</span>
         </div>
-        <a class="topbar-contact-link" href="./">← Retour au portail</a>
+        <nav class="topbar-nav" aria-label="Navigation principale">
+          <a class="topbar-nav-link" href="/fr/tarifs/">Tarifs</a>
+          <a class="topbar-nav-link" href="/fr/icpe/">Observatoire</a>
+          <a class="topbar-nav-link" href="/fr/api/">API</a>
+        </nav>
+        <div class="topbar-actions">
+          <a
+            class="topbar-login-link"
+            href="https://app.vigilsite.com/connexion?source=sources_nav_login"
+            >Connexion</a
+          >
+          <a
+            class="btn-primary topbar-cta"
+            href="https://app.vigilsite.com/connexion?source=sources_nav_cta"
+            >Espace gratuit</a
+          >
+        </div>
       </div>
     </header>
 
@@ -167,11 +183,16 @@
           <section class="legal-section">
             <h2>4. Hébergement et contact</h2>
             <p>
-              L'infrastructure statique du portail est hébergée par
-              <strong>Cloudflare, Inc.</strong> (101 Townsend St, San Francisco, CA 94107,
-              États-Unis). Pour toute question relative aux sources, à un signalement d'erreur ou à
-              un cas d'usage professionnel, utilisez le
-              <a class="legal-inline-link" href="./#audit-request-box">formulaire de contact</a>.
+              L'infrastructure statique du site vitrine (<strong>vigilsite.com</strong>) est
+              hébergée par <strong>Cloudflare, Inc.</strong> (101 Townsend St, San Francisco, CA
+              94107, États-Unis). Le portail authentifié (<strong>app.vigilsite.com</strong>) et la
+              base de données associée sont hébergés sur <strong>Google Cloud Platform</strong> en
+              Union européenne (<code>europe-west1</code> et <code>eur3</code>). Pour toute question
+              relative aux sources, à un signalement d'erreur ou à un cas d'usage professionnel,
+              utilisez le
+              <a class="legal-inline-link" href="./#audit-request-box">formulaire de contact</a> ou
+              consultez nos
+              <a class="legal-inline-link" href="/mentions-legales">Mentions légales</a>.
             </p>
           </section>
         </article>
@@ -201,7 +222,13 @@
             </svg>
             <span>© 2026 VIGILSITE. Tous droits réservés.</span>
           </div>
-          <nav class="footer-links" aria-label="Informations réglementaires">
+          <nav class="footer-links" aria-label="Navigation et informations réglementaires">
+            <a href="/fr/tarifs/">Tarifs</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/mentions-legales">Mentions légales</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/conditions">Conditions</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/confidentialite">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/sources" aria-current="page">Sources et licence</a>

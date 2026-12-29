@@ -28,6 +28,7 @@ from vigilsite.domain.models import (
     AuthenticatedContext,
     CsvPreviewReport,
     CsvRowPreview,
+    FreeCsvDiagnosticReport,
     SiteSummary,
     WatchlistEntry,
 )
@@ -42,7 +43,9 @@ from vigilsite.repositories.interfaces import CatalogRepository, TenantRepositor
 
 MAX_CSV_BYTES: Final[int] = 512 * 1024
 MAX_CSV_ROWS: Final[int] = 500
+MIN_FREE_DIAGNOSTIC_MATCHED_SITES: Final[int] = 10
 ALLOWED_EXTENSIONS: Final[frozenset[str]] = frozenset({".csv", ".txt"})
+_ACTIVE_APMD_STATUSES: Final[frozenset[str]] = frozenset({"OVERDUE", "OPEN", "SANCTIONED"})
 
 _HEADER_SIRET_RE: Final[re.Pattern[str]] = re.compile(r"^siret$", re.IGNORECASE)
 _DISALLOWED_CONTROL_RE: Final[re.Pattern[str]] = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
@@ -69,6 +72,13 @@ def _utc_now(now: datetime | None) -> datetime:
     if now.tzinfo is None:
         return now.replace(tzinfo=UTC)
     return now.astimezone(UTC)
+
+
+def _require_active_workspace(ctx: AuthenticatedContext) -> tuple[str, str]:
+    """Verify the workspace is active (any tier, including Free)."""
+    if not ctx.workspace.is_active:
+        raise WorkspaceSuspendedError(ctx.workspace.workspace_id)
+    return ctx.workspace.workspace_id, ctx.user.user_id
 
 
 def _require_paid_batch_csv(ctx: AuthenticatedContext) -> tuple[str, str]:
@@ -236,6 +246,83 @@ class CsvImportService:
         cleaned_text = text.removeprefix("\ufeff")
         return self._parse_and_classify(ctx, safe_name=safe_name, text=cleaned_text)
 
+    def diagnostic_free_upload(
+        self,
+        ctx: AuthenticatedContext,
+        *,
+        filename: str,
+        raw_bytes: bytes,
+    ) -> FreeCsvDiagnosticReport:
+        """Run a memory-only read-only aggregate CSV diagnostic (any active tier).
+
+        Performs zero persistence and zero live OCR. Enforces the k-anonymity
+        threshold (``matched_icpe_count >= 10``) before revealing aggregate
+        enforcement risk counters and never returns per-row site data.
+
+        Args:
+            ctx: Authenticated caller context (active Free or paid workspace).
+            filename: Untrusted client-supplied filename.
+            raw_bytes: Raw UTF-8 file payload capped at ``MAX_CSV_BYTES`` (512 KiB).
+
+        Returns:
+            ``FreeCsvDiagnosticReport`` with aggregate coverage and guarded risk counts.
+
+        Raises:
+            WorkspaceSuspendedError: If the workspace is suspended.
+            ValidationError: If size, extension, null-byte, UTF-8, or row limits fail.
+        """
+        _require_active_workspace(ctx)
+        safe_name = _sanitize_and_validate_filename(filename)
+
+        if len(raw_bytes) > MAX_CSV_BYTES:
+            msg = f"CSV upload exceeds maximum size of {MAX_CSV_BYTES} bytes."
+            raise ValidationError(msg)
+        if b"\x00" in raw_bytes:
+            msg = "Binary or null-byte payloads are not accepted in CSV uploads."
+            raise ValidationError(msg)
+
+        try:
+            text = raw_bytes.decode("utf-8-sig", errors="strict")
+        except UnicodeDecodeError as exc:
+            msg = "CSV file must be valid UTF-8 encoded text."
+            raise ValidationError(msg) from exc
+
+        return self._parse_and_diagnose(safe_name=safe_name, text=text)
+
+    def diagnostic_free_text(
+        self,
+        ctx: AuthenticatedContext,
+        *,
+        text: str,
+        filename: str = "diagnostic_siret.csv",
+    ) -> FreeCsvDiagnosticReport:
+        """Run a memory-only aggregate CSV diagnostic on pasted text (any active tier).
+
+        Args:
+            ctx: Authenticated caller context (active Free or paid workspace).
+            text: UTF-8 CSV/SIRET text payload capped at ``MAX_CSV_BYTES`` (512 KiB).
+            filename: Logical display filename with ``.csv`` or ``.txt`` extension.
+
+        Returns:
+            ``FreeCsvDiagnosticReport`` with zero per-row details and k >= 10 guard.
+
+        Raises:
+            WorkspaceSuspendedError: If the workspace is suspended.
+            ValidationError: If size, control chars, extension, or row limits fail.
+        """
+        _require_active_workspace(ctx)
+        safe_name = _sanitize_and_validate_filename(filename)
+
+        if "\x00" in text:
+            msg = "Null bytes are not accepted in CSV text."
+            raise ValidationError(msg)
+        if len(text.encode("utf-8")) > MAX_CSV_BYTES:
+            msg = f"CSV content exceeds maximum size of {MAX_CSV_BYTES} bytes."
+            raise ValidationError(msg)
+
+        cleaned_text = text.removeprefix("\ufeff")
+        return self._parse_and_diagnose(safe_name=safe_name, text=cleaned_text)
+
     def confirm_import(
         self,
         ctx: AuthenticatedContext,
@@ -346,6 +433,90 @@ class CsvImportService:
             unknown_count=counts["UNKNOWN"],
             remaining_quota=remaining_quota,
             rows=tuple(classified),
+        )
+
+    def _parse_and_diagnose(
+        self,
+        *,
+        safe_name: str,
+        text: str,
+    ) -> FreeCsvDiagnosticReport:
+        """Parse rows in memory, deduplicate matched ICPE sites, and enforce k >= 10."""
+        if _DISALLOWED_CONTROL_RE.search(text):
+            msg = "CSV payload contains disallowed binary control characters."
+            raise ValidationError(msg)
+
+        parsed_rows, valid_sirets = self._extract_rows(text)
+        invalid_count = sum(1 for row in parsed_rows if row.normalized_siret is None)
+
+        exact_by_siret: dict[str, SiteSummary] = (
+            self._catalog_repo.get_sites_by_sirets(valid_sirets) if valid_sirets else {}
+        )
+        missing_sirens = sorted(
+            {siret[:9] for siret in valid_sirets if siret not in exact_by_siret}
+        )
+        candidates_by_siren: dict[str, list[SiteSummary]] = (
+            self._catalog_repo.find_sites_by_sirens(missing_sirens) if missing_sirens else {}
+        )
+
+        # Deduplicate matched ICPE establishments by site_id across exact SIRET and
+        # SIREN HQ hits so repeated lines cannot inflate matched_icpe_count to bypass k >= 10.
+        matched_sites_by_id: dict[str, SiteSummary] = {}
+        hq_siren_detected_count = 0
+        unknown_count = 0
+
+        for siret in valid_sirets:
+            exact_site = exact_by_siret.get(siret)
+            if exact_site is not None:
+                matched_sites_by_id[exact_site.site_id] = exact_site
+                continue
+
+            siren_candidates = candidates_by_siren.get(siret[:9], ())
+            if siren_candidates:
+                hq_siren_detected_count += 1
+                for candidate in siren_candidates:
+                    matched_sites_by_id[candidate.site_id] = candidate
+            else:
+                unknown_count += 1
+
+        matched_icpe_count = len(matched_sites_by_id)
+        if matched_icpe_count < MIN_FREE_DIAGNOSTIC_MATCHED_SITES:
+            return FreeCsvDiagnosticReport(
+                filename=safe_name,
+                total_rows=len(parsed_rows),
+                valid_sirets_count=len(valid_sirets),
+                matched_icpe_count=matched_icpe_count,
+                hq_siren_detected_count=hq_siren_detected_count,
+                invalid_count=invalid_count,
+                unknown_count=unknown_count,
+                min_batch_threshold=MIN_FREE_DIAGNOSTIC_MATCHED_SITES,
+                risk_suppressed_below_min_batch=True,
+                apmd_active_count=None,
+                overdue_count=None,
+                suspension_risk_count=None,
+                lifted_count=None,
+            )
+
+        sites = matched_sites_by_id.values()
+        apmd_active_count = sum(1 for site in sites if site.status_code in _ACTIVE_APMD_STATUSES)
+        overdue_count = sum(1 for site in sites if site.status_code == "OVERDUE")
+        suspension_risk_count = sum(1 for site in sites if site.suspension_risk)
+        lifted_count = sum(1 for site in sites if site.status_code == "LIFTED")
+
+        return FreeCsvDiagnosticReport(
+            filename=safe_name,
+            total_rows=len(parsed_rows),
+            valid_sirets_count=len(valid_sirets),
+            matched_icpe_count=matched_icpe_count,
+            hq_siren_detected_count=hq_siren_detected_count,
+            invalid_count=invalid_count,
+            unknown_count=unknown_count,
+            min_batch_threshold=MIN_FREE_DIAGNOSTIC_MATCHED_SITES,
+            risk_suppressed_below_min_batch=False,
+            apmd_active_count=apmd_active_count,
+            overdue_count=overdue_count,
+            suspension_risk_count=suspension_risk_count,
+            lifted_count=lifted_count,
         )
 
     def _extract_rows(self, text: str) -> tuple[list[_ParsedCsvRow], list[str]]:
@@ -460,12 +631,28 @@ class CsvImportService:
             )
 
         siren = siret[:9]
-        candidates = tuple(candidates_by_siren.get(siren, ()))
-        if candidates:
+        all_candidates = candidates_by_siren.get(siren, ())
+        if all_candidates:
+            unwatched_candidates = tuple(
+                site for site in all_candidates if site.site_id not in watched_site_ids
+            )
+            if not unwatched_candidates:
+                return CsvRowPreview(
+                    line_number=parsed.line_number,
+                    raw_siret=parsed.raw_siret,
+                    normalized_siret=siret,
+                    label_from_csv=parsed.label,
+                    status="DUPLICATE",
+                    reason=(
+                        f"SIRET siège · tous les établissements ICPE du SIREN {siren} "
+                        "sont déjà suivis dans votre espace."
+                    ),
+                    matched_site=all_candidates[0] if len(all_candidates) == 1 else None,
+                )
             site_label = (
                 "1 établissement industriel trouvé"
-                if len(candidates) == 1
-                else f"{len(candidates)} établissements industriels trouvés"
+                if len(unwatched_candidates) == 1
+                else f"{len(unwatched_candidates)} établissements industriels trouvés"
             )
             return CsvRowPreview(
                 line_number=parsed.line_number,
@@ -473,8 +660,10 @@ class CsvImportService:
                 normalized_siret=siret,
                 label_from_csv=parsed.label,
                 status="HQ_MATCH",
-                reason=f"SIRET siège absent de la base ICPE · {site_label} sous le SIREN {siren}.",
-                siren_candidates=candidates,
+                reason=(
+                    f"SIRET siège absent de la base ICPE · {site_label} sous le SIREN {siren}."
+                ),
+                siren_candidates=unwatched_candidates,
             )
 
         return CsvRowPreview(

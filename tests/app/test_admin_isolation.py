@@ -351,6 +351,18 @@ class PoisonedAdminTenantRepo:
     def delete_free_workspace_atomic(self, workspace_id: str, *, now: datetime) -> int:
         raise NotImplementedError
 
+    def claim_digest_delivery(
+        self,
+        delivery_key: str,
+        *,
+        workspace_id: str,
+        cadence: str,
+        period_key: str,
+        recipient_count: int,
+        now: datetime,
+    ) -> bool:
+        return True
+
 
 def _make_auth_ctx(email: str, *, is_founder_admin: bool) -> AuthenticatedContext:
     local, _, domain = email.partition("@")
@@ -632,3 +644,8 @@ class TestAdminZeroSiretIsolationAndMutations:
         )
         assert ws_susp.status == "suspended"
         assert revoked_susp == 1
+        overview_after_susp = svc.get_overview(founder_ctx)
+        assert all(item.workspace.is_active for item in overview_after_susp.recent_workspaces)
+        assert "ws-01" not in {
+            item.workspace.workspace_id for item in overview_after_susp.recent_workspaces
+        }

@@ -432,10 +432,12 @@ def test_cross_tenant_idor_isolation_across_all_portal_routes(
     assert site_b1.siret in home_b.text
     assert site_a1.siret not in home_b.text
 
-    # 2. Dossier `/dossier/{site_id}`: A sees B's site as NOT watched and cannot remove it.
-    dossier_b_as_a = client_a.get(f"/dossier/{site_b1.site_id}")
-    assert dossier_b_as_a.status_code == 200
-    assert "Ajouter à ma veille" in dossier_b_as_a.text or "/watchlist/add" in dossier_b_as_a.text
+    # 2. Dossier `/dossier/{site_id}`: A cannot view B's unwatched site (P0-7 303 redirect)
+    # and cannot remove it from B's watchlist.
+    dossier_b_as_a = client_a.get(f"/dossier/{site_b1.site_id}", follow_redirects=False)
+    assert dossier_b_as_a.status_code == 303
+    assert dossier_b_as_a.headers["location"] == "/?flash=dossier_watch_required"
+    assert site_b1.siret not in dossier_b_as_a.text
 
     rm_idor = client_a.post(
         "/watchlist/remove",
@@ -1097,7 +1099,7 @@ def test_remaining_portal_routes_and_free_daily_digest_gate(
     assert team_req.status_code == 303
     assert team_req.headers["location"] == "/?flash=team_req_ok"
 
-    # Catalog search API returns JSON annotated with watched status.
+    # Catalog search API returns JSON annotated with watched status & P0-7 masking.
     target = sample_sites[0]
     assert target.siret is not None
     search_resp = client.get("/api/catalog/search", params={"q": target.siret, "limit": 5})
@@ -1105,6 +1107,8 @@ def test_remaining_portal_routes_and_free_daily_digest_gate(
     payload = search_resp.json()
     assert len(payload["results"]) >= 1
     assert payload["results"][0]["is_watched"] is False
+    assert payload["results"][0]["status_masked"] is True
+    assert payload["results"][0]["site"]["status_code"] == "NONE"
 
     # Add site, inspect /echeances, /connecteurs, /offres, /membres.
     assert (

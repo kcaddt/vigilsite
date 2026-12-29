@@ -459,3 +459,129 @@ def test_download_catalog_from_gcs_atomic_and_safe(
             max_bytes=1024,
             storage_client=client,
         )
+
+
+def test_hot_reload_unlinks_previous_sqlite_files_across_three_swaps(tmp_path: Path) -> None:
+    """P0-8: 3 consecutive GCS hot-reloads leave strictly 1 SQLite file in tmpfs."""
+    import threading
+
+    from vigilsite.catalog.builder import build_catalog_from_records
+
+    gen_payloads: dict[str, bytes] = {}
+    for gen_idx, gen_id in enumerate(("1001", "1002", "1003", "1004"), start=1):
+        src_db = tmp_path / f"src_{gen_id}.sqlite"
+        build_catalog_from_records(
+            [
+                {
+                    "site_id": f"000990000{i}",
+                    "establishment_name": f"SITE GEN {gen_id} #{i}",
+                    "location": {"municipality": "Lyon", "department": "69"},
+                    "classification": {"regime": "AUTORISATION"},
+                    "ai_summary": "Synthèse LLM pré-indexée pour test." if i == 1 else "",
+                    "ai_summary_model": "gemini-3.1-flash-lite-preview"
+                    if i == 1
+                    else "deterministic",
+                }
+                for i in range(1, gen_idx + 1)
+            ],
+            src_db,
+            write_gzip=True,
+        )
+        gen_payloads[gen_id] = src_db.with_suffix(".sqlite.gz").read_bytes()
+
+    state = {"gen": "1001"}
+
+    class _VersionedBlob:
+        @property
+        def generation(self) -> str:
+            return state["gen"]
+
+        @property
+        def size(self) -> int:
+            return len(gen_payloads[state["gen"]])
+
+        def reload(self) -> None:
+            pass
+
+        def download_to_file(self, fobj: Any) -> None:
+            fobj.write(gen_payloads[state["gen"]])
+
+    class _VersionedBucket:
+        def blob(self, name: str) -> _VersionedBlob:
+            return _VersionedBlob()
+
+    class _VersionedClient:
+        def bucket(self, name: str) -> _VersionedBucket:
+            return _VersionedBucket()
+
+    live_dir = tmp_path / "live_tmpfs"
+    live_dir.mkdir()
+    # Start directly at the unsuffixed base path (previously leaked forever on first swap!).
+    base_db = live_dir / "vigilsite-catalog.sqlite"
+    base_db.write_bytes(gzip.decompress(gen_payloads["1001"]))
+
+    repo = SqliteCatalogRepository(
+        base_db,
+        gcs_bucket="vigilsite-lakehouse",
+        gcs_object="catalog/catalog.sqlite.gz",
+        refresh_interval_seconds=900,
+        storage_client=_VersionedClient(),
+        initial_generation="1001",
+    )
+    try:
+        # Verify ai_summary_model is read cleanly from SQLite.
+        dossier = repo.get_site_dossier("0009900001")
+        assert dossier is not None
+        assert dossier.ai_summary_model == "gemini-3.1-flash-lite-preview"
+
+        for expected_count, next_gen in enumerate(("1002", "1003", "1004"), start=2):
+            state["gen"] = next_gen
+            assert repo.maybe_refresh_from_gcs(force=True) is True
+            assert repo.get_meta().source_count == expected_count
+            remaining = sorted(p.name for p in live_dir.glob("*.sqlite"))
+            assert remaining == [f"vigilsite-catalog.{next_gen}.sqlite"]
+            assert list(live_dir.glob("*.tmp")) == []
+
+        # Verify non-blocking trigger_background_refresh() spawns a single daemon thread.
+        started = threading.Event()
+        release = threading.Event()
+        download_calls = 0
+
+        class _BlockingBlob(_VersionedBlob):
+            def download_to_file(self, fobj: Any) -> None:
+                nonlocal download_calls
+                download_calls += 1
+                started.set()
+                release.wait(timeout=5.0)
+                fobj.write(gen_payloads["1004"])
+
+        class _BlockingBucket:
+            def blob(self, name: str) -> _BlockingBlob:
+                return _BlockingBlob()
+
+        class _BlockingClient:
+            def bucket(self, name: str) -> _BlockingBucket:
+                return _BlockingBucket()
+
+        state["gen"] = "1005"
+        gen_payloads["1005"] = gen_payloads["1004"]
+        repo._storage_client = _BlockingClient()
+
+        spawned_first = repo.trigger_background_refresh(force=True)
+        assert spawned_first is True
+        assert started.wait(timeout=2.0) is True
+
+        # Concurrent trigger while refresh is in progress is skipped (single daemon thread).
+        assert repo.trigger_background_refresh(force=True) is False
+        # Reads remain immediately available while background download runs.
+        assert repo.get_site_summary("0009900001") is not None
+
+        release.set()
+        if repo._refresh_thread is not None:
+            repo._refresh_thread.join(timeout=5.0)
+
+        assert download_calls == 1
+        remaining_after_bg = sorted(p.name for p in live_dir.glob("*.sqlite"))
+        assert remaining_after_bg == ["vigilsite-catalog.1005.sqlite"]
+    finally:
+        repo.close()

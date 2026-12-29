@@ -27,6 +27,7 @@ PDF_GCS_OBJECT_PATTERN: Final[re.Pattern[str]] = re.compile(
 )
 SIRET_PATTERN: Final[re.Pattern[str]] = re.compile(r"^\d{14}$")
 SIREN_PATTERN: Final[re.Pattern[str]] = re.compile(r"^\d{9}$")
+AUTH_SOURCE_PATTERN: Final[re.Pattern[str]] = re.compile(r"^[a-z0-9_-]{1,48}$")
 
 WorkspaceStatus = Literal["active", "suspended"]
 DigestFrequency = Literal["weekly", "daily"]
@@ -127,6 +128,35 @@ def _validate_pdf_gcs_object(value: str | None) -> str | None:
     return value
 
 
+def normalize_auth_source(value: str | None) -> str | None:
+    """Normalize an optional login attribution source against the strict allowlist.
+
+    Args:
+        value: Untrusted query or form attribution string.
+
+    Returns:
+        Lowercase allow-listed source slug matching ``^[a-z0-9_-]{1,48}$``,
+        or ``None`` if absent or invalid.
+    """
+    if value is None:
+        return None
+    cleaned = value.strip().lower()
+    if not cleaned or AUTH_SOURCE_PATTERN.fullmatch(cleaned) is None:
+        return None
+    return cleaned
+
+
+def _validate_auth_source(value: str | None) -> str | None:
+    """Validate optional magic-link attribution source slug."""
+    if value is None or value == "":
+        return None
+    cleaned = value.strip().lower()
+    if AUTH_SOURCE_PATTERN.fullmatch(cleaned) is None:
+        msg = "source must match ^[a-z0-9_-]{1,48}$."
+        raise ValueError(msg)
+    return cleaned
+
+
 def compute_pdf_doc_id(source_pdf_url: str) -> str:
     """Compute a deterministic 24-hex opaque identifier for an official PDF URL.
 
@@ -148,6 +178,7 @@ SiretStr = Annotated[str | None, AfterValidator(_validate_siret)]
 SirenStr = Annotated[str | None, AfterValidator(_validate_siren)]
 PdfDocId = Annotated[str | None, AfterValidator(_validate_pdf_doc_id)]
 PdfGcsObject = Annotated[str | None, AfterValidator(_validate_pdf_gcs_object)]
+AuthSourceStr = Annotated[str | None, AfterValidator(_validate_auth_source)]
 
 
 # ---------------------------------------------------------------------------
@@ -263,6 +294,7 @@ class MagicTokenRecord(BaseModel):
     expires_at: UtcDateTime
     consumed_at: UtcDateTime | None = None
     request_ip_hash: str = Field(default="", max_length=128)
+    source: AuthSourceStr = None
 
 
 class SessionRecord(BaseModel):
@@ -537,3 +569,59 @@ class CsvPreviewReport(BaseModel):
     unknown_count: int = Field(ge=0)
     remaining_quota: int = Field(ge=0)
     rows: tuple[CsvRowPreview, ...] = ()
+
+
+class CatalogSearchHit(BaseModel):
+    """Catalog search hit annotated with workspace watch and masking status."""
+
+    model_config = ConfigDict(frozen=True)
+
+    site: SiteSummary
+    is_watched: bool
+    status_masked: bool = False
+
+
+class FreeCsvDiagnosticReport(BaseModel):
+    """Read-only aggregate CSV diagnostic report guarded by k-anonymity (k >= 10).
+
+    Never exposes per-row site details. When ``matched_icpe_count`` is below
+    ``min_batch_threshold`` (default 10), all enforcement risk counters MUST
+    be ``None`` and ``risk_suppressed_below_min_batch`` MUST be ``True`` to
+    prevent single-SIRET oracle attacks against the Free 5-SIRET cap.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    filename: str = Field(default="", max_length=255)
+    total_rows: int = Field(ge=0)
+    valid_sirets_count: int = Field(ge=0)
+    matched_icpe_count: int = Field(ge=0)
+    hq_siren_detected_count: int = Field(ge=0)
+    invalid_count: int = Field(ge=0)
+    unknown_count: int = Field(ge=0)
+    min_batch_threshold: int = Field(default=10, ge=1)
+    risk_suppressed_below_min_batch: bool
+    apmd_active_count: int | None = Field(default=None, ge=0)
+    overdue_count: int | None = Field(default=None, ge=0)
+    suspension_risk_count: int | None = Field(default=None, ge=0)
+    lifted_count: int | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def _enforce_k_anonymity_invariant(self) -> FreeCsvDiagnosticReport:
+        """Fail closed if enforcement risk counters are exposed below k-anonymity threshold."""
+        if self.matched_icpe_count < self.min_batch_threshold:
+            if not self.risk_suppressed_below_min_batch or any(
+                val is not None
+                for val in (
+                    self.apmd_active_count,
+                    self.overdue_count,
+                    self.suspension_risk_count,
+                    self.lifted_count,
+                )
+            ):
+                msg = (
+                    "Risk counters must be suppressed (None) when matched_icpe_count "
+                    "is below min_batch_threshold."
+                )
+                raise ValueError(msg)
+        return self

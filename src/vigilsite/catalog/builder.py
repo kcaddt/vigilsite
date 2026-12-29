@@ -77,6 +77,14 @@ SEVESO_LABELS_FR: Final[dict[str, str]] = {
     "SEUIL_HAUT": "Seveso seuil haut",
     "SEUIL_BAS": "Seveso seuil bas",
 }
+_TIMELINE_ACT_LABELS_FR: Final[dict[str, str]] = {
+    "APMD_FORMAL_NOTICE": "Arrêté de mise en demeure",
+    "LIFTING_ORDER": "Arrêté de levée",
+    "INSPECTION_REPORT": "Rapport d'inspection DREAL",
+    "APC_COMPLEMENTARY_ORDER": "Arrêté préfectoral complémentaire",
+    "AUTHORIZATION_ORDER": "Arrêté d'autorisation",
+    "SANCTION_FINE_OR_SUSPENSION": "Arrêté de sanction",
+}
 
 _SCHEMA_SQL: Final[str] = """
 CREATE TABLE sites (
@@ -349,6 +357,11 @@ def _format_profile_fr(regime: str, seveso: str, is_ied: bool) -> str:
     return ", ".join(parts) if parts else "ICPE"
 
 
+def _format_date_fr(value: date) -> str:
+    """Format a calendar date in French ``DD/MM/YYYY`` notation."""
+    return value.strftime("%d/%m/%Y")
+
+
 def build_site_ai_summary(dossier: SiteDossier) -> str:
     """Generate a deterministic 2-3 sentence factual French summary for a site.
 
@@ -384,9 +397,9 @@ def build_site_ai_summary(dossier: SiteDossier) -> str:
     )
 
     if dossier.status_code == "OVERDUE":
-        act_ref = f" du {dossier.act_date.isoformat()}" if dossier.act_date else ""
+        act_ref = f" du {_format_date_fr(dossier.act_date)}" if dossier.act_date else ""
         deadline_ref = (
-            f" présente une échéance au {dossier.deadline_date.isoformat()} "
+            f" présente une échéance au {_format_date_fr(dossier.deadline_date)} "
             "dépassée sans arrêté de levée publié"
             if dossier.deadline_date
             else " présente une échéance dépassée sans arrêté de levée publié"
@@ -399,9 +412,9 @@ def build_site_ai_summary(dossier: SiteDossier) -> str:
             "ne vaut pas attestation de conformité."
         )
     elif dossier.status_code == "OPEN":
-        act_ref = f" du {dossier.act_date.isoformat()}" if dossier.act_date else ""
+        act_ref = f" du {_format_date_fr(dossier.act_date)}" if dossier.act_date else ""
         deadline_ref = (
-            f", avec échéance fixée au {dossier.deadline_date.isoformat()}"
+            f", avec échéance fixée au {_format_date_fr(dossier.deadline_date)}"
             if dossier.deadline_date
             else ", sans échéance chiffrée publiée"
         )
@@ -420,7 +433,7 @@ def build_site_ai_summary(dossier: SiteDossier) -> str:
         )
     elif dossier.status_code == "SANCTIONED":
         date_ref = dossier.sanction_date or dossier.act_date
-        date_text = f" du {date_ref.isoformat()}" if date_ref else ""
+        date_text = f" du {_format_date_fr(date_ref)}" if date_ref else ""
         sentence_2 = (
             f"Une mesure de sanction administrative{date_text} ({theme}) figure "
             f"au dossier public{suspension_clause}."
@@ -430,7 +443,7 @@ def build_site_ai_summary(dossier: SiteDossier) -> str:
             "ne vaut pas attestation de conformité."
         )
     elif dossier.status_code == "LIFTED":
-        lifted_ref = f" le {dossier.lifted_date.isoformat()}" if dossier.lifted_date else ""
+        lifted_ref = f" le {_format_date_fr(dossier.lifted_date)}" if dossier.lifted_date else ""
         sentence_2 = (
             f"Un arrêté de levée de mise en demeure a été publié{lifted_ref} sur Géorisques."
         )
@@ -602,8 +615,68 @@ def _normalize_timeline(
             extra_fts.append(summary)
         extra_fts.extend(themes)
 
-    events.sort(key=lambda ev: (ev.date, ev.act_type), reverse=True)
-    return tuple(events), extra_fts
+    events.sort(
+        key=lambda ev: (ev.date, ev.act_type, ev.title or "", ev.source_pdf_url or ""),
+        reverse=True,
+    )
+
+    # Deduplicate identical timeline rows (same date, act_type, and PDF URL or exact text),
+    # preferring the entry carrying richer extracted metadata (summary/mirror).
+    deduped_by_key: dict[tuple[date, str, str, str], TimelineEvent] = {}
+    ordered_keys: list[tuple[date, str, str, str]] = []
+    for ev in events:
+        if ev.source_pdf_url:
+            dedup_key = (ev.date, ev.act_type, ev.source_pdf_url, "")
+        else:
+            dedup_key = (
+                ev.date,
+                ev.act_type,
+                (ev.title or "").strip().casefold(),
+                ev.summary or "",
+            )
+        existing = deduped_by_key.get(dedup_key)
+        if existing is None:
+            deduped_by_key[dedup_key] = ev
+            ordered_keys.append(dedup_key)
+        else:
+            ev_richness = (bool(ev.summary), bool(ev.pdf_doc_id), bool(ev.title))
+            existing_richness = (
+                bool(existing.summary),
+                bool(existing.pdf_doc_id),
+                bool(existing.title),
+            )
+            if ev_richness > existing_richness:
+                deduped_by_key[dedup_key] = ev
+
+    deduped_events = [deduped_by_key[key] for key in ordered_keys]
+
+    # Disambiguate distinct same-day, same-type entries sharing identical display titles
+    # (e.g., two separate inspection PDFs published the same day on Géorisques).
+    group_totals: dict[tuple[date, str, str], int] = {}
+    for ev in deduped_events:
+        group_key = (ev.date, ev.act_type, (ev.title or "").strip().casefold())
+        group_totals[group_key] = group_totals.get(group_key, 0) + 1
+
+    group_seen: dict[tuple[date, str, str], int] = {}
+    disambiguated: list[TimelineEvent] = []
+    for ev in deduped_events:
+        group_key = (ev.date, ev.act_type, (ev.title or "").strip().casefold())
+        total_in_group = group_totals[group_key]
+        if total_in_group > 1:
+            seq_idx = group_seen.get(group_key, 0) + 1
+            group_seen[group_key] = seq_idx
+            base_title = (
+                ev.title.strip()
+                if ev.title and ev.title.strip()
+                else _TIMELINE_ACT_LABELS_FR.get(ev.act_type, ev.act_type)
+            )
+            suffix = f" — document {seq_idx}/{total_in_group}"
+            labeled_title = f"{base_title[: max(0, 500 - len(suffix))]}{suffix}"
+            disambiguated.append(ev.model_copy(update={"title": labeled_title}))
+        else:
+            disambiguated.append(ev)
+
+    return tuple(disambiguated), extra_fts
 
 
 def _normalize_stats(raw_stats: dict[str, Any]) -> SiteStats:

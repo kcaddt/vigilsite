@@ -6,11 +6,18 @@
 {% set event_labels = {
   'UPGRADE_REQUEST': 'Extension',
   'TEAM_MEMBERS_REQUEST': 'Membres',
-  'TEAM_ONBOARDING_REQUEST': 'Équipe onboarding',
+  'TEAM_ONBOARDING_REQUEST': 'Onboarding équipe',
   'API_ACCESS_REQUEST': 'API et OEM',
   'WORKSPACE_CLOSE_REQUEST': 'Clôture espace',
   'QUOTA_80PCT': 'Quota 80 %+',
   'SIGNUP_PRO': 'Inscription pro'
+} %}
+{% set tier_labels = {
+  'free': 'Gratuit',
+  'essentiel': 'Essentiel',
+  'portfolio': 'Portefeuille',
+  'enterprise': 'Entreprise',
+  'oem': 'Licence OEM'
 } %}
 
 {% block admin_doc_title %}Demandes · Admin{% endblock %}
@@ -25,7 +32,9 @@
           <a href="/admin/demandes?status={{ active_status | urlencode }}" class="vs-chip vs-focus {% if not active_type or active_type == 'ALL' %}is-active{% endif %}">Tous</a>
           <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=UPGRADE_REQUEST" class="vs-chip vs-focus {% if active_type == 'UPGRADE_REQUEST' %}is-active{% endif %}">Extensions</a>
           <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=TEAM_MEMBERS_REQUEST" class="vs-chip vs-focus {% if active_type == 'TEAM_MEMBERS_REQUEST' %}is-active{% endif %}">Membres</a>
+          <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=TEAM_ONBOARDING_REQUEST" class="vs-chip vs-focus {% if active_type == 'TEAM_ONBOARDING_REQUEST' %}is-active{% endif %}">Onboarding équipe</a>
           <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=API_ACCESS_REQUEST" class="vs-chip vs-focus {% if active_type == 'API_ACCESS_REQUEST' %}is-active{% endif %}">API et OEM</a>
+          <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=WORKSPACE_CLOSE_REQUEST" class="vs-chip vs-focus {% if active_type == 'WORKSPACE_CLOSE_REQUEST' %}is-active{% endif %}">Clôtures</a>
           <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=QUOTA_80PCT" class="vs-chip vs-focus {% if active_type == 'QUOTA_80PCT' %}is-active{% endif %}">Quotas 80 %+</a>
           <a href="/admin/demandes?status={{ active_status | urlencode }}&amp;event_type=SIGNUP_PRO" class="vs-chip vs-focus {% if active_type == 'SIGNUP_PRO' %}is-active{% endif %}">Inscriptions pro</a>
         </div>
@@ -35,7 +44,7 @@
             <input type="hidden" name="event_type" value="{{ active_type }}">
           {% endif %}
           <label for="signals-status-select" class="sr-only">Statut des demandes</label>
-          <select id="signals-status-select" name="status" class="vs-select vs-focus">
+          <select id="signals-status-select" name="status" data-auto-submit="true" class="vs-select vs-focus">
             <option value="new" {% if active_status == 'new' %}selected{% endif %}>À traiter</option>
             <option value="all" {% if active_status in ['all', 'ALL', ''] %}selected{% endif %}>Toutes</option>
             <option value="done" {% if active_status == 'done' %}selected{% endif %}>Traitées</option>
@@ -65,8 +74,8 @@
           </div>
           <div class="vs-text-xs">{{ req.payload_summary }}</div>
           <div class="vs-text-xs vs-text-dim tabular-nums">
-            {{ req.created_at.strftime('%d/%m/%Y · %Hh%M UTC') }}
-            {% if req.suggested_tier %} · Palier suggéré : {{ req.suggested_tier }}{% endif %}
+            {{ req.created_at.strftime('%d/%m/%Y · %Hh%M') }}
+            {% if req.suggested_tier %} · Palier suggéré : {{ tier_labels.get(req.suggested_tier, req.suggested_tier) }}{% endif %}
           </div>
         </div>
 
@@ -75,6 +84,8 @@
           <form method="post" action="/admin/demandes/{{ req.request_id }}/statut" class="vs-inline-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="status" value="{% if req.status == 'new' %}done{% else %}new{% endif %}">
+            <input type="hidden" name="return_status" value="{{ active_status }}">
+            <input type="hidden" name="return_event_type" value="{{ active_type }}">
             <button type="submit" class="vs-btn vs-btn-sm {% if req.status == 'new' %}vs-btn-primary{% else %}vs-btn-secondary{% endif %} vs-focus">
               {% if req.status == 'new' %}Marquer traité{% else %}Rouvrir{% endif %}
             </button>

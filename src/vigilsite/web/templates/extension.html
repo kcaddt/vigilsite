@@ -11,7 +11,12 @@
   'members': "Partagez votre portefeuille isolé avec 3 membres en Essentiel, 5 en Portefeuille ou 15 en Entreprise, sans facturation au siège.",
   'oem': "Redistribuez les données ICPE structurées à vos clients SaaS via une licence OEM dédiée (à partir de 9 000 € HT / an)."
 } %}
-{% set selected_tier = recommended_tier if recommended_tier in ['essentiel', 'portfolio', 'enterprise', 'oem'] else 'portfolio' %}
+{% set fv = form_values | default({}) %}
+{% set selected_tier = fv.get('tier') if (fv and fv.get('tier') in ['essentiel', 'portfolio', 'enterprise', 'oem', 'pilot_60d']) else (recommended_tier if recommended_tier in ['essentiel', 'portfolio', 'enterprise', 'oem', 'pilot_60d'] else 'portfolio') %}
+{% set highlighted_card = selected_tier if selected_tier in ['essentiel', 'portfolio', 'enterprise'] else 'portfolio' %}
+{% set selected_billing = fv.get('billing') if (fv and fv.get('billing') in ['annual', 'monthly']) else 'annual' %}
+{% set selected_volume = fv.get('volume') if (fv and fv.get('volume')) else '25_100' %}
+{% set selected_need = fv.get('need') if (fv and fv.get('need')) else 'quota_extension' %}
 
 {% block content %}
   {% if context_reason %}
@@ -29,10 +34,10 @@
       </p>
     </div>
     <div class="vs-billing-toggle" role="group" aria-label="Périodicité d'affichage des tarifs indicatifs">
-      <button id="billing-annual-btn" type="button" aria-pressed="true" class="vs-billing-btn is-active vs-focus">
+      <button id="billing-annual-btn" type="button" aria-pressed="{{ 'true' if selected_billing == 'annual' else 'false' }}" class="vs-billing-btn {% if selected_billing == 'annual' %}is-active {% endif %}vs-focus">
         Annuel (2 mois offerts)
       </button>
-      <button id="billing-monthly-btn" type="button" aria-pressed="false" class="vs-billing-btn vs-focus">
+      <button id="billing-monthly-btn" type="button" aria-pressed="{{ 'true' if selected_billing == 'monthly' else 'false' }}" class="vs-billing-btn {% if selected_billing == 'monthly' %}is-active {% endif %}vs-focus">
         Mensuel
       </button>
     </div>
@@ -61,11 +66,11 @@
 
     <div class="vs-grid-3">
       <!-- Essentiel -->
-      <article class="vs-tier-card">
+      <article class="vs-tier-card {% if highlighted_card == 'essentiel' %}is-recommended{% endif %}">
         <div class="vs-stack-md">
           <div class="vs-row-between">
             <h3 class="vs-h3">Essentiel</h3>
-            <span class="vs-badge vs-badge-neutral">25 SIRET</span>
+            <span class="vs-badge {% if highlighted_card == 'essentiel' %}vs-badge-clear{% else %}vs-badge-neutral{% endif %}">{% if highlighted_card == 'essentiel' %}Recommandé · 25 SIRET{% else %}25 SIRET{% endif %}</span>
           </div>
           <div class="vs-price-block">
             <div class="vs-row">
@@ -73,7 +78,7 @@
               <span class="vs-text-dim">/ mois</span>
             </div>
             <div id="price-essentiel-billing" class="vs-text-muted tabular-nums">Facturé 900 € HT / an · 2 mois offerts (180 € économisés)</div>
-            <div class="vs-text-dim tabular-nums">Soit 3,00 € / SIRET / mois · Cabinets SSP, avocats et PME.</div>
+            <div class="vs-text-dim tabular-nums"><span id="price-essentiel-unit">Soit 3,00 € / SIRET / mois</span> · Cabinets SSP, avocats et PME.</div>
           </div>
           <ul class="vs-check-list">
             <li><span class="vs-text-ok">✓</span><span><strong>Jusqu'à 25 SIRET</strong> surveillés en continu</span></li>
@@ -83,15 +88,15 @@
             <li><span class="vs-text-ok">✓</span><span>Fiches DREAL, Synthèse IA et exports CSV complets</span></li>
           </ul>
         </div>
-        <button type="button" data-select-tier="essentiel" class="vs-btn vs-btn-secondary vs-btn-strong vs-focus w-full">Choisir Essentiel</button>
+        <button type="button" data-select-tier="essentiel" class="vs-btn {% if highlighted_card == 'essentiel' %}vs-btn-primary{% else %}vs-btn-secondary{% endif %} vs-btn-strong vs-focus w-full">Choisir Essentiel</button>
       </article>
 
-      <!-- Portefeuille (Recommended) -->
-      <article class="vs-tier-card is-recommended">
+      <!-- Portefeuille -->
+      <article class="vs-tier-card {% if highlighted_card == 'portfolio' %}is-recommended{% endif %}">
         <div class="vs-stack-md">
           <div class="vs-row-between">
             <h3 class="vs-h3">Portefeuille</h3>
-            <span class="vs-badge vs-badge-clear">Recommandé</span>
+            <span class="vs-badge {% if highlighted_card == 'portfolio' %}vs-badge-clear{% else %}vs-badge-neutral{% endif %}">{% if highlighted_card == 'portfolio' %}Recommandé{% else %}100 SIRET{% endif %}</span>
           </div>
           <div class="vs-price-block">
             <div class="vs-row">
@@ -99,25 +104,25 @@
               <span class="vs-text-dim">/ mois</span>
             </div>
             <div id="price-portfolio-billing" class="vs-text-muted tabular-nums">Facturé 1 800 € HT / an · 2 mois offerts (360 € économisés)</div>
-            <div class="vs-text-dim tabular-nums">Soit 1,50 € / SIRET / mois · Foncières, courtiers et bureaux SSP.</div>
+            <div class="vs-text-dim tabular-nums"><span id="price-portfolio-unit">Soit 1,50 € / SIRET / mois</span> · Foncières, courtiers et bureaux SSP.</div>
           </div>
           <ul class="vs-check-list">
-            <li><span class="vs-text-ok">✓</span><span><strong>Jusqu'à 100 SIRET</strong> (+ packs <strong>+50 SIRET</strong> à +50 €/mois jusqu'à 250)</span></li>
+            <li><span class="vs-text-ok">✓</span><span><strong>Jusqu'à 100 SIRET</strong> (+ packs <strong>+50 SIRET</strong> à <span id="portfolio-addon-price" class="tabular-nums">+50 €/mois</span> jusqu'à 250)</span></li>
             <li><span class="vs-text-ok">✓</span><span><strong>Jusqu'à 5 membres inclus</strong> sur votre espace partagé</span></li>
             <li><span class="vs-text-ok">✓</span><span>Jusqu'à <strong>50 remplacements</strong> de SIRET / 30 j</span></li>
-            <li><span class="vs-text-ok">✓</span><span><strong>Alertes Microsoft Teams ou Slack (J+1)</strong> incluses</span></li>
-            <li><span class="vs-text-ok">✓</span><span>Tout le palier Essentiel + accompagnement import initial</span></li>
+            <li><span class="vs-text-ok">✓</span><span><strong>Alertes Microsoft Teams ou Slack (J+1)</strong> — activées sur cadrage</span></li>
+            <li><span class="vs-text-ok">✓</span><span>Tout le palier Essentiel et accompagnement import initial</span></li>
           </ul>
         </div>
-        <button type="button" data-select-tier="portfolio" class="vs-btn vs-btn-primary vs-btn-strong vs-focus w-full">Choisir Portefeuille</button>
+        <button type="button" data-select-tier="portfolio" class="vs-btn {% if highlighted_card == 'portfolio' %}vs-btn-primary{% else %}vs-btn-secondary{% endif %} vs-btn-strong vs-focus w-full">Choisir Portefeuille</button>
       </article>
 
       <!-- Entreprise -->
-      <article class="vs-tier-card">
+      <article class="vs-tier-card {% if highlighted_card == 'enterprise' %}is-recommended{% endif %}">
         <div class="vs-stack-md">
           <div class="vs-row-between">
             <h3 class="vs-h3">Entreprise</h3>
-            <span class="vs-badge vs-badge-neutral">Connecteurs</span>
+            <span class="vs-badge {% if highlighted_card == 'enterprise' %}vs-badge-clear{% else %}vs-badge-neutral{% endif %}">{% if highlighted_card == 'enterprise' %}Recommandé · 500 SIRET{% else %}Connecteurs{% endif %}</span>
           </div>
           <div class="vs-price-block">
             <div class="vs-row">
@@ -125,18 +130,26 @@
               <span class="vs-text-dim">/ mois</span>
             </div>
             <div id="price-enterprise-billing" class="vs-text-muted tabular-nums">Facturé 3 900 € HT / an · 2 mois offerts (780 € économisés)</div>
-            <div class="vs-text-dim tabular-nums">Soit 0,65 € / SIRET / mois · Assureurs et grands groupes (interne).</div>
+            <div class="vs-text-dim tabular-nums"><span id="price-enterprise-unit">Soit 0,65 € / SIRET / mois</span> · Assureurs et grands groupes (interne).</div>
           </div>
           <ul class="vs-check-list">
             <li><span class="vs-text-ok">✓</span><span><strong>Jusqu'à 500 SIRET</strong> (rotation interne illimitée)</span></li>
             <li><span class="vs-text-ok">✓</span><span><strong>Jusqu'à 15 membres inclus</strong> (espaces cloisonnés sur demande)</span></li>
             <li><span class="vs-text-ok">✓</span><span>Tout le palier Portefeuille inclus</span></li>
-            <li><span class="vs-text-ok">✓</span><span><strong>Synchronisation CRM, outil EHS ou Power BI</strong></span></li>
-            <li><span class="vs-text-ok">✓</span><span><strong>API REST JSON, Webhooks HMAC et MCP</strong> (usage interne)</span></li>
+            <li><span class="vs-text-ok">✓</span><span><strong>Synchronisation CRM, outil EHS ou Power BI</strong> (sur cadrage)</span></li>
+            <li><span class="vs-text-ok">✓</span><span><strong>API REST JSON, Webhooks HMAC et MCP</strong> (usage interne, sur cadrage)</span></li>
           </ul>
         </div>
-        <button type="button" data-select-tier="enterprise" class="vs-btn vs-btn-secondary vs-btn-strong vs-focus w-full">Choisir Entreprise</button>
+        <button type="button" data-select-tier="enterprise" class="vs-btn {% if highlighted_card == 'enterprise' %}vs-btn-primary{% else %}vs-btn-secondary{% endif %} vs-btn-strong vs-focus w-full">Choisir Entreprise</button>
       </article>
+    </div>
+
+    <div class="vs-alert-box vs-alert-neutral vs-row-between">
+      <div class="min-w-0">
+        <strong>Besoin d'évaluer VigilSite sur un portefeuille complet avant abonnement annuel ?</strong>
+        <span>Nous proposons un pilote dédié de 60 jours sur votre périmètre réel (sans engagement de reconduction).</span>
+      </div>
+      <button type="button" data-select-tier="pilot_60d" class="vs-btn vs-btn-sm vs-btn-secondary vs-btn-strong vs-focus shrink-0">Cadrer un pilote 60 jours →</button>
     </div>
   </div>
 
@@ -216,11 +229,11 @@
             <td class="vs-col-center vs-text-ok">Inclus</td>
             <td class="vs-col-center vs-col-highlight vs-text-ok">Inclus</td>
             <td class="vs-col-center vs-text-ok">Inclus</td>
-            <td class="vs-col-center">Parquet / CSV</td>
+            <td class="vs-col-center">CSV / JSON</td>
           </tr>
           <tr>
             <th scope="row">Import CSV en lot de votre parc</th>
-            <td class="vs-col-center vs-text-dim">—</td>
+            <td class="vs-col-center vs-text-dim">Diagnostic agrégé</td>
             <td class="vs-col-center vs-text-ok">Inclus</td>
             <td class="vs-col-center vs-col-highlight vs-text-ok">Inclus</td>
             <td class="vs-col-center vs-text-ok">Inclus</td>
@@ -238,17 +251,17 @@
             <th scope="row">Alertes Microsoft Teams ou Slack (J+1)</th>
             <td class="vs-col-center vs-text-dim">—</td>
             <td class="vs-col-center vs-text-dim">—</td>
-            <td class="vs-col-center vs-col-highlight vs-text-ok">Inclus</td>
-            <td class="vs-col-center vs-text-ok">Inclus</td>
+            <td class="vs-col-center vs-col-highlight">Activé sur cadrage</td>
+            <td class="vs-col-center">Activé sur cadrage</td>
             <td class="vs-col-center">Via Webhook</td>
           </tr>
           <tr>
             <th scope="row">API REST, Webhooks HMAC, CRM / BI et MCP</th>
-            <td class="vs-col-center vs-text-dim">Aperçu</td>
+            <td class="vs-col-center vs-text-dim">Aperçu schéma</td>
             <td class="vs-col-center vs-text-dim">—</td>
             <td class="vs-col-center vs-col-highlight vs-text-dim">—</td>
-            <td class="vs-col-center">Usage interne</td>
-            <td class="vs-col-center vs-text-ok">SLA commercial</td>
+            <td class="vs-col-center">Sur cadrage (interne)</td>
+            <td class="vs-col-center vs-text-ok">Sur cadrage (SLA)</td>
           </tr>
           <tr>
             <th scope="row">Redistribution commerciale (clients SaaS)</th>
@@ -275,9 +288,15 @@
       </div>
     </div>
 
+    {% if form_error %}
+    <div id="extension-form-error" role="alert" class="vs-alert-box vs-alert-crit">
+      {{ form_error }}
+    </div>
+    {% endif %}
+
     <form method="post" action="/offres" class="vs-grid-2">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <input id="ext-billing-input" type="hidden" name="billing" value="annual">
+      <input id="ext-billing-input" type="hidden" name="billing" value="{{ selected_billing }}">
 
       <div>
         <label for="ext-tier-select" class="vs-label">Palier souhaité</label>
@@ -285,6 +304,7 @@
           <option value="essentiel" {% if selected_tier == 'essentiel' %}selected{% endif %}>Essentiel (25 SIRET) — 900 € HT/an</option>
           <option value="portfolio" {% if selected_tier == 'portfolio' %}selected{% endif %}>Portefeuille (100 SIRET) — 1 800 € HT/an</option>
           <option value="enterprise" {% if selected_tier == 'enterprise' %}selected{% endif %}>Entreprise (500 SIRET) — 3 900 € HT/an</option>
+          <option value="pilot_60d" {% if selected_tier == 'pilot_60d' %}selected{% endif %}>Pilote dédié 60 jours — Sur cadrage</option>
           <option value="oem" {% if selected_tier == 'oem' %}selected{% endif %}>Licence OEM / API — Sur devis (dès 9 000 €/an)</option>
         </select>
       </div>
@@ -292,24 +312,24 @@
       <div>
         <label for="ext-volume-select" class="vs-label">Volume estimé de sites</label>
         <select id="ext-volume-select" name="volume" class="vs-select vs-focus">
-          <option value="6_25">6 à 25 SIRET</option>
-          <option value="25_100" selected>25 à 100 SIRET</option>
-          <option value="100_250">100 à 250 SIRET (Portefeuille + packs)</option>
-          <option value="250_500">250 à 500 SIRET (usage interne)</option>
-          <option value="oem_france">500+ SIRET clients ou catalogue France</option>
+          <option value="6_25" {% if selected_volume == '6_25' %}selected{% endif %}>6 à 25 SIRET</option>
+          <option value="25_100" {% if selected_volume == '25_100' %}selected{% endif %}>25 à 100 SIRET</option>
+          <option value="100_250" {% if selected_volume == '100_250' %}selected{% endif %}>100 à 250 SIRET (Portefeuille + packs)</option>
+          <option value="250_500" {% if selected_volume == '250_500' %}selected{% endif %}>250 à 500 SIRET (usage interne)</option>
+          <option value="oem_france" {% if selected_volume == 'oem_france' %}selected{% endif %}>500+ SIRET clients ou catalogue France</option>
         </select>
       </div>
 
       <div>
         <label for="ext-need-select" class="vs-label">Besoin prioritaire</label>
         <select id="ext-need-select" name="need" class="vs-select vs-focus">
-          <option value="quota_extension">Augmenter le quota de SIRET suivis</option>
-          <option value="csv_batch">Import CSV en lot de mon portefeuille</option>
-          <option value="daily_alerts">Alertes quotidiennes (J+1 Géorisques)</option>
-          <option value="teams_slack">Connecteur Microsoft Teams ou Slack</option>
-          <option value="crm_ehs">Synchronisation CRM, outil EHS ou Power BI</option>
-          <option value="mcp">Assistant IA interne (MCP) ou API REST</option>
-          <option value="oem_redistribution">Licence OEM et redistribution dans un SaaS tiers</option>
+          <option value="quota_extension" {% if selected_need == 'quota_extension' %}selected{% endif %}>Augmenter le quota de SIRET suivis</option>
+          <option value="csv_batch" {% if selected_need == 'csv_batch' %}selected{% endif %}>Import CSV en lot de mon portefeuille</option>
+          <option value="daily_alerts" {% if selected_need == 'daily_alerts' %}selected{% endif %}>Alertes quotidiennes (J+1 Géorisques)</option>
+          <option value="teams_slack" {% if selected_need == 'teams_slack' %}selected{% endif %}>Connecteur Microsoft Teams ou Slack</option>
+          <option value="crm_ehs" {% if selected_need == 'crm_ehs' %}selected{% endif %}>Synchronisation CRM, outil EHS ou Power BI</option>
+          <option value="mcp" {% if selected_need == 'mcp' %}selected{% endif %}>Assistant IA interne (MCP) ou API REST</option>
+          <option value="oem_redistribution" {% if selected_need == 'oem_redistribution' %}selected{% endif %}>Licence OEM et redistribution dans un SaaS tiers</option>
         </select>
       </div>
 
@@ -320,9 +340,11 @@
           name="context_note"
           type="text"
           maxlength="400"
+          value="{{ fv.get('context_note', '') if fv else '' }}"
           placeholder="Ex. parc 1510, Teams HSE, Salesforce, pilote 60 jours…"
           class="vs-input vs-focus"
         >
+        <p class="vs-help">N'indiquez pas de numéro SIRET dans ce champ.</p>
       </div>
 
       <div class="vs-row-between">
@@ -376,7 +398,7 @@
           <span class="vs-text-dim" aria-hidden="true">+</span>
         </summary>
         <p class="vs-details-body">
-          Géorisques publie les fiches brutes, mais plus de 90 % des mises en demeure ICPE analysées dans notre observatoire sont des PDF scannés image sans recherche texte, et certains PDF natifs comportent un encodage corrompu. VigilSite pré-indexe ces documents, extrait les motifs, échéances et mentions de suspension (art. L.171-8 II), vous alerte proactivement et reste disponible en continu même lors des maintenances préventives de Géorisques.
+          Géorisques publie les fiches brutes, mais plus de 90 % des mises en demeure ICPE analysées dans notre observatoire sont des PDF scannés image sans recherche texte. VigilSite pré-indexe ces documents, extrait les motifs, échéances et mentions de suspension (art. L.171-8 II), vous alerte proactivement et garde accessibles les arrêtés de mise en demeure récents (≥ 2025) archivés même lors des maintenances préventives de Géorisques.
         </p>
       </details>
 

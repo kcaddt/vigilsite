@@ -336,7 +336,11 @@ def _row_to_dossier(row: sqlite3.Row) -> SiteDossier:
         verbatim_excerpt=row["verbatim_excerpt"],
         ai_summary=row["ai_summary"],
         ai_summary_generated_at=_parse_iso_utc(row["ai_summary_generated_at"] or ""),
-        ai_summary_model=row["ai_summary_model"] or "deterministic",
+        ai_summary_model=(
+            str(row["ai_summary_model"]).strip() or "deterministic"
+            if row["ai_summary_model"] is not None
+            else "deterministic"
+        ),
         ai_summary_fingerprint=row["ai_summary_fingerprint"],
         georisques_date_maj=_parse_iso_date(row["georisques_date_maj"]),
         stats=SiteStats.model_validate(stats_raw),
@@ -409,6 +413,25 @@ class _BoundedWriter:
         self._wrapped.flush()
 
 
+def _sanitize_generation_suffix(generation: str | None, *, fallback: str = "boot") -> str:
+    """Return a safe filename suffix derived from a GCS blob generation."""
+    if not generation:
+        return fallback
+    cleaned = re.sub(r"[^0-9A-Za-z_-]+", "", generation)[:32]
+    return cleaned or fallback
+
+
+def build_versioned_catalog_path(
+    base_path: Path,
+    generation: str | None,
+    *,
+    fallback: str = "boot",
+) -> Path:
+    """Build a generation-suffixed sibling path (e.g. ``vigilsite-catalog.<gen>.sqlite``)."""
+    suffix_token = _sanitize_generation_suffix(generation, fallback=fallback)
+    return base_path.with_name(f"{base_path.stem}.{suffix_token}{base_path.suffix}")
+
+
 def download_catalog_from_gcs_with_generation(
     bucket_name: str,
     object_name: str,
@@ -417,6 +440,7 @@ def download_catalog_from_gcs_with_generation(
     max_bytes: int = DEFAULT_MAX_CATALOG_BYTES,
     allowed_dir: Path | None = None,
     storage_client: Any | None = None,
+    append_generation_suffix: bool = False,
 ) -> tuple[Path, str | None]:
     """Atomically download, verify, and install ``catalog.sqlite`` returning GCS generation.
 
@@ -427,6 +451,9 @@ def download_catalog_from_gcs_with_generation(
         max_bytes: Maximum allowed compressed and decompressed payload size.
         allowed_dir: Optional directory boundary that ``dest_path`` must stay within.
         storage_client: Optional injected ``google.cloud.storage.Client`` for testing.
+        append_generation_suffix: When True, installs the verified file to a
+            generation-suffixed sibling path so future hot-reloads cleanly
+            unlink the initial boot copy.
 
     Returns:
         Tuple of ``(resolved_sqlite_path, gcs_generation_str_or_none)``.
@@ -463,8 +490,15 @@ def download_catalog_from_gcs_with_generation(
             msg = "Remote catalog blob exceeds configured max_bytes limit."
             raise CatalogUnavailableError(msg)
 
+        final_dest = resolved_dest
+        if append_generation_suffix:
+            final_dest = _validate_dest_path(
+                build_versioned_catalog_path(resolved_dest, generation_str),
+                allowed_dir,
+            )
+
         with tempfile.NamedTemporaryFile(
-            dir=resolved_dest.parent,
+            dir=final_dest.parent,
             prefix=".gcs-raw-",
             suffix=".tmp",
             delete=False,
@@ -484,7 +518,7 @@ def download_catalog_from_gcs_with_generation(
         is_gzipped = object_name.endswith(".gz") or magic == GZIP_MAGIC_BYTES
         if is_gzipped:
             with tempfile.NamedTemporaryFile(
-                dir=resolved_dest.parent,
+                dir=final_dest.parent,
                 prefix=".gcs-sqlite-",
                 suffix=".tmp",
                 delete=False,
@@ -505,9 +539,9 @@ def download_catalog_from_gcs_with_generation(
             raw_tmp = None
 
         _validate_sqlite_integrity(sqlite_tmp)
-        os.replace(sqlite_tmp, resolved_dest)
+        os.replace(sqlite_tmp, final_dest)
         sqlite_tmp = None
-        return resolved_dest, generation_str
+        return final_dest, generation_str
     except (ValidationError, CatalogUnavailableError):
         raise
     except Exception as exc:
@@ -630,6 +664,7 @@ class SqliteCatalogRepository:
         self,
         db_path: Path | str,
         *,
+        base_db_path: Path | str | None = None,
         gcs_bucket: str | None = None,
         gcs_object: str | None = None,
         refresh_interval_seconds: int = 0,
@@ -640,6 +675,8 @@ class SqliteCatalogRepository:
 
         Args:
             db_path: Path to an existing ``catalog.sqlite`` file.
+            base_db_path: Optional unsuffixed base path used to derive clean
+                generation-suffixed filenames across consecutive hot-reloads.
             gcs_bucket: Optional GCS bucket for periodic generation-based hot-reload.
             gcs_object: Optional GCS object path (e.g. ``catalog/catalog.sqlite.gz``).
             refresh_interval_seconds: Minimum seconds between GCS metadata probes
@@ -652,10 +689,15 @@ class SqliteCatalogRepository:
                 cannot be opened read-only.
         """
         resolved = Path(db_path).resolve()
-        self._base_db_path = resolved
+        self._base_db_path = Path(base_db_path).resolve() if base_db_path is not None else resolved
         self._active_db_path = resolved
         self._lock = threading.RLock()
         self._refresh_lock = threading.Lock()
+        self._refresh_thread_lock = threading.Lock()
+        self._refresh_in_progress = False
+        self._refresh_thread: threading.Thread | None = None
+        self._closed = False
+        self._reload_seq = 0
         self._gcs_bucket = gcs_bucket.strip() if isinstance(gcs_bucket, str) else ""
         self._gcs_object = gcs_object.strip() if isinstance(gcs_object, str) else ""
         self._refresh_interval_seconds = max(0, refresh_interval_seconds)
@@ -664,13 +706,64 @@ class SqliteCatalogRepository:
         self._last_refresh_check = time.monotonic()
         self._conn = _open_readonly_sqlite(resolved)
 
+    def trigger_background_refresh(self, *, force: bool = False) -> bool:
+        """Schedule a non-blocking GCS catalog hot-reload on a single daemon thread.
+
+        Guarantees zero request-path blocking during 5–10 s GCS downloads and
+        prevents duplicate concurrent refresh threads via ``_refresh_thread_lock``.
+
+        Args:
+            force: When True, bypasses the refresh interval timer.
+
+        Returns:
+            True if a background refresh thread was spawned, False otherwise.
+        """
+        if not self._gcs_bucket or not self._gcs_object or self._closed:
+            return False
+        now_mono = time.monotonic()
+        if not force:
+            if self._refresh_interval_seconds <= 0:
+                return False
+            if (now_mono - self._last_refresh_check) < self._refresh_interval_seconds:
+                return False
+
+        with self._refresh_thread_lock:
+            if self._closed or self._refresh_in_progress:
+                return False
+            now_mono = time.monotonic()
+            if (
+                not force
+                and self._refresh_interval_seconds > 0
+                and (now_mono - self._last_refresh_check) < self._refresh_interval_seconds
+            ):
+                return False
+            self._refresh_in_progress = True
+
+            def _worker() -> None:
+                try:
+                    if not self._closed:
+                        self.maybe_refresh_from_gcs(force=force)
+                finally:
+                    with self._refresh_thread_lock:
+                        self._refresh_in_progress = False
+
+            thread = threading.Thread(
+                target=_worker,
+                name="vigilsite-catalog-refresh",
+                daemon=True,
+            )
+            self._refresh_thread = thread
+            thread.start()
+            return True
+
     def maybe_refresh_from_gcs(self, *, force: bool = False) -> bool:
         """Hot-reload the read-only SQLite catalog when GCS generation changes.
 
         Uses a lightweight monotonic clock fast-path so normal requests incur
         zero I/O or lock contention. On refresh, downloads into a versioned
         sibling file, verifies ``PRAGMA quick_check``, swaps the read-only
-        connection atomically under ``self._lock``, and closes the old handle.
+        connection atomically under ``self._lock``, closes the old handle, and
+        immediately unlinks the replaced file to prevent Cloud Run tmpfs leaks.
 
         Args:
             force: When True, bypasses the refresh interval timer.
@@ -678,7 +771,7 @@ class SqliteCatalogRepository:
         Returns:
             True if a newer catalog generation was loaded and swapped in.
         """
-        if not self._gcs_bucket or not self._gcs_object:
+        if not self._gcs_bucket or not self._gcs_object or self._closed:
             return False
         now_mono = time.monotonic()
         if not force:
@@ -690,6 +783,8 @@ class SqliteCatalogRepository:
         if not self._refresh_lock.acquire(blocking=force):
             return False
         try:
+            if self._closed:
+                return False
             now_mono = time.monotonic()
             if (
                 not force
@@ -710,10 +805,20 @@ class SqliteCatalogRepository:
             if remote_gen is not None and remote_gen == self._loaded_generation:
                 return False
 
-            safe_gen_suffix = re.sub(r"[^0-9A-Za-z_-]+", "", remote_gen or "next")[:32] or "next"
+            self._reload_seq += 1
+            safe_gen_suffix = _sanitize_generation_suffix(
+                remote_gen,
+                fallback=f"gen{self._reload_seq}",
+            )
             candidate_path = self._base_db_path.with_name(
                 f"{self._base_db_path.stem}.{safe_gen_suffix}{self._base_db_path.suffix}"
             )
+            if candidate_path == self._active_db_path:
+                candidate_path = self._base_db_path.with_name(
+                    f"{self._base_db_path.stem}.{safe_gen_suffix}-{self._reload_seq}"
+                    f"{self._base_db_path.suffix}"
+                )
+
             installed_path, downloaded_gen = download_catalog_from_gcs_with_generation(
                 self._gcs_bucket,
                 self._gcs_object,
@@ -726,6 +831,11 @@ class SqliteCatalogRepository:
             old_conn: sqlite3.Connection
             old_path: Path
             with self._lock:
+                if self._closed:
+                    new_conn.close()
+                    if installed_path != self._active_db_path:
+                        installed_path.unlink(missing_ok=True)
+                    return False
                 old_conn = self._conn
                 old_path = self._active_db_path
                 self._conn = new_conn
@@ -736,7 +846,9 @@ class SqliteCatalogRepository:
                 old_conn.close()
             except sqlite3.Error:
                 logger.warning("Failed to close previous SQLite catalog connection after swap.")
-            if old_path != installed_path and old_path != self._base_db_path:
+            # Always unlink the superseded SQLite copy so Cloud Run /tmp (RAM-backed tmpfs)
+            # never retains a stale 250+ MiB catalog file across reloads.
+            if old_path != installed_path:
                 old_path.unlink(missing_ok=True)
 
             logger.info(
@@ -752,6 +864,8 @@ class SqliteCatalogRepository:
 
     def close(self) -> None:
         """Close the underlying read-only SQLite connection."""
+        with self._refresh_thread_lock:
+            self._closed = True
         with self._lock:
             self._conn.close()
 

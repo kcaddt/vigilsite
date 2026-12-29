@@ -9,11 +9,15 @@ Deploy the VigilSite authenticated portal (Option A: FastAPI + Jinja2 + Firestor
 | Component | Resource Name | Region / Tier | Notes |
 |---|---|---|---|
 | Container registry | `vigilsite-app` (Artifact Registry) | `europe-west1` | Stores immutable container images |
-| Runtime service | `vigilsite-app` (Cloud Run) | `europe-west1` (`min-instances=0`) | `512Mi` RAM, `1` vCPU, non-root user |
-| Runtime identity | `vigilsite-app-sa@marble-fund.iam.gserviceaccount.com` | Project IAM | Least-privilege Firestore + GCS RO + 3 secrets |
-| Multi-tenant DB | Firestore Native `(default)` | `eur3` (Permanent Free Tier) | Atomic transactions + native TTL |
-| Read-only catalog | `gs://vigilsite-lakehouse/catalog/catalog.sqlite.gz` | `europe-west1` | Downloaded & verified into `/tmp` at boot |
+| Runtime service | `vigilsite-app` (Cloud Run) | `europe-west1` (`min-instances=0`) | `2Gi` RAM, `1` vCPU, `--no-default-url`, `/health` probe, non-root user |
+| Runtime identity | `vigilsite-app-sa@marble-fund.iam.gserviceaccount.com` | Project IAM | Least-privilege Firestore + GCS RO + 4 secrets |
+| Digest job | `vigilsite-digest-job` (Cloud Run Job) | `europe-west1` | `2Gi` RAM, `1` vCPU, `600s` timeout, `--max-retries=1` |
+| Digest identity | `vigilsite-digest-sa@marble-fund.iam.gserviceaccount.com` | Project IAM | Least-privilege Firestore + GCS RO + 3 secrets + `run.invoker` |
+| Digest schedulers | `vigilsite-weekly-digest`, `vigilsite-daily-digest` | `europe-west1` (`Europe/Paris`) | Weekly Mon `08:00`, Daily Mon–Fri `07:30` (with founder rollup) |
+| Multi-tenant DB | Firestore Native `(default)` | `eur3` (Permanent Free Tier) | Atomic transactions, native TTL, `deleteProtection` enabled |
+| Read-only catalog | `gs://vigilsite-lakehouse/catalog/catalog.sqlite.gz` | `europe-west1` | Downloaded & verified into `/tmp` at boot (versioned hot-reload) |
 | Secrets | `vigilsite-session-hmac-key`, `vigilsite-csrf-secret`, `vigilsite-resend-api-key`, `vigilsite-cf-origin-secret` | Secret Manager | Injected at runtime, never baked into images |
+| Monitoring | Cloud Monitoring Uptime Check | Global -> `app.vigilsite.com` | HTTPS check on `/health` (`catalog_ready: true`) |
 | Edge proxy & DNS | Cloudflare Proxied CNAME (`app.vigilsite.com`) | SSL/TLS **Full (Strict)** | Same-origin `__Host-session` + WAF |
 
 ---
@@ -89,7 +93,7 @@ gcloud firestore databases create \
   --project="${PROJECT_ID}"
 ```
 
-Enable native TTL policies so expired tokens, sessions, and rolling 30-day swap records purge automatically at zero cost:
+Enable native TTL policies and deletion protection so expired tokens, sessions, and rolling 30-day swap records purge automatically while protecting production tenant data from accidental database deletion:
 
 ```bash
 for collection in magic_tokens sessions swap_events; do
@@ -98,6 +102,11 @@ for collection in magic_tokens sessions swap_events; do
     --enable-ttl \
     --project="${PROJECT_ID}"
 done
+
+gcloud firestore databases update \
+  --database="(default)" \
+  --delete-protection \
+  --project="${PROJECT_ID}"
 ```
 
 ### 2.5 Create Secrets in GCP Secret Manager
@@ -171,19 +180,24 @@ gcloud run deploy "${SERVICE_NAME}" \
   --project="${PROJECT_ID}" \
   --service-account "${SA_EMAIL}" \
   --allow-unauthenticated \
+  --no-default-url \
   --min-instances 0 \
   --max-instances 3 \
   --cpu 1 \
-  --memory 512Mi \
+  --memory 2Gi \
   --concurrency 40 \
   --timeout 30 \
-  --set-env-vars "ENV=prod,APP_BASE_URL=https://app.vigilsite.com,TENANT_BACKEND=firestore,EMAIL_BACKEND=resend,GCP_PROJECT_ID=${PROJECT_ID},FIRESTORE_DATABASE=(default),CATALOG_GCS_BUCKET=${BUCKET_NAME},CATALOG_GCS_OBJECT=catalog/catalog.sqlite.gz,RESEND_FROM_EMAIL=VigilSite <noreply@auth.vigilsite.com>,FOUNDER_ADMIN_EMAILS=${FOUNDER_EMAIL},ALLOWED_LOGIN_DOMAINS=${ALLOWED_LOGIN_DOMAINS},DEV_INSECURE_COOKIE=false,RATE_LIMIT_ENABLED=true" \
+  --set-env-vars "ENV=prod,APP_BASE_URL=https://app.vigilsite.com,TENANT_BACKEND=firestore,EMAIL_BACKEND=resend,GCP_PROJECT_ID=${PROJECT_ID},FIRESTORE_DATABASE=(default),CATALOG_GCS_BUCKET=${BUCKET_NAME},CATALOG_GCS_OBJECT=catalog/catalog.sqlite.gz,CATALOG_REFRESH_INTERVAL_SECONDS=900,PDF_MIRROR_ENABLED=true,MAX_DAILY_DIGEST_EMAILS=60,RESEND_FROM_EMAIL=VigilSite <noreply@auth.vigilsite.com>,FOUNDER_ADMIN_EMAILS=${FOUNDER_EMAIL},ALLOWED_LOGIN_DOMAINS=${ALLOWED_LOGIN_DOMAINS},DEV_INSECURE_COOKIE=false,RATE_LIMIT_ENABLED=true" \
   --set-secrets "SESSION_HMAC_KEY=vigilsite-session-hmac-key:latest,CSRF_SECRET=vigilsite-csrf-secret:latest,CF_ORIGIN_SECRET=vigilsite-cf-origin-secret:latest,RESEND_API_KEY=vigilsite-resend-api-key:latest"
 ```
 
-*(Keep the default `.run.app` URL enabled until `app.vigilsite.com` TLS certificate provisioning reaches `Ready: True` in Section 5, then disable it with `--no-default-url`.)*
+*(`2Gi` RAM provides headroom for the ~260 MiB decompressed national SQLite catalog in `/tmp` plus atomic hot-reload swaps. Keep the default `.run.app` URL enabled on initial bootstrap only until `app.vigilsite.com` TLS reaches `Ready: True`, then enforce `--no-default-url`.)*
 
-When opening the portal publicly (alongside the `vigilsite.com` landing-page switch), lift the temporary pre-launch domain restriction with a zero-rebuild config update:
+### 4.1 Lot 4B Public Go-Live Switch (Founder-Gated)
+
+> **Prerequisite:** Complete the 4 LCEN publisher fields (`[À compléter avant ouverture publique]`) in `sample/sandbox/mentions-legales.html` and push to `main` **before** opening public corporate registrations.
+
+Once `/mentions-legales` is live with the publisher identity, lift the pre-launch domain lock with a single zero-rebuild Cloud Run command:
 
 ```bash
 gcloud run services update "${SERVICE_NAME}" \
@@ -219,11 +233,12 @@ gcloud run services update "${SERVICE_NAME}" \
 
 ---
 
-## 6. Post-Deployment Verification & Budget Guardrails
+## 6. Post-Deployment Verification, Monitoring & Budget Guardrails
 
 ```bash
-# 1. Verify catalog readiness and strict HTTP security headers
-curl -si https://app.vigilsite.com/healthz
+# 1. Verify catalog readiness and strict HTTP security headers via /health
+#    (/health mirrors /healthz while avoiding GFE reserved-path interception)
+curl -si https://app.vigilsite.com/health
 
 # Expected:
 # HTTP/2 200
@@ -234,12 +249,31 @@ curl -si https://app.vigilsite.com/healthz
 # cache-control: no-store
 # {"status":"ok","catalog_ready":true}
 
-# 2. Verify unauthenticated access redirects to /connexion and /admin fails closed
+# 2. Verify HEAD support, unauthenticated redirect, and /admin fail-closed guard
+curl -sI https://app.vigilsite.com/connexion | head -n 10
 curl -si https://app.vigilsite.com/ | head -n 10
 curl -si https://app.vigilsite.com/admin | head -n 10
 ```
 
-- **Monthly Budget Target (`< 10 EUR/mo`):** Cloud Run (`min-instances=0`, generous free tier: 2M requests/mo), Firestore Native (`eur3` permanent free tier: 1 GiB, 50k reads/day, 20k writes/day), GCS (`< 5 GB` catalog + Scope S1 PDF mirror: `~0.09 USD/mo` Yr 1), Resend free tier (`3,000` emails/mo), Cloudflare DNS/WAF free tier, Cloud Scheduler (`2` jobs = `0.20 USD/mo`), Cloud Run Job (`~0.15 USD/mo`), and Vertex AI `gemini-helium` (`LOW` OCR + `MINIMAL` event-driven syntheses ≈ `~3.80–4.30 USD/mo`) -> **`~4.50–5.30 EUR/mo`** during Canary validation.
+### 6.1 Cloud Monitoring Uptime Check (`https://app.vigilsite.com/health`)
+
+```bash
+gcloud monitoring uptime create "vigilsite-app-health" \
+  --resource-type="uptime-url" \
+  --resource-labels="host=app.vigilsite.com,project_id=${PROJECT_ID}" \
+  --protocol="https" \
+  --path="/health" \
+  --request-method="get" \
+  --status-codes="200" \
+  --matcher-type="contains-string" \
+  --matcher-content='"catalog_ready":true' \
+  --period=5 \
+  --timeout=10 \
+  --validate-ssl=true \
+  --project="${PROJECT_ID}"
+```
+
+- **Monthly Budget Target (`< 10 EUR/mo`):** Cloud Run (`min-instances=0`, generous free tier: 2M requests/mo), Firestore Native (`eur3` permanent free tier: 1 GiB, 50k reads/day, 20k writes/day, `deleteProtection` free), GCS (`< 5 GB` catalog + Scope S1 PDF mirror: `~0.09 USD/mo` Yr 1), Resend free tier (`3,000` emails/mo, `100/day` guarded by `MAX_DAILY_DIGEST_EMAILS=60`), Cloudflare DNS/WAF free tier, Cloud Scheduler (`4` jobs: `3` free + `1` paid ≈ `0.10 USD/mo`), Cloud Run Jobs (`~0.15 USD/mo`), Cloud Monitoring uptime checks (free tier), and Vertex AI `gemini-helium` (`LOW` OCR + `MINIMAL` event-driven syntheses ≈ `~3.80–4.30 USD/mo`) -> **`~4.50–5.30 EUR/mo`** during Canary validation.
 
 ---
 
@@ -329,4 +363,107 @@ gcloud scheduler jobs create http vigilsite-weekly-reconcile \
   --message-body '{"overrides":{"containerOverrides":[{"args":["--mode","reconcile","--max-cost-usd","3.0","--max-summary-calls","150"]}]}}' \
   --oauth-service-account-email "${SYNC_SA_EMAIL}" \
   --oauth-token-scope "https://www.googleapis.com/auth/cloud-platform"
+```
+
+---
+
+## 8. Scheduled Email Digest & Founder Rollup Pipeline (`vigilsite-digest-job`)
+
+Scheduled ICPE monitoring digests (`python -m vigilsite.pipeline.digest_dispatcher`) run as a Cloud Run Job reusing the production `vigilsite-app` container image under a dedicated least-privilege service account **`vigilsite-digest-sa@marble-fund.iam.gserviceaccount.com`**. Atomic idempotency is tracked in Firestore collection `digest_deliveries`, and outbound Resend traffic is capped at `MAX_DAILY_DIGEST_EMAILS=60` (preserving `>= 40` emails/day for interactive Magic Links on Resend Free).
+
+### 8.1 Provision Dedicated Digest Service Account
+
+```bash
+export DIGEST_SA_NAME="vigilsite-digest-sa"
+export DIGEST_SA_EMAIL="${DIGEST_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+
+gcloud iam service-accounts create "${DIGEST_SA_NAME}" \
+  --display-name="VigilSite Scheduled Email Digest Job" \
+  --project="${PROJECT_ID}"
+
+# Firestore Native read/write (workspaces, watchlists, digest_deliveries, canary_requests)
+gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+  --member="serviceAccount:${DIGEST_SA_EMAIL}" \
+  --role="roles/datastore.user" \
+  --condition=None
+
+# Read-only access to the pre-indexed SQLite catalog bucket
+gcloud storage buckets add-iam-policy-binding "gs://${BUCKET_NAME}" \
+  --member="serviceAccount:${DIGEST_SA_EMAIL}" \
+  --role="roles/storage.objectViewer"
+
+# Secret access: Resend key + fail-closed Settings(env="prod") crypto keys
+# (vigilsite-cf-origin-secret is intentionally excluded)
+for secret_name in vigilsite-resend-api-key vigilsite-session-hmac-key vigilsite-csrf-secret; do
+  gcloud secrets add-iam-policy-binding "${secret_name}" \
+    --member="serviceAccount:${DIGEST_SA_EMAIL}" \
+    --role="roles/secretmanager.secretAccessor" \
+    --project="${PROJECT_ID}"
+done
+```
+
+### 8.2 Deploy `vigilsite-digest-job` & Grant Invoker Role
+
+```bash
+gcloud run jobs deploy vigilsite-digest-job \
+  --image "${IMAGE_URI}" \
+  --region "${REGION}" \
+  --project="${PROJECT_ID}" \
+  --service-account "${DIGEST_SA_EMAIL}" \
+  --command "python" \
+  --args "-m,vigilsite.pipeline.digest_dispatcher,--cadence,weekly" \
+  --cpu 1 \
+  --memory 2Gi \
+  --task-timeout 600s \
+  --max-retries 1 \
+  --set-env-vars "ENV=prod,APP_BASE_URL=https://app.vigilsite.com,TENANT_BACKEND=firestore,EMAIL_BACKEND=resend,GCP_PROJECT_ID=${PROJECT_ID},FIRESTORE_DATABASE=(default),CATALOG_GCS_BUCKET=${BUCKET_NAME},CATALOG_GCS_OBJECT=catalog/catalog.sqlite.gz,MAX_DAILY_DIGEST_EMAILS=60,RESEND_FROM_EMAIL=VigilSite <noreply@auth.vigilsite.com>,FOUNDER_ADMIN_EMAILS=${FOUNDER_EMAIL},DEV_INSECURE_COOKIE=false" \
+  --set-secrets "SESSION_HMAC_KEY=vigilsite-session-hmac-key:latest,CSRF_SECRET=vigilsite-csrf-secret:latest,RESEND_API_KEY=vigilsite-resend-api-key:latest"
+
+gcloud run jobs add-iam-policy-binding vigilsite-digest-job \
+  --region="${REGION}" \
+  --project="${PROJECT_ID}" \
+  --member="serviceAccount:${DIGEST_SA_EMAIL}" \
+  --role="roles/run.invoker"
+```
+
+### 8.3 Schedule Weekly & Daily Digest Jobs (`Europe/Paris`)
+
+Cloud Scheduler invokes the Cloud Run Admin `:run` endpoint with an OAuth2 token (`cloud-platform` scope) scoped to `vigilsite-digest-sa`:
+
+```bash
+# Weekly digest for all active weekly workspaces (Monday 08:00 Europe/Paris)
+gcloud scheduler jobs create http vigilsite-weekly-digest \
+  --location "${REGION}" \
+  --project="${PROJECT_ID}" \
+  --schedule "0 8 * * 1" \
+  --time-zone "Europe/Paris" \
+  --uri "https://${REGION}-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/${PROJECT_ID}/jobs/vigilsite-digest-job:run" \
+  --http-method POST \
+  --headers "Content-Type=application/json" \
+  --message-body '{"overrides":{"containerOverrides":[{"args":["-m","vigilsite.pipeline.digest_dispatcher","--cadence","weekly"]}]}}' \
+  --oauth-service-account-email "${DIGEST_SA_EMAIL}" \
+  --oauth-token-scope "https://www.googleapis.com/auth/cloud-platform"
+
+# Daily alert digest for paid daily workspaces + 24h founder Canary rollup (Mon-Fri 07:30 Europe/Paris)
+gcloud scheduler jobs create http vigilsite-daily-digest \
+  --location "${REGION}" \
+  --project="${PROJECT_ID}" \
+  --schedule "30 7 * * 1-5" \
+  --time-zone "Europe/Paris" \
+  --uri "https://${REGION}-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/${PROJECT_ID}/jobs/vigilsite-digest-job:run" \
+  --http-method POST \
+  --headers "Content-Type=application/json" \
+  --message-body '{"overrides":{"containerOverrides":[{"args":["-m","vigilsite.pipeline.digest_dispatcher","--cadence","daily","--founder-rollup"]}]}}' \
+  --oauth-service-account-email "${DIGEST_SA_EMAIL}" \
+  --oauth-token-scope "https://www.googleapis.com/auth/cloud-platform"
+```
+
+### 8.4 Non-Destructive Dry-Run Verification
+
+```bash
+gcloud run jobs execute vigilsite-digest-job \
+  --region "${REGION}" \
+  --project="${PROJECT_ID}" \
+  --args="-m,vigilsite.pipeline.digest_dispatcher,--cadence,weekly,--founder-rollup,--dry-run" \
+  --wait
 ```

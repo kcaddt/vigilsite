@@ -451,6 +451,18 @@ class _LocalFakeTenantRepository:
     def delete_free_workspace_atomic(self, workspace_id: str, *, now: datetime) -> int:
         raise ForbiddenError
 
+    def claim_digest_delivery(
+        self,
+        delivery_key: str,
+        *,
+        workspace_id: str,
+        cadence: str,
+        period_key: str,
+        recipient_count: int,
+        now: datetime,
+    ) -> bool:
+        return True
+
 
 def _make_settings(**overrides: Any) -> Settings:
     """Create isolated test settings with ephemeral CSPRNG keys."""
@@ -1058,6 +1070,8 @@ class TestAuthService:
         signup_signals = repo.list_canary_requests(event_type="SIGNUP_PRO")
         assert len(signup_signals) == 1
         assert signup_signals[0].workspace_id == ctx.workspace.workspace_id
+        # P0-3: SIGNUP_PRO persists for daily founder rollup without sending instant email.
+        assert all(msg.kind == "magic_link" for msg in sender.messages)
 
         # Replay on POST fails; subsequent GET inspect reports invalid.
         assert (
@@ -1315,6 +1329,15 @@ class TestAuthService:
         assert ctx.user.email_canonical == "resilient@corp.fr"
         assert service.authenticate_session(raw_session, now=BASE_TIME) is not None
         assert len(repo.list_canary_requests(event_type="SIGNUP_PRO")) == 1
+        # Founder admin signup does not create noisy SIGNUP_PRO records.
+        service.request_magic_link("founder@vigilsite.com", client_ip="203.0.113.96", now=BASE_TIME)
+        founder_tok = _extract_raw_token_from_sender(sender)
+        _, founder_ctx = service.verify_magic_link_post(founder_tok, now=BASE_TIME)
+        assert founder_ctx.is_founder_admin is True
+        assert all(
+            req.user_email != "founder@vigilsite.com"
+            for req in repo.list_canary_requests(event_type="SIGNUP_PRO")
+        )
 
     def test_allowed_login_domains_restricts_issuance_verify_and_sessions(self) -> None:
         """When allowed_login_domains is set, only listed exact domains can log in."""

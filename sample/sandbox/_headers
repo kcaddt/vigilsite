@@ -15,6 +15,21 @@
 /fr/*
   Cache-Control: public, max-age=3600, must-revalidate
 
+/fr/tarifs/*
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/mentions-legales
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/mentions-legales.html
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/conditions
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/conditions.html
+  Cache-Control: public, max-age=3600, must-revalidate
+
 /confidentialite
   Cache-Control: public, max-age=3600, must-revalidate
 

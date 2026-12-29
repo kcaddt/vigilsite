@@ -7,7 +7,7 @@
       "title": "Audit passif ICPE par SIRET pour bureaux SSP · VIGILSITE",
       "meta_description": "Pré-qualifiez le passif ICPE en Phase 1 SSP par SIRET : 90,8 % d'APMD scannés extraits par OCR, motifs eau, rétention, déchets et PFAS cités à la page.",
       "h1": "Pré-qualifier le passif ICPE en Phase 1 SSP par SIRET",
-      "lead": "VigilSite extrait et structure les arrêtés de mise en demeure, rapports d'inspection DREAL et rubriques ICPE publiés sur Géorisques pour livrer une fiche sourcée par SIRET, citée à la page du PDF officiel.",
+      "lead": "VigilSite applique un OCR structuré sur les arrêtés de police ICPE 2025-2026 (mises en demeure, levées, sanctions), indexe par date les rapports d'inspection DREAL avec lien vers le PDF officiel Géorisques (sans OCR en v1) et consolide les rubriques par SIRET, cités à la page.",
       "breadcrumb_parent": {
         "label": "Solutions",
         "href": "/#use-cases"
@@ -90,7 +90,7 @@
         {
           "heading": "Lecture longitudinale des inspections DREAL et des arrêtés de levée",
           "paragraphs": [
-            "Une mise en demeure isolée ne suffit pas à apprécier la matérialité actuelle d'un passif environnemental. VigilSite consolide pour chaque SIRET la chronologie complète publiée sur Géorisques : 39 531 événements recensés sur les 3 544 sites sous APMD 2025-2026 (14 189 inspections DREAL et services déconcentrés assimilés, 25 342 actes administratifs), complétés par une synthèse historique et l'indexation des arrêtés de levée et sanctions.",
+            "Une mise en demeure isolée ne suffit pas à apprécier la matérialité actuelle d'un passif environnemental. VigilSite consolide pour chaque SIRET la chronologie complète publiée sur Géorisques : 39 531 événements recensés sur les 3 544 sites sous APMD 2025-2026 (14 189 rapports d'inspection DREAL et services déconcentrés assimilés indexés par date avec lien PDF officiel, sans OCR en v1, et 25 342 actes administratifs), complétés par l'OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées et sanctions).",
             "Cette approche évite de confondre une prescription levée après travaux vérifiés (378 sites sur 3 544, soit 10,7 %) ou un dossier sanctionné (268 sites, soit 7,6 %) avec une mise en demeure dont l'échéance est dépassée sans arrêté de levée publié (2 438 sites, soit 68,8 % du recensement)."
           ],
           "bullets": [
@@ -132,7 +132,7 @@
         },
         {
           "question": "Peut-on soumettre une liste de SIRET pour tester le format sur un portefeuille réel ?",
-          "answer": "Oui. Dans le cadre d'un cadrage pilote sur demande, vous pouvez transmettre un échantillon de SIRET via le formulaire de contact afin d'évaluer l'export CSV ou JSON structuré sur des établissements représentatifs de vos missions."
+          "answer": "Oui. Vous pouvez ouvrir gratuitement un espace de veille jusqu'à 5 SIRET (avec diagnostic CSV agrégé gratuit et exports CSV) sur app.vigilsite.com, ou demander un cadrage pilote sur un portefeuille plus large via le formulaire de contact."
         }
       ],
       "related_links": [
@@ -153,13 +153,13 @@
         }
       ],
       "cta": {
-        "eyebrow": "CADRAGE PILOTE · BUREAUX SSP",
-        "heading": "Tester le format sur vos SIRET industriels",
-        "copy": "Évaluez la restitution CSV ou JSON sur un lot pilote de SIRET avant de l'intégrer à vos phases de pré-diagnostic SSP.",
-        "primary_label": "Demander un test sur vos SIRET",
-        "primary_href": "/?from=solutions-ssp#audit-request-box",
-        "secondary_label": "Filtrer les cas Eau et Air dans la démo",
-        "secondary_href": "/?filter=WATER_AIR#sandbox"
+        "eyebrow": "ESPACE GRATUIT · BUREAUX SSP",
+        "heading": "Vérifier vos SIRET industriels dans l'espace gratuit",
+        "copy": "Ouvrez un espace gratuit jusqu'à 5 SIRET (alertes hebdomadaires, exports CSV et diagnostic CSV agrégé), ou demandez un cadrage sur un lot plus large.",
+        "primary_label": "Ouvrir un espace gratuit (5 SIRET)",
+        "primary_href": "https://app.vigilsite.com/connexion?source=solutions-ssp",
+        "secondary_label": "Demander un cadrage sur lot",
+        "secondary_href": "/?from=solutions-ssp#audit-request-box"
       }
     },
     {
@@ -253,7 +253,7 @@
           "heading": "Pourquoi l'API Géorisques brute ne suffit pas pour la veille portefeuille",
           "paragraphs": [
             "L'API publique Géorisques expose les rubriques et les liens vers les arrêtés préfectoraux, mais 90,8 % des mises en demeure analysées (3 219 sur 3 544, 4,0 pages en moyenne) sont publiées sous forme de PDF scannés. Sur ces 3 219 PDF scannés, un traitement sans OCR ne détecte ni les griefs de sprinklage, ni les échéances, ni les mentions L.171-8.",
-            "Même certains PDF natifs piègent les extracteurs classiques : sur un lot contrôlé de 308 rapports d'inspection DREAL natifs, 21 (6,8 %) embarquent une table de police ToUnicode corrompue qui rend le texte illisible. VigilSite applique un contrôle de lisibilité et bascule automatiquement vers un traitement OCR multimodal afin d'éviter les faux négatifs silencieux."
+            "Périmètre v1 : OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) pour extraire les 10 catégories de motifs, échéances, articles cités et mentions L.171-8 ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques (sans OCR en v1)."
           ],
           "callout": "Chaque alerte et chaque ligne d'export indique le numéro de page exact du PDF officiel et renvoie directement vers georisques.gouv.fr, permettant au souscripteur ou à l'ingénieur prévention de vérifier le texte source avant tout échange avec le client."
         },
@@ -311,13 +311,13 @@
         }
       ],
       "cta": {
-        "eyebrow": "CADRAGE PILOTE · ASSURANCE ET COURTAGE",
-        "heading": "Auditer un échantillon de SIRET de votre portefeuille",
-        "copy": "Comparez vos données de prévention actuelles avec les arrêtés incendie, rétention et risques L.171-8 publiés sur un lot pilote de SIRET.",
-        "primary_label": "Tester sur un lot de SIRET assurés",
-        "primary_href": "/?from=solutions-assureurs#audit-request-box",
-        "secondary_label": "Voir les alertes incendie dans la démo",
-        "secondary_href": "/?filter=FIRE#sandbox"
+        "eyebrow": "ESPACE GRATUIT · ASSURANCE ET COURTAGE",
+        "heading": "Surveiller vos premiers SIRET assurés gratuitement",
+        "copy": "Créez un espace gratuit jusqu'à 5 SIRET pour suivre les mises en demeure incendie, rétention et risques L.171-8, ou demandez un cadrage sur votre portefeuille.",
+        "primary_label": "Ouvrir un espace gratuit (5 SIRET)",
+        "primary_href": "https://app.vigilsite.com/connexion?source=solutions-assureurs",
+        "secondary_label": "Demander un cadrage portefeuille",
+        "secondary_href": "/?from=solutions-assureurs#audit-request-box"
       }
     },
     {
@@ -341,7 +341,7 @@
         },
         {
           "value": "501 / 554",
-          "label": "APMD rubrique 1510 publiés en PDF scanné image (90,4 %)"
+          "label": "APMD rubrique 1510 publiés en PDF scanné image (plus de 9 sur 10)"
         },
         {
           "value": "395 / 554",
@@ -357,7 +357,7 @@
           "heading": "L'asymétrie d'information entre propriétaire foncier et locataire exploitant",
           "paragraphs": [
             "En immobilier logistique et industriel, l'exploitant ICPE est fréquemment le preneur à bail (logisticien 3PL, distributeur ou industriel), tandis que le bailleur supporte le risque patrimonial à long terme : dégradation des ouvrages de sécurité incendie, travaux structurels non déclarés, perte d'assurabilité ou découvertes tardives lors d'une cession d'actif.",
-            "Dans le recensement national VigilSite 2025-2026 (3 544 établissements ICPE sous APMD en France métropolitaine), la rubrique 1510 (entrepôts couverts de matières combustibles) compte 554 établissements. Parmi ces 554 arrêtés, 501 (90,4 %) sont des PDF scannés inaccessibles à une recherche texte classique, et 395 (71,3 %) affichent une échéance dépassée sans arrêté de levée publié."
+            "Dans le recensement national VigilSite 2025-2026 (3 544 établissements ICPE sous APMD en France métropolitaine), la rubrique 1510 (entrepôts couverts de matières combustibles) compte 554 établissements. Parmi ces 554 arrêtés, 501 (plus de 90 %) sont des PDF scannés inaccessibles à une recherche texte classique, et 395 (71,3 %) affichent une échéance dépassée sans arrêté de levée publié."
           ],
           "bullets": [
             "Non-conformités à l'arrêté ministériel du 11 avril 2017 : débits simultanés des poteaux incendie insuffisants, systèmes de sprinklage indisponibles, plans de défense incendie incomplets et absence d'exercices triennaux de défense incendie (en Autorisation et Enregistrement).",
@@ -385,7 +385,7 @@
               ],
               [
                 "APMD publiés en PDF scanné",
-                "501 sur 554 (90,4 %)",
+                "501 sur 554 (plus de 90 %)",
                 "Invisible sans OCR sur les motifs incendie, rétention et R.512-46-23."
               ],
               [
@@ -468,13 +468,13 @@
         }
       ],
       "cta": {
-        "eyebrow": "CADRAGE PILOTE · FONCIÈRES ET FONDS",
-        "heading": "Vérifier l'état ICPE de vos entrepôts 1510",
-        "copy": "Soumettez un lot pilote de SIRET d'entrepôts ou d'exploitants pour disposer d'un état structuré des mises en demeure, délais et levées publiées.",
-        "primary_label": "Tester sur votre portefeuille d'actifs",
-        "primary_href": "/?from=solutions-foncieres#audit-request-box",
-        "secondary_label": "Explorer les cas incendie sur la carte",
-        "secondary_href": "/?filter=FIRE#sandbox"
+        "eyebrow": "ESPACE GRATUIT · FONCIÈRES ET FONDS",
+        "heading": "Surveiller gratuitement vos premiers entrepôts 1510",
+        "copy": "Ouvrez un espace gratuit jusqu'à 5 SIRET (exploitants ou SCI) pour suivre les mises en demeure 1510, délais et levées publiées, ou demandez un cadrage multi-actifs.",
+        "primary_label": "Ouvrir un espace gratuit (5 SIRET)",
+        "primary_href": "https://app.vigilsite.com/connexion?source=solutions-foncieres",
+        "secondary_label": "Demander un cadrage portefeuille",
+        "secondary_href": "/?from=solutions-foncieres#audit-request-box"
       }
     },
     {
@@ -557,8 +557,8 @@
               ],
               [
                 "Trajectoire DREAL",
-                "site_stats, timeline[].ocr_summary (14 189 inspections et 25 342 actes recensés)",
-                "Appréciation de la récurrence des contrôles et du suivi proposé par l'inspecteur."
+                "site_stats, timeline[] (14 189 inspections indexées par date et 25 342 actes recensés)",
+                "Appréciation de la récurrence des contrôles avec lien direct vers chaque rapport PDF Géorisques (sans OCR des inspections en v1) et OCR structuré sur les arrêtés de police 2025-2026."
               ]
             ]
           }
@@ -625,13 +625,13 @@
         }
       ],
       "cta": {
-        "eyebrow": "CADRAGE PILOTE · CABINETS D'AVOCATS",
+        "eyebrow": "ESPACE GRATUIT · CABINETS D'AVOCATS",
         "heading": "Évaluer l'extraction sourcée sur vos cibles ICPE",
-        "copy": "Testez la structuration par SIRET, avec citations d'articles et renvois à la page du PDF officiel, sur un périmètre représentatif de vos dossiers.",
-        "primary_label": "Demander un échantillon pilote",
-        "primary_href": "/?from=solutions-avocats#audit-request-box",
-        "secondary_label": "Voir les dossiers à risque L.171-8",
-        "secondary_href": "/?filter=SUSPENSION#sandbox"
+        "copy": "Ouvrez un espace gratuit jusqu'à 5 SIRET pour consulter les arrêtés sourcés à la page et l'historique DREAL, ou demandez un cadrage sur un périmètre dédié.",
+        "primary_label": "Ouvrir un espace gratuit (5 SIRET)",
+        "primary_href": "https://app.vigilsite.com/connexion?source=solutions-avocats",
+        "secondary_label": "Demander un cadrage dossier",
+        "secondary_href": "/?from=solutions-avocats#audit-request-box"
       }
     },
     {
@@ -658,7 +658,7 @@
           ],
           "bullets": [
             "Des arrêtés presque tous scannés : 90,8 % des mises en demeure nationales 2025-2026 (3 219 sur 3 544, environ 4 pages en moyenne) sont des images scannées sans couche texte. Sans OCR dédié, on ne récupère qu'un lien PDF.",
-            "Des PDF natifs parfois illisibles : même quand un rapport d'inspection DREAL contient du texte natif, des encodages de police cassés rendent l'extraction classique (`pdftotext`) inexploitable (6,8 % sur un lot contrôlé de 308 rapports) et imposent une détection qualité suivie d'une reprise OCR.",
+            "Périmètre OCR ciblé et transparent en v1 : VigilSite applique un OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) et indexe les rapports d'inspection DREAL par date avec lien vers le PDF officiel Géorisques (sans OCR en v1).",
             "Une collecte amont instable et sans historique : l'API Géorisques coupe ponctuellement les transferts volumineux (`IncompleteRead`) et écrase `date_maj` à chaque mise à jour sans conserver la première date de parution. Détecter un nouvel arrêté demande donc un polling régulier et une déduplication propre.",
             "Aucun statut consolidé : les inspections, mises en demeure, levées et sanctions sont publiées comme fichiers indépendants, sans calcul de l'état courant du site (en cours, échéance dépassée sans levée publiée, levé ou sanctionné)."
           ]
@@ -687,8 +687,8 @@
               ],
               [
                 "Rapports d'inspection DREAL",
-                "Lien PDF brut, texte parfois corrompu",
-                "Détection des textes illisibles, reprise OCR et synthèse des constats"
+                "Lien PDF isolé sans frise consolidée",
+                "Indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques (sans OCR en v1)"
               ],
               [
                 "Statut administratif",
@@ -748,8 +748,8 @@
           "answer": "Oui. Les sources publiques amont (MTE / DREAL via Géorisques et DINUM via l'API Recherche d'entreprises) sont sous Licence Ouverte Etalab v2.0, qui autorise la réutilisation commerciale sous réserve d'afficher la source, la date de mise à jour et de ne pas dénaturer les actes. Les données portent sur les personnes morales et sites industriels, sans emails ni téléphones (détail sur /confidentialite)."
         },
         {
-          "question": "Comment gérez-vous les PDF scannés ou mal encodés ?",
-          "answer": "Chaque PDF passe d'abord par une détection de couche texte. Les arrêtés scannés (90,8 % des mises en demeure nationales) partent directement en OCR, et les PDF natifs dont l'extraction texte sort des caractères corrompus basculent automatiquement en OCR. Chaque constat inclut le lien direct vers le PDF officiel et le numéro de page pour vérification."
+          "question": "Comment gérez-vous les PDF scannés et les rapports d'inspection DREAL ?",
+          "answer": "En v1, VigilSite applique un OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions — dont 90,8 % d'APMD scannés image) afin d'extraire catégories, délais, articles réglementaires et numéros de page. Les rapports d'inspection DREAL sont indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques (sans OCR en v1)."
         },
         {
           "question": "Le format est-il prêt pour d'autres pays européens ?",
@@ -774,13 +774,13 @@
         }
       ],
       "cta": {
-        "eyebrow": "INTÉGRATION · ÉDITEURS SAAS",
-        "heading": "Tester le flux ICPE sur votre cas d'intégration",
-        "copy": "Indiquez vos volumes de SIRET et votre mode d'intégration cible (REST batch, webhooks ou MCP) pour obtenir vos identifiants d'accès.",
-        "primary_label": "Demander un accès API",
-        "primary_href": "/?from=solutions-saas#audit-request-box",
-        "secondary_label": "Voir un aperçu dans la démo",
-        "secondary_href": "/?tab=dev#sandbox"
+        "eyebrow": "LICENCE OEM · ÉDITEURS SAAS",
+        "heading": "Intégrer le flux ICPE dans votre produit EHS ou ESG",
+        "copy": "L'accès API, Webhooks et MCP est provisionné sur cadrage (licence OEM annuelle CSV ou JSON, sans clé libre-service). Indiquez vos volumes de SIRET pour cadrer votre intégration.",
+        "primary_label": "Consulter la licence OEM",
+        "primary_href": "/fr/tarifs/#oem",
+        "secondary_label": "Demander un cadrage API",
+        "secondary_href": "/?from=solutions-saas#audit-request-box"
       }
     },
     {
@@ -802,8 +802,8 @@
         {
           "heading": "Accès API et fichiers de spécification",
           "paragraphs": [
-            "L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande. Contactez-nous pour obtenir vos identifiants d'accès et cadrer votre intégration.",
-            "Les endpoints REST, les événements Webhook et les outils MCP partagent les mêmes identifiants (`siret`, `siren`, `site_id`) ainsi que les mêmes statuts et catégories de non-conformité."
+            "L'accès à l'API REST, aux webhooks et au serveur MCP est activé uniquement sur cadrage (il n'existe pas d'endpoint public en libre-service ni de génération autonome de clé API). Les exemples de requêtes vers `https://api.vigilsite.com/...` ci-dessous illustrent le contrat JSON cible provisionné sur demande. Pour évaluer le portail web sans attendre, un espace gratuit jusqu'à 5 SIRET est accessible sur `app.vigilsite.com`.",
+            "Périmètre d'extraction v1 : OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques (sans OCR en v1). Les endpoints REST, les événements Webhook et les outils MCP partagent les mêmes identifiants (`siret`, `siren`, `site_id`) ainsi que les mêmes statuts et catégories de non-conformité."
           ],
           "links": [
             {
@@ -858,7 +858,7 @@
         {
           "heading": "Exemples de requêtes et réponse JSON",
           "paragraphs": [
-            "Toutes les requêtes utilisent l'en-tête `Authorization: Bearer <token>`. Pour un audit multi-SIRET, `POST /v1/portfolios/batch` accepte un corps JSON typé plutôt que des paramètres d'URL."
+            "Les commandes `cURL` vers `https://api.vigilsite.com/...` ci-dessous illustrent le contrat JSON activé sur demande (aucun endpoint public libre-service n'est ouvert sans cadrage préalable). Toutes les requêtes utilisent l'en-tête `Authorization: Bearer <token>`, et `POST /v1/portfolios/batch` accepte un corps JSON typé pour les audits multi-SIRET."
           ],
           "code_blocks": [
             {
@@ -907,7 +907,7 @@
         },
         {
           "question": "Comment tester nos parseurs JSON en local ?",
-          "answer": "Téléchargez /schemas/v1/industrial-regulatory-act.schema.json et /data/sample_250.json (250 établissements réels avec historique DREAL et synthèses d'inspections) pour valider votre désérialisation et vos types directement en local."
+          "answer": "Téléchargez /schemas/v1/industrial-regulatory-act.schema.json et /data/sample_250.json (250 établissements réels avec historique chronologique DREAL et motifs d'arrêtés structurés) pour valider votre désérialisation et vos types directement en local."
         },
         {
           "question": "Comment vérifier la signature d'un webhook ?",
@@ -936,13 +936,13 @@
         }
       ],
       "cta": {
-        "eyebrow": "ACCÈS · API ET WEBHOOKS",
+        "eyebrow": "ACCÈS SUR CADRAGE · API ET WEBHOOKS",
         "heading": "Demander un accès API ou Webhook",
-        "copy": "Précisez votre volumétrie de SIRET et le mode d'intégration souhaité (REST batch ou webhook) pour obtenir vos identifiants d'accès.",
+        "copy": "L'endpoint https://api.vigilsite.com est activé sur cadrage (zéro clé libre-service). Précisez votre volumétrie de SIRET et le mode d'intégration souhaité.",
         "primary_label": "Demander un accès API",
         "primary_href": "/?from=api#audit-request-box",
-        "secondary_label": "Voir un aperçu dans la démo",
-        "secondary_href": "/?tab=dev#sandbox"
+        "secondary_label": "Voir les tarifs et licence OEM",
+        "secondary_href": "/fr/tarifs/#oem"
       }
     },
     {
@@ -965,7 +965,7 @@
           "heading": "Pourquoi un wrapper MCP direct sur Géorisques ne suffit pas",
           "paragraphs": [
             "Des connecteurs MCP open-source interrogent déjà directement l'API publique Géorisques pour récupérer les métadonnées d'une installation (coordonnées, régime, rubriques, liste d'URL de documents). C'est pratique pour localiser un site, mais insuffisant dès qu'un agent doit qualifier un risque ICPE pour un audit SSP, une souscription incendie ou une revue juridique.",
-            "La limite vient des pièces publiées : plus de 90 % des mises en demeure ICPE sont des PDF scannés sans texte exploitable, certains rapports DREAL natifs ont un encodage corrompu et aucun statut consolidé n'indique si une échéance est dépassée ou levée. Avec VigilSite, le modèle interroge directement des motifs structurés et vérifiables au lieu de recevoir des liens PDF opaques."
+            "La limite vient des pièces publiées : 90,8 % des mises en demeure ICPE nationales 2025-2026 (3 219 sur 3 544) sont des PDF scannés sans texte exploitable et aucun statut consolidé n'indique si une échéance est dépassée ou levée. Avec VigilSite, le modèle interroge directement des arrêtés de police structurés par OCR (mises en demeure, levées, sanctions) et une chronologie d'inspections DREAL indexée par date avec lien vers le PDF officiel Géorisques (sans OCR des inspections en v1)."
           ],
           "table": {
             "headers": [
@@ -977,12 +977,12 @@
               [
                 "Mises en demeure scannées (90,8 %)",
                 "Lien PDF image uniquement",
-                "Motifs extraits (10 catégories), sévérité, échéance et article visé"
+                "OCR structuré sur les arrêtés de police 2025-2026 : 10 catégories, sévérité, échéance et article visé"
               ],
               [
                 "Rapports d'inspection DREAL",
-                "Lien PDF brut, texte parfois illisible",
-                "Synthèses structurées des contrôles récents et suites inspecteur"
+                "Lien PDF isolé sans chronologie consolidée",
+                "Indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques (sans OCR en v1)"
               ],
               [
                 "Statut administratif du site",
@@ -1042,7 +1042,7 @@
         {
           "heading": "Transports, accès et cadre de données",
           "paragraphs": [
-            "Le contrat suit la spécification MCP 2025-03-26, avec prise en charge des transports `stdio` et `Streamable HTTP`. L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande. Contactez-nous pour obtenir vos identifiants d'accès et cadrer votre intégration.",
+            "Le contrat suit la spécification MCP 2025-03-26, avec prise en charge des transports `stdio` et `Streamable HTTP`. Les schémas et exemples de cette page illustrent le contrat JSON activé sur cadrage : il n'existe pas d'endpoint public libre-service ni de clé autonome sur `https://api.vigilsite.com`. Contactez-nous pour cadrer votre intégration ou consultez la grille tarifaire.",
             "Les outils interrogent exclusivement des données publiques sous Licence Ouverte Etalab v2.0 (MTE / DREAL et DINUM), centrées sur les personnes morales et sites industriels, sans emails ni téléphones (voir /confidentialite). Les synthèses accélèrent la lecture mais seul l'arrêté PDF officiel fait foi."
           ],
           "callout": "Pour tester le format dans vos prompts ou évaluer un agent dès maintenant, téléchargez `/schemas/mcp-tools.json` et le jeu public de 250 établissements (`/data/sample_250.json`)."
@@ -1084,13 +1084,13 @@
         }
       ],
       "cta": {
-        "eyebrow": "ACCÈS · AGENTS IA ET MCP",
+        "eyebrow": "ACCÈS SUR CADRAGE · AGENTS IA ET MCP",
         "heading": "Connecter le serveur MCP à vos agents IA",
-        "copy": "Indiquez votre client cible (Claude, Cursor, VS Code ou agent interne) et vos besoins ICPE pour obtenir vos identifiants d'accès.",
+        "copy": "L'accès MCP est provisionné sur cadrage (pas d'endpoint libre-service). Indiquez votre client cible (Claude, Cursor, VS Code ou agent interne) et vos besoins ICPE.",
         "primary_label": "Demander un accès MCP",
         "primary_href": "/?from=mcp#audit-request-box",
-        "secondary_label": "Voir un aperçu dans la démo",
-        "secondary_href": "/?tab=dev#sandbox"
+        "secondary_label": "Voir les tarifs et licence OEM",
+        "secondary_href": "/fr/tarifs/#oem"
       }
     }
   ]

@@ -9,7 +9,7 @@
     />
     <meta
       name="description"
-      content="Confidentialité et RGPD VigilSite : fiches ICPE axées personnes morales, mesure d'audience sans cookies et usage B2B limité du formulaire de contact."
+      content="Confidentialité et RGPD VigilSite (vigilsite.com et app.vigilsite.com) : comptes pro, Firestore UE, cookies strictement nécessaires et effacement."
     />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#143d2b" />
@@ -22,7 +22,7 @@
     <header class="topbar">
       <div class="container topbar-inner">
         <div class="topbar-brand">
-          <a class="brand-wordmark" href="./">
+          <a class="brand-wordmark" href="/">
             <svg
               class="brand-mark"
               width="20"
@@ -45,71 +45,215 @@
           <span class="brand-sep" aria-hidden="true">·</span>
           <span class="brand-tagline">Veille réglementaire ICPE</span>
         </div>
-        <a class="topbar-contact-link" href="./">← Retour au portail</a>
+        <nav class="topbar-nav" aria-label="Navigation principale">
+          <a class="topbar-nav-link" href="/fr/tarifs/">Tarifs</a>
+          <a class="topbar-nav-link" href="/fr/icpe/">Observatoire</a>
+          <a class="topbar-nav-link" href="/fr/api/">API</a>
+        </nav>
+        <div class="topbar-actions">
+          <a
+            class="topbar-login-link"
+            href="https://app.vigilsite.com/connexion?source=privacy_nav_login"
+            >Connexion</a
+          >
+          <a
+            class="btn-primary topbar-cta"
+            href="https://app.vigilsite.com/connexion?source=privacy_nav_cta"
+            >Espace gratuit</a
+          >
+        </div>
       </div>
     </header>
 
     <main class="legal-main">
       <div class="container legal-container">
         <p class="eyebrow">CONFORMITÉ ET PROTECTION DES DONNÉES</p>
-        <h1 class="legal-title">Confidentialité (RGPD)</h1>
+        <h1 class="legal-title">Politique de confidentialité (RGPD)</h1>
         <p class="legal-lead">
-          VigilSite limite au minimum les données collectées : fiches ICPE centrées sur les
-          personnes morales et aucun cookie traceur sur le site.
+          La présente politique couvre l'ensemble des traitements de données opérés sur le site
+          vitrine <strong>vigilsite.com</strong> et sur le portail authentifié B2B
+          <strong>app.vigilsite.com</strong>. VigilSite applique un principe strict de minimisation
+          des données et n'utilise aucun cookie traceur publicitaire.
         </p>
 
         <article class="legal-article">
           <section class="legal-section">
-            <h2>1. Données réglementaires ICPE (personnes morales)</h2>
+            <h2>1. Périmètre et responsable de traitement</h2>
+            <p>
+              Le responsable de traitement est l'éditeur identifié sur la page
+              <a class="legal-inline-link" href="/mentions-legales">Mentions légales</a>. La
+              présente politique s'applique à la consultation du site public
+              <strong>vigilsite.com</strong>, aux demandes soumises via nos formulaires de contact
+              et de devis, ainsi qu'à la création et l'utilisation d'un espace professionnel sur
+              <strong>app.vigilsite.com</strong>.
+            </p>
+          </section>
+
+          <section class="legal-section">
+            <h2>2. Données réglementaires ICPE publiques (personnes morales)</h2>
             <p>
               Les dossiers accessibles sur VigilSite ciblent les personnes morales
               (<code>SIRET</code>, <code>SIREN</code>, identifiant <code>AIOT</code>) et des
-              installations industrielles publiques. Les adresses email et numéros de téléphone de
-              personnes physiques éventuellement présents dans les documents sources ne sont ni
-              extraits ni exposés. Dans l'échantillon exploratoire de 250 établissements, les
-              dénominations des 6 exploitants relevés en entreprise individuelle (catégorie
-              juridique SIRENE 1000) sont masquées par précaution ; leurs identifiants publics
-              d'établissement (AIOT, SIRET) restent conservés pour la cohérence statistique, et tout
-              retrait ou opposition peut être demandé à tout moment via le formulaire ci-dessous.
+              installations industrielles publiques issues de Géorisques et de la Base Sirene. Les
+              adresses email et numéros de téléphone de personnes physiques éventuellement présents
+              dans les arrêtés sources ne sont ni extraits ni exposés. Dans l'échantillon public de
+              250 établissements, les dénominations des 6 exploitants relevés en entreprise
+              individuelle (catégorie juridique SIRENE 1000) sont masquées par précaution ; tout
+              retrait ou opposition peut être demandé à tout moment via le formulaire de contact.
             </p>
           </section>
 
           <section class="legal-section">
-            <h2>2. Formulaire de contact B2B</h2>
+            <h2>3. Données traitées sur le portail app.vigilsite.com</h2>
             <p>
-              Les informations saisies volontairement dans le formulaire de demande de contact
-              (prénom, nom, entreprise, email professionnel, profil métier et besoin principal) sont
-              transmises via le prestataire technique <strong>Web3Forms</strong> (sous-traitant
-              susceptible d'opérer hors Union européenne) sur la base de mesures précontractuelles
-              et de notre intérêt légitime B2B, dans l'unique finalité de répondre à votre demande
-              d'essai ou d'information.
+              Lorsque vous ouvrez ou utilisez un espace professionnel sur
+              <strong>app.vigilsite.com</strong>, seules les données strictement nécessaires au
+              service sont traitées :
             </p>
+            <ul class="legal-list">
+              <li>
+                <strong>Identification et authentification :</strong> adresse email professionnelle,
+                identifiant technique d'espace et de membre, jetons de lien magique à usage unique
+                stockés sous forme d'empreinte hachée (SHA-256), ainsi que le contexte d'origine
+                (paramètre technique de provenance sans cookie).
+              </li>
+              <li>
+                <strong>Portefeuille surveillé et préférences :</strong> liste des SIRET suivis,
+                historique des remplacements de quota, et paramètres d'alertes email. Vos listes de
+                SIRET sont strictement isolées par espace et ne sont jamais transmises à des
+                fournisseurs d'IA tiers.
+              </li>
+              <li>
+                <strong>Diagnostic CSV gratuit :</strong> les fichiers ou listes soumis au
+                diagnostic agrégé sont analysés exclusivement en mémoire vive pour retourner des
+                compteurs globaux, sans écriture disque ni conservation de vos SIRET.
+              </li>
+              <li>
+                <strong>Demandes d'extension, de connecteurs ou de gestion de membres :</strong>
+                informations métier saisies volontairement dans le portail pour le cadrage de votre
+                abonnement ou la gestion de votre équipe.
+              </li>
+            </ul>
             <p>
-              Ces données ne sont jamais vendues ni cédées à des tiers commerciaux. Elles sont
-              conservées pendant une durée maximale de 24 mois après le dernier échange actif.
+              <strong>Bases légales :</strong> exécution du contrat ou mesures précontractuelles
+              (art. 6.1.b RGPD) pour la fourniture du portail et des alertes ; intérêt légitime
+              (art. 6.1.f RGPD) pour la sécurisation anti-abus et le suivi B2B.
             </p>
           </section>
 
           <section class="legal-section">
-            <h2>3. Mesure d'audience sans cookies</h2>
+            <h2>4. Formulaires de contact et de devis sur vigilsite.com</h2>
             <p>
-              La fréquentation du site est mesurée de manière agrégée via
-              <strong>Cloudflare Web Analytics</strong> (Cloudflare, Inc., États-Unis), sans dépôt
-              de cookies traceurs, sans empreinte navigateur (fingerprinting) et sans suivi
-              inter-sites. Aucun traceur n'est lu ni écrit sur votre terminal ; cet outil ne figure
-              pas sur la liste des solutions formellement évaluées par la CNIL, mais aucune donnée
-              nominative n'est collectée.
+              Les informations saisies volontairement dans les formulaires de contact
+              (<code>/#audit-request-box</code>) ou de demande de devis
+              (<code>/fr/tarifs/</code>) — prénom, nom, entreprise, email professionnel, profil
+              métier, besoin et palier souhaité — sont transmises via le prestataire technique
+              <strong>Web3Forms</strong> (sous-traitant susceptible d'opérer hors Union européenne)
+              sur la base de mesures précontractuelles et de notre intérêt légitime B2B, dans
+              l'unique finalité de répondre à votre demande. Ces données ne sont jamais vendues ni
+              cédées à des tiers commerciaux.
             </p>
           </section>
 
           <section class="legal-section">
-            <h2>4. Exercice de vos droits RGPD</h2>
+            <h2>5. Hébergement, sous-traitants et transferts hors Union européenne</h2>
+            <p>
+              L'infrastructure applicative et le stockage des espaces clients sont localisés en
+              Union européenne :
+            </p>
+            <ul class="legal-list">
+              <li>
+                <strong>Google Cloud Platform (Union européenne) :</strong> hébergement applicatif
+                <strong>Cloud Run</strong> en région <code>europe-west1</code> (Belgique), base de
+                données <strong>Cloud Firestore</strong> en multi-région <code>eur3</code> (Union
+                européenne) et stockage d'archives publiques en <code>europe-west1</code>.
+              </li>
+              <li>
+                <strong>Cloudflare, Inc. (États-Unis) :</strong> diffusion statique de
+                <strong>vigilsite.com</strong>, protection réseau et mesure d'audience sans cookies
+                (Cloudflare Web Analytics), encadrés par les clauses contractuelles types (SCC) et
+                le cadre EU-U.S. Data Privacy Framework.
+              </li>
+              <li>
+                <strong>Resend (Plus Five Five, Inc., États-Unis) :</strong> acheminement des emails
+                transactionnels (liens magiques de connexion et alertes périodiques envoyés depuis
+                le domaine dédié <code>auth.vigilsite.com</code>). Ce transfert limité à l'adresse
+                destinataire et au contenu de l'email est encadré par les clauses contractuelles
+                types (SCC) de la Commission européenne.
+              </li>
+              <li>
+                <strong>Web3Forms :</strong> acheminement des formulaires statiques de contact et de
+                devis soumis sur <strong>vigilsite.com</strong>.
+              </li>
+            </ul>
+          </section>
+
+          <section class="legal-section">
+            <h2>6. Cookies et mesure d'audience (exemption CNIL)</h2>
+            <p>
+              Sur le site vitrine <strong>vigilsite.com</strong>, aucun cookie traceur n'est déposé
+              et aucun stockage local navigateur (<code>localStorage</code> ou
+              <code>sessionStorage</code>) n'est utilisé. La fréquentation est mesurée de façon
+              agrégée via <strong>Cloudflare Web Analytics</strong>, sans empreinte navigateur ni
+              suivi inter-sites.
+            </p>
+            <p>
+              Sur le portail authentifié <strong>app.vigilsite.com</strong>, seuls deux cookies
+              techniques strictement nécessaires au fonctionnement sécurisé du service sont utilisés
+              : <code>__Host-session</code> (maintien de votre session authentifiée, attributs
+              <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=Lax</code>) et
+              <code>__Host-csrf</code> (protection contre les requêtes inter-sites falsifiées).
+              Conformément à l'article 82 de la loi Informatique et Libertés et à la délibération
+              CNIL n° 2020-091, ces cookies strictement nécessaires sont exemptés de consentement
+              préalable. Aucun cookie publicitaire ou de suivi tiers n'est déposé.
+            </p>
+          </section>
+
+          <section class="legal-section">
+            <h2>7. Durées de conservation</h2>
+            <ul class="legal-list">
+              <li>
+                <strong>Liens magiques de connexion :</strong> validité de 15 minutes et purge
+                automatique (TTL Firestore) sous 24 heures.
+              </li>
+              <li>
+                <strong>Sessions authentifiées (<code>__Host-session</code>) :</strong> durée
+                maximale de 30 jours, révoquées immédiatement à la déconnexion ou à la suppression de
+                l'espace.
+              </li>
+              <li>
+                <strong>Comptes, membres et portefeuilles SIRET :</strong> conservés pendant toute
+                la durée d'activité de l'espace, puis supprimés immédiatement lors d'une clôture ou
+                au plus tard après 24 mois d'inactivité prolongée.
+              </li>
+              <li>
+                <strong>Demandes de contact, de devis et d'extension :</strong> conservées au
+                maximum 24 mois après le dernier échange actif (et anonymisées immédiatement lors de
+                la suppression autonome d'un espace gratuit).
+              </li>
+              <li>
+                <strong>Journaux techniques de sécurité et anti-abus :</strong> conservation bornée
+                à 30 jours maximum.
+              </li>
+            </ul>
+          </section>
+
+          <section class="legal-section">
+            <h2>8. Suppression autonome (RGPD) et exercice de vos droits</h2>
+            <p>
+              Depuis <strong>app.vigilsite.com</strong> (rubrique <strong>Membres</strong>), tout
+              titulaire d'un espace gratuit dispose d'une fonction de
+              <strong>suppression autonome immédiate</strong> : en saisissant le mot-clé
+              <code>SUPPRIMER</code>, l'espace, la liste de SIRET suivis, les membres, les sessions
+              actives et votre compte utilisateur (s'il n'est rattaché à aucun autre espace) sont
+              effacés de façon atomique, et les demandes associées sont anonymisées.
+            </p>
             <p>
               Conformément au Règlement général sur la protection des données (UE 2016/679) et à la
               loi Informatique et Libertés, vous disposez d'un droit d'accès, de rectification,
-              d'effacement, de limitation et d'opposition sur ces données, et du droit d'introduire
-              une réclamation auprès de la CNIL (cnil.fr). Vous pouvez exercer ces droits à tout
-              moment (en précisant « Demande RGPD ») via le
+              d'effacement, de limitation, de portabilité et d'opposition sur vos données, ainsi que
+              du droit d'introduire une réclamation auprès de la CNIL (cnil.fr). Vous pouvez exercer
+              ces droits à tout moment (en précisant « Demande RGPD ») via le
               <a class="legal-inline-link" href="./#audit-request-box">formulaire de contact</a>.
             </p>
           </section>
@@ -140,7 +284,13 @@
             </svg>
             <span>© 2026 VIGILSITE. Tous droits réservés.</span>
           </div>
-          <nav class="footer-links" aria-label="Informations réglementaires">
+          <nav class="footer-links" aria-label="Navigation et informations réglementaires">
+            <a href="/fr/tarifs/">Tarifs</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/mentions-legales">Mentions légales</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/conditions">Conditions</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/confidentialite" aria-current="page">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/sources">Sources et licence</a>

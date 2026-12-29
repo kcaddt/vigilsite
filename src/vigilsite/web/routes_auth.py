@@ -12,6 +12,7 @@ from typing import Annotated, Any, Final
 from fastapi import APIRouter, Depends, Form, Query, Request, Response
 from fastapi.responses import RedirectResponse
 
+from vigilsite.domain.models import normalize_auth_source
 from vigilsite.exceptions import (
     BlockedEmailDomainError,
     DomainWorkspaceCapError,
@@ -66,6 +67,8 @@ def _auth_context(
     context_banner: str | None = None,
     context_tone: str = "info",
     sent_email_masked: str = "",
+    sent_email_raw: str = "",
+    auth_source: str = "",
     domain_cap_host: str = "",
     suspended_email_masked: str = "",
     verify_token: str = "",
@@ -82,6 +85,8 @@ def _auth_context(
         "context_banner": context_banner,
         "context_tone": context_tone,
         "sent_email_masked": sent_email_masked,
+        "sent_email_raw": sent_email_raw,
+        "auth_source": auth_source,
         "domain_cap_host": domain_cap_host,
         "suspended_email_masked": suspended_email_masked,
         "verify_token": verify_token,
@@ -129,10 +134,12 @@ def _resolve_client_ip(request: Request) -> str:
 async def get_connexion(
     request: Request,
     notice: Annotated[str | None, Query()] = None,
+    source: Annotated[str | None, Query()] = None,
 ) -> Response:
     """Render the standalone Magic Link login page with an anonymous CSRF cookie."""
     services = get_services(request)
     anon_token, must_set = get_or_create_anon_csrf_token(request, services.settings)
+    clean_source = normalize_auth_source(source) or ""
 
     banner: str | None = None
     tone = "info"
@@ -146,6 +153,7 @@ async def get_connexion(
         anon_csrf_token=anon_token,
         context_banner=banner,
         context_tone=tone,
+        auth_source=clean_source,
     )
     return _render_auth(
         request,
@@ -159,12 +167,14 @@ async def get_connexion(
 async def post_connexion(
     request: Request,
     email: Annotated[str, Form()] = "",
+    source: Annotated[str, Form()] = "",
 ) -> Response:
     """Validate a corporate email, enforce anti-abuse rules, and send a Magic Link."""
     services = get_services(request)
     anon_token, must_set = get_or_create_anon_csrf_token(request, services.settings)
     csrf_to_set = anon_token if must_set else None
     cleaned_email = email.strip()
+    clean_source = normalize_auth_source(source) or ""
 
     client_ip = _resolve_client_ip(request)
 
@@ -172,6 +182,7 @@ async def post_connexion(
         result = services.auth_service.request_magic_link(
             cleaned_email,
             client_ip=client_ip,
+            source=clean_source or None,
         )
     except BlockedEmailDomainError as exc:
         if exc.kind == "restricted":
@@ -186,6 +197,7 @@ async def post_connexion(
                         "L'ouverture au public sera annoncée prochainement sur vigilsite.com."
                     ),
                     show_independent_fallback=False,
+                    auth_source=clean_source,
                 ),
                 status_code=403,
                 set_csrf_token=csrf_to_set,
@@ -208,6 +220,7 @@ async def post_connexion(
                 email_value=cleaned_email,
                 email_error=msg,
                 show_independent_fallback=True,
+                auth_source=clean_source,
             ),
             status_code=400,
             set_csrf_token=csrf_to_set,
@@ -219,6 +232,7 @@ async def post_connexion(
                 auth_step="domain_cap",
                 anon_csrf_token=anon_token,
                 domain_cap_host=exc.domain,
+                auth_source=clean_source,
             ),
             status_code=403,
             set_csrf_token=csrf_to_set,
@@ -230,6 +244,7 @@ async def post_connexion(
                 auth_step="suspended",
                 anon_csrf_token=anon_token,
                 suspended_email_masked=mask_email(cleaned_email),
+                auth_source=clean_source,
             ),
             status_code=403,
             set_csrf_token=csrf_to_set,
@@ -250,6 +265,7 @@ async def post_connexion(
                     "Trop de demandes de connexion sur cette période. "
                     "Veuillez patienter quelques minutes avant de réessayer."
                 ),
+                auth_source=clean_source,
             ),
             status_code=429,
             headers=headers,
@@ -263,6 +279,7 @@ async def post_connexion(
                 anon_csrf_token=anon_token,
                 email_value=cleaned_email,
                 email_error="Saisissez une adresse email professionnelle valide.",
+                auth_source=clean_source,
             ),
             status_code=400,
             set_csrf_token=csrf_to_set,
@@ -278,6 +295,7 @@ async def post_connexion(
                     "L'envoi de l'email de connexion est momentanément indisponible. "
                     "Veuillez réessayer dans un instant."
                 ),
+                auth_source=clean_source,
             ),
             status_code=502,
             set_csrf_token=csrf_to_set,
@@ -288,7 +306,10 @@ async def post_connexion(
         _auth_context(
             auth_step="sent",
             anon_csrf_token=anon_token,
+            email_value=cleaned_email,
             sent_email_masked=result.email_masked,
+            sent_email_raw=cleaned_email,
+            auth_source=clean_source,
         ),
         status_code=200,
         set_csrf_token=csrf_to_set,

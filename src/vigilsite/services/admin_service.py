@@ -215,7 +215,7 @@ class AdminService:
         )
 
         recent = sorted(
-            all_summaries,
+            active_summaries,
             key=lambda s: (s.workspace.updated_at, s.workspace.created_at),
             reverse=True,
         )[:_RECENT_WORKSPACES_LIMIT]

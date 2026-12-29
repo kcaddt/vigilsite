@@ -31,13 +31,13 @@ from vigilsite.domain.models import (
     CanaryRequest,
     MagicTokenRecord,
     SessionRecord,
+    normalize_auth_source,
 )
 from vigilsite.domain.tiers import FREE_WORKSPACES_PER_DOMAIN_CAP
 from vigilsite.exceptions import (
     BlockedEmailDomainError,
     DomainWorkspaceCapError,
     InvalidOrExpiredTokenError,
-    VigilSiteError,
     WorkspaceSuspendedError,
 )
 from vigilsite.repositories.interfaces import TenantRepository
@@ -134,6 +134,7 @@ class AuthService:
         raw_email: str,
         *,
         client_ip: str,
+        source: str | None = None,
         now: datetime | None = None,
     ) -> MagicLinkRequestResult:
         """Validate a corporate email, enforce guardrails, and send a Magic Link.
@@ -141,6 +142,7 @@ class AuthService:
         Args:
             raw_email: Untrusted email string submitted on ``POST /connexion``.
             client_ip: Extracted client IP address for privacy-safe rate limiting.
+            source: Optional allow-listed attribution slug (e.g. ``home_hero``).
             now: Optional UTC timestamp override for deterministic tests.
 
         Returns:
@@ -157,6 +159,7 @@ class AuthService:
         """
         current_now = _normalize_now(now)
         ip_hash = hash_ip(client_ip, self._settings.session_hmac_key)
+        clean_source = normalize_auth_source(source)
 
         if self._settings.rate_limit_enabled:
             self._rate_limiter.check_and_record(
@@ -195,6 +198,7 @@ class AuthService:
             expires_at=current_now + timedelta(minutes=MAGIC_LINK_TTL_MINUTES),
             consumed_at=None,
             request_ip_hash=ip_hash,
+            source=clean_source,
         )
         self._tenant_repo.create_magic_token(token_record)
 
@@ -315,10 +319,10 @@ class AuthService:
         if is_new_workspace:
             self._emit_signup_canary_signal(
                 workspace_id=workspace.workspace_id,
-                workspace_name=workspace.name,
                 domain=domain,
                 user_email=user.email_canonical,
                 user_masked_email=user.email_masked,
+                source=token_record.source,
                 now=current_now,
             )
 
@@ -484,14 +488,26 @@ class AuthService:
         self,
         *,
         workspace_id: str,
-        workspace_name: str,
         domain: str,
         user_email: str,
         user_masked_email: str,
+        source: str | None = None,
         now: datetime,
     ) -> None:
-        """Persist a ``SIGNUP_PRO`` Canary request and notify allowlisted founders."""
+        """Persist a ``SIGNUP_PRO`` Canary request for the daily founder rollup.
+
+        Skips founder admin accounts and intentionally avoids sending an instant
+        Resend alert per signup so the Resend Free 100/day quota is reserved for
+        interactive Magic Links and batched digests (P0-3 / P1-11).
+        """
+        if self._settings.is_founder_admin(user_email):
+            return
+
         summary = f"Nouvel espace gratuit créé pour le domaine {domain}."
+        clean_source = normalize_auth_source(source)
+        if clean_source:
+            summary = f"{summary} Source : {clean_source}."
+
         canary_request = CanaryRequest(
             request_id=f"req_{generate_opaque_token(16)}",
             workspace_id=workspace_id,
@@ -504,20 +520,3 @@ class AuthService:
             created_at=now,
         )
         self._tenant_repo.create_canary_request(canary_request)
-
-        founder_emails = self._settings.founder_admin_email_set
-        if not founder_emails:
-            return
-        try:
-            self._email_sender.send_canary_alert(
-                to_emails=founder_emails,
-                event_type="SIGNUP_PRO",
-                workspace_name=workspace_name,
-                summary=f"{summary} Utilisateur : {user_email}",
-            )
-        except VigilSiteError as exc:
-            # Never block user sign-in if the secondary founder notification fails.
-            logger.warning(
-                "Founder SIGNUP_PRO alert delivery failed (%s).",
-                exc.error_code,
-            )

@@ -28,10 +28,15 @@ DESIGN_SYSTEM_MD = SANDBOX_DIR / "DESIGN_SYSTEM.md"
 README_MD = SANDBOX_DIR / "README.md"
 CONFIDENTIALITE_HTML = SANDBOX_DIR / "confidentialite.html"
 SOURCES_HTML = SANDBOX_DIR / "sources.html"
+MENTIONS_HTML = SANDBOX_DIR / "mentions-legales.html"
+CONDITIONS_HTML = SANDBOX_DIR / "conditions.html"
+TARIFS_HTML = SANDBOX_DIR / "fr" / "tarifs" / "index.html"
+TARIFS_JS = SANDBOX_DIR / "assets" / "tarifs.js"
+MOCKUP_HTML = Path("design/storefront_mockup.html")
 HEADERS_FILE = SANDBOX_DIR / "_headers"
 NOT_FOUND_HTML = SANDBOX_DIR / "404.html"
 
-_OVERVIEW_SPECIMEN_IDS = ("0003013111", "0005205103", "0003900069")
+_TOUR_SITE_IDS = ("0003900069", "0005205103", "0003700143", "0003013111")
 _OLD_VERBOSE_MAP_CTA = "Ouvrir la fiche complète (historique & rubriques)"
 _SHORT_MAP_CTA = "Fiche complète"
 
@@ -63,11 +68,17 @@ _REDACTED_SOLE_PROPRIETOR_NAME = "Exploitant individuel (masqué)"
 
 
 def test_sandbox_files_exist() -> None:
-    """All static V0 sandbox assets and the 250-APMD bundle must exist."""
+    """All static storefront, pricing, legal assets, and the 250-APMD bundle must exist."""
     assert INDEX_HTML.is_file()
     assert STYLES_CSS.is_file()
     assert APP_JS.is_file()
     assert DATA_JSON.is_file()
+    assert TARIFS_HTML.is_file()
+    assert TARIFS_JS.is_file()
+    assert MENTIONS_HTML.is_file()
+    assert CONDITIONS_HTML.is_file()
+    assert CONFIDENTIALITE_HTML.is_file()
+    assert SOURCES_HTML.is_file()
     assert not (SANDBOX_DIR / "data" / "sample_50.json").exists()
 
 
@@ -112,15 +123,40 @@ def test_index_html_has_strict_csp_and_no_inline_handlers() -> None:
 
 
 def test_app_js_avoids_unsafe_dom_sinks_and_validates_urls_and_csv() -> None:
-    """app.js uses safe DOM APIs only, allow-lists Georisques URLs, and guards CSV formulas."""
+    """app.js and assets/tarifs.js use safe DOM APIs, zero inline styles, and validate URLs/CSV."""
     js = APP_JS.read_text(encoding="utf-8")
-    for sink in _FORBIDDEN_DOM_SINKS:
-        assert sink not in js, f"Forbidden DOM/execution sink found in app.js: {sink}"
+    tarifs_js = TARIFS_JS.read_text(encoding="utf-8")
+    for label, source in (("app.js", js), ("assets/tarifs.js", tarifs_js)):
+        for sink in _FORBIDDEN_DOM_SINKS:
+            assert sink not in source, f"Forbidden DOM/execution sink found in {label}: {sink}"
+        assert ".style." not in source, f"Inline .style. mutation found in {label}"
+        for forbidden_storage in ("document.cookie", "localStorage", "sessionStorage"):
+            assert forbidden_storage not in source, (
+                f"Forbidden persistent storage in {label}: {forbidden_storage}"
+            )
     assert "georisques.gouv.fr" in js
     assert "lucien@vigilsite.com" in js
     assert "api.web3forms.com/submit" in js
     assert "noopener noreferrer" in js
     assert "sanitizeCsvCell" in js
+    assert "api.web3forms.com/submit" in tarifs_js
+    assert "be99c3fb-d6d0-4349-86a9-faa4eb5f2aa5" in tarifs_js
+    for token in (
+        "75 € HT",
+        "900 € HT",
+        "90 € HT",
+        "150 € HT",
+        "1 800 € HT",
+        "325 € HT",
+        "3 900 € HT",
+        "+50 €",
+        "+60 €",
+        "pilot_60d",
+        "9 000 € HT",
+    ):
+        assert token in tarifs_js, f"Missing Scenario R token {token!r} in assets/tarifs.js"
+    assert "125 € HT" not in tarifs_js
+    assert "1 500 € HT" not in tarifs_js
 
 
 def test_sandbox_dataset_has_250_verified_enforcement_acts_with_zero_pii() -> None:
@@ -229,7 +265,7 @@ def test_styles_css_matches_locked_design_system_and_blocks_remote_urls() -> Non
 
 
 def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
-    """index.html and app.js enforce the minimal header, use-case strip, and streamlined sandbox."""
+    """index.html and app.js enforce the upgraded PLG storefront, national stats, and CARTO map."""
     html = INDEX_HTML.read_text(encoding="utf-8")
     normalized_html = " ".join(html.split())
     js = APP_JS.read_text(encoding="utf-8")
@@ -237,9 +273,20 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert 'class="brand-mark"' in html
     assert "Veille réglementaire ICPE" in html
     assert "Portail de données Géorisques" not in html
-    assert "Nous contacter →" in html
+    assert 'class="topbar-nav"' in html
+    assert 'href="https://app.vigilsite.com/connexion?source=nav_login"' in html
+    assert 'href="https://app.vigilsite.com/connexion?source=nav_cta"' in html
+    assert 'href="https://app.vigilsite.com/connexion?source=home_hero"' in html
+    assert 'href="https://app.vigilsite.com/connexion?source=home_angles"' in html
+    assert 'href="https://app.vigilsite.com/connexion?source=home_contact_shortcut"' in html
+    assert 'id="mobile-nav-drawer"' in html
+    assert "Accueil (/)" not in html
+    assert "(/fr/tarifs/)" not in html
     assert "Tous droits réservés." in normalized_html
     assert 'id="footer-year"' in html
+    assert 'href="/fr/tarifs/"' in html
+    assert 'href="/mentions-legales"' in html
+    assert 'href="/conditions"' in html
     assert 'href="/confidentialite"' in html
     assert 'href="/sources"' in html
     assert (
@@ -248,30 +295,62 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert (
         "Plus de 25 000 inspections ICPE réalisées en France (25 920 en 2025)." in normalized_html
     )
-    assert "Nous suivons les mises en demeure, motifs, délais" in normalized_html
-    assert "Explorer des exemples ↓" in normalized_html
+    assert "Gratuit jusqu'à 5 SIRET · Sans engagement · Email pro requis" in normalized_html
+    assert "Explorer l'observatoire ↓" in normalized_html
     assert "Explorer les 50 exemples" not in html
+    # Use-case prioritization: Assureurs and Foncières 1510 lead before SSP and Avocats/SaaS
+    use_cases_start = html.index('id="use-cases"')
+    use_cases_end = html.index("</section>", use_cases_start)
+    use_cases_html = html[use_cases_start:use_cases_end]
+    assureurs_pos = use_cases_html.index("Assureurs et courtiers")
+    foncieres_pos = use_cases_html.index("Foncières logistiques 1510")
+    ssp_pos = use_cases_html.index("Bureaux d'études SSP")
+    assert assureurs_pos < foncieres_pos < ssp_pos
+    assert "SIRET exploitant (distinct de la SCI propriétaire)" in normalized_html
     assert "Pré-qualifier instantanément le passif ICPE d'un site." in normalized_html
     assert (
         "Détecter les mises en demeure incendie (APSAD / 1510) dès leur publication."
         in normalized_html
     )
     assert "Intégrer les actes structurés dans votre flux de travail." in normalized_html
+    # 4 Angles Morts (#capabilities) with canonical national census figures
+    assert 'id="capabilities"' in html
+    for stat_token in (
+        "56 886",
+        "92,86 %",
+        "3 821 / an",
+        "90,8 %",
+        "3 544",
+        "64,3 %",
+        "68,8 %",
+        "9 416",
+        "45 000 € · 4 500 €/j",
+        "5,3 %",
+        "187 sur 3 544",
+    ):
+        assert stat_token in normalized_html, f"Missing national census figure: {stat_token!r}"
+    # Pricing summary (#pricing-summary) with Scenario R and clickable OEM banner
+    assert 'id="pricing-summary"' in html
+    for price_token in (
+        "75 € HT",
+        "900 € HT / an",
+        "150 € HT",
+        "1 800 € HT / an",
+        "325 € HT",
+        "3 900 € HT / an",
+        "9 000 € HT / an",
+    ):
+        assert price_token in normalized_html, f"Missing Scenario R summary price: {price_token!r}"
+    assert "125 € HT" not in normalized_html
+    assert "1 500 € HT" not in normalized_html
+    assert 'class="pricing-oem-banner" href="/fr/tarifs/#oem"' in html
     assert "Carte des arrêtés et suivi de portefeuille" in normalized_html
     assert "Fiche établissement" in normalized_html
     assert 'id="search-input"' not in html
     assert 'id="clear-search-btn"' not in html
     assert "buildAiSummaryCard" in js
     assert ".ai-summary-card" in STYLES_CSS.read_text(encoding="utf-8")
-    assert (
-        "Consultez les arrêtés en ligne, exportez vos lots (Excel, Power BI, QGIS)"
-        in normalized_html
-    )
-    assert "EXEMPLE SUR 250 ÉTABLISSEMENTS (2025–2026)" in normalized_html
-    assert "DÉMO INTERACTIVE" not in html
-    assert "(source MTE)" not in html
     assert "NUMÉRISATION D'ARRÊTÉS PRÉFECTORAUX" in html
-    assert 'class="topbar-nav"' not in html
     assert 'id="header-audit-cta"' not in html
     assert 'id="kpi-strip"' not in html
     assert 'id="methodologie"' not in html
@@ -291,13 +370,10 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
     assert 'id="map-zoom-in"' in html
     assert 'id="map-zoom-out"' in html
     assert 'id="map-reset-btn"' in html
-    # Map tab must be the initial active tab and panel-risk starts hidden
     assert re.search(r'id="tab-btn-map"[^>]*aria-selected="true"', html, flags=re.DOTALL)
     assert re.search(r'id="panel-risk"[^>]*hidden', html, flags=re.DOTALL)
     assert 'id="audit-request-box"' in html
     assert "Tester sur votre cas d'usage" in html
-    assert "Livraison 24h" not in html
-    assert "LIVRAISON 24H" not in html
     assert 'id="contact-first-name"' in html
     assert 'id="contact-last-name"' in html
     assert 'id="contact-company"' in html
@@ -429,7 +505,7 @@ def _extract_rule_body(css_fragment: str, selector: str) -> str:
 
 
 def test_siret_overview_band_contract_and_static_fallback() -> None:
-    """Band 2.5 (#siret-overview) locks 3-card rotating triptych, copy, zero ampersands, hooks."""
+    """Band 2.5 (#siret-overview) locks the 4-step Guided Portal Tour without blur or clipping."""
     html = INDEX_HTML.read_text(encoding="utf-8")
     normalized_html = " ".join(html.split())
     css = STYLES_CSS.read_text(encoding="utf-8")
@@ -437,68 +513,72 @@ def test_siret_overview_band_contract_and_static_fallback() -> None:
     bundle = json.loads(DATA_JSON.read_text(encoding="utf-8"))
     dataset_ids = {rec["site_id"] for rec in bundle["records"]}
 
-    # Strict page band ordering: #use-cases < #siret-overview < #sandbox
-    use_cases_pos = html.index('id="use-cases"')
-    overview_pos = html.index('id="siret-overview"')
-    sandbox_pos = html.index('id="sandbox"')
-    assert use_cases_pos < overview_pos < sandbox_pos
+    # Strict band order: use-cases < capabilities < siret-overview < sandbox < pricing < contact
+    positions = [
+        html.index('id="use-cases"'),
+        html.index('id="capabilities"'),
+        html.index('id="siret-overview"'),
+        html.index('id="sandbox"'),
+        html.index('id="pricing-summary"'),
+        html.index('id="audit-request-box"'),
+    ]
+    assert positions == sorted(positions)
 
-    # Locked DOM IDs and airy 3-card rotating triptych structure (no redundant demo jump button)
+    # Guided 4-step tour IDs, zero blur overlay, and real portal URLs
     for elem_id in (
         "siret-overview",
         "siret-overview-heading",
-        "overview-specimen-stats",
-        "overview-specimen-history",
-        "overview-specimen-rubriques",
+        "tour-play-toggle",
+        "tour-step-tablist",
+        "tour-panel-portfolio",
+        "tour-panel-dossier",
+        "tour-panel-deadlines",
+        "tour-panel-connectors",
+        "tour-url-bar",
     ):
-        assert f'id="{elem_id}"' in html, f"Missing Band 2.5 DOM id: #{elem_id}"
-    assert 'id="overview-open-demo-btn"' not in html
-    assert html.count('class="overview-pillar-card"') == 3
+        assert f'id="{elem_id}"' in html, f"Missing Band 2.5 tour DOM id: #{elem_id}"
+    assert "tour-start-overlay" not in html
+    assert "backdrop-blur" not in html
+    assert "app.vigilsite.com/dossier/0005205103" in js
+    assert "app.vigilsite.com/sites/" not in js
+    assert "app.vigilsite.com/portefeuille" not in js
 
-    # All 3 rotating verified specimen IDs present in HTML, JS, and dataset
-    for site_id in _OVERVIEW_SPECIMEN_IDS:
-        assert f'data-specimen-site="{site_id}"' in html
-        assert f'"{site_id}"' in js
+    for site_id in _TOUR_SITE_IDS:
         assert site_id in dataset_ids
+        assert f'"{site_id}"' in js
 
-    # Verified French headings and real fallback data (zero jargon, zero visible ampersands)
-    assert "Tout le passif DREAL d'un site à un seul endroit" in normalized_html
-    assert "Compteurs et statut du site" in normalized_html
-    assert "Historique des contrôles et arrêtés" in normalized_html
-    assert "Rubriques et capacités autorisées" in normalized_html
-    assert "frise chronologique ocr" not in normalized_html.lower()
+    assert "01 · Portefeuille" in normalized_html
+    assert "02 · Fiche DREAL et Synthèse IA" in normalized_html
+    assert "03 · Échéances" in normalized_html
+    assert "04 · Connecteurs" in normalized_html
     assert "&amp;" not in html, "Prefer plain French 'et' instead of ampersands in index.html"
-    assert "48084777100023" in html
-    assert "1 240 100 m³" in normalized_html
 
-    # Locked JS carousel helpers
     for fn_name in (
-        "OVERVIEW_SPECIMEN_IDS",
-        "OVERVIEW_ROTATION_MS",
-        "renderOverviewTriptych",
-        "startOverviewRotation",
-        "initSiretOverview",
+        "TOUR_STEPS",
+        "TOUR_SITE_IDS",
+        "renderTourPortfolio",
+        "renderTourDossier",
+        "selectTourStep",
+        "initPortalTour",
+        "initMobileDrawer",
     ):
-        assert fn_name in js, f"Missing JS showcase symbol: {fn_name}"
+        assert fn_name in js, f"Missing JS tour/drawer symbol: {fn_name}"
 
-    # Every triptych & carousel CSS selector must be styled in styles.css
-    required_css_selectors = (
-        ".overview-header-row",
-        ".overview-switcher",
-        ".overview-switch-btn",
-        ".overview-triptych",
-        ".overview-pillar-card",
-        ".overview-visual",
-        ".overview-specimen",
-        ".overview-specimen.is-fading",
-        ".overview-stat-pair",
-        ".overview-mini-timeline",
-        ".overview-cap-list",
-        ".overview-card-caption",
-        ".badge-priority",
-    )
-    for selector in required_css_selectors:
+    for selector in (
+        ".tour-band",
+        ".tour-step-tabs",
+        ".tour-step-tab",
+        ".tour-window",
+        ".tour-shell",
+        ".tour-sidebar",
+        ".tour-workspace",
+        ".capabilities-grid",
+        ".pricing-summary-grid",
+        ".pricing-oem-banner",
+        ".mobile-drawer",
+    ):
         assert selector in css, f"Missing CSS selector in styles.css: {selector}"
+    assert "scroll-margin-top: 72px;" in css
 
 
 def test_shortened_map_cta_replaces_old_verbose_label_everywhere() -> None:
@@ -569,15 +649,17 @@ def test_siret_overview_responsive_and_reduced_motion_css() -> None:
 
 
 def test_legal_subpages_enforce_strict_csp_and_zero_personal_identity() -> None:
-    """confidentialite.html and sources.html enforce strict CSP, zero ampersands, and zero PII."""
-    for page_path in (CONFIDENTIALITE_HTML, SOURCES_HTML):
+    """Legal pages enforce strict CSP, zero ampersands, zero PII, and LCEN/RGPD/CGU scope."""
+    for page_path in (MENTIONS_HTML, CONDITIONS_HTML, CONFIDENTIALITE_HTML, SOURCES_HTML):
         assert page_path.is_file(), f"Missing static page: {page_path}"
         html = page_path.read_text(encoding="utf-8")
         assert 'http-equiv="Content-Security-Policy"' in html
         assert "default-src 'self'" in html
         assert "unsafe-inline" not in html
         assert "unsafe-eval" not in html
+        assert "frame-ancestors" not in html
         assert not re.search(r"\son[a-z]+\s*=", html, flags=re.IGNORECASE)
+        assert not re.search(r"\sstyle\s*=", html, flags=re.IGNORECASE)
         assert html.count("<h1") == 1
         assert "&amp;" not in html
         assert "Tous droits réservés." in html
@@ -585,6 +667,180 @@ def test_legal_subpages_enforce_strict_csp_and_zero_personal_identity() -> None:
         assert _EMAIL_RE.findall(html) == []
         assert "varacca" not in html.lower()
         assert "./#audit-request-box" in html
+        for footer_href in (
+            "/fr/tarifs/",
+            "/mentions-legales",
+            "/conditions",
+            "/confidentialite",
+            "/sources",
+        ):
+            assert f'href="{footer_href}"' in html, (
+                f"Missing footer link {footer_href!r} in {page_path}"
+            )
+
+    mentions = MENTIONS_HTML.read_text(encoding="utf-8")
+    for token in (
+        "LCEN",
+        "[À compléter avant ouverture publique]",
+        "Cloudflare Workers Static Assets",
+        "europe-west1",
+        "eur3",
+        "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+    ):
+        assert token in mentions, f"Missing required LCEN token {token!r} in mentions-legales.html"
+
+    conditions = CONDITIONS_HTML.read_text(encoding="utf-8")
+    for token in (
+        "vigilsite.com",
+        "app.vigilsite.com",
+        "5 SIRET",
+        "2 espaces gratuits",
+        "2 remplacements",
+        "Licence OEM",
+        "SUPPRIMER",
+        "L.171-8 II",
+    ):
+        assert token in conditions, f"Missing required CGU token {token!r} in conditions.html"
+
+    privacy = CONFIDENTIALITE_HTML.read_text(encoding="utf-8")
+    for token in (
+        "vigilsite.com",
+        "app.vigilsite.com",
+        "eur3",
+        "europe-west1",
+        "Resend",
+        "Web3Forms",
+        "__Host-session",
+        "__Host-csrf",
+        "2020-091",
+        "SUPPRIMER",
+        "24 mois",
+        "30 jours",
+    ):
+        assert token in privacy, f"Missing required RGPD token {token!r} in confidentialite.html"
+
+
+def test_tarifs_page_enforces_strict_csp_scenario_r_pricing_and_faq_parity() -> None:
+    """/fr/tarifs/ enforces strict CSP, Scenario R pricing, Web3Forms form, and FAQPage parity."""
+    html = TARIFS_HTML.read_text(encoding="utf-8")
+    normalized = " ".join(html.split())
+    assert 'http-equiv="Content-Security-Policy"' in html
+    assert "default-src 'self'" in html
+    assert "unsafe-inline" not in html
+    assert "unsafe-eval" not in html
+    assert "frame-ancestors" not in html
+    assert "gstatic.com" not in html.lower()
+    assert not re.search(r'<script[^>]+src="https?://', html, flags=re.IGNORECASE)
+    assert not re.search(
+        r'<link[^>]+rel="stylesheet"[^>]+href="https?://', html, flags=re.IGNORECASE
+    )
+    assert not re.search(r"\son[a-z]+\s*=", html, flags=re.IGNORECASE)
+    assert not re.search(r"\sstyle\s*=", html, flags=re.IGNORECASE)
+    assert not re.search(r"&(?!(?:lt|gt|quot);)", html)
+    assert html.count("<h1") == 1
+    assert _EMAIL_RE.findall(html) == []
+    assert "varacca" not in html.lower()
+    assert "parquet" not in html.lower()
+    assert "siret valide" not in html.lower()
+    assert not re.search(r"\b[LR]\.\s+\d", html)
+    assert '<link rel="canonical" href="https://vigilsite.com/fr/tarifs/" />' in html
+    assert '<meta name="robots" content="index, follow, max-image-preview:large" />' in html
+    assert '<script type="module" src="/assets/tarifs.js"></script>' in html
+
+    csp_match = re.search(
+        r'http-equiv="Content-Security-Policy"\s+content="([^"]+)"',
+        html,
+        flags=re.DOTALL,
+    )
+    assert csp_match is not None
+    csp_hosts = set(re.findall(r"https://([^/\s;'\"]+)", csp_match.group(1)))
+    assert csp_hosts == {
+        "api.web3forms.com",
+        "static.cloudflareinsights.com",
+        "cloudflareinsights.com",
+    }
+
+    for token in (
+        "75 € HT",
+        "900 € HT / an",
+        "180 € économisés",
+        "3,00 € / SIRET / mois",
+        "150 € HT",
+        "1 800 € HT / an",
+        "360 € économisés",
+        "1,50 € / SIRET / mois",
+        "325 € HT",
+        "3 900 € HT / an",
+        "780 € économisés",
+        "0,65 € / SIRET / mois",
+        "9 000 € HT / an",
+        "CSV / JSON",
+        "pilot_60d",
+        'id="pricing-quote-form"',
+        'id="pricing-botcheck"',
+        'id="oem"',
+    ):
+        assert token in normalized, f"Missing Scenario R element {token!r} in fr/tarifs/index.html"
+    assert "125 € HT" not in normalized
+    assert "1 500 € HT" not in normalized
+    assert not re.search(r"(?<!\d\s)\b500\s*€", normalized)
+
+    # Valid JSON-LD FAQPage with strict visible summary parity (7 items)
+    ld_match = re.search(
+        r'<script type="application/ld\+json">(.*?)</script>',
+        html,
+        flags=re.DOTALL,
+    )
+    assert ld_match is not None
+    ld_data = json.loads(ld_match.group(1))
+    faq_nodes = [node for node in ld_data["@graph"] if node.get("@type") == "FAQPage"]
+    assert len(faq_nodes) == 1
+    ld_questions = [item["name"] for item in faq_nodes[0]["mainEntity"]]
+    visible_summaries = re.findall(
+        r'<details class="faq-item">\s*<summary class="faq-summary">(.*?)</summary>',
+        html,
+        flags=re.DOTALL,
+    )
+    assert len(ld_questions) == 7
+    assert visible_summaries == ld_questions
+
+
+def test_zero_stale_stats_forbidden_cdns_or_parquet_across_storefront_and_mockup() -> None:
+    """Storefront, legal pages, and design mockup contain zero stale N=250 stats or Parquet."""
+    static_files = (
+        INDEX_HTML,
+        TARIFS_HTML,
+        TARIFS_JS,
+        APP_JS,
+        MENTIONS_HTML,
+        CONDITIONS_HTML,
+        CONFIDENTIALITE_HTML,
+        SOURCES_HTML,
+    )
+    for path in static_files:
+        text = path.read_text(encoding="utf-8")
+        lower = text.lower()
+        assert "gstatic.com" not in lower, f"Forbidden gstatic CDN in {path}"
+        assert "parquet" not in lower, f"Unsupported Parquet mention in {path}"
+        assert not re.search(r"\b24(?:,0)?\s*%", text), f"Stale 24% suspension stat in {path}"
+        assert "6,8 %" not in text and "21/308" not in text, (
+            f"Stale ToUnicode inspection OCR claim in {path}"
+        )
+
+    mockup = MOCKUP_HTML.read_text(encoding="utf-8")
+    assert "5,3 %" in mockup
+    assert "90,8 %" in mockup
+    assert "64,3 %" in mockup
+    assert "68,8 %" in mockup
+    assert "75 € HT" in mockup
+    assert "900 € HT / an" in mockup
+    assert "90 € HT/mois" in mockup
+    assert not re.search(r"\b24(?:,0)?\s*%", mockup)
+    assert "90,4 %" not in mockup
+    assert "61,2 %" not in mockup
+    assert "6,8 %" not in mockup
+    assert "125 € HT" not in mockup
+    assert "1 500 € HT" not in mockup
 
 
 def _parse_headers_blocks(text: str) -> dict[str, list[str]]:
@@ -637,6 +893,11 @@ def test_cloudflare_headers_enforce_global_security_route_csp_and_cache() -> Non
         "/",
         "/index.html",
         "/fr/*",
+        "/fr/tarifs/*",
+        "/mentions-legales",
+        "/mentions-legales.html",
+        "/conditions",
+        "/conditions.html",
         "/confidentialite",
         "/confidentialite.html",
         "/sources",

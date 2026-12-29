@@ -11,6 +11,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
+from typing import Final
 from uuid import uuid4
 
 from vigilsite.domain.models import (
@@ -40,6 +41,24 @@ from vigilsite.exceptions import (
     ValidationError,
     WorkspaceSuspendedError,
 )
+from vigilsite.repositories.interfaces import DigestDeliveryRecord, DigestDeliveryStatus
+
+RGPD_REDACTED_LABEL: Final[str] = "[supprimé RGPD]"
+MAX_DELIVERY_KEY_LENGTH: Final[int] = 200
+
+
+def _validate_delivery_key(delivery_key: str) -> str:
+    """Validate safe deterministic document ID for digest delivery idempotency."""
+    cleaned = delivery_key.strip()
+    if (
+        not cleaned
+        or len(cleaned) > MAX_DELIVERY_KEY_LENGTH
+        or "/" in cleaned
+        or ".." in cleaned
+        or any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned)
+    ):
+        raise ValidationError("Invalid digest delivery key.")
+    return cleaned
 
 
 def _ensure_utc(value: datetime) -> datetime:
@@ -70,6 +89,7 @@ class MemoryTenantRepository:
         self._swap_events: dict[str, SwapEvent] = {}
         self._canary_requests: dict[str, CanaryRequest] = {}
         self._audit_logs: list[AuditLogEntry] = []
+        self._digest_deliveries: dict[str, DigestDeliveryRecord] = {}
 
     # --- Magic Link Tokens ---
 
@@ -681,7 +701,7 @@ class MemoryTenantRepository:
         *,
         now: datetime,
     ) -> int:
-        """Atomically purge a free workspace, its watchlist, members, swaps, and sessions."""
+        """Atomically purge a free workspace, orphan users, canary PII, and sessions."""
         ts = _ensure_utc(now)
         with self._lock:
             ws = self._workspaces.get(workspace_id)
@@ -692,6 +712,12 @@ class MemoryTenantRepository:
                     "Self-serve RGPD deletion is restricted strictly to free workspaces."
                 )
 
+            removed_user_ids = {
+                member.user_id
+                for member in self._members.values()
+                if member.workspace_id == workspace_id
+            }
+
             revoked = self.revoke_workspace_sessions(workspace_id, now=ts)
             for key in [k for k in self._watchlists if k[0] == workspace_id]:
                 del self._watchlists[key]
@@ -700,8 +726,93 @@ class MemoryTenantRepository:
                 del self._swap_events[ev_id]
             for key in [k for k in self._members if k[0] == workspace_id]:
                 del self._members[key]
+
+            # Delete user records only when they have zero remaining workspace memberships.
+            remaining_member_user_ids = {m.user_id for m in self._members.values()}
+            for uid in removed_user_ids:
+                if uid not in remaining_member_user_ids:
+                    self._users.pop(uid, None)
+
+            # Anonymize all Canary requests tied to the deleted workspace.
+            for req_id, req in list(self._canary_requests.items()):
+                if req.workspace_id == workspace_id:
+                    self._canary_requests[req_id] = req.model_copy(
+                        update={
+                            "user_email": "",
+                            "user_masked_email": RGPD_REDACTED_LABEL,
+                            "payload_summary": RGPD_REDACTED_LABEL,
+                            "updated_at": ts,
+                        }
+                    )
+
             del self._workspaces[workspace_id]
             return revoked
+
+    # --- Scheduled Digest Delivery Idempotency ---
+
+    def claim_digest_delivery(
+        self,
+        delivery_key: str,
+        *,
+        workspace_id: str,
+        cadence: str,
+        period_key: str,
+        recipient_count: int,
+        now: datetime,
+    ) -> bool:
+        """Atomically claim a deterministic digest delivery slot for idempotency."""
+        clean_key = _validate_delivery_key(delivery_key)
+        if recipient_count < 0:
+            raise ValidationError("recipient_count must be non-negative.")
+        ts = _ensure_utc(now)
+        with self._lock:
+            if clean_key in self._digest_deliveries:
+                return False
+            self._digest_deliveries[clean_key] = DigestDeliveryRecord(
+                delivery_key=clean_key,
+                workspace_id=workspace_id,
+                cadence=cadence,
+                period_key=period_key,
+                recipient_count=recipient_count,
+                status="claimed",
+                created_at=ts,
+                updated_at=ts,
+                sent_count=0,
+            )
+            return True
+
+    def mark_digest_delivery_status(
+        self,
+        delivery_key: str,
+        *,
+        status: DigestDeliveryStatus,
+        sent_count: int,
+        now: datetime,
+    ) -> None:
+        """Update the delivery outcome status for a claimed digest slot."""
+        clean_key = _validate_delivery_key(delivery_key)
+        ts = _ensure_utc(now)
+        with self._lock:
+            existing = self._digest_deliveries.get(clean_key)
+            if existing is None:
+                return
+            self._digest_deliveries[clean_key] = DigestDeliveryRecord(
+                delivery_key=existing.delivery_key,
+                workspace_id=existing.workspace_id,
+                cadence=existing.cadence,
+                period_key=existing.period_key,
+                recipient_count=existing.recipient_count,
+                status=status,
+                created_at=existing.created_at,
+                updated_at=ts,
+                sent_count=max(0, sent_count),
+            )
+
+    def get_digest_delivery(self, delivery_key: str) -> DigestDeliveryRecord | None:
+        """Return a digest delivery record by key for inspection/testing."""
+        clean_key = _validate_delivery_key(delivery_key)
+        with self._lock:
+            return self._digest_deliveries.get(clean_key)
 
     def seed_demo_data(self, now: datetime | None = None) -> dict[str, str]:
         """Populate deterministic local demo workspaces (never invoked automatically).

@@ -12,8 +12,9 @@ Enforces CQRS-lite separation between:
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Protocol, runtime_checkable
+from typing import Literal, Protocol, runtime_checkable
 
 from vigilsite.domain.models import (
     AuditLogEntry,
@@ -37,6 +38,23 @@ from vigilsite.domain.models import (
     WorkspaceStatus,
 )
 from vigilsite.domain.tiers import TierCode
+
+DigestDeliveryStatus = Literal["claimed", "sent", "partial", "failed"]
+
+
+@dataclass(frozen=True, slots=True)
+class DigestDeliveryRecord:
+    """Idempotency ledger record preventing duplicate scheduled digest emails."""
+
+    delivery_key: str
+    workspace_id: str
+    cadence: str
+    period_key: str
+    recipient_count: int
+    status: DigestDeliveryStatus
+    created_at: datetime
+    updated_at: datetime
+    sent_count: int = 0
 
 
 @runtime_checkable
@@ -607,6 +625,41 @@ class TenantRepository(Protocol):
         Raises:
             NotFoundError: If ``workspace_id`` does not exist.
             ForbiddenError: If the workspace tier is not ``"free"``.
+        """
+        ...
+
+    # --- Scheduled Digest Delivery Idempotency ---
+
+    def claim_digest_delivery(
+        self,
+        delivery_key: str,
+        *,
+        workspace_id: str,
+        cadence: str,
+        period_key: str,
+        recipient_count: int,
+        now: datetime,
+    ) -> bool:
+        """Atomically claim a deterministic digest delivery slot for idempotency.
+
+        Creates the ``digest_deliveries/{delivery_key}`` ledger entry inside a
+        transaction only when it does not yet exist.
+
+        Args:
+            delivery_key: Deterministic unique delivery identifier (e.g.
+                ``"{workspace_id}:weekly:2026-W52"`` or
+                ``"founder:rollup:2026-12-29"``).
+            workspace_id: Target workspace identifier or ``"__founder__"``.
+            cadence: Cadence label (``"weekly"``, ``"daily"``, ``"founder_rollup"``).
+            period_key: Period identifier (e.g. ``"2026-W52"`` or ``"2026-12-29"``).
+            recipient_count: Number of recipients planned for this delivery.
+            now: Current UTC timestamp.
+
+        Returns:
+            ``True`` if this caller won the claim, ``False`` if already claimed.
+
+        Raises:
+            ValidationError: If ``delivery_key`` or ``recipient_count`` is invalid.
         """
         ...
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from typing import Annotated, Final, cast
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, Query, Request, Response
 from fastapi.responses import RedirectResponse
@@ -148,8 +149,10 @@ async def post_admin_request_status(
     request_id: str,
     ctx: Annotated[AuthenticatedContext, Depends(require_founder_admin)],
     status: Annotated[str, Form()],
+    return_status: Annotated[str, Form()] = "",
+    return_event_type: Annotated[str, Form()] = "",
 ) -> Response:
-    """Update a Canary request workflow status (``new`` / ``done``)."""
+    """Update a Canary request workflow status (``new`` / ``done``) preserving filters."""
     services = get_services(request)
     cleaned_status = status.strip().lower()
     if cleaned_status not in ALLOWED_CANARY_STATUSES:
@@ -160,7 +163,22 @@ async def post_admin_request_status(
         request_id,
         status=cast(CanaryRequestStatus, cleaned_status),
     )
-    return RedirectResponse(url="/admin/demandes?flash=req_updated", status_code=303)
+
+    params: list[tuple[str, str]] = []
+    raw_ret_status = (
+        (return_status or request.query_params.get("return_status", "")).strip().lower()
+    )
+    if raw_ret_status in ALLOWED_CANARY_STATUSES or raw_ret_status == "all":
+        params.append(("status", raw_ret_status))
+
+    raw_ret_type = (
+        (return_event_type or request.query_params.get("return_event_type", "")).strip().upper()
+    )
+    if raw_ret_type in ALLOWED_CANARY_TYPES:
+        params.append(("event_type", raw_ret_type))
+
+    params.append(("flash", "req_updated"))
+    return RedirectResponse(url=f"/admin/demandes?{urlencode(params)}", status_code=303)
 
 
 @router.get("/espaces")
@@ -223,22 +241,26 @@ async def post_admin_update_workspace(
     """Update a workspace's tier, limits, status, Day-90 gate, and members."""
     services = get_services(request)
 
-    tier_clean = tier.strip().lower()
-    if tier_clean not in TIER_SPECS:
-        raise ValidationError("Palier commercial invalide.")
-    status_clean = status.strip().lower()
-    if status_clean not in ALLOWED_WORKSPACE_STATUSES:
-        raise ValidationError("Statut d'espace invalide.")
+    try:
+        tier_clean = tier.strip().lower()
+        if tier_clean not in TIER_SPECS:
+            raise ValidationError("Palier commercial invalide.")
+        status_clean = status.strip().lower()
+        if status_clean not in ALLOWED_WORKSPACE_STATUSES:
+            raise ValidationError("Statut d'espace invalide.")
 
-    services.admin_service.update_workspace(
-        ctx,
-        workspace_id,
-        tier=tier_clean,
-        siret_limit=siret_limit,
-        member_limit=member_limit,
-        status=cast(WorkspaceStatus, status_clean),
-        gate_j90_qualified=_parse_bool_flag(gate_j90_qualified),
-        internal_note=internal_note,
-        member_emails=_parse_member_emails_field(member_emails),
-    )
+        services.admin_service.update_workspace(
+            ctx,
+            workspace_id,
+            tier=tier_clean,
+            siret_limit=siret_limit,
+            member_limit=member_limit,
+            status=cast(WorkspaceStatus, status_clean),
+            gate_j90_qualified=_parse_bool_flag(gate_j90_qualified),
+            internal_note=internal_note,
+            member_emails=_parse_member_emails_field(member_emails),
+        )
+    except ValidationError:
+        return RedirectResponse(url="/admin/espaces?flash=ws_update_error", status_code=303)
+
     return RedirectResponse(url="/admin/espaces?flash=ws_updated", status_code=303)

@@ -409,6 +409,18 @@ class FakeTenantRepository:
         del self.workspaces[workspace_id]
         return revoked
 
+    def claim_digest_delivery(
+        self,
+        delivery_key: str,
+        *,
+        workspace_id: str,
+        cadence: str,
+        period_key: str,
+        recipient_count: int,
+        now: datetime,
+    ) -> bool:
+        return True
+
 
 class FakeCatalogRepository:
     """In-memory pre-indexed CatalogRepository fake (zero live OCR)."""
@@ -1061,20 +1073,25 @@ class TestPortfolioViewsExportsAndRgpd:
         svc = PortfolioService(tenant, sample_catalog)
         svc.add_site(ctx, "0003800001", now=BASE_NOW)
 
-        # Direct query annotates watched flag
+        # Direct query annotates watched flag and keeps enforcement details unmasked.
         direct = svc.search_catalog_for_workspace(ctx, "Alpha")
         assert len(direct.results) == 1
         assert direct.results[0].site.site_id == "0003800001"
         assert direct.results[0].is_watched is True
+        assert direct.results[0].status_masked is False
+        assert direct.results[0].site.status_code == "OVERDUE"
         assert direct.hq_suggestions == ()
 
-        # Unindexed HQ SIRET sharing SIREN 222222222 triggers smart HQ fallback
+        # Unindexed HQ SIRET sharing SIREN 222222222 triggers smart HQ fallback with masking.
         hq = svc.search_catalog_for_workspace(ctx, "222 222 222 00099")
         assert hq.results == ()
         assert hq.hq_siren == "222222222"
         assert len(hq.hq_suggestions) == 1
         assert hq.hq_suggestions[0].site.site_id == "0003800002"
         assert hq.hq_suggestions[0].is_watched is False
+        assert hq.hq_suggestions[0].status_masked is True
+        assert hq.hq_suggestions[0].site.status_code == "NONE"
+        assert hq.hq_suggestions[0].site.pdf_url is None
 
     def test_csv_formula_injection_neutralization_in_exports(
         self, sample_catalog: FakeCatalogRepository

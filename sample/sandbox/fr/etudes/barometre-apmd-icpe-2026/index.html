@@ -227,7 +227,18 @@
           <span class="brand-sep" aria-hidden="true">·</span>
           <span class="brand-tagline">Veille réglementaire ICPE</span>
         </div>
-        <a class="topbar-contact-link" href="/#sandbox">Accéder à la démo →</a>
+        <nav class="topbar-nav" aria-label="Navigation principale">
+          <a class="topbar-nav-link" href="/fr/tarifs/">Tarifs</a>
+          <a class="topbar-nav-link" href="/fr/icpe/">Observatoire</a>
+          <a class="topbar-nav-link" href="/fr/api/">API</a>
+        </nav>
+        <div class="topbar-actions">
+          <a class="topbar-login-link" href="https://app.vigilsite.com/connexion?source=seo_nav">Connexion</a>
+          <a
+            class="btn-primary topbar-cta"
+            href="https://app.vigilsite.com/connexion?source=seo_nav_cta"
+          >Espace gratuit</a>
+        </div>
       </div>
     </header>
 
@@ -517,7 +528,7 @@
 
         <section class="seo-section">
           <h2 class="seo-section-heading">5. Protocole de collecte et téléchargement open data (Etalab v2.0)</h2>
-          <p>Les agrégats proviennent d'un recensement national daté du 29 décembre 2026 réalisé sur l'API Géorisques (MTE / DREAL / BRGM) sous Licence Ouverte Etalab v2.0. L'ensemble du parc Autorisation et Enregistrement en France métropolitaine (56 886 installations) est indexé, puis tous les arrêtés préfectoraux d'exécution publiés en 2025-2026 (mises en demeure, levées, sanctions, mesures d'urgence) sont structurés par OCR. Les tables ouvertes ci-dessous contiennent exclusivement des agrégats anonymisés sans nom d'entreprise, sans SIRET et sans donnée personnelle.</p>
+          <p>Les agrégats proviennent d'un recensement national daté du 29 décembre 2026 réalisé sur l'API Géorisques (MTE / DREAL / BRGM) sous Licence Ouverte Etalab v2.0. L'ensemble du parc Autorisation et Enregistrement en France métropolitaine (56 886 installations) est indexé, puis tous les arrêtés préfectoraux d'exécution publiés en 2025-2026 (mises en demeure, levées, sanctions, mesures d'urgence) sont structurés par OCR ; les rapports d'inspection DREAL sont indexés par date avec lien vers le PDF officiel Géorisques (sans OCR en v1). Les tables ouvertes ci-dessous contiennent exclusivement des agrégats anonymisés sans nom d'entreprise, sans SIRET et sans donnée personnelle.</p>
           <h3 class="seo-subsection-heading">Tables CSV normalisées (UTF-8 sans BOM, compatibles data.gouv.fr)</h3>
           <ul class="prose-list">
             <li><a href="/data/datagouv/barometre_icpe_2026_indicateurs_globaux.csv">barometre_icpe_2026_indicateurs_globaux.csv</a> — Indicateurs globaux du recensement national 2025-2026 (UTF-8 sans BOM)</li>
@@ -586,13 +597,13 @@
         <div class="container">
           <div class="seo-cta-box">
             <div class="seo-cta-copy">
-              <p class="eyebrow">VEILLE NATIONALE PAR SIRET</p>
+              <p class="eyebrow">ESPACE GRATUIT · VEILLE NATIONALE PAR SIRET</p>
               <h2 id="cta-heading" class="seo-section-heading">Surveiller automatiquement votre portefeuille d'établissements ICPE</h2>
-              <p>Consultez la carte interactive sur le site vitrine ou transmettez votre liste de SIRET pour tester la détection des arrêtés et le suivi des échéances.</p>
+              <p>Ouvrez un espace gratuit jusqu'à 5 SIRET (alertes hebdomadaires, exports CSV et diagnostic CSV agrégé), ou demandez un cadrage sur votre portefeuille.</p>
             </div>
             <div class="seo-cta-actions">
-              <a class="btn-primary" href="/?from=barometre#audit-request-box">Tester sur une liste de SIRET</a>
-              <a class="btn-secondary" href="/?tab=map#sandbox">Explorer la carte interactive</a>
+              <a class="btn-primary" href="https://app.vigilsite.com/connexion?source=barometre">Ouvrir un espace gratuit (5 SIRET)</a>
+              <a class="btn-secondary" href="/?from=barometre#audit-request-box">Voir les tarifs ou demander un cadrage</a>
             </div>
           </div>
         </div>
@@ -626,6 +637,8 @@
             class="footer-directory"
             aria-label="Navigation et informations réglementaires"
           >
+            <a href="/fr/tarifs/">Tarifs</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/icpe/">Observatoire</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
@@ -639,6 +652,10 @@
             <a href="/fr/api/">API</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/mcp/">MCP</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/mentions-legales">Mentions légales</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/conditions">Conditions</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/confidentialite">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>

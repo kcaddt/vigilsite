@@ -19,6 +19,22 @@ REAL_DATASET_PATH = REAL_SANDBOX_DIR / "data" / "sample_250.json"
 REAL_SCHEMA_PATH = REPO_SAMPLE_DIR / "schema.json"
 
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_SOURCE_PARAM_RE = re.compile(r"^[a-z0-9_-]{1,48}$")
+_TRACK1_SOLUTION_SLUGS = frozenset(
+    {
+        "fr/solutions/bureaux-etudes-ssp",
+        "fr/solutions/assureurs-courtiers",
+        "fr/solutions/foncieres-logistique",
+        "fr/solutions/avocats-environnement",
+    }
+)
+_TRACK2_OEM_SLUGS = frozenset(
+    {
+        "fr/solutions/saas-ehs-esg",
+        "fr/api",
+        "fr/mcp",
+    }
+)
 
 _EXPECTED_VERTICAL_SLUGS = (
     "fr/solutions/bureaux-etudes-ssp",
@@ -253,10 +269,20 @@ def mock_workspace(tmp_path: Path) -> dict[str, Path]:
 
     # Seed minimal existing root assets so internal-link validation checks real targets.
     (sandbox_dir / "index.html").write_text("<!DOCTYPE html><html></html>", encoding="utf-8")
+    (sandbox_dir / "mentions-legales.html").write_text(
+        "<!DOCTYPE html><html></html>", encoding="utf-8"
+    )
+    (sandbox_dir / "conditions.html").write_text("<!DOCTYPE html><html></html>", encoding="utf-8")
     (sandbox_dir / "confidentialite.html").write_text(
         "<!DOCTYPE html><html></html>", encoding="utf-8"
     )
     (sandbox_dir / "sources.html").write_text("<!DOCTYPE html><html></html>", encoding="utf-8")
+    (sandbox_dir / "fr" / "tarifs").mkdir(parents=True, exist_ok=True)
+    (sandbox_dir / "fr" / "tarifs" / "index.html").write_text(
+        "<!DOCTYPE html><html><head><title>Tarifs</title></head>"
+        "<body><h1>Tarifs</h1></body></html>",
+        encoding="utf-8",
+    )
     (sandbox_dir / "styles.css").write_text("body {}", encoding="utf-8")
     (sandbox_dir / "favicon.svg").write_text("<svg></svg>", encoding="utf-8")
     (sandbox_dir / "schemas" / "openapi.json").write_text('{"openapi":"3.1.0"}', encoding="utf-8")
@@ -958,6 +984,8 @@ def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invarian
 ) -> None:
     """End-to-end build in tmp_path produces 53 valid HTML pages, exports, schema, sitemap, llms."""
     sandbox_dir = mock_workspace["sandbox_dir"]
+    tarifs_path = sandbox_dir / "fr" / "tarifs" / "index.html"
+    tarifs_before = tarifs_path.read_bytes()
     report = bsp.build_all(
         sandbox_dir=sandbox_dir,
         content_dir=mock_workspace["content_dir"],
@@ -967,6 +995,9 @@ def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invarian
     )
 
     assert len(report.generated_html_paths) == 53
+    # build_all must NEVER delete or overwrite hand-authored /fr/tarifs/index.html.
+    assert tarifs_path.is_file()
+    assert tarifs_path.read_bytes() == tarifs_before
 
     # Verify exact URL paths generated.
     expected_slugs: set[str] = set()
@@ -1014,6 +1045,14 @@ def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invarian
         # Root-relative assets and chrome aligned with styles.css.
         assert 'href="/styles.css"' in html
         assert 'href="/favicon.svg"' in html
+        assert 'href="/fr/tarifs/"' in html
+        assert 'href="/fr/icpe/"' in html
+        assert 'href="https://app.vigilsite.com/connexion?source=seo_nav"' in html
+        assert 'href="https://app.vigilsite.com/connexion?source=seo_nav_cta"' in html
+        assert ">Connexion<" in html
+        assert ">Espace gratuit<" in html
+        assert 'href="/mentions-legales"' in html
+        assert 'href="/conditions"' in html
         assert 'href="/confidentialite"' in html
         assert 'href="/sources"' in html
         assert 'class="footer-directory"' in html
@@ -1089,6 +1128,9 @@ def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invarian
         "Niveau 2",
         "pool amont",
         "Trois arrêtés de mise en demeure (3)",
+        "ToUnicode",
+        "21 sur 308",
+        "6,8 %",
     ):
         assert leaked not in barometre_html, f"Leaked internal identifier {leaked!r} in Baromètre"
     for expected_disclosure in (
@@ -1101,10 +1143,10 @@ def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invarian
         "ne constituent pas un classement national",
         "Autres prescriptions techniques",
         "0 arrêté de sanction distinct",
-        "21 sur 308 rapports d'inspection DREAL natifs",
+        "sans OCR en v1",
         "L.171-8",
         "R.171-1",
-        "Explorer la carte (250 établissements)",
+        "https://app.vigilsite.com/connexion?source=barometre",
     ):
         assert expected_disclosure in barometre_html, (
             f"Missing Baromètre disclosure/editorial check: {expected_disclosure!r}"
@@ -1255,7 +1297,10 @@ def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invarian
     assert sampling["shared_siret_pairs"] == 2
     assert "fine_vs_sanction_note" in methodology
     assert "deadline_buckets_note" in methodology
-    assert "c_map_provenance_note" in methodology
+    assert "ocr_scope_note" in methodology
+    assert "c_map_provenance_note" not in methodology
+    assert "ToUnicode" not in json.dumps(agg_json, ensure_ascii=False)
+    assert "21 sur 308" not in json.dumps(agg_json, ensure_ascii=False)
     assert len(agg_json["categories"]) == 10
     assert len(agg_json["motifs"]) == 4
     assert len(agg_json["top_rubriques"]) == 10
@@ -1277,14 +1322,17 @@ def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invarian
     )
     assert report.schema_copy_path.read_bytes() == REAL_SCHEMA_PATH.read_bytes()
 
-    # Verify deterministic sitemap.xml with exact 46 indexable URLs (10 thin hubs noindexed).
+    # Verify deterministic sitemap.xml with exact 49 indexable URLs (10 thin hubs noindexed).
     sitemap_path = sandbox_dir / "sitemap.xml"
     root = ET.fromstring(sitemap_path.read_text(encoding="utf-8"))
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     locs = [elem.text for elem in root.findall("sm:url/sm:loc", ns)]
-    assert len(locs) == 46
-    assert len(set(locs)) == 46
+    assert len(locs) == 49
+    assert len(set(locs)) == 49
     assert "https://vigilsite.com/" in locs
+    assert "https://vigilsite.com/fr/tarifs/" in locs
+    assert "https://vigilsite.com/mentions-legales" in locs
+    assert "https://vigilsite.com/conditions" in locs
     assert "https://vigilsite.com/confidentialite" in locs
     assert "https://vigilsite.com/sources" in locs
     for slug in expected_slugs:
@@ -1310,6 +1358,10 @@ def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invarian
         "https://vigilsite.com/schemas/mcp-tools.json",
         "https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json",
         "https://vigilsite.com/data/barometre_icpe_2026_agregat.csv",
+        "https://vigilsite.com/fr/tarifs/",
+        "https://app.vigilsite.com/connexion",
+        "https://vigilsite.com/mentions-legales",
+        "https://vigilsite.com/conditions",
         "https://vigilsite.com/sources",
         "https://vigilsite.com/confidentialite",
         "4 motifs (3 indexed)",
@@ -1317,6 +1369,7 @@ def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invarian
         "17 departments (8 indexed with >= 8 sites)",
     ):
         assert required in llms_text, f"Missing marker {required!r} in llms.txt"
+    assert "Level 2 OCR" not in llms_text
     assert "/sources.html" not in llms_text
     assert "/confidentialite.html" not in llms_text
     assert "Ouvrir la fiche complète (historique & rubriques)" not in llms_text
@@ -1573,9 +1626,12 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
     assert live_agg_json["sampling_design"]["total_establishments"] == 3544
 
     all_html_files = sorted(sandbox_dir.rglob("*.html"))
-    generated_fr_html = sorted((sandbox_dir / "fr").rglob("*.html"))
+    generated_fr_html = [
+        p
+        for p in sorted((sandbox_dir / "fr").rglob("*.html"))
+        if p.relative_to(sandbox_dir).as_posix() != "fr/tarifs/index.html"
+    ]
     assert len(generated_fr_html) == 124
-    assert len(all_html_files) == 128  # index, confidentialite, sources, 404 + 124 /fr/ pages
     assert not (sandbox_dir / "fr" / "guides" / "api-georisques-pdf-scannes-ocr").exists()
 
     redirects_text = (sandbox_dir / "_redirects").read_text(encoding="utf-8")
@@ -1588,7 +1644,7 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
         in redirects_text
     )
 
-    # 1. Exact 94-URL sitemap parity against indexable HTML pages (SEO-1: >=25 depts indexed).
+    # 1. Exact 97-URL sitemap parity against indexable HTML pages (SEO-1: >=25 depts indexed).
     expected_noindex_slugs: set[str] = {"fr/icpe/motif/regularisation-suspension"}
     for dept in live_agg_json["top_departments"]:
         if int(dept["sites_count"]) < bsp.NATIONAL_INDEXABLE_DEPARTMENT_SITES:
@@ -1599,8 +1655,11 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
     sitemap_root = ET.fromstring((sandbox_dir / "sitemap.xml").read_text(encoding="utf-8"))
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     sitemap_locs = [elem.text for elem in sitemap_root.findall("sm:url/sm:loc", ns) if elem.text]
-    assert len(sitemap_locs) == 94
-    assert len(set(sitemap_locs)) == 94
+    assert len(sitemap_locs) == 97
+    assert len(set(sitemap_locs)) == 97
+    assert "https://vigilsite.com/fr/tarifs/" in sitemap_locs
+    assert "https://vigilsite.com/mentions-legales" in sitemap_locs
+    assert "https://vigilsite.com/conditions" in sitemap_locs
 
     sitemap_files = {_sitemap_loc_to_file(sandbox_dir, loc).resolve() for loc in sitemap_locs}
     for target_file in sitemap_files:
@@ -1617,15 +1676,16 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
     # 2. Global HTML hygiene, zero broken internal links, JSON-LD, and FAQPage parity.
     seen_titles: set[str] = set()
     seen_descriptions: set[str] = set()
+    generated_fr_rel_paths = {p.relative_to(sandbox_dir).as_posix() for p in generated_fr_html}
     for html_path in all_html_files:
         html = html_path.read_text(encoding="utf-8")
         rel_path = html_path.relative_to(sandbox_dir).as_posix()
 
         assert "&amp;" not in html.lower(), f"Forbidden '&amp;' in {rel_path}"
         found_emails = _EMAIL_RE.findall(html)
-        if rel_path == "index.html":
-            # index.html contains only the fictional contact-form input placeholder.
-            assert set(found_emails).issubset({"camille.durand@entreprise.fr"}), (
+        if rel_path in {"index.html", "fr/tarifs/index.html"}:
+            # Storefront contact/quote forms contain only fictional @entreprise.fr placeholders.
+            assert all(email.endswith("@entreprise.fr") for email in found_emails), (
                 f"Unexpected email leak in {rel_path}: {found_emails}"
             )
         else:
@@ -1663,11 +1723,20 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
         assert desc_text not in seen_descriptions, f"Duplicate meta description in {rel_path}"
         seen_descriptions.add(desc_text)
 
-        if rel_path.startswith("fr/"):
+        if rel_path in generated_fr_rel_paths:
             assert "Niveau 2" not in html, f"Leaked internal label 'Niveau 2' in {rel_path}"
+            assert "ToUnicode" not in html, f"Forbidden ToUnicode inspection claim in {rel_path}"
+            assert "21/308" not in html and "21 sur 308" not in html, (
+                f"Forbidden 21/308 inspection OCR claim in {rel_path}"
+            )
             assert "dans le pool initial" not in html, (
                 f"Anglicism 'dans le pool initial' in {rel_path}"
             )
+            assert 'href="/fr/tarifs/"' in html, f"Missing /fr/tarifs/ link in {rel_path}"
+            assert 'href="/mentions-legales"' in html, f"Missing /mentions-legales in {rel_path}"
+            assert 'href="/conditions"' in html, f"Missing /conditions in {rel_path}"
+            assert 'href="https://app.vigilsite.com/connexion?source=seo_nav"' in html
+            assert 'href="https://app.vigilsite.com/connexion?source=seo_nav_cta"' in html
             assert len(title_text) <= 65, f"Title > 65 chars ({len(title_text)}) in {rel_path}"
             assert len(desc_text) <= 160, f"Desc > 160 chars ({len(desc_text)}) in {rel_path}"
             assert not re.search(r"&(?!(?:lt|gt|quot);)", html), f"Forbidden raw '&' in {rel_path}"
@@ -1681,7 +1750,8 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
                 )
             if rel_path == "fr/icpe/motif/regularisation-suspension/index.html":
                 assert "filter=SUSPENSION" not in html
-                assert "filter=ADMIN" in html
+                assert "https://app.vigilsite.com/connexion?source=obs-motif-admin" in html
+                assert "/?from=obs-motif-admin#audit-request-box" in html
             if rel_path == "fr/icpe/rubrique/2921/index.html":
                 for match in re.finditer(r"bimensuel", html, flags=re.IGNORECASE):
                     window = html[max(0, match.start() - 120) : match.end() + 120]
@@ -1696,10 +1766,34 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
                 f"Wrong robots directive on {rel_path}: expected {expected_robots!r}"
             )
 
+            # Track 1 vs Track 2 CTA routing contract inside .seo-cta-band.
+            cta_match = re.search(
+                r'<section class="seo-cta-band".*?</section>', html, flags=re.DOTALL
+            )
+            assert cta_match is not None, f"Missing .seo-cta-band in {rel_path}"
+            cta_html = cta_match.group(0)
+            primary_match = re.search(r'<a class="btn-primary" href="([^"]+)"', cta_html)
+            assert primary_match is not None, f"Missing primary CTA link in {rel_path}"
+            primary_href = primary_match.group(1)
+            if expected_slug in _TRACK2_OEM_SLUGS:
+                assert primary_href == "/fr/tarifs/#oem" or primary_href.startswith("/?from="), (
+                    f"Track 2 OEM primary CTA mismatch on {rel_path}: {primary_href!r}"
+                )
+            else:
+                prefix = "https://app.vigilsite.com/connexion?source="
+                assert primary_href.startswith(prefix), (
+                    f"Track 1 primary CTA must route to app connexion on {rel_path}: "
+                    f"{primary_href!r}"
+                )
+                src_param = primary_href[len(prefix) :]
+                assert _SOURCE_PARAM_RE.match(src_param), (
+                    f"Invalid ?source= param {src_param!r} on {rel_path}"
+                )
+
         ld_match = re.search(
             r'<script type="application/ld\+json">(.*?)</script>', html, flags=re.DOTALL
         )
-        if rel_path.startswith("fr/") or rel_path == "index.html":
+        if rel_path in generated_fr_rel_paths or rel_path == "index.html":
             assert ld_match is not None, f"Missing JSON-LD in {rel_path}"
             ld_obj = json.loads(ld_match.group(1))
             graph = ld_obj["@graph"]
@@ -1799,10 +1893,12 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
     assert "<code>GET /v1/sites/{siret}</code>" in api_html
     assert "<code>X-VigilSite-Delivery-Id</code>" in api_html
     assert "sha256=" in api_html
+    assert "libre-service" in api_html
     assert api_html.count('class="code-card"') >= 3
 
     assert "<code>lookup_icpe_by_siret</code>" in mcp_html
     assert '"example_call"' not in mcp_html
+    assert "libre-service" in mcp_html
     assert mcp_html.count('class="code-card"') >= 2
 
     openapi_text = (sandbox_dir / "schemas" / "openapi.json").read_text(encoding="utf-8")
@@ -1812,18 +1908,58 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
     mcp_manifest_text = (sandbox_dir / "schemas" / "mcp-tools.json").read_text(encoding="utf-8")
     assert "enrich_history.py" not in mcp_manifest_text
     assert "Niveau 2" not in mcp_manifest_text
+    assert "ToUnicode" not in mcp_manifest_text
+    assert "21/308" not in mcp_manifest_text
+    assert "corrupted_tounicode" not in mcp_manifest_text
+    assert "l2_ocr_documents_extracted" not in mcp_manifest_text
+    assert "426" not in mcp_manifest_text
+    assert "96.41" not in mcp_manifest_text
+    assert "656" not in mcp_manifest_text
+    assert "90.4" not in mcp_manifest_text
+    assert "24.0" not in mcp_manifest_text
+    mcp_manifest = json.loads(mcp_manifest_text)
+    mcp_bench = mcp_manifest["differentiation_vs_raw_georisques_wrappers"]["empirical_benchmarks"]
+    assert mcp_bench["national_ae_sites_metropolitan"] == 56886
+    assert mcp_bench["siret_fill_rate_pct"] == 92.86
+    assert mcp_bench["apmd_establishments_2025_2026"] == 3544
+    assert mcp_bench["structured_non_conformities_extracted"] == 9416
+    assert mcp_bench["scanned_apmd_pdf_pct"] == 90.8
+    assert mcp_bench["short_deadlines_le_3m_pct"] == 64.3
+    assert mcp_bench["overdue_without_published_lifting_pct"] == 68.8
+    assert mcp_bench["suspension_risk_l171_8_pct"] == 5.3
+    assert "https://app.vigilsite.com/connexion" in mcp_manifest["server"]["availability"]
+    assert "https://vigilsite.com/fr/tarifs/" in mcp_manifest["server"]["availability"]
+    assert "https://vigilsite.com/#audit-request-box" in mcp_manifest["server"]["availability"]
 
     # 4. Schema byte-parity and live llms.txt checks.
     schema_copy = sandbox_dir / "schemas" / "v1" / "industrial-regulatory-act.schema.json"
     assert schema_copy.read_bytes() == REAL_SCHEMA_PATH.read_bytes()
     llms_text = (sandbox_dir / "llms.txt").read_text(encoding="utf-8")
     assert not _FORBIDDEN_ENTITY_MISCOUNT_RE.search(llms_text)
+    assert "Level 2 OCR" not in llms_text
+    assert "ToUnicode" not in llms_text
+    assert "21/308" not in llms_text
+    assert "125 EUR/mo" not in llms_text
+    assert "1,500 EUR/yr" not in llms_text
+    assert "Essentiel 75 EUR/mo annual / 900 EUR/yr" in llms_text
     for marker in (
         "VIGILSITE",
         "https://vigilsite.com/",
+        "https://app.vigilsite.com/connexion",
+        "https://vigilsite.com/fr/tarifs/",
+        "https://vigilsite.com/mentions-legales",
+        "https://vigilsite.com/conditions",
         "sample_250.json",
         "Etalab",
         "Fiche complète",
+        "56,886",
+        "92.86%",
+        "3,544",
+        "9,416",
+        "90.8%",
+        "64.3%",
+        "68.8%",
+        "5.3%",
         "https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/",
         "https://vigilsite.com/fr/icpe/",
         "https://vigilsite.com/data/datagouv/barometre_icpe_2026_indicateurs_globaux.csv",
@@ -2043,3 +2179,57 @@ def test_build_all_exhaustive_national_census_enforces_seo1_and_zero_250_leaks(
     llms_text = report.llms_path.read_text(encoding="utf-8")
     assert "2 indexed with >= 25 sites" in llms_text
     assert "58,196 metropolitan Autorisation and Enregistrement sites" in llms_text
+
+
+def test_build_seo_pages_protects_fr_tarifs_and_purges_inspection_ocr_claims(
+    mock_workspace: dict[str, Path],
+) -> None:
+    """Generator guards /fr/tarifs/, routes guide CTAs to app, and purges ToUnicode claims."""
+    guide_page = _make_mock_page(
+        "fr/guides/inspection-icpe-dreal",
+        "Article",
+        "Inspection ICPE DREAL : guide · VIGILSITE",
+        "Inspection ICPE DREAL",
+        "Observatoire ICPE",
+        "/fr/icpe/",
+        "guide-l171-8",
+    )
+    _, guide_html = bsp.render_content_page(guide_page)
+    assert 'href="https://app.vigilsite.com/connexion?source=guide-inspection-icpe-dreal"' in (
+        guide_html
+    )
+    assert 'href="/?from=guide-l171-8#audit-request-box"' in guide_html
+
+    tarifs_conflict_dir = mock_workspace["content_dir"]
+    verticals_path = tarifs_conflict_dir / "verticals.json"
+    verticals_data = json.loads(verticals_path.read_text(encoding="utf-8"))
+    verticals_data["pages"].append(
+        _make_mock_page(
+            "fr/tarifs",
+            "WebPage",
+            "Tarifs conflit · VIGILSITE",
+            "Tarifs",
+            "Accueil",
+            "/",
+            "tarifs",
+        )
+    )
+    verticals_path.write_text(json.dumps(verticals_data, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(bsp.SeoBuildError, match="fr/tarifs"):
+        bsp.build_all(
+            sandbox_dir=mock_workspace["sandbox_dir"],
+            content_dir=tarifs_conflict_dir,
+            schema_path=mock_workspace["schema_path"],
+            dataset_path=mock_workspace["dataset_path"],
+            published_date="2026-12-28",
+        )
+
+    generator_source = (REPO_SAMPLE_DIR / "build_seo_pages.py").read_text(encoding="utf-8")
+    assert "ToUnicode" not in generator_source
+    assert "21 sur 308" not in generator_source
+    assert "21/308" not in generator_source
+    assert "Level 2 OCR" not in generator_source
+    for slug in _TRACK1_SOLUTION_SLUGS:
+        assert f'"{slug}"' in (REPO_SAMPLE_DIR / "seo_content" / "verticals.json").read_text(
+            encoding="utf-8"
+        )

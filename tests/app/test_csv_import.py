@@ -289,3 +289,34 @@ class TestCsvPreviewClassificationAndAtomicConfirm:
             "0003800001",
             "0003800002",
         }
+
+    def test_free_diagnostic_available_on_free_tier_and_suppresses_risk_below_k10(
+        self, catalog: FakeCatalogRepository
+    ) -> None:
+        """Free diagnostic runs read-only on Free workspaces and enforces k >= 10."""
+        tenant = FakeTenantRepository()
+        ctx_free = _seed_ctx(tenant, "ws-free-diag", tier="free", siret_limit=5, member_limit=1)
+        svc = CsvImportService(tenant, catalog)
+
+        report = svc.diagnostic_free_text(
+            ctx_free,
+            text="89058387500020\n31963279099999\nBAD\n99999999900099\n",
+            filename="free_diag.csv",
+        )
+        assert report.filename == "free_diag.csv"
+        assert report.total_rows == 4
+        assert report.valid_sirets_count == 3
+        assert report.matched_icpe_count == 2
+        assert report.hq_siren_detected_count == 1
+        assert report.invalid_count == 1
+        assert report.unknown_count == 1
+        assert report.risk_suppressed_below_min_batch is True
+        assert report.apmd_active_count is None
+        assert report.overdue_count is None
+        assert report.suspension_risk_count is None
+        assert report.lifted_count is None
+        assert tenant.count_watchlist("ws-free-diag") == 0
+
+        susp_ctx = _seed_ctx(tenant, "ws-susp-diag", tier="free", siret_limit=5, status="suspended")
+        with pytest.raises(WorkspaceSuspendedError):
+            svc.diagnostic_free_upload(susp_ctx, filename="s.csv", raw_bytes=b"89058387500020\n")

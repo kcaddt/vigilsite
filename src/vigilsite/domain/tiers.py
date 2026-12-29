@@ -50,6 +50,7 @@ class TierSpec(BaseModel):
     supports_siret_addon_packs: bool = False
     addon_pack_siret_step: int | None = None
     addon_pack_monthly_eur_ht: int | None = None
+    addon_pack_monthly_billing_eur_ht: int | None = None
     addon_pack_max_siret: int | None = None
 
 
@@ -100,7 +101,7 @@ TIER_SPECS: Final[dict[TierCode, TierSpec]] = {
         annual_monthly_equiv_eur_ht=75,
         annual_total_eur_ht=900,
         annual_savings_eur_ht=180,
-        default_gate_j90_qualified=False,
+        default_gate_j90_qualified=True,
     ),
     "portfolio": TierSpec(
         code="portfolio",
@@ -124,6 +125,7 @@ TIER_SPECS: Final[dict[TierCode, TierSpec]] = {
         supports_siret_addon_packs=True,
         addon_pack_siret_step=50,
         addon_pack_monthly_eur_ht=50,
+        addon_pack_monthly_billing_eur_ht=60,
         addon_pack_max_siret=250,
     ),
     "enterprise": TierSpec(

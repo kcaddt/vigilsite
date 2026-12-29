@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 import re
 import secrets
+import unicodedata
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Final
@@ -32,6 +33,7 @@ from vigilsite.domain.models import (
     SwapEvent,
     WatchlistEntry,
 )
+from vigilsite.domain.models import CatalogSearchHit as CatalogSearchHit
 from vigilsite.domain.tiers import (
     QUOTA_ALERT_THRESHOLD_RATIO,
     SWAP_WINDOW_DAYS,
@@ -104,6 +106,39 @@ _URGENCY_RANK: Final[dict[EnforcementStatusCode, int]] = {
     "LIFTED": 3,
     "NONE": 4,
 }
+CATEGORY_LABELS_FR: Final[dict[str, str]] = {
+    "FIRE_SAFETY_SPRINKLER": "Sécurité incendie et extinction",
+    "RETENTION_CONTAINMENT": "Rétention et confinement",
+    "WATER_DISCHARGE_VLE": "Rejets aqueux et eaux",
+    "AIR_EMISSIONS_VLE": "Émissions atmosphériques",
+    "WASTE_MANAGEMENT": "Gestion des déchets",
+    "UNLABELED_OR_ILLEGAL_STORAGE": "État des stocks et entreposage",
+    "ADMINISTRATIVE_DECLARATION": "Obligations déclaratives",
+    "NOISE_NUISANCE": "Bruit et nuisances sonores",
+    "NOISE_VIBRATION": "Bruit et vibrations",
+    "PFAS_HAZARDOUS_SUBSTANCES": "Substances PFAS et produits dangereux",
+    "ATEX_ELECTRICAL": "Installations électriques et ATEX",
+    "SOIL_GROUNDWATER": "Sols et eaux souterraines",
+    "OTHER": "Prescriptions techniques ICPE",
+}
+REGIME_LABELS_FR: Final[dict[str, str]] = {
+    "AUTORISATION": "Autorisation",
+    "ENREGISTREMENT": "Enregistrement",
+    "DECLARATION": "Déclaration",
+    "DECLARATION_CONTROLE": "Déclaration avec contrôle",
+}
+SEVESO_LABELS_FR: Final[dict[str, str]] = {
+    "SEUIL_HAUT": "Seveso seuil haut",
+    "SEUIL_BAS": "Seveso seuil bas",
+    "NON_SEVESO": "Non Seveso",
+}
+STATUS_LABELS_FR: Final[dict[EnforcementStatusCode, str]] = {
+    "OVERDUE": "Échéance dépassée (sans levée publiée)",
+    "OPEN": "En cours (sans levée publiée)",
+    "LIFTED": "Levée publiée",
+    "SANCTIONED": "Sanction publiée",
+    "NONE": "Aucune APMD publiée",
+}
 
 
 class PortfolioKpis(BaseModel):
@@ -171,15 +206,6 @@ class PortfolioView(BaseModel):
     def typo_grace_available(self) -> bool:
         """Convenience accessor mirroring ``swap_status.typo_grace_available``."""
         return self.swap_status.typo_grace_available
-
-
-class CatalogSearchHit(BaseModel):
-    """Catalog search hit annotated with workspace watch status."""
-
-    model_config = ConfigDict(frozen=True)
-
-    site: SiteSummary
-    is_watched: bool
 
 
 class CatalogSearchResult(BaseModel):
@@ -307,30 +333,102 @@ def _contains_siret(text: str) -> bool:
     return any(pattern.search(text) is not None for pattern in _SIRET_IN_TEXT_PATTERNS)
 
 
+def _fold_text(value: str) -> str:
+    """Lowercase and strip combining diacritics for accent-tolerant French search."""
+    decomposed = unicodedata.normalize("NFKD", value)
+    without_marks = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return without_marks.casefold()
+
+
+def _category_label_fr(code: str) -> str:
+    """Return French display label for a non-conformity category code."""
+    if not code:
+        return ""
+    return CATEGORY_LABELS_FR.get(code.strip().upper(), code)
+
+
+def _regime_label_fr(code: str) -> str:
+    """Return French display label for an ICPE classification regime."""
+    if not code:
+        return ""
+    return REGIME_LABELS_FR.get(code.strip().upper(), code)
+
+
+def _seveso_label_fr(code: str) -> str:
+    """Return French display label for a Seveso threshold classification."""
+    if not code:
+        return ""
+    return SEVESO_LABELS_FR.get(code.strip().upper(), code)
+
+
+def _status_label_fr(status_code: EnforcementStatusCode, raw_label: str) -> str:
+    """Return French display label for an enforcement status."""
+    return raw_label or STATUS_LABELS_FR.get(status_code, status_code)
+
+
+def _mask_unwatched_site(site: SiteSummary) -> SiteSummary:
+    """Strip sensitive enforcement and PDF metadata for unwatched catalog hits (P0-7)."""
+    return site.model_copy(
+        update={
+            "status_code": "NONE",
+            "status_label": "",
+            "primary_category": "",
+            "deadline_date": None,
+            "suspension_risk": False,
+            "pdf_url": None,
+            "pdf_doc_id": None,
+            "pdf_gcs_object": None,
+            "pdf_pages": None,
+            "is_scanned": False,
+            "act_date": None,
+        }
+    )
+
+
+def _build_search_hit(site: SiteSummary, watched_ids: set[str]) -> CatalogSearchHit:
+    """Build a search hit masking enforcement details whenever the site is unwatched."""
+    if site.site_id in watched_ids:
+        return CatalogSearchHit(site=site, is_watched=True, status_masked=False)
+    return CatalogSearchHit(
+        site=_mask_unwatched_site(site),
+        is_watched=False,
+        status_masked=True,
+    )
+
+
 def _matches_site_query(site: SiteSummary, cleaned_query: str) -> bool:
-    """Match a watched site against a normalized search query."""
+    """Match a watched site against a normalized search query (including French labels)."""
     if not cleaned_query:
         return True
-    q_lower = cleaned_query.casefold()
-    q_compact = re.sub(r"[\s.\-]+", "", q_lower)
+    q_folded = _fold_text(cleaned_query)
+    q_compact = re.sub(r"[\s.\-]+", "", q_folded)
     if len(q_compact) >= 2:
         if (site.siret and q_compact in site.siret) or q_compact in site.site_id.casefold():
             return True
-    haystack = " ".join(
-        (
-            site.name,
-            site.siret or "",
-            site.siren or "",
-            site.site_id,
-            site.city,
-            site.dept,
-            site.primary_category,
-            site.dreal,
-            site.seveso,
-            "ied" if site.is_ied else "",
+    haystack = _fold_text(
+        " ".join(
+            (
+                site.name,
+                site.siret or "",
+                site.siren or "",
+                site.site_id,
+                site.city,
+                site.dept,
+                site.primary_category,
+                _category_label_fr(site.primary_category),
+                site.regime,
+                _regime_label_fr(site.regime),
+                site.dreal,
+                site.seveso,
+                _seveso_label_fr(site.seveso),
+                site.status_code,
+                _status_label_fr(site.status_code, site.status_label),
+                "directive ied" if site.is_ied else "",
+                "suspension l.171-8" if site.suspension_risk else "",
+            )
         )
-    ).casefold()
-    return q_lower in haystack
+    )
+    return q_folded in haystack
 
 
 def _sort_sites(sites: list[SiteSummary], sort_by: str) -> list[SiteSummary]:
@@ -496,6 +594,7 @@ class PortfolioService:
         site_id: str,
         *,
         now: datetime | None = None,
+        require_watched: bool = False,
     ) -> tuple[SiteDossier, bool, bool]:
         """Load a pre-indexed DREAL site dossier annotated for the caller's workspace.
 
@@ -503,6 +602,8 @@ class PortfolioService:
             ctx: Authenticated caller context.
             site_id: Validated ICPE establishment identifier.
             now: Optional UTC timestamp for typo-grace eligibility calculation.
+            require_watched: When True, raise ``ForbiddenError`` if the site is
+                not currently in the caller workspace's watchlist (P0-7).
 
         Returns:
             Tuple of ``(dossier, is_watched_in_workspace, eligible_for_typo_grace)``.
@@ -511,6 +612,7 @@ class PortfolioService:
             WorkspaceSuspendedError: If the caller's workspace is suspended.
             ValidationError: If ``site_id`` has invalid syntax.
             NotFoundError: If ``site_id`` does not exist in the catalog.
+            ForbiddenError: If ``require_watched`` is True and site is unwatched.
         """
         workspace_id, _ = _require_active_workspace(ctx)
         validated_id = _validate_site_id(site_id)
@@ -522,6 +624,12 @@ class PortfolioService:
 
         entry = self._tenant_repo.get_watchlist_entry(workspace_id, validated_id)
         if entry is None:
+            if require_watched:
+                msg = (
+                    "Ajoutez cet établissement à votre portefeuille pour accéder "
+                    "à la fiche DREAL complète."
+                )
+                raise ForbiddenError(msg)
             return dossier, False, False
 
         now_utc = _utc_now(now)
@@ -577,15 +685,9 @@ class PortfolioService:
             else:
                 hq_siren = compact_digits[:9]
                 siren_sites = self._catalog_repo.find_sites_by_siren(hq_siren, limit=limit)
-                hq_suggestions = [
-                    CatalogSearchHit(site=site, is_watched=(site.site_id in watched_ids))
-                    for site in siren_sites
-                ]
+                hq_suggestions = [_build_search_hit(site, watched_ids) for site in siren_sites]
 
-        direct_hits = tuple(
-            CatalogSearchHit(site=site, is_watched=(site.site_id in watched_ids))
-            for site in direct_sites
-        )
+        direct_hits = tuple(_build_search_hit(site, watched_ids) for site in direct_sites)
         return CatalogSearchResult(
             query=cleaned_query,
             results=direct_hits,
@@ -731,7 +833,7 @@ class PortfolioService:
                 f"Free workspace reached {new_count}/{ctx.workspace.siret_limit} "
                 "watched SIRET quota threshold."
             ),
-            suggested_tier="essentiel",
+            suggested_tier="portfolio",
             created_at=now_utc,
         )
         self._tenant_repo.create_canary_request(signal)
@@ -898,11 +1000,11 @@ class PortfolioService:
                 site.site_id,
                 site.city,
                 site.dept,
-                site.regime,
-                site.seveso,
+                _regime_label_fr(site.regime),
+                _seveso_label_fr(site.seveso),
                 "OUI" if site.is_ied else "NON",
-                site.status_label or site.status_code,
-                site.primary_category,
+                _status_label_fr(site.status_code, site.status_label),
+                _category_label_fr(site.primary_category),
                 site.deadline_date.isoformat() if site.deadline_date is not None else "",
                 "Citée au PDF" if site.suspension_risk else "Non citée",
                 _format_pdf_url(site.pdf_url),
@@ -960,8 +1062,8 @@ class PortfolioService:
                 item.site_name,
                 item.siret or "",
                 item.dept,
-                item.primary_category,
-                item.status_label or item.status_code,
+                _category_label_fr(item.primary_category),
+                _status_label_fr(item.status_code, item.status_label),
                 "Citée au PDF" if item.suspension_risk else "Non citée",
                 item.referenced_article or "",
                 item.summary,
@@ -1216,24 +1318,29 @@ class PortfolioService:
             return False
         if not query:
             return True
-        q_lower = query.casefold()
-        q_compact = re.sub(r"[\s.\-]+", "", q_lower)
+        q_folded = _fold_text(query)
+        q_compact = re.sub(r"[\s.\-]+", "", q_folded)
         if len(q_compact) >= 2:
             if (entry.siret and q_compact in entry.siret) or q_compact in entry.site_id.casefold():
                 return True
-        haystack = " ".join(
-            (
-                entry.site_name,
-                entry.siret or "",
-                entry.site_id,
-                entry.city,
-                entry.dept,
-                entry.primary_category,
-                entry.summary,
-                entry.referenced_article or "",
+        haystack = _fold_text(
+            " ".join(
+                (
+                    entry.site_name,
+                    entry.siret or "",
+                    entry.site_id,
+                    entry.city,
+                    entry.dept,
+                    entry.primary_category,
+                    _category_label_fr(entry.primary_category),
+                    entry.status_code,
+                    _status_label_fr(entry.status_code, entry.status_label),
+                    entry.summary,
+                    entry.referenced_article or "",
+                )
             )
-        ).casefold()
-        return q_lower in haystack
+        )
+        return q_folded in haystack
 
     def _compute_swap_status(
         self,

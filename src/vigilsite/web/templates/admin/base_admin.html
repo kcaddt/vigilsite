@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token }}">
   <title>{% block admin_doc_title %}Admin fondateur{% endblock %} · VIGILSITE</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/portal.css{% if static_css_v %}?v={{ static_css_v }}{% endif %}">
   <script src="/static/portal.js{% if static_js_v %}?v={{ static_js_v }}{% endif %}" defer></script>
 </head>
@@ -78,7 +79,7 @@
             </div>
             <div class="vs-sync-meta tabular-nums">
               {% if catalog_meta is defined and catalog_meta and catalog_meta.synced_at %}
-                {{ catalog_meta.synced_at.strftime('%d/%m/%Y · %Hh%M UTC') }}
+                {{ catalog_meta.synced_at.strftime('%d/%m/%Y · %Hh%M') }}
               {% elif catalog_meta is defined and catalog_meta and catalog_meta.synced_at_raw %}
                 {{ catalog_meta.synced_at_raw }}
               {% else %}

@@ -6,15 +6,15 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 
 1. **Longitudinal counters and publication-grounded compliance status** (`"Compteurs et statut du site"`): total DREAL inspections (and 2025-2026 activity), published ICPE acts, OCR document count, and verified status (`"En cours"`, `"Échéance dépassée (sans levée publiée)"`, `"Levée publiée"`, or `"Sanction / Astreinte"`).
 2. **Extracted formal notice grounds** (`"Motifs extraits"`): non-conformity categories, referenced articles, compliance deadlines, and suspension risk signals (Article L.171-8 of the French Environmental Code) with exact PDF page citations.
-3. **Reverse-chronological timeline and Level 2 OCR summaries** (`"Historique des contrôles et arrêtés"`): DREAL inspections, formal notices, lifting orders, and sanctions linked directly to official Géorisques HTTPS PDFs.
+3. **Reverse-chronological timeline and enforcement-act OCR** (`"Historique des contrôles et arrêtés"`): structured OCR on 2025-2026 enforcement orders (APMD, lifting orders, sanctions); DREAL inspection reports date-indexed with direct links to official Géorisques HTTPS PDFs (no inspection OCR in v1).
 4. **Authorized ICPE rubriques and quantified capacities** (`"Rubriques et capacités autorisées"`): regime, Seveso tier, national priority flag, and authorized capacities.
 
 ## Empirical Snapshot Metrics (Snapshot: 2026-12-29; APMDs: 2025-01-02 to 2026-12-24)
 
-- **National ICPE census:** 56,886 metropolitan Autorisation and Enregistrement sites indexed from API Géorisques.
+- **National ICPE census:** 56,886 metropolitan Autorisation and Enregistrement sites indexed from API Géorisques (92.86% with valid 14-digit SIRET; 58,160 total catalog sites including DROM-COM). MTE national baselines: 3,821 APMD/year (2024) and 25,920 DREAL inspections (2025).
 - **Exhaustive 2025-2026 APMD cohort:** 3,544 APMD-filtered ICPE establishments (3,370 unique SIRETs, 78 shared SIRET pairs, 84 without SIRET; 2,008 Autorisation, 1,536 Enregistrement; 297 Seveso, 774 IED, 1,217 Priorité nationale) across 96 metropolitan departments.
 - **Scanned PDF barrier:** 3,219/3,544 (90.8%) primary APMD PDFs are scanned images (4.02 mean pages).
-- **Structured findings:** 9,416 extracted non-conformities (2.66/site), 187/3,544 (5.3%) citing L.171-8 suspension risk, 2,438 OVERDUE (68.8%, earliest deadline passed with no lifting order published on Géorisques — not proof of ongoing violation), 460 OPEN (13.0%), 378 LIFTED (10.7%), 268 SANCTIONED.
+- **Structured findings:** 9,416 extracted non-conformities (2.66/site; 64.3% deadlines <= 3 months), 187/3,544 (5.3%) citing L.171-8 II suspension risk, 2,438 OVERDUE (68.8%, earliest deadline passed with no lifting order published on Géorisques — not proof of ongoing violation), 460 OPEN (13.0%), 378 LIFTED (10.7%), 268 SANCTIONED. Scope v1: structured OCR on 2025-2026 enforcement orders (APMD, lifting, sanctions); DREAL inspection reports date-indexed with official Géorisques PDF links (no OCR).
 
 ## Public Sources and Licensing
 
@@ -25,6 +25,8 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 
 ## Interactive Portal and Open Data
 
+- [Authenticated Free Monitoring Portal (Espace gratuit jusqu'à 5 SIRET)](https://app.vigilsite.com/connexion): Self-serve B2B monitoring portal (up to 5 SIRETs, weekly Monday email alerts, CSV exports, and aggregated free CSV diagnostic; corporate email required).
+- [Pricing and Plans — Tarifs VigilSite](https://vigilsite.com/fr/tarifs/): B2B tiers (Gratuit 0 EUR, Essentiel 75 EUR/mo annual / 900 EUR/yr or 90 EUR/mo monthly, Portefeuille 150 EUR/mo / 1,800 EUR/yr, Entreprise 325 EUR/mo / 3,900 EUR/yr, OEM license from 9,000 EUR/yr in CSV/JSON; API/Webhooks/MCP activated on request).
 - [Interactive Portal and Per-SIRET Showcase (250 établissements ICPE)](https://vigilsite.com/): Interactive France map (`"Carte"` with `"Fiche complète"` and `"PDF officiel"` actions), per-SIRET search, multi-SIRET CSV export, and developer previews.
 - [Structured Sample Dataset (250 établissements ICPE, 246 SIRET uniques)](https://vigilsite.com/data/sample_250.json): Full enriched sample JSON (includes public legal-entity names and SIRETs; no extracted emails or phones; 6 sole-proprietor natural-person names redacted — unlike the anonymized aggregates below).
 - [Baromètre national APMD ICPE 2025-2026 (3,544 établissements)](https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/): Exhaustive national study with inline SVG charts, census methodology, and open-data exports.
@@ -65,6 +67,10 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 
 ## Legal and Contact
 
-- [Sources et licence Etalab v2.0](https://vigilsite.com/sources)
+- [Tarifs et offres](https://vigilsite.com/fr/tarifs/)
+- [Espace gratuit (5 SIRET)](https://app.vigilsite.com/connexion)
+- [Mentions légales](https://vigilsite.com/mentions-legales)
+- [Conditions générales d'utilisation](https://vigilsite.com/conditions)
 - [Confidentialité RGPD](https://vigilsite.com/confidentialite)
-- Contact and access requests: https://vigilsite.com/#audit-request-box
+- [Sources et licence Etalab v2.0](https://vigilsite.com/sources)
+- Contact and API/MCP scoping requests: https://vigilsite.com/#audit-request-box

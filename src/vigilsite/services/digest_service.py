@@ -18,6 +18,7 @@ from vigilsite.domain.models import (
     DigestFrequency,
     SiteSummary,
     Workspace,
+    WorkspaceMember,
 )
 from vigilsite.domain.tiers import get_tier_spec
 from vigilsite.exceptions import (
@@ -27,7 +28,7 @@ from vigilsite.exceptions import (
     WorkspaceSuspendedError,
 )
 from vigilsite.repositories.interfaces import CatalogRepository, TenantRepository
-from vigilsite.services.portfolio_service import ACTIVE_ENFORCEMENT_STATUSES
+from vigilsite.services.portfolio_service import ACTIVE_ENFORCEMENT_STATUSES, _sort_sites
 
 ALLOWED_DIGEST_FREQUENCIES: Final[frozenset[str]] = frozenset({"weekly", "daily"})
 MAX_NON_CRITICAL_PREVIEW_SITES: Final[int] = 5
@@ -146,6 +147,100 @@ class DigestService:
         self._tenant_repo = tenant_repo
         self._catalog_repo = catalog_repo
 
+    def _build_digest_bundle(
+        self,
+        workspace: Workspace,
+        *,
+        reference_date: date | None = None,
+    ) -> tuple[DigestPreview, list[WorkspaceMember]]:
+        """Build urgency-sorted digest preview and authorized member list for ``workspace``."""
+        ref_date = reference_date or datetime.now(UTC).date()
+        workspace_id = workspace.workspace_id
+        members = self._tenant_repo.list_workspace_members(workspace_id)
+
+        watchlist_entries = self._tenant_repo.list_watchlist(workspace_id)
+        site_ids = [entry.site_id for entry in watchlist_entries]
+        watched_sites = self._catalog_repo.get_sites_by_ids(site_ids) if site_ids else []
+        deadlines = (
+            self._catalog_repo.list_deadlines_for_sites(site_ids, reference_date=ref_date)
+            if site_ids
+            else []
+        )
+
+        # Sort active and lifted sites by urgency so critical risks always surface first.
+        active_sites = _sort_sites(
+            [s for s in watched_sites if s.status_code in ACTIVE_ENFORCEMENT_STATUSES],
+            "URGENCY",
+        )
+        lifted_sites = _sort_sites(
+            [s for s in watched_sites if s.status_code == "LIFTED"],
+            "URGENCY",
+        )
+        clear_sites = [s for s in watched_sites if s.status_code == "NONE"]
+
+        overdue_count = sum(1 for s in active_sites if s.status_code == "OVERDUE")
+        urgent_30d_count = sum(
+            1
+            for s in active_sites
+            if s.deadline_date is not None and (s.deadline_date - ref_date).days <= 30
+        )
+        suspension_count = sum(1 for s in active_sites if s.suspension_risk)
+
+        highlighted = _sort_sites(
+            _select_highlighted_sites(
+                is_paid=workspace.is_paid,
+                watched_sites=watched_sites,
+                active_sites=active_sites,
+                lifted_sites=lifted_sites,
+                ref_date=ref_date,
+            ),
+            "URGENCY",
+        )
+        highlighted_ids = {s.site_id for s in highlighted}
+
+        preview = DigestPreview(
+            subject_fr=_build_subject_fr(
+                digest_enabled=workspace.digest_enabled,
+                digest_freq=workspace.digest_freq,
+                urgent_30d_count=urgent_30d_count,
+                suspension_risk_count=suspension_count,
+                total_watched=len(watched_sites),
+            ),
+            total_watched=len(watched_sites),
+            active_sites_count=len(active_sites),
+            overdue_count=overdue_count,
+            urgent_30d_count=urgent_30d_count,
+            suspension_risk_count=suspension_count,
+            highlighted_sites=tuple(highlighted),
+            upcoming_deadlines=tuple(deadlines),
+            remaining_active_count=sum(1 for s in active_sites if s.site_id not in highlighted_ids),
+            remaining_lifted_count=sum(1 for s in lifted_sites if s.site_id not in highlighted_ids),
+            remaining_clear_count=len(clear_sites),
+        )
+        return preview, members
+
+    def build_digest_for_workspace(
+        self,
+        workspace: Workspace,
+        *,
+        reference_date: date | None = None,
+    ) -> tuple[DigestPreview, tuple[str, ...]]:
+        """Build urgency-sorted digest preview and canonical recipient emails for dispatch.
+
+        Reusable by both the scheduled digest dispatcher (which needs canonical
+        recipient addresses to deliver emails) and internal preview builders.
+
+        Args:
+            workspace: Target workspace entity.
+            reference_date: Optional UTC/Paris reference date for urgency calculations.
+
+        Returns:
+            Tuple of ``(digest_preview, canonical_recipient_emails)``.
+        """
+        preview, members = self._build_digest_bundle(workspace, reference_date=reference_date)
+        canonical_recipients = tuple(member.email_canonical for member in members)
+        return preview, canonical_recipients
+
     def get_digest_settings(
         self,
         ctx: AuthenticatedContext,
@@ -177,60 +272,9 @@ class DigestService:
         if not workspace.is_active:
             raise WorkspaceSuspendedError(workspace_id)
 
-        ref_date = reference_date or datetime.now(UTC).date()
         tier_spec = get_tier_spec(workspace.tier)
-        members = self._tenant_repo.list_workspace_members(workspace_id)
+        preview, members = self._build_digest_bundle(workspace, reference_date=reference_date)
         masked_recipients = tuple(member.email_masked for member in members)
-
-        watchlist_entries = self._tenant_repo.list_watchlist(workspace_id)
-        site_ids = [entry.site_id for entry in watchlist_entries]
-        watched_sites = self._catalog_repo.get_sites_by_ids(site_ids) if site_ids else []
-        deadlines = (
-            self._catalog_repo.list_deadlines_for_sites(site_ids, reference_date=ref_date)
-            if site_ids
-            else []
-        )
-
-        active_sites = [s for s in watched_sites if s.status_code in ACTIVE_ENFORCEMENT_STATUSES]
-        lifted_sites = [s for s in watched_sites if s.status_code == "LIFTED"]
-        clear_sites = [s for s in watched_sites if s.status_code == "NONE"]
-
-        overdue_count = sum(1 for s in active_sites if s.status_code == "OVERDUE")
-        urgent_30d_count = sum(
-            1
-            for s in active_sites
-            if s.deadline_date is not None and (s.deadline_date - ref_date).days <= 30
-        )
-        suspension_count = sum(1 for s in active_sites if s.suspension_risk)
-
-        highlighted = _select_highlighted_sites(
-            is_paid=workspace.is_paid,
-            watched_sites=watched_sites,
-            active_sites=active_sites,
-            lifted_sites=lifted_sites,
-            ref_date=ref_date,
-        )
-        highlighted_ids = {s.site_id for s in highlighted}
-
-        preview = DigestPreview(
-            subject_fr=_build_subject_fr(
-                digest_enabled=workspace.digest_enabled,
-                digest_freq=workspace.digest_freq,
-                urgent_30d_count=urgent_30d_count,
-                suspension_risk_count=suspension_count,
-                total_watched=len(watched_sites),
-            ),
-            total_watched=len(watched_sites),
-            active_sites_count=len(active_sites),
-            overdue_count=overdue_count,
-            urgent_30d_count=urgent_30d_count,
-            suspension_risk_count=suspension_count,
-            highlighted_sites=tuple(highlighted),
-            upcoming_deadlines=tuple(deadlines),
-            remaining_active_count=sum(1 for s in active_sites if s.site_id not in highlighted_ids),
-            remaining_lifted_count=sum(1 for s in lifted_sites if s.site_id not in highlighted_ids),
-            remaining_clear_count=len(clear_sites),
-        )
 
         return DigestSettingsView(
             workspace_id=workspace_id,

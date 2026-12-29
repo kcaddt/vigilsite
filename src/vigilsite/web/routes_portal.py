@@ -11,14 +11,14 @@ from __future__ import annotations
 import json
 import logging
 import re
-from typing import Annotated, Final, cast
+from typing import Annotated, Final, Literal, cast
 
 from fastapi import APIRouter, Depends, Form, Query, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from vigilsite.domain.models import AuthenticatedContext, DigestFrequency
-from vigilsite.domain.tiers import TIER_SPECS, TierCode
+from vigilsite.domain.tiers import TIER_ORDER, TIER_SPECS, TierCode
 from vigilsite.exceptions import (
     ForbiddenError,
     NotFoundError,
@@ -69,38 +69,65 @@ _ALLOWED_MEMBER_ACTIONS: Final[frozenset[str]] = frozenset(
     {"add", "remove", "replace", "other", ""}
 )
 
-# Static read-only JSON schema preview for `/connecteurs` (never exposes real
-# customer SIRET lists or live API keys pre-GO_GRADUATE).
+# Static read-only JSON schema preview for `/connecteurs` aligned with
+# `sample/sandbox/schemas/openapi.json` (never exposes real customer SIRET lists
+# or live API keys pre-GO_GRADUATE).
 _STATIC_API_PREVIEW_JSON: Final[str] = json.dumps(
     {
-        "schema_version": "1.0",
-        "endpoint": "GET /v1/watchlist/acts",
+        "endpoint": "GET /v1/sites/{siret}",
+        "data": {
+            "country_code": "FR",
+            "regime_framework": "FR_ICPE",
+            "site_id": "0009900001",
+            "siret": "99999999900014",
+            "siren": "999999999",
+            "establishment_name": "EXEMPLE LOGISTIQUE NORD SAS",
+            "location": {
+                "municipality": "Lille",
+                "department": "59",
+            },
+            "classification": {
+                "regime": "AUTORISATION",
+                "seveso_status": "NON_SEVESO",
+                "is_ied": False,
+                "rubriques": ["1510", "2925"],
+            },
+            "act_type": "APMD_FORMAL_NOTICE",
+            "act_date": "2026-10-15",
+            "enforcement_status": {
+                "code": "OPEN",
+                "label_fr": "En cours (sans levée publiée)",
+                "earliest_deadline_date": "2027-01-15",
+            },
+            "financial_exposure": {
+                "suspension_risk": True,
+            },
+            "non_conformities": [
+                {
+                    "category": "FIRE_SAFETY_SPRINKLER",
+                    "severity": "MAJOR",
+                    "compliance_deadline_date": "2027-01-15",
+                    "source_pdf_page": 2,
+                }
+            ],
+            "source_pdf_url": (
+                "https://www.georisques.gouv.fr/webappReport/ws/installations/document/"
+                "EXEMPLE_PDF_DOCUMENT_ID#page=2"
+            ),
+        },
         "meta": {
-            "source": (
-                "Données publiques MTE / DREAL — API Géorisques (Licence Ouverte Etalab v2.0)"
+            "api_version": "v1",
+            "schema_url": (
+                "https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json"
+            ),
+            "source_attribution": (
+                "Données publiques MTE / DREAL et DINUM (Licence Ouverte Etalab v2.0)"
             ),
             "disclaimer": (
-                "Synthèse extraite par OCR : seul l'arrêté préfectoral PDF officiel fait foi."
+                "Synthèse automatisée à titre indicatif : seul l'arrêté PDF officiel "
+                "publié sur georisques.gouv.fr fait foi."
             ),
-            "workspace_scope": "isolated",
         },
-        "items": [
-            {
-                "site_id": "0005501234",
-                "siret": "00000000000000",
-                "establishment_name": "Établissement industriel exemple (schéma v1)",
-                "department": "59",
-                "regime": "AUTORISATION",
-                "seveso": "SEUIL_BAS",
-                "is_ied": True,
-                "enforcement_status": "OVERDUE",
-                "act_date": "2026-04-12",
-                "earliest_deadline_date": "2026-07-12",
-                "suspension_risk_l171_8_ii": True,
-                "primary_category": "FIRE_SAFETY_SPRINKLER",
-                "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/example.pdf#page=2",
-            }
-        ],
     },
     ensure_ascii=False,
     indent=2,
@@ -173,18 +200,37 @@ def _select_recommended_tier(
     current_tier: TierCode,
     reason: str,
     requested_tier: str,
-) -> TierCode:
-    """Select the highlighted Scenario R tier on ``/offres``."""
+) -> TierCode | Literal["pilot_60d"]:
+    """Select the highlighted Scenario R tier on ``/offres`` (anchor: ``portfolio``)."""
     cleaned_tier = requested_tier.strip().lower()
+    if cleaned_tier == "pilot_60d":
+        return "pilot_60d"
     if cleaned_tier in TIER_SPECS and cleaned_tier != "free":
         return cast(TierCode, cleaned_tier)
     if reason == "oem":
         return "oem"
     if reason == "connectors":
         return "enterprise"
-    if reason in {"quota", "swap_cap", "csv_batch", "daily_digest", "daily_alerts", "members"}:
-        return "portfolio" if current_tier == "essentiel" else "essentiel"
+    if current_tier == "portfolio":
+        return "enterprise"
+    if current_tier in {"enterprise", "oem"}:
+        return "oem"
     return "portfolio"
+
+
+def _format_canary_validation_error(exc: ValidationError) -> str:
+    """Return a clear French inline validation message for commercial request forms."""
+    raw = str(exc)
+    if "SIRET" in raw:
+        return (
+            "Pour préserver la confidentialité de vos établissements, n'indiquez pas de "
+            "numéro SIRET à 14 chiffres dans ce formulaire."
+        )
+    if "null bytes" in raw.lower() or "control character" in raw.lower():
+        return "Votre saisie contient des caractères non pris en charge. Vérifiez le texte."
+    if "payload_summary" in raw:
+        return "Votre message dépasse la longueur maximale autorisée."
+    return raw
 
 
 @router.get("/")
@@ -356,12 +402,18 @@ async def get_site_dossier(
     site_id: str,
     ctx: Annotated[AuthenticatedContext, Depends(require_authenticated_member)],
     flash: Annotated[str | None, Query()] = None,
+    return_to: Annotated[str | None, Query()] = None,
 ) -> Response:
-    """Render the full-page DREAL establishment dossier from pre-indexed data."""
+    """Render the full-page DREAL establishment dossier strictly for watched sites."""
     services = get_services(request)
     portfolio_service = get_portfolio_service(request)
 
     dossier, is_watched, eligible_for_typo_grace = portfolio_service.get_site_dossier(ctx, site_id)
+    if not is_watched:
+        # P0-7: prevent Free-tier 5-SIRET bypass via direct /dossier/{site_id} URL access.
+        return RedirectResponse(url="/?flash=dossier_watch_required", status_code=303)
+
+    safe_return_to = _resolve_safe_next_url(return_to)
     flash_msg, flash_tone = resolve_flash_message(flash)
 
     subtitle_loc = f"{dossier.city} ({dossier.dept})" if dossier.city else dossier.dept
@@ -379,6 +431,7 @@ async def get_site_dossier(
             "dossier": dossier,
             "is_watched": is_watched,
             "eligible_for_typo_grace": eligible_for_typo_grace,
+            "return_to": safe_return_to,
         }
     )
     return services.templates.TemplateResponse(
@@ -397,13 +450,20 @@ async def get_mirrored_pdf(
 ) -> Response:
     """Stream an authenticated, private-GCS mirrored official Géorisques PDF.
 
-    Enforces workspace-scoped rate limiting (30 PDFs / 15 min) and resolves
-    the immutable GCS object strictly from the read-only SQLite dossier so
-    user inputs can never forge or traverse GCS paths.
+    Requires ``site_id`` to be watched in the caller's workspace (P0-7) BEFORE
+    resolving SQLite paths or reading GCS, enforces workspace-scoped rate
+    limiting (30 PDFs / 15 min), and resolves the immutable GCS object strictly
+    from the read-only SQLite dossier so user inputs can never traverse paths.
     """
     services = get_services(request)
     if not services.settings.pdf_mirror_enabled:
         raise NotFoundError("Mirrored PDF archive is disabled.")
+
+    # P0-7: verify watchlist membership before touching catalog PDF metadata or GCS.
+    if services.tenant_repo.get_watchlist_entry(ctx.workspace.workspace_id, site_id) is None:
+        raise ForbiddenError(
+            "Ajoutez cet établissement à votre portefeuille pour accéder à l'arrêté PDF."
+        )
 
     enforce_api_rate_limit(
         request,
@@ -449,6 +509,7 @@ async def get_deadlines(
     horizon: Annotated[str, Query()] = "ALL",
     dept: Annotated[str, Query()] = "ALL",
     q: Annotated[str, Query()] = "",
+    flash: Annotated[str | None, Query()] = None,
 ) -> Response:
     """Render compliance deadlines scoped strictly to the caller's workspace."""
     services = get_services(request)
@@ -460,6 +521,7 @@ async def get_deadlines(
 
     normalized_horizon = horizon.strip().upper() or "ALL"
     normalized_dept = dept.strip().upper() or "ALL"
+    flash_msg, flash_tone = resolve_flash_message(flash)
 
     context = build_portal_context(
         request,
@@ -467,6 +529,8 @@ async def get_deadlines(
         active_nav="deadlines",
         page_title="Échéances réglementaires",
         page_subtitle="Calendrier des prescriptions issues des arrêtés de mise en demeure",
+        flash_message=flash_msg,
+        flash_tone=flash_tone,
     )
     context.update(
         {
@@ -659,6 +723,8 @@ async def get_connectors(
         flash_tone=flash_tone,
     )
     context["api_preview_json"] = _STATIC_API_PREVIEW_JSON
+    context["form_error"] = None
+    context["form_values"] = {}
     return services.templates.TemplateResponse(
         request=request,
         name="connectors.html",
@@ -682,28 +748,54 @@ async def post_connectors(
         limit=5,
         window_seconds=900,
     )
+    services = get_services(request)
     portfolio_service = get_portfolio_service(request)
-    clean_mode = _clean_form_text(mode, max_length=120) or "Non précisé"
-    clean_volume = _clean_form_text(volume, max_length=120) or "Non précisé"
-    clean_note = _clean_form_text(tool_note, max_length=1200)
+    form_values = {
+        "mode": mode.strip(),
+        "volume": volume.strip(),
+        "tool_note": tool_note,
+    }
 
-    summary = f"Connecteurs — Mode : {clean_mode} · Volume : {clean_volume}"
-    if clean_note:
-        summary = f"{summary} · Besoin : {clean_note}"
+    try:
+        clean_mode = _clean_form_text(mode, max_length=120) or "Non précisé"
+        clean_volume = _clean_form_text(volume, max_length=120) or "Non précisé"
+        clean_note = _clean_form_text(tool_note, max_length=1200)
 
-    lowered = f"{clean_mode} {clean_volume}".lower()
-    suggested: TierCode = "enterprise"
-    if "oem" in lowered or "500+" in lowered:
-        suggested = "oem"
-    elif "teams" in lowered or "slack" in lowered:
-        suggested = "portfolio"
+        summary = f"Connecteurs — Mode : {clean_mode} · Volume : {clean_volume}"
+        if clean_note:
+            summary = f"{summary} · Besoin : {clean_note}"
 
-    portfolio_service.submit_canary_request(
-        ctx,
-        event_type="API_ACCESS_REQUEST",
-        payload_summary=summary,
-        suggested_tier=suggested,
-    )
+        lowered = f"{clean_mode} {clean_volume}".lower()
+        suggested: TierCode = "enterprise"
+        if "oem" in lowered or "500+" in lowered:
+            suggested = "oem"
+        elif "teams" in lowered or "slack" in lowered:
+            suggested = "portfolio"
+
+        portfolio_service.submit_canary_request(
+            ctx,
+            event_type="API_ACCESS_REQUEST",
+            payload_summary=summary,
+            suggested_tier=suggested,
+        )
+    except ValidationError as exc:
+        context = build_portal_context(
+            request,
+            ctx,
+            active_nav="connectors",
+            page_title="Connecter vos outils",
+            page_subtitle="Alertes Teams / Slack, flux CRM / EHS et accès API / MCP sur cadrage",
+        )
+        context["api_preview_json"] = _STATIC_API_PREVIEW_JSON
+        context["form_error"] = _format_canary_validation_error(exc)
+        context["form_values"] = form_values
+        return services.templates.TemplateResponse(
+            request=request,
+            name="connectors.html",
+            context=context,
+            status_code=400,
+        )
+
     _notify_founders_canary(
         request,
         ctx,
@@ -902,6 +994,8 @@ async def get_extension(
         {
             "context_reason": clean_reason,
             "recommended_tier": recommended_tier,
+            "form_error": None,
+            "form_values": {},
         }
     )
     return services.templates.TemplateResponse(
@@ -929,34 +1023,87 @@ async def post_extension(
         limit=5,
         window_seconds=900,
     )
+    services = get_services(request)
     portfolio_service = get_portfolio_service(request)
 
     tier_clean = tier.strip().lower()
-    if tier_clean not in TIER_SPECS or tier_clean == "free":
-        raise ValidationError("Palier d'extension invalide.")
-    selected_tier = cast(TierCode, tier_clean)
-
     billing_clean = billing.strip().lower()
     if billing_clean not in _ALLOWED_BILLING_PERIODS:
         billing_clean = "annual"
 
-    clean_volume = _clean_form_text(volume, max_length=120) or "Non précisé"
-    clean_need = _clean_form_text(need, max_length=160) or "Extension de veille"
-    clean_note = _clean_form_text(context_note, max_length=1000)
+    form_values = {
+        "tier": tier_clean,
+        "volume": volume.strip(),
+        "need": need.strip(),
+        "billing": billing_clean,
+        "context_note": context_note,
+    }
 
-    summary = (
-        f"Demande d'extension — Palier : {selected_tier} ({billing_clean}) "
-        f"· Volume : {clean_volume} · Besoin : {clean_need}"
-    )
-    if clean_note:
-        summary = f"{summary} · Contexte : {clean_note}"
+    try:
+        clean_volume = _clean_form_text(volume, max_length=120) or "Non précisé"
+        clean_need = _clean_form_text(need, max_length=160) or "Extension de veille"
+        clean_note = _clean_form_text(context_note, max_length=1000)
 
-    portfolio_service.submit_canary_request(
-        ctx,
-        event_type="UPGRADE_REQUEST",
-        payload_summary=summary,
-        suggested_tier=selected_tier,
-    )
+        if tier_clean == "pilot_60d":
+            suggested_tier: TierCode = "portfolio"
+            summary = (
+                f"Demande de pilote dédié 60 jours ({billing_clean}) "
+                f"· Volume : {clean_volume} · Besoin : {clean_need}"
+            )
+        else:
+            if tier_clean not in TIER_SPECS or tier_clean == "free":
+                raise ValidationError("Palier d'extension invalide.")
+            selected_tier = cast(TierCode, tier_clean)
+            if ctx.workspace.is_paid and TIER_ORDER.index(selected_tier) < TIER_ORDER.index(
+                ctx.workspace.tier
+            ):
+                raise ValidationError(
+                    "Votre espace dispose déjà d'un palier supérieur. Choisissez un palier "
+                    "supérieur, un pilote dédié ou contactez-nous pour ajuster votre abonnement."
+                )
+            suggested_tier = selected_tier
+            summary = (
+                f"Demande d'extension — Palier : {selected_tier} ({billing_clean}) "
+                f"· Volume : {clean_volume} · Besoin : {clean_need}"
+            )
+
+        if clean_note:
+            summary = f"{summary} · Contexte : {clean_note}"
+
+        portfolio_service.submit_canary_request(
+            ctx,
+            event_type="UPGRADE_REQUEST",
+            payload_summary=summary,
+            suggested_tier=suggested_tier,
+        )
+    except ValidationError as exc:
+        recommended = _select_recommended_tier(
+            current_tier=ctx.workspace.tier,
+            reason="",
+            requested_tier=tier_clean if tier_clean != "pilot_60d" else "",
+        )
+        context = build_portal_context(
+            request,
+            ctx,
+            active_nav="extension",
+            page_title="Extension et tarifs",
+            page_subtitle="Capacité SIRET, alertes J+1, import CSV en lot et intégrations",
+        )
+        context.update(
+            {
+                "context_reason": "",
+                "recommended_tier": recommended,
+                "form_error": _format_canary_validation_error(exc),
+                "form_values": form_values,
+            }
+        )
+        return services.templates.TemplateResponse(
+            request=request,
+            name="extension.html",
+            context=context,
+            status_code=400,
+        )
+
     _notify_founders_canary(
         request,
         ctx,

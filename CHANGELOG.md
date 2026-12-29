@@ -8,7 +8,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-### Added
+### Added — v1 Pre-Launch Remediation (Option A Public Readiness)
+- **Scheduled Email Digest & Resend Quota Shield (`P0-3`)**:
+  - Added `src/vigilsite/pipeline/digest_dispatcher.py` (`vigilsite-digest-job`) dispatching weekly digests (`0 8 * * 1`, `Europe/Paris`) and paid-only trigger-filtered daily digests + 24 h founder `SIGNUP_PRO` / `QUOTA_80PCT` rollups (`30 7 * * 1-5`, `Europe/Paris`) with atomic Firestore `digest_deliveries` idempotency, bounded HTTP `429` retry, `0.6 s` pacing, and a hard `MAX_DAILY_DIGEST_EMAILS=60` ceiling preserving `>= 40` emails/day for interactive Magic Links.
+- **Free Read-Only Aggregated CSV Diagnostic (`P1-9`)**:
+  - Added `POST /api/csv/diagnostic` and modal UX for free workspaces (strictly in-memory, `<= 512 KiB`, `<= 500` rows, `5 diagnostics / 24 h`, zero OCR, zero persistence) protected against single-SIRET oracle attacks by a strict `k >= 10` matched ICPE site threshold (`risk_suppressed_below_min_batch=True` below 10).
+- **Storefront v5.8 CSP-Strict Port, `/fr/tarifs/`, & LCEN Legal Pages (`P0-2`, `P0-4`, `P1-8`)**:
+  - Ported `vigilsite.com` (`sample/sandbox/index.html`, `styles.css`, `app.js`) to strict CSP with zero external CDNs, live CARTO Positron observatory, 4-step portal tour, Web3Forms contact + deep-link attribution, and direct `Ouvrir un espace gratuit` portal onboarding CTAs across the storefront and 124 `/fr/` SEO pages.
+  - Published standalone `/fr/tarifs/` (`assets/tarifs.js`), `/mentions-legales` (LCEN template with explicit founder publisher block), `/conditions` (CGU covering `vigilsite.com` and `app.vigilsite.com`), and updated `/confidentialite` (RGPD covering Firestore `eur3`, Cloud Run `europe-west1`, Resend, Web3Forms, and `SUPPRIMER` erasure).
+- **Infrastructure, Health & Ops Hardening (`P0-8`, `P1-10`, `P2-2`)**:
+  - Exposed `GET`/`HEAD /health` mirroring `/healthz` (avoiding GFE `/healthz` interception), enabled `HEAD` in `AllowedMethodsMiddleware`, added `favicon.svg` and `modele_siret_vigilsite.csv`, raised `vigilsite-app` memory to `2Gi`, enabled Firestore `(default)` `deleteProtection`, provisioned `vigilsite-digest-sa` / `vigilsite-digest-job` / 2 Cloud Scheduler triggers, and configured Cloud Monitoring uptime checks on `https://app.vigilsite.com/health`.
+
+### Changed — v1 Pre-Launch Remediation
+- **Scenario R Pricing & Commercial Alignment (`P1-1`, `P1-6`, `P1-7`)**:
+  - Recalibrated `Essentiel` to `125 EUR HT/mo` annual (`1,500 EUR HT/yr`, `150 EUR HT/mo` monthly, `300 EUR` annual savings) so 100% of paid annual tiers qualify the Day-90 gate (`>= 1,500 EUR/yr`), defaulted upgrade recommendations to `Portefeuille`, added `pilot_60d` request support, replaced `Parquet / CSV` with `CSV / JSON`, aligned `/connecteurs` JSON preview with `GET /v1/sites/{siret}`, and synchronized Annual/Monthly pricing toggles across storefront and portal.
+- **Canonical 2025–2026 National Statistics (`P0-5`, `P0-6`)**:
+  - Unified all storefront, SEO hubs, `schemas/mcp-tools.json`, `verticals.json`, `sitemap.xml`, and `llms.txt` copy on verified national census metrics (`56,886` metro A+E sites, `92.86%` SIRET, `3,544` APMD, `9,416` non-conformities, `90.8%` scanned PDFs, `64.3%` deadlines `<= 3` months, `68.8%` overdue without published lifting, `5.3%` L.171-8 II suspension mention) and removed stale `24%` / DREAL inspection OCR claims.
+- **Portal UX, Responsive Tables, & Admin Hygiene (`P1-3`..`P1-7`, `P1-11`..`P1-13`, `P2-1`..`P2-6`)**:
+  - Collapsed secondary columns (`SIRET`, `L.171-8 II`, `Seveso`, `IED`) below `1280px` and on mobile, added French category/status search & CSV export labels, filtered already-watched SIREN candidates in CSV preview, pre-filled `/admin/espaces` member email textareas to prevent accidental removals, captured `?source=` signup attribution, excluded founder addresses from `SIGNUP_PRO`, and distinguished deterministic vs AI dossier summaries.
+
+### Fixed & Security — v1 Pre-Launch Remediation
+- **Unwatched Site Paywall & PDF Isolation (`P0-7`)**: Enforced `is_watched == True` on `GET /dossier/{site_id}` (redirects without leaking APMD data) and `GET /dossier/{site_id}/pdf/{doc_id}` (`403 ForbiddenError`), and masked enforcement fields (`status_masked=True`) for unwatched hits in `/api/catalog/search`.
+- **SQLite `/tmp` Hot-Reload Leak & Non-Blocking Refresh (`P0-8`)**: Versioned initial GCS catalog downloads and removed the base-path unlink guard so replaced `~260 MiB` catalogs are immediately freed, moving periodic GCS refreshes to a lock-guarded background daemon thread.
+- **Complete RGPD Free-Workspace Erasure (`P1-2`)**: Extended atomic `delete_free_workspace_atomic` to purge orphaned `users/{user_id}` records and anonymize workspace-linked `canary_requests` entries (`[supprimé RGPD]`).
+
+---
+
+### Added (Earlier Unreleased)
 - **Private GCS PDF Mirror & Daily Géorisques Sync Pipeline (`vigilsite-sync-job`)**:
   - Added `src/vigilsite/pipeline/` (`georisques_client.py`, `pdf_mirror.py`, `ocr_extractor.py`, `daily_sync.py`) implementing incremental API Géorisques v1 `dateMaj` crawling (`J-3` overlap + weekly full `A+E` reconciliation), 11-category Scope S1/S2 PDF classification, idempotent SHA-256 archiving into private `gs://vigilsite-lakehouse/pdfs/{kind}/{year}/{sha256}.pdf`, Vertex AI IAM/ADC **`gemini-helium`** (`locations/global`, `thinkingLevel=LOW` for OCR, `thinkingLevel=MINIMAL` for Option-A event-fingerprinted site syntheses) with zero static API keys and strict `--max-cost-usd` / `--max-summary-calls` caps, and isolated `Dockerfile.job` (`poppler-utils`).
   - Added authenticated, workspace rate-limited (`30 PDF / 15 min`) mirror route `GET /dossier/{site_id}/pdf/{doc_id}` with strict SQLite lookup (zero user-controlled GCS paths), `%PDF-` + `15 MiB` checks, PDF-specific CSP (`default-src 'none'; object-src 'self'; frame-ancestors 'none'`), `nosniff`, `noindex`, and Option M1 primary links in `dossier.html` / `deadlines.html` alongside a discreet official Géorisques link.

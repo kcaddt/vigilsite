@@ -74,6 +74,7 @@ DEV_SAMPLE_JSON_RELATIVE: Final[Path] = Path("sample") / "sandbox" / "data" / "s
 ALLOWED_HTTP_METHODS: Final[frozenset[str]] = frozenset({"GET", "POST", "HEAD"})
 MAX_DEFAULT_REQUEST_BODY_BYTES: Final[int] = 64 * 1024
 MAX_CSV_PREVIEW_REQUEST_BODY_BYTES: Final[int] = MAX_CSV_BYTES + (32 * 1024)
+CSV_UPLOAD_PATHS: Final[frozenset[str]] = frozenset({"/api/csv/preview", "/api/csv/diagnostic"})
 
 
 class PayloadTooLargeError(VigilSiteError):
@@ -109,7 +110,7 @@ class MaxRequestBodySizeMiddleware:
         path = str(scope.get("path", ""))
         max_bytes = (
             MAX_CSV_PREVIEW_REQUEST_BODY_BYTES
-            if path == "/api/csv/preview"
+            if path in CSV_UPLOAD_PATHS
             else MAX_DEFAULT_REQUEST_BODY_BYTES
         )
 
@@ -224,7 +225,7 @@ class AllowedMethodsMiddleware:
         self._app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        """Reject HTTP requests whose method is outside ``ALLOWED_HTTP_METHODS``."""
+        """Reject disallowed HTTP methods and strip response bodies on ``HEAD``."""
         if scope["type"] == "http":
             method = str(scope.get("method", "")).upper()
             if method not in ALLOWED_HTTP_METHODS:
@@ -244,6 +245,30 @@ class AllowedMethodsMiddleware:
                         headers=headers,
                     )
                 await response(scope, receive, send)
+                return
+            if method == "HEAD":
+                # Route HEAD through read-only GET handlers (FastAPI APIRoutes only
+                # register GET by default) and emit an RFC 9110 empty response body.
+                head_scope: Scope = dict(scope)
+                head_scope["method"] = "GET"
+                body_sent = False
+
+                async def _head_send(message: Message) -> None:
+                    nonlocal body_sent
+                    if message.get("type") == "http.response.body":
+                        if not body_sent:
+                            body_sent = True
+                            await send(
+                                {
+                                    "type": "http.response.body",
+                                    "body": b"",
+                                    "more_body": False,
+                                }
+                            )
+                        return
+                    await send(message)
+
+                await self._app(head_scope, receive, _head_send)
                 return
         await self._app(scope, receive, send)
 
@@ -278,17 +303,19 @@ def _resolve_dev_sample_json() -> Path | None:
 
 def _load_startup_catalog(settings: Settings) -> SqliteCatalogRepository | None:
     """Ensure the read-only SQLite catalog exists on disk and open it read-only."""
-    catalog_path = Path(settings.catalog_sqlite_path)
+    base_catalog_path = Path(settings.catalog_sqlite_path)
+    active_catalog_path = base_catalog_path
     initial_generation: str | None = None
 
-    if not catalog_path.is_file():
+    if not base_catalog_path.is_file():
         if settings.env == "prod":
             try:
-                _, initial_generation = download_catalog_from_gcs_with_generation(
+                active_catalog_path, initial_generation = download_catalog_from_gcs_with_generation(
                     settings.catalog_gcs_bucket,
                     settings.catalog_gcs_object,
-                    catalog_path,
-                    allowed_dir=catalog_path.parent,
+                    base_catalog_path,
+                    allowed_dir=base_catalog_path.parent,
+                    append_generation_suffix=True,
                 )
             except VigilSiteError as exc:
                 logger.error("Startup GCS catalog download failed (%s).", exc.error_code)
@@ -297,25 +324,26 @@ def _load_startup_catalog(settings: Settings) -> SqliteCatalogRepository | None:
             sample_json = _resolve_dev_sample_json()
             if sample_json is not None:
                 try:
-                    build_catalog_from_json(sample_json, catalog_path)
+                    build_catalog_from_json(sample_json, base_catalog_path)
                 except VigilSiteError as exc:
                     logger.error("Startup dev catalog build failed (%s).", exc.error_code)
                     return None
 
-    if not catalog_path.is_file():
+    if not active_catalog_path.is_file():
         logger.warning("Pre-indexed SQLite catalog is missing at startup.")
         return None
 
     try:
         if settings.env == "prod":
             return SqliteCatalogRepository(
-                catalog_path,
+                active_catalog_path,
+                base_db_path=base_catalog_path,
                 gcs_bucket=settings.catalog_gcs_bucket,
                 gcs_object=settings.catalog_gcs_object,
                 refresh_interval_seconds=settings.catalog_refresh_interval_seconds,
                 initial_generation=initial_generation,
             )
-        return SqliteCatalogRepository(catalog_path)
+        return SqliteCatalogRepository(active_catalog_path)
     except CatalogUnavailableError as exc:
         logger.error("Failed to open SQLite catalog read-only (%s).", exc.error_code)
         return None
@@ -725,15 +753,14 @@ def create_app(
 
     _register_exception_handlers(app)
 
-    @app.get("/healthz", tags=["ops"])
-    async def healthz() -> JSONResponse:
-        """Return readiness status of the read-only pre-indexed SQLite catalog."""
+    def _build_health_response() -> JSONResponse:
+        """Build readiness JSON response and schedule non-blocking GCS refresh."""
         ready = False
         if services.catalog_repo is not None:
             try:
-                refresh_fn = getattr(services.catalog_repo, "maybe_refresh_from_gcs", None)
-                if callable(refresh_fn):
-                    refresh_fn()
+                trigger_fn = getattr(services.catalog_repo, "trigger_background_refresh", None)
+                if callable(trigger_fn):
+                    trigger_fn()
                 ready = bool(services.catalog_repo.health_check())
             except VigilSiteError:
                 ready = False
@@ -742,6 +769,16 @@ def create_app(
             {"status": "ok" if ready else "degraded", "catalog_ready": ready},
             status_code=status_code,
         )
+
+    @app.api_route("/healthz", methods=["GET", "HEAD"], tags=["ops"])
+    async def healthz() -> JSONResponse:
+        """Return readiness status of the read-only pre-indexed SQLite catalog."""
+        return _build_health_response()
+
+    @app.api_route("/health", methods=["GET", "HEAD"], tags=["ops"])
+    async def health() -> JSONResponse:
+        """Mirror ``/healthz`` on a non-GFE-reserved path for external uptime checks."""
+        return _build_health_response()
 
     app.include_router(routes_auth.router)
     app.include_router(routes_portal.router)

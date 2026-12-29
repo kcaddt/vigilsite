@@ -227,10 +227,10 @@ class TestScenarioRTiers:
         assert ess.annual_monthly_equiv_eur_ht == 75
         assert ess.annual_total_eur_ht == 900
         assert ess.annual_savings_eur_ht == 180
-        assert ess.default_gate_j90_qualified is False
+        assert ess.default_gate_j90_qualified is True
 
     def test_portfolio_tier_invariants(self) -> None:
-        """Portfolio locks 100 SIRET, 5 members, 50 swaps, Teams/Slack, +50 packs, 150/180 EUR."""
+        """Portfolio locks 100 SIRET, 5 members, 50 swaps, +50/+60 packs, 150/180 EUR."""
         port = get_tier_spec("portfolio")
         assert port.siret_limit == 100
         assert port.member_limit == 5
@@ -243,6 +243,7 @@ class TestScenarioRTiers:
         assert port.supports_siret_addon_packs is True
         assert port.addon_pack_siret_step == 50
         assert port.addon_pack_monthly_eur_ht == 50
+        assert port.addon_pack_monthly_billing_eur_ht == 60
         assert port.addon_pack_max_siret == 250
         assert port.monthly_eur_ht == 180
         assert port.annual_monthly_equiv_eur_ht == 150

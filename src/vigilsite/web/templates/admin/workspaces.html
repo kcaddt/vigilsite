@@ -105,6 +105,7 @@
                 data-ws-gate="{{ '1' if ws.gate_j90_qualified else '0' }}"
                 data-ws-note="{{ ws.internal_note }}"
                 data-ws-members="{{ (item.member_emails or item.masked_member_emails) | join(', ') }}"
+                data-ws-members-lines="{{ item.member_emails | join('\n') }}"
                 class="vs-btn vs-btn-sm vs-btn-secondary vs-focus"
               >
                 Modifier
@@ -155,6 +156,7 @@
             data-ws-gate="{{ '1' if ws.gate_j90_qualified else '0' }}"
             data-ws-note="{{ ws.internal_note }}"
             data-ws-members="{{ (item.member_emails or item.masked_member_emails) | join(', ') }}"
+            data-ws-members-lines="{{ item.member_emails | join('\n') }}"
             class="vs-btn vs-btn-sm vs-btn-secondary vs-focus"
           >
             Modifier l'espace
@@ -227,22 +229,22 @@
 
         <div class="vs-stack-xs">
           <div class="vs-text-xs vs-text-muted">Membres actuels : <span id="admin-current-members" class="font-mono"></span></div>
-          <label for="admin-members-textarea" class="vs-label">Remplacer la liste des membres autorisés (optionnel, 1 email pro par ligne)</label>
+          <label for="admin-members-textarea" class="vs-label">Liste complète des membres autorisés (pré-remplie, 1 email pro par ligne)</label>
           <textarea
             id="admin-members-textarea"
             name="member_emails"
             rows="3"
-            placeholder="Laisser vide pour conserver les membres actuels"
+            placeholder="prenom.nom@entreprise.fr"
             class="vs-textarea font-mono vs-focus"
           ></textarea>
-          <p class="vs-help">Si renseigné, remplace la liste complète et révoque immédiatement les sessions de tout membre retiré.</p>
+          <p class="vs-help">Pré-remplie avec les membres actuels : ajoutez une ligne pour ajouter un collègue sans retirer les existants. Retirer une ligne révoque immédiatement sa session ; laisser vide conserve les membres actuels.</p>
         </div>
 
         <label class="vs-alert-box vs-alert-neutral vs-check-row">
           <input id="admin-gate-checkbox" name="gate_j90_qualified" type="checkbox" value="true" class="vs-checkbox vs-focus">
           <span class="vs-stack-xs min-w-0">
             <strong>Compter dans l'objectif Gate J+90</strong>
-            <span class="vs-help">Pilote payant ou LOI tarifée (≥ 1 500 € HT/an ou ≥ 300 € HT/mois)</span>
+            <span class="vs-help">Pilote payant ou LOI tarifée (≥ 900 € HT/an ou ≥ 90 € HT/mois)</span>
           </span>
         </label>
 

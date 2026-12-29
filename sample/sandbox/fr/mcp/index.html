@@ -163,7 +163,18 @@
           <span class="brand-sep" aria-hidden="true">·</span>
           <span class="brand-tagline">Veille réglementaire ICPE</span>
         </div>
-        <a class="topbar-contact-link" href="/#sandbox">Accéder à la démo →</a>
+        <nav class="topbar-nav" aria-label="Navigation principale">
+          <a class="topbar-nav-link" href="/fr/tarifs/">Tarifs</a>
+          <a class="topbar-nav-link" href="/fr/icpe/">Observatoire</a>
+          <a class="topbar-nav-link" aria-current="page" href="/fr/api/">API</a>
+        </nav>
+        <div class="topbar-actions">
+          <a class="topbar-login-link" href="https://app.vigilsite.com/connexion?source=seo_nav">Connexion</a>
+          <a
+            class="btn-primary topbar-cta"
+            href="https://app.vigilsite.com/connexion?source=seo_nav_cta"
+          >Espace gratuit</a>
+        </div>
       </div>
     </header>
 
@@ -197,13 +208,13 @@
         <section class="seo-section">
           <h2 class="seo-section-heading">Pourquoi un wrapper MCP direct sur Géorisques ne suffit pas</h2>
           <p>Des connecteurs MCP open-source interrogent déjà directement l'API publique Géorisques pour récupérer les métadonnées d'une installation (coordonnées, régime, rubriques, liste d'URL de documents). C'est pratique pour localiser un site, mais insuffisant dès qu'un agent doit qualifier un risque ICPE pour un audit SSP, une souscription incendie ou une revue juridique.</p>
-          <p>La limite vient des pièces publiées : plus de 90 % des mises en demeure ICPE sont des PDF scannés sans texte exploitable, certains rapports DREAL natifs ont un encodage corrompu et aucun statut consolidé n'indique si une échéance est dépassée ou levée. Avec VigilSite, le modèle interroge directement des motifs structurés et vérifiables au lieu de recevoir des liens PDF opaques.</p>
+          <p>La limite vient des pièces publiées : 90,8 % des mises en demeure ICPE nationales 2025-2026 (3 219 sur 3 544) sont des PDF scannés sans texte exploitable et aucun statut consolidé n'indique si une échéance est dépassée ou levée. Avec VigilSite, le modèle interroge directement des arrêtés de police structurés par OCR (mises en demeure, levées, sanctions) et une chronologie d'inspections DREAL indexée par date avec lien vers le PDF officiel Géorisques (sans OCR des inspections en v1).</p>
         <div class="table-wrap">
           <table class="data-table">
             <thead><tr><th>Critère côté agent IA</th><th>Wrapper MCP Géorisques brut</th><th>Serveur MCP VigilSite</th></tr></thead>
             <tbody>
-            <tr><td>Mises en demeure scannées (90,8 %)</td><td>Lien PDF image uniquement</td><td>Motifs extraits (10 catégories), sévérité, échéance et article visé</td></tr>
-            <tr><td>Rapports d'inspection DREAL</td><td>Lien PDF brut, texte parfois illisible</td><td>Synthèses structurées des contrôles récents et suites inspecteur</td></tr>
+            <tr><td>Mises en demeure scannées (90,8 %)</td><td>Lien PDF image uniquement</td><td>OCR structuré sur les arrêtés de police 2025-2026 : 10 catégories, sévérité, échéance et article visé</td></tr>
+            <tr><td>Rapports d'inspection DREAL</td><td>Lien PDF isolé sans chronologie consolidée</td><td>Indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques (sans OCR en v1)</td></tr>
             <tr><td>Statut administratif du site</td><td>Non calculé</td><td>Statut calculé d'après les actes publiés (<code>OPEN</code>, <code>OVERDUE</code>, <code>LIFTED</code>, <code>SANCTIONED</code>)</td></tr>
             <tr><td>Traçabilité anti-hallucination</td><td>Aucune citation de page</td><td>Numéro de page PDF exact et lien HTTPS officiel georisques.gouv.fr</td></tr>
             <tr><td>Contrôle multi-SIRET</td><td>Boucle site par site côté agent</td><td>Un seul appel <code>check_portfolio_sirets</code> (1 à 100 SIRET avec compteurs)</td></tr>
@@ -279,7 +290,7 @@
         </section>
         <section class="seo-section">
           <h2 class="seo-section-heading">Transports, accès et cadre de données</h2>
-          <p>Le contrat suit la spécification MCP 2025-03-26, avec prise en charge des transports <code>stdio</code> et <code>Streamable HTTP</code>. L'accès à l'API REST, aux webhooks et au serveur MCP est ouvert sur demande. Contactez-nous pour obtenir vos identifiants d'accès et cadrer votre intégration.</p>
+          <p>Le contrat suit la spécification MCP 2025-03-26, avec prise en charge des transports <code>stdio</code> et <code>Streamable HTTP</code>. Les schémas et exemples de cette page illustrent le contrat JSON activé sur cadrage : il n'existe pas d'endpoint public libre-service ni de clé autonome sur <code>https://api.vigilsite.com</code>. Contactez-nous pour cadrer votre intégration ou consultez la grille tarifaire.</p>
           <p>Les outils interrogent exclusivement des données publiques sous Licence Ouverte Etalab v2.0 (MTE / DREAL et DINUM), centrées sur les personnes morales et sites industriels, sans emails ni téléphones (voir /confidentialite). Les synthèses accélèrent la lecture mais seul l'arrêté PDF officiel fait foi.</p>
           <aside class="callout-rail"><p>Pour tester le format dans vos prompts ou évaluer un agent dès maintenant, téléchargez <code>/schemas/mcp-tools.json</code> et le jeu public de 250 établissements (<code>/data/sample_250.json</code>).</p></aside>
         </section>
@@ -330,13 +341,13 @@
         <div class="container">
           <div class="seo-cta-box">
             <div class="seo-cta-copy">
-              <p class="eyebrow">ACCÈS · AGENTS IA ET MCP</p>
+              <p class="eyebrow">ACCÈS SUR CADRAGE · AGENTS IA ET MCP</p>
               <h2 id="cta-heading" class="seo-section-heading">Connecter le serveur MCP à vos agents IA</h2>
-              <p>Indiquez votre client cible (Claude, Cursor, VS Code ou agent interne) et vos besoins ICPE pour obtenir vos identifiants d'accès.</p>
+              <p>L'accès MCP est provisionné sur cadrage (pas d'endpoint libre-service). Indiquez votre client cible (Claude, Cursor, VS Code ou agent interne) et vos besoins ICPE.</p>
             </div>
             <div class="seo-cta-actions">
               <a class="btn-primary" href="/?from=mcp#audit-request-box">Demander un accès MCP</a>
-              <a class="btn-secondary" href="/?tab=dev#sandbox">Voir un aperçu dans la démo</a>
+              <a class="btn-secondary" href="/fr/tarifs/#oem">Voir les tarifs et licence OEM</a>
             </div>
           </div>
         </div>
@@ -370,6 +381,8 @@
             class="footer-directory"
             aria-label="Navigation et informations réglementaires"
           >
+            <a href="/fr/tarifs/">Tarifs</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/icpe/">Observatoire</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
@@ -383,6 +396,10 @@
             <a href="/fr/api/">API</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/mcp/">MCP</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/mentions-legales">Mentions légales</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/conditions">Conditions</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/confidentialite">Confidentialité</a>
             <span class="footer-sep" aria-hidden="true">·</span>

@@ -12,22 +12,26 @@
     UNKNOWN: ["vs-badge-crit", "Absent du catalogue"]
   };
   var TIER_PRICING = {
-    essentiel: [
-      "75 € HT", "Facturé 900 € HT / an · 2 mois offerts (180 € économisés)", "Essentiel · Annuel · 900 € HT / an",
-      "90 € HT", "Facturé 90 € HT / mois · sans engagement annuel", "Essentiel · Mensuel · 90 € HT / mois"
-    ],
-    portfolio: [
-      "150 € HT", "Facturé 1 800 € HT / an · 2 mois offerts (360 € économisés)", "Portefeuille · Annuel · 1 800 € HT / an",
-      "180 € HT", "Facturé 180 € HT / mois · sans engagement annuel", "Portefeuille · Mensuel · 180 € HT / mois"
-    ],
-    enterprise: [
-      "325 € HT", "Facturé 3 900 € HT / an · 2 mois offerts (780 € économisés)", "Entreprise · Annuel · 3 900 € HT / an",
-      "390 € HT", "Facturé 390 € HT / mois · sans engagement annuel", "Entreprise · Mensuel · 390 € HT / mois"
-    ],
-    oem: [
-      "", "", "Licence OEM / API · Sur devis (dès 9 000 € HT / an)",
-      "", "", "Licence OEM / API · Sur devis (dès 9 000 € HT / an)"
-    ]
+    essentiel: {
+      ann: { amt: "75 € HT", bill: "Facturé 900 € HT / an · 2 mois offerts (180 € économisés)", unit: "Soit 3,00 € / SIRET / mois", pill: "Essentiel · Annuel · 900 € HT / an", opt: "Essentiel (25 SIRET) — 900 € HT/an" },
+      mon: { amt: "90 € HT", bill: "Facturé 90 € HT / mois · sans engagement annuel", unit: "Soit 3,60 € / SIRET / mois", pill: "Essentiel · Mensuel · 90 € HT / mois", opt: "Essentiel (25 SIRET) — 90 € HT/mois" }
+    },
+    portfolio: {
+      ann: { amt: "150 € HT", bill: "Facturé 1 800 € HT / an · 2 mois offerts (360 € économisés)", unit: "Soit 1,50 € / SIRET / mois", pack: "+50 €/mois", pill: "Portefeuille · Annuel · 1 800 € HT / an", opt: "Portefeuille (100 SIRET) — 1 800 € HT/an" },
+      mon: { amt: "180 € HT", bill: "Facturé 180 € HT / mois · sans engagement annuel", unit: "Soit 1,80 € / SIRET / mois", pack: "+60 €/mois", pill: "Portefeuille · Mensuel · 180 € HT / mois", opt: "Portefeuille (100 SIRET) — 180 € HT/mois" }
+    },
+    enterprise: {
+      ann: { amt: "325 € HT", bill: "Facturé 3 900 € HT / an · 2 mois offerts (780 € économisés)", unit: "Soit 0,65 € / SIRET / mois", pill: "Entreprise · Annuel · 3 900 € HT / an", opt: "Entreprise (500 SIRET) — 3 900 € HT/an" },
+      mon: { amt: "390 € HT", bill: "Facturé 390 € HT / mois · sans engagement annuel", unit: "Soit 0,78 € / SIRET / mois", pill: "Entreprise · Mensuel · 390 € HT / mois", opt: "Entreprise (500 SIRET) — 390 € HT/mois" }
+    },
+    pilot_60d: {
+      ann: { pill: "Pilote dédié 60 jours · Sur cadrage", opt: "Pilote dédié 60 jours — Sur cadrage" },
+      mon: { pill: "Pilote dédié 60 jours · Sur cadrage", opt: "Pilote dédié 60 jours — Sur cadrage" }
+    },
+    oem: {
+      ann: { pill: "Licence OEM / API · Sur devis (dès 9 000 € HT / an)", opt: "Licence OEM / API — Sur devis (dès 9 000 €/an)" },
+      mon: { pill: "Licence OEM / API · Sur devis (dès 9 000 € HT / an)", opt: "Licence OEM / API — Sur devis (dès 9 000 €/an)" }
+    }
   };
 
   function $(id) { return document.getElementById(id); }
@@ -225,7 +229,7 @@
       var content = el("div", "vs-modal-pick-content");
       var head = el("div", "vs-row");
       head.appendChild(el("span", "vs-text-sm", site.name || site.site_id || ""));
-      head.appendChild(statusBadgeNode(site));
+      if (!hit.status_masked) head.appendChild(statusBadgeNode(site));
       content.appendChild(head);
       content.appendChild(el("div", "vs-text-xs vs-text-dim tabular-nums", bits.join(" · ")));
 
@@ -510,26 +514,27 @@
       .catch(function (err) { showCsvError(err && err.message ? err.message : "Analyse CSV impossible."); });
   }
 
+  function bindCsvDropzone(dzEl, inputEl, onFile) {
+    if (!dzEl || !inputEl) return;
+    dzEl.addEventListener("click", function () { inputEl.click(); });
+    dzEl.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inputEl.click(); } });
+    dzEl.addEventListener("dragover", function (e) { e.preventDefault(); dzEl.classList.add("is-dragover"); });
+    dzEl.addEventListener("dragleave", function () { dzEl.classList.remove("is-dragover"); });
+    dzEl.addEventListener("drop", function (e) {
+      e.preventDefault();
+      dzEl.classList.remove("is-dragover");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]);
+    });
+    inputEl.addEventListener("change", function () { if (inputEl.files && inputEl.files[0]) { onFile(inputEl.files[0]); inputEl.value = ""; } });
+  }
+
   document.querySelectorAll("[data-open-csv-modal]").forEach(function (btn) {
     btn.addEventListener("click", function (e) { showCsvError(""); showCsvStep(1); openModal(csvModal, "#csv-dropzone", e.currentTarget); });
   });
   bindModalClose(csvModal, ["close-batch-csv-modal", "csv-cancel-btn"]);
   on($("csv-back-upload-btn"), "click", function () { showCsvStep(1); });
   on($("csv-analyze-btn"), "click", function () { submitCsvPreview(null); });
-  var dz = $("csv-dropzone");
-  var fi = $("csv-file-input");
-  if (dz && fi) {
-    dz.addEventListener("click", function () { fi.click(); });
-    dz.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fi.click(); } });
-    dz.addEventListener("dragover", function (e) { e.preventDefault(); dz.classList.add("is-dragover"); });
-    dz.addEventListener("dragleave", function () { dz.classList.remove("is-dragover"); });
-    dz.addEventListener("drop", function (e) {
-      e.preventDefault();
-      dz.classList.remove("is-dragover");
-      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) submitCsvPreview(e.dataTransfer.files[0]);
-    });
-    fi.addEventListener("change", function () { if (fi.files && fi.files[0]) { submitCsvPreview(fi.files[0]); fi.value = ""; } });
-  }
+  bindCsvDropzone($("csv-dropzone"), $("csv-file-input"), submitCsvPreview);
   document.querySelectorAll("[data-csv-filter]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       csvState.filter = btn.getAttribute("data-csv-filter") || "ALL";
@@ -555,6 +560,72 @@
       .catch(function (err) { $("csv-confirm-import-btn").disabled = false; showToast(err && err.message ? err.message : "Import impossible."); });
   });
 
+  /* 4b. Free Read-Only Aggregate CSV Diagnostic Modal (k >= 10) */
+  var freeDiagModal = $("free-csv-diagnostic-modal");
+  function showFreeDiagError(msg) { setText("free-diag-error", msg || ""); setHidden("free-diag-error", !msg); }
+  function showFreeDiagStep(showResult) {
+    setHidden("free-diag-step-upload", showResult);
+    setHidden("free-diag-result", !showResult);
+  }
+  function renderFreeDiagResult(report) {
+    var total = Number(report.total_rows || 0);
+    var valid = Number(report.valid_sirets_count || 0);
+    setText("free-diag-meta", "Fichier analysé : " + (report.filename || "parc.csv") + " · " + total + " ligne(s), " + valid + " SIRET valide(s)");
+    setText("free-diag-matched", Number(report.matched_icpe_count || 0));
+    setText("free-diag-hq", Number(report.hq_siren_detected_count || 0));
+    setText("free-diag-unknown", Number(report.unknown_count || 0));
+    setText("free-diag-invalid", Number(report.invalid_count || 0));
+    var suppressed = Boolean(report.risk_suppressed_below_min_batch);
+    setHidden("free-diag-suppressed-box", !suppressed);
+    setHidden("free-diag-risk-panel", suppressed);
+    if (!suppressed) {
+      setText("free-diag-apmd", report.apmd_active_count === null ? 0 : Number(report.apmd_active_count || 0));
+      setText("free-diag-overdue", report.overdue_count === null ? 0 : Number(report.overdue_count || 0));
+      setText("free-diag-suspension", report.suspension_risk_count === null ? 0 : Number(report.suspension_risk_count || 0));
+      setText("free-diag-lifted", report.lifted_count === null ? 0 : Number(report.lifted_count || 0));
+    }
+    showFreeDiagStep(true);
+  }
+  function submitFreeDiagnostic(fileObj) {
+    showFreeDiagError("");
+    var fd = new FormData();
+    if (fileObj) {
+      if (!ALLOWED_CSV_EXT.test(fileObj.name || "")) { showFreeDiagError("Seuls les fichiers .csv ou .txt sont acceptés."); return; }
+      if (fileObj.size > MAX_CSV_BYTES) { showFreeDiagError("Fichier trop volumineux (limite maximale : 512 Ko)."); return; }
+      fd.append("file", fileObj);
+    } else {
+      var pasted = $("free-diag-paste-input") ? $("free-diag-paste-input").value.trim() : "";
+      if (!pasted) { showFreeDiagError("Déposez un fichier CSV ou collez au moins un numéro SIRET."); return; }
+      if (pasted.length > MAX_CSV_BYTES) { showFreeDiagError("Texte trop volumineux (limite maximale : 512 Ko)."); return; }
+      fd.append("raw_text", pasted);
+      fd.append("filename", "diagnostic_siret.csv");
+    }
+    var btn = $("free-diag-analyze-btn");
+    if (btn) { btn.disabled = true; btn.textContent = "Analyse en cours…"; }
+    fetchJson("/api/csv/diagnostic", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "X-CSRF-Token": getCsrfToken() },
+      body: fd
+    }, "Diagnostic CSV impossible.")
+      .then(renderFreeDiagResult)
+      .catch(function (err) { showFreeDiagError(err && err.message ? err.message : "Diagnostic CSV impossible."); })
+      .finally(function () { if (btn) { btn.disabled = false; btn.textContent = "Lancer le diagnostic agrégé →"; } });
+  }
+  if (freeDiagModal) {
+    document.querySelectorAll("[data-open-free-diag-modal]").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        showFreeDiagError("");
+        showFreeDiagStep(false);
+        openModal(freeDiagModal, "#free-diag-dropzone", e.currentTarget);
+      });
+    });
+    bindModalClose(freeDiagModal, ["close-free-diag-modal", "free-diag-close-btn"]);
+    on($("free-diag-reset-btn"), "click", function () { showFreeDiagError(""); showFreeDiagStep(false); });
+    on($("free-diag-analyze-btn"), "click", function () { submitFreeDiagnostic(null); });
+    bindCsvDropzone($("free-diag-dropzone"), $("free-diag-file-input"), submitFreeDiagnostic);
+  }
+
   /* 5. Dossier 2-Step Inline Removal & 6. Members RGPD "SUPPRIMER" Gate */
   on($("dossier-remove-btn"), "click", function () { setHidden("dossier-remove-btn", true); setHidden("dossier-remove-confirm", false); });
   on($("dossier-remove-cancel"), "click", function () { setHidden("dossier-remove-confirm", true); setHidden("dossier-remove-btn", false); if ($("dossier-remove-btn")) $("dossier-remove-btn").focus(); });
@@ -568,20 +639,27 @@
   var annualBtn = $("billing-annual-btn");
   var monthlyBtn = $("billing-monthly-btn");
   var tierSel = $("ext-tier-select");
-  var billingMode = "annual";
+  var billingMode = ($("ext-billing-input") && $("ext-billing-input").value === "monthly") ? "monthly" : "annual";
   function syncExtensionPricing() {
     var ann = billingMode === "annual";
+    var modeKey = ann ? "ann" : "mon";
     if (annualBtn) { annualBtn.classList.toggle("is-active", ann); annualBtn.setAttribute("aria-pressed", String(ann)); }
     if (monthlyBtn) { monthlyBtn.classList.toggle("is-active", !ann); monthlyBtn.setAttribute("aria-pressed", String(!ann)); }
     setVal("ext-billing-input", billingMode);
     ["essentiel", "portfolio", "enterprise"].forEach(function (k) {
-      var p = TIER_PRICING[k];
-      setText("price-" + k + "-amount", ann ? p[0] : p[3]);
-      setText("price-" + k + "-billing", ann ? p[1] : p[4]);
+      var p = TIER_PRICING[k][modeKey];
+      setText("price-" + k + "-amount", p.amt);
+      setText("price-" + k + "-billing", p.bill);
+      setText("price-" + k + "-unit", p.unit);
     });
+    setText("portfolio-addon-price", TIER_PRICING.portfolio[modeKey].pack);
     if (tierSel) {
-      var picked = TIER_PRICING[tierSel.value] || TIER_PRICING.portfolio;
-      setText("extension-selection-pill", "Sélection : " + (ann ? picked[2] : picked[5]));
+      Array.prototype.forEach.call(tierSel.options, function (opt) {
+        var spec = TIER_PRICING[opt.value];
+        if (spec && spec[modeKey] && spec[modeKey].opt) opt.textContent = spec[modeKey].opt;
+      });
+      var picked = (TIER_PRICING[tierSel.value] || TIER_PRICING.portfolio)[modeKey];
+      setText("extension-selection-pill", "Sélection : " + picked.pill);
     }
   }
   if (annualBtn && monthlyBtn) {
@@ -619,7 +697,7 @@
         setVal("admin-status-select", btn.getAttribute("data-ws-status") || "active");
         if ($("admin-gate-checkbox")) $("admin-gate-checkbox").checked = btn.getAttribute("data-ws-gate") === "1";
         setVal("admin-note-input", btn.getAttribute("data-ws-note") || "");
-        setVal("admin-members-textarea", "");
+        setVal("admin-members-textarea", btn.getAttribute("data-ws-members-lines") || "");
         setText("admin-current-members", btn.getAttribute("data-ws-members") || "Aucun membre");
         openModal(adminModal, "#admin-tier-select", e.currentTarget);
       });
@@ -633,4 +711,13 @@
     });
     bindModalClose(adminModal, ["close-admin-modal", "cancel-admin-modal"]);
   }
+
+  /* 9. Auto-Submit Filter Selects & Digest Switch Label Sync */
+  document.querySelectorAll('select[data-auto-submit="true"]').forEach(function (sel) {
+    sel.addEventListener("change", function () { if (sel.form) sel.form.submit(); });
+  });
+  var digestToggle = $("digest-enabled-toggle");
+  on(digestToggle, "change", function () {
+    setText("digest-enabled-label", digestToggle.checked ? "Actives" : "En pause");
+  });
 })();

@@ -1,8 +1,13 @@
 {% extends "base.html" %}
 
 {% set georisques_prefix = 'https://www.georisques.gouv.fr/' %}
+{% set mirror_on = pdf_mirror_enabled | default(true) %}
 {% set has_safe_pdf = dossier.pdf_url and dossier.pdf_url.startswith(georisques_prefix) %}
-{% set primary_pdf_href = ('/dossier/' ~ dossier.site_id ~ '/pdf/' ~ dossier.pdf_doc_id) if dossier.pdf_doc_id else (dossier.pdf_url if has_safe_pdf else none) %}
+{% set primary_pdf_href = ('/dossier/' ~ dossier.site_id ~ '/pdf/' ~ dossier.pdf_doc_id) if (dossier.pdf_doc_id and mirror_on) else (dossier.pdf_url if has_safe_pdf else none) %}
+{% set back_href = return_to | default('/') %}
+{% set back_label = 'Retour aux échéances' if back_href == '/echeances' else ('Retour aux alertes' if back_href == '/alertes' else 'Retour au portefeuille') %}
+{% set back_crumb = 'Échéances' if back_href == '/echeances' else ('Alertes email' if back_href == '/alertes' else 'Portefeuille') %}
+{% set is_ai_summary = (dossier.ai_summary_model | default('')) not in ['', 'deterministic'] %}
 {% set first_nc_page = dossier.non_conformities[0].source_pdf_page if (dossier.non_conformities and dossier.non_conformities[0].source_pdf_page) else none %}
 {% set swap_blocked = (not ctx.workspace.is_paid) and (not eligible_for_typo_grace) and swap_status and (swap_status.swaps_remaining_30d == 0) %}
 {% set cat_labels = {
@@ -45,13 +50,13 @@
 } %}
 
 {% block topbar_left %}
-  <a href="/" class="vs-btn vs-btn-secondary vs-focus shrink-0">
+  <a href="{{ back_href }}" class="vs-btn vs-btn-secondary vs-focus shrink-0">
     <span aria-hidden="true">←</span>
     <span class="vs-sm-hidden">Retour</span>
-    <span class="vs-sm-inline">Retour au portefeuille</span>
+    <span class="vs-sm-inline">{{ back_label }}</span>
   </a>
   <nav aria-label="Fil d'Ariane" class="vs-breadcrumb">
-    <a href="/" class="vs-focus">Portefeuille</a>
+    <a href="{{ back_href }}" class="vs-focus">{{ back_crumb }}</a>
     <span aria-hidden="true">/</span>
     <span class="vs-breadcrumb-current truncate">{{ dossier.name }}</span>
   </nav>
@@ -190,14 +195,14 @@
   <!-- 2-Column DREAL Dossier Grid -->
   <div class="vs-grid-12">
     <div class="vs-col-lg-8 vs-stack-lg min-w-0">
-      <!-- Neutral-Slate Pre-Computed AI Summary -->
+      <!-- Neutral-Slate Pre-Computed Summary -->
       <section class="vs-ai-card" aria-labelledby="dossier-ai-heading">
         <div class="vs-ai-head">
           <div class="vs-ai-head-left">
             <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#334155" stroke-width="1.7" class="shrink-0" aria-hidden="true">
               <path d="M8 1.8 9.6 6.4 14.2 8 9.6 9.6 8 14.2 6.4 9.6 1.8 8 6.4 6.4 8 1.8Z"></path>
             </svg>
-            <h2 id="dossier-ai-heading" class="vs-ai-title">Synthèse IA</h2>
+            <h2 id="dossier-ai-heading" class="vs-ai-title">{% if is_ai_summary %}Synthèse IA{% else %}Résumé de veille{% endif %}</h2>
           </div>
           {% if dossier.ai_summary_generated_at %}
           <span class="vs-text-xs vs-text-dim tabular-nums">Mise à jour le {{ dossier.ai_summary_generated_at.strftime('%d/%m/%Y') }}</span>
@@ -260,6 +265,7 @@
             </article>
             {% endfor %}
           {% else %}
+            {% if dossier.status_code == 'NONE' and dossier.stats.apmd_total == 0 %}
             <div class="vs-nc-box vs-nc-clear">
               <div class="vs-row">
                 <svg width="10" height="10" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true"><path d="M1.5 5.2 4 7.7 8.5 2.5" fill="none" stroke="#15803D" stroke-width="1.8" stroke-linecap="square"></path></svg>
@@ -269,6 +275,34 @@
                 Aucune prescription de mise en demeure ouverte n'est publiée sur Géorisques pour cet établissement. L'absence d'arrêté publié ne vaut pas attestation de conformité réglementaire ; la veille quotidienne reste active.
               </p>
             </div>
+            {% elif dossier.status_code in ['OPEN', 'OVERDUE', 'SANCTIONED'] %}
+            <div class="vs-nc-box vs-nc-warn">
+              <div class="vs-row">
+                <strong class="vs-text-sm vs-text-warn">Mise en demeure publiée sans extraction détaillée</strong>
+              </div>
+              <p class="vs-text-xs">
+                Mise en demeure publiée sans extraction détaillée — consultez l'arrêté PDF officiel ci-dessous.
+              </p>
+            </div>
+            {% elif dossier.stats.apmd_total > 0 %}
+            <div class="vs-nc-box">
+              <div class="vs-row">
+                <strong class="vs-text-sm">Aucune mise en demeure active</strong>
+              </div>
+              <p class="vs-text-xs vs-text-muted">
+                Aucune mise en demeure active — historique antérieur disponible sur Géorisques.
+              </p>
+            </div>
+            {% else %}
+            <div class="vs-nc-box">
+              <div class="vs-row">
+                <strong class="vs-text-sm">Aucune mise en demeure active</strong>
+              </div>
+              <p class="vs-text-xs vs-text-muted">
+                Aucune prescription ouverte n'est extraite pour cet établissement ; la veille quotidienne reste active.
+              </p>
+            </div>
+            {% endif %}
           {% endif %}
         </div>
       </section>
@@ -292,7 +326,7 @@
                     {{ act_type_labels.get(ev.act_type, ev.act_type) }}
                   </span>
                 </div>
-                {% set ev_pdf_href = ('/dossier/' ~ dossier.site_id ~ '/pdf/' ~ ev.pdf_doc_id) if ev.pdf_doc_id else (ev.source_pdf_url if (ev.source_pdf_url and ev.source_pdf_url.startswith(georisques_prefix)) else none) %}
+                {% set ev_pdf_href = ('/dossier/' ~ dossier.site_id ~ '/pdf/' ~ ev.pdf_doc_id) if (ev.pdf_doc_id and mirror_on) else (ev.source_pdf_url if (ev.source_pdf_url and ev.source_pdf_url.startswith(georisques_prefix)) else none) %}
                 {% if ev_pdf_href %}
                 <a
                   href="{{ ev_pdf_href }}{% if ev.source_pdf_page %}#page={{ ev.source_pdf_page }}{% endif %}"
@@ -331,7 +365,7 @@
               <div class="vs-text-xs vs-text-muted">{{ rub.nature or regime_labels.get(rub.regime, rub.regime) }}</div>
             </div>
             {% if rub.quantity is not none %}
-            <span class="tabular-nums shrink-0">{{ rub.quantity }}{% if rub.unit %} {{ rub.unit }}{% endif %}</span>
+            <span class="tabular-nums shrink-0">{% if rub.quantity == (rub.quantity | int) %}{{ rub.quantity | int }}{% else %}{{ ('%.2f' | format(rub.quantity)).rstrip('0').rstrip('.') | replace('.', ',') }}{% endif %}{% if rub.unit %} {{ rub.unit }}{% endif %}</span>
             {% elif rub.regime %}
             <span class="vs-badge vs-badge-neutral shrink-0">{{ regime_labels.get(rub.regime, rub.regime) }}</span>
             {% endif %}
@@ -352,6 +386,7 @@
             <span class="vs-text-dim">Service instructeur</span>
             <span>{{ dossier.dreal or 'DREAL / Géorisques' }}</span>
           </div>
+          {% if has_safe_pdf or dossier.pdf_doc_id %}
           <div class="vs-kv-row">
             <span class="vs-text-dim">Format source</span>
             <span>
@@ -362,6 +397,7 @@
               {% endif %}
             </span>
           </div>
+          {% endif %}
           {% if dossier.georisques_date_maj %}
           <div class="vs-kv-row">
             <span class="vs-text-dim">Mise à jour Géorisques</span>
@@ -382,12 +418,23 @@
           </div>
           {% endif %}
           <div class="vs-kv-row">
+            <span class="vs-text-dim">Fiche établissement</span>
+            <a
+              href="https://www.georisques.gouv.fr/risques/installations/donnees/details/{{ dossier.site_id | urlencode }}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="vs-link-underline vs-focus"
+            >
+              Fiche Géorisques (AIOT) ↗
+            </a>
+          </div>
+          <div class="vs-kv-row">
             <span class="vs-text-dim">Suivi email</span>
             <span>
               {% if not is_watched %}
                 Non suivi
               {% elif ctx.workspace.digest_enabled %}
-                Inclus ({% if ctx.workspace.digest_freq == 'daily' %}quotidien J+1{% else %}lundi 08h00 CET{% endif %})
+                Inclus ({% if ctx.workspace.digest_freq == 'daily' %}quotidien J+1{% else %}lundi 08h00 (Paris){% endif %})
               {% else %}
                 Alertes en pause
               {% endif %}

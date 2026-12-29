@@ -88,6 +88,16 @@ FLASH_MESSAGES: Final[dict[str, tuple[str, str]]] = {
     ),
     "req_updated": ("Statut de la demande mis à jour.", "success"),
     "ws_updated": ("Configuration de l'espace enregistrée.", "success"),
+    "dossier_watch_required": (
+        "Ajoutez cet établissement à votre portefeuille pour consulter "
+        "sa fiche DREAL et son arrêté PDF.",
+        "info",
+    ),
+    "ws_update_error": (
+        "Impossible d'enregistrer les modifications de l'espace : "
+        "vérifiez les emails saisis et les plafonds.",
+        "warning",
+    ),
 }
 
 
@@ -145,15 +155,15 @@ def get_services(request: Request) -> AppServices:
 def get_catalog_repo(request: Request) -> CatalogRepository:
     """Return the active read-only catalog repository or raise 503.
 
-    Triggers a non-blocking monotonic-throttled GCS generation check when
-    hot-reload is configured on the repository.
+    Schedules a non-blocking monotonic-throttled background GCS generation check
+    when hot-reload is configured on the repository.
     """
     repo = get_services(request).catalog_repo
     if repo is None:
         raise CatalogUnavailableError("Pre-indexed ICPE catalog is unavailable.")
-    refresh_fn = getattr(repo, "maybe_refresh_from_gcs", None)
-    if callable(refresh_fn):
-        refresh_fn()
+    trigger_fn = getattr(repo, "trigger_background_refresh", None)
+    if callable(trigger_fn):
+        trigger_fn()
     return repo
 
 
@@ -458,6 +468,7 @@ def build_portal_context(
         "swap_status": view.swap_status,
         "members_count": members_count,
         "catalog_meta": catalog_meta,
+        "pdf_mirror_enabled": services.settings.pdf_mirror_enabled,
         "flash_message": flash_message,
         "flash_tone": flash_tone,
         "tiers": TIER_SPECS,

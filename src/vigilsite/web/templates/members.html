@@ -29,12 +29,20 @@
         <div class="vs-modal-row">
           <div class="min-w-0">
             <div class="vs-row">
-              <span class="font-mono">{{ member.email_masked }}</span>
               {% if member.user_id == ctx.user.user_id %}
+                <span class="font-mono">{{ ctx.user.email_canonical }}</span>
                 <span class="vs-badge vs-badge-clear">Vous</span>
+              {% else %}
+                <span class="font-mono">{{ member.email_masked }}</span>
               {% endif %}
             </div>
-            <div class="vs-text-xs vs-text-dim">Accès actif (Magic Link)</div>
+            <div class="vs-text-xs vs-text-dim">
+              {% if member.user_id == ctx.user.user_id %}
+                Accès actif (Magic Link · affiché <span class="font-mono">{{ member.email_masked }}</span> pour vos collègues)
+              {% else %}
+                Accès actif (Magic Link)
+              {% endif %}
+            </div>
           </div>
           <span class="vs-badge vs-badge-neutral shrink-0">Autorisé</span>
         </div>
@@ -58,7 +66,7 @@
           Vos SIRET déjà suivis sont conservés tels quels lors du passage en espace équipe.
         </div>
         <div>
-          <a href="/offres?reason=members&amp;tier=essentiel" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Demander un espace équipe →</a>
+          <a href="/offres?reason=members" class="vs-btn vs-btn-primary vs-btn-strong vs-focus">Demander un espace équipe →</a>
         </div>
       </div>
 
@@ -141,7 +149,7 @@
           type="text"
           autocomplete="off"
           placeholder="SUPPRIMER"
-          class="vs-input font-mono vs-focus"
+          class="vs-input vs-input-compact font-mono vs-focus"
         >
         <button id="rgpd-confirm-delete-btn" type="submit" disabled class="vs-btn vs-btn-danger-solid vs-btn-strong vs-focus">
           Confirmer la suppression
