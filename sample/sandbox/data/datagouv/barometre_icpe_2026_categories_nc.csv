@@ -1,11 +1,11 @@
 category_code,label_fr,motif_group,nc_count,nc_share_pct,sites_affected_count,sites_affected_pct
-FIRE_SAFETY_SPRINKLER,Sécurité incendie et sprinklage,FIRE,189,28.8,99,39.6
-OTHER,"Autres prescriptions techniques (POI, ESP, électricité/foudre, carrières, ATEX)",AUTRES_TECHNIQUES,128,19.5,69,27.6
-ADMINISTRATIVE_DECLARATION,Régularisation et déclarations,ADMIN,76,11.6,61,24.4
-RETENTION_CONTAINMENT,Rétention et confinement des eaux,FIRE,68,10.4,50,20.0
-WASTE_MANAGEMENT,Gestion et traçabilité des déchets,WASTE,66,10.1,48,19.2
-WATER_DISCHARGE_VLE,Rejets aqueux et VLE eau,WATER_AIR,54,8.2,39,15.6
-AIR_EMISSIONS_VLE,Émissions atmosphériques et VLE air,WATER_AIR,37,5.6,24,9.6
-UNLABELED_OR_ILLEGAL_STORAGE,Stockage non conforme ou illégal,WASTE,22,3.4,20,8.0
-NOISE_NUISANCE,Nuisances sonores et émergences,ADMIN,9,1.4,8,3.2
-PFAS_HAZARDOUS_SUBSTANCES,PFAS et substances dangereuses,WATER_AIR,7,1.1,6,2.4
+FIRE_SAFETY_SPRINKLER,Sécurité incendie et sprinklage,FIRE,2442,25.9,1332,37.6
+ADMINISTRATIVE_DECLARATION,Régularisation et déclarations,ADMIN,1438,15.3,1124,31.7
+OTHER,"Autres prescriptions techniques (POI, ESP, électricité/foudre, carrières, ATEX)",AUTRES_TECHNIQUES,1429,15.2,929,26.2
+RETENTION_CONTAINMENT,Rétention et confinement des eaux,FIRE,1110,11.8,846,23.9
+WATER_DISCHARGE_VLE,Rejets aqueux et VLE eau,WATER_AIR,990,10.5,693,19.6
+WASTE_MANAGEMENT,Gestion et traçabilité des déchets,WASTE,876,9.3,626,17.7
+AIR_EMISSIONS_VLE,Émissions atmosphériques et VLE air,WATER_AIR,595,6.3,375,10.6
+UNLABELED_OR_ILLEGAL_STORAGE,Stockage non conforme ou illégal,WASTE,241,2.6,218,6.2
+PFAS_HAZARDOUS_SUBSTANCES,PFAS et substances dangereuses,WATER_AIR,170,1.8,121,3.4
+NOISE_NUISANCE,Nuisances sonores et émergences,ADMIN,125,1.3,112,3.2

@@ -1,53 +1,124 @@
 section,code,label,sites_count,share_pct,share_denominator,non_conformities_count,overdue_sites_count,suspension_risk_sites_count,seveso_sites_count,ied_sites_count,notes
-GLOBAL,POOL_SITES_SCANNED,Établissements ICPE sondés sur API Géorisques (lot régional),2700,100.0,pool_2700,,,,,,Instantané 2026-12-28 · Licence Ouverte / Open Licence Etalab v2.0
-GLOBAL,POOL_VALID_SIRETS,Établissements du lot sondé avec SIRET renseigné (format à 14 chiffres),2603,96.41,pool_2700,,,,,,Actes et inspections du lot sondé : 15099
-GLOBAL,ENRICHED_SAMPLE_ESTABLISHMENTS,"Établissements ICPE de l'échantillon exploratoire (246 SIRET uniques, 2 sans SIRET)",250,100.0,sites_250,656,186,13,30,62,66 départements ; 149 Autorisation ; 101 Enregistrement ; En cours : 49 ; Levée publiée : 15 ; Priorité nationale : 94
-GLOBAL,PRIMARY_APMD_SCANNED,Arrêtés APMD principaux publiés en PDF scanné (N=250),226,90.4,sites_250,,,,,,"Moyenne N=250 : 4.00 pages ; lot préalable N=262 : 4.02 pages, 0.966 Mo (90.08 % scannés)"
-CATEGORY,FIRE_SAFETY_SPRINKLER,Sécurité incendie et sprinklage,99,28.8,non_conformities_656,189,,,,,Groupe : FIRE ; part sur 656 non-conformités (39.6 % des établissements)
-CATEGORY,OTHER,"Autres prescriptions techniques (POI, ESP, électricité/foudre, carrières, ATEX)",69,19.5,non_conformities_656,128,,,,,Groupe : AUTRES_TECHNIQUES ; part sur 656 non-conformités (27.6 % des établissements)
-CATEGORY,ADMINISTRATIVE_DECLARATION,Régularisation et déclarations,61,11.6,non_conformities_656,76,,,,,Groupe : ADMIN ; part sur 656 non-conformités (24.4 % des établissements)
-CATEGORY,RETENTION_CONTAINMENT,Rétention et confinement des eaux,50,10.4,non_conformities_656,68,,,,,Groupe : FIRE ; part sur 656 non-conformités (20.0 % des établissements)
-CATEGORY,WASTE_MANAGEMENT,Gestion et traçabilité des déchets,48,10.1,non_conformities_656,66,,,,,Groupe : WASTE ; part sur 656 non-conformités (19.2 % des établissements)
-CATEGORY,WATER_DISCHARGE_VLE,Rejets aqueux et VLE eau,39,8.2,non_conformities_656,54,,,,,Groupe : WATER_AIR ; part sur 656 non-conformités (15.6 % des établissements)
-CATEGORY,AIR_EMISSIONS_VLE,Émissions atmosphériques et VLE air,24,5.6,non_conformities_656,37,,,,,Groupe : WATER_AIR ; part sur 656 non-conformités (9.6 % des établissements)
-CATEGORY,UNLABELED_OR_ILLEGAL_STORAGE,Stockage non conforme ou illégal,20,3.4,non_conformities_656,22,,,,,Groupe : WASTE ; part sur 656 non-conformités (8.0 % des établissements)
-CATEGORY,NOISE_NUISANCE,Nuisances sonores et émergences,8,1.4,non_conformities_656,9,,,,,Groupe : ADMIN ; part sur 656 non-conformités (3.2 % des établissements)
-CATEGORY,PFAS_HAZARDOUS_SUBSTANCES,PFAS et substances dangereuses,6,1.1,non_conformities_656,7,,,,,Groupe : WATER_AIR ; part sur 656 non-conformités (2.4 % des établissements)
-MOTIF,FIRE,"Incendie, extinction automatique et rétention",127,50.8,sites_250,257,100,9,11,23,"FIRE_SAFETY_SPRINKLER,RETENTION_CONTAINMENT"
-MOTIF,WATER_AIR,"Rejets eau, émissions air et PFAS",66,26.4,sites_250,98,45,3,9,26,"WATER_DISCHARGE_VLE,AIR_EMISSIONS_VLE,PFAS_HAZARDOUS_SUBSTANCES"
-MOTIF,WASTE,Gestion des déchets et stockages non conformes,60,24.0,sites_250,88,48,2,5,11,"WASTE_MANAGEMENT,UNLABELED_OR_ILLEGAL_STORAGE"
-MOTIF,ADMIN,"Régularisation administrative, bruit et autres prescriptions techniques",124,49.6,sites_250,213,103,8,14,26,"ADMINISTRATIVE_DECLARATION,NOISE_NUISANCE,OTHER"
-RUBRIQUE,1510,Entrepôts couverts (stockage de matières combustibles),47,18.8,sites_250,99,31,0,14,10,AM du 11 avril 2017 (prescriptions générales entrepôts couverts)
-RUBRIQUE,4510,Substances dangereuses pour l'environnement aquatique (catégorie 1),42,16.8,sites_250,84,29,1,25,24,AM du 4 octobre 2010 (risques accidentels) et AM du 23 décembre 1998 (DC)
-RUBRIQUE,2921,Installations de refroidissement évaporatif par dispersion d'eau,41,16.4,sites_250,91,29,3,13,31,"Arrêtés ministériels du 14 décembre 2013 (Enregistrement et DC, risque légionellose)"
-RUBRIQUE,2925,Ateliers de charge d'accumulateurs électriques,39,15.6,sites_250,81,27,0,10,10,AM du 29 mai 2000 (ateliers de charge d'accumulateurs)
-RUBRIQUE,2515,"Broyage, concassage et criblage de produits minéraux ou inertes",36,14.4,sites_250,92,26,3,6,14,AM du 26 novembre 2012 (enregistrement) et AM du 30 juin 1997 (déclaration)
-RUBRIQUE,4718,"Gaz inflammables liquéfiés de catégorie 1 et 2 (GPL, propane, butane)",34,13.6,sites_250,78,21,0,11,15,AM du 23 août 2005 (DC) et AM du 2 janvier 2008 (réservoirs fixes en autorisation)
-RUBRIQUE,2713,"Transit, regroupement ou tri de métaux et déchets de métaux non dangereux",30,12.0,sites_250,96,20,3,0,7,"Arrêtés ministériels du 6 juin 2018 (régimes Enregistrement et Déclaration, rubrique 2713)"
-RUBRIQUE,2714,"Transit, regroupement ou tri de déchets non dangereux combustibles",30,12.0,sites_250,100,22,2,0,9,"Arrêtés ministériels du 6 juin 2018 (régimes Enregistrement et Déclaration, rubrique 2714)"
-RUBRIQUE,4331,Liquides inflammables de catégorie 2 ou catégorie 3,27,10.8,sites_250,56,16,0,16,14,"AM du 3 octobre 2010 (A), AM du 1er juin 2015 (E) et AM du 22 décembre 2008 (DC)"
-RUBRIQUE,2663,Stockage de pneumatiques et produits composés de polymères,24,9.6,sites_250,51,16,0,3,3,AM du 14 janvier 2000 (Déclaration) et AM du 15 avril 2010 (Enregistrement)
-DEPARTMENT,77,Seine-et-Marne,15,6.0,sites_250,44,13,0,4,2,DRIEAT Île-de-France ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,28,Eure-et-Loir,14,5.6,sites_250,37,10,0,0,2,DREAL Centre-Val de Loire ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,76,Seine-Maritime,9,3.6,sites_250,18,6,0,3,1,DREAL Normandie ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,62,Pas-de-Calais,9,3.6,sites_250,21,9,0,0,0,DREAL Hauts-de-France ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,80,Somme,9,3.6,sites_250,24,4,0,2,5,DREAL Hauts-de-France ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,29,Finistère,9,3.6,sites_250,22,4,1,2,5,DREAL Bretagne ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,11,Aude,8,3.2,sites_250,27,7,2,0,2,DREAL Occitanie ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,06,Alpes-Maritimes,8,3.2,sites_250,18,7,0,3,3,DREAL Provence-Alpes-Côte d'Azur ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,31,Haute-Garonne,7,2.8,sites_250,26,5,1,1,2,DREAL Occitanie ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,59,Nord,6,2.4,sites_250,16,6,0,0,2,DREAL Hauts-de-France ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,60,Oise,6,2.4,sites_250,18,4,0,2,2,DREAL Hauts-de-France ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,38,Isère,6,2.4,sites_250,12,4,0,2,3,DREAL Auvergne-Rhône-Alpes ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,18,Cher,6,2.4,sites_250,20,5,0,1,2,DREAL Centre-Val de Loire ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,21,Côte-d'Or,6,2.4,sites_250,16,4,0,1,2,DREAL Bourgogne-Franche-Comté ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,56,Morbihan,6,2.4,sites_250,12,4,0,0,3,DREAL Bretagne ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,33,Gironde,6,2.4,sites_250,13,4,0,0,0,DREAL Nouvelle-Aquitaine ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,83,Var,6,2.4,sites_250,9,5,3,0,2,DREAL Provence-Alpes-Côte d'Azur ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEPARTMENT,AUTRES,Autres départements (< 6 établissements ; 49 départements),114,45.6,sites_250,303,85,6,9,24,Regroupement de confidentialité (seuil >= 6 établissements) ; échantillon stratifié non probabiliste (ne constitue pas un classement national)
-DEADLINE_BUCKET,LE_1M,Immédiat à 1 mois,,20.7,non_conformities_656,136,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
-DEADLINE_BUCKET,2_3M,2 à 3 mois,,47.4,non_conformities_656,311,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
-DEADLINE_BUCKET,4_6M,4 à 6 mois,,19.7,non_conformities_656,129,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
-DEADLINE_BUCKET,7_12M,7 à 12 mois,,5.9,non_conformities_656,39,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
-DEADLINE_BUCKET,GT_12M,Plus de 12 mois,,1.4,non_conformities_656,9,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
-DEADLINE_BUCKET,UNSPECIFIED,Date calendaire fixe ou non précisé,,4.9,non_conformities_656,32,,,,,"Part calculée sur les 656 non-conformités extraites (hors délais exprimés en mois : 17 dates calendaires fixes, dont 6 à 92 jours ou moins, et 15 sans délai chiffré)"
+GLOBAL,POOL_SITES_SCANNED,Établissements ICPE sondés sur API Géorisques (lot régional),56886,100.0,pool_56886,,,,,,Instantané 2026-12-29 · Licence Ouverte / Open Licence Etalab v2.0
+GLOBAL,POOL_VALID_SIRETS,Établissements du lot sondé avec SIRET renseigné (format à 14 chiffres),52826,92.86,pool_56886,,,,,,Actes et inspections du lot sondé : 0
+GLOBAL,ENRICHED_SAMPLE_ESTABLISHMENTS,"Établissements ICPE visés par un APMD 2025-2026 (3370 SIRET uniques, 84 sans SIRET)",3544,100.0,sites_3544,9416,2438,187,297,774,96 départements ; 2008 Autorisation ; 1536 Enregistrement ; En cours : 460 ; Levée publiée : 378 ; Priorité nationale : 1217
+GLOBAL,PRIMARY_APMD_SCANNED,Arrêtés APMD principaux publiés en PDF scanné (N=3544),3219,90.8,sites_3544,,,,,,"Moyenne N=3544 : 4.02 pages ; lot préalable N=3544 : 4.02 pages, 0.000 Mo (90.80 % scannés)"
+CATEGORY,FIRE_SAFETY_SPRINKLER,Sécurité incendie et sprinklage,1332,25.9,non_conformities_9416,2442,,,,,Groupe : FIRE ; part sur 9416 non-conformités (37.6 % des établissements)
+CATEGORY,ADMINISTRATIVE_DECLARATION,Régularisation et déclarations,1124,15.3,non_conformities_9416,1438,,,,,Groupe : ADMIN ; part sur 9416 non-conformités (31.7 % des établissements)
+CATEGORY,OTHER,"Autres prescriptions techniques (POI, ESP, électricité/foudre, carrières, ATEX)",929,15.2,non_conformities_9416,1429,,,,,Groupe : AUTRES_TECHNIQUES ; part sur 9416 non-conformités (26.2 % des établissements)
+CATEGORY,RETENTION_CONTAINMENT,Rétention et confinement des eaux,846,11.8,non_conformities_9416,1110,,,,,Groupe : FIRE ; part sur 9416 non-conformités (23.9 % des établissements)
+CATEGORY,WATER_DISCHARGE_VLE,Rejets aqueux et VLE eau,693,10.5,non_conformities_9416,990,,,,,Groupe : WATER_AIR ; part sur 9416 non-conformités (19.6 % des établissements)
+CATEGORY,WASTE_MANAGEMENT,Gestion et traçabilité des déchets,626,9.3,non_conformities_9416,876,,,,,Groupe : WASTE ; part sur 9416 non-conformités (17.7 % des établissements)
+CATEGORY,AIR_EMISSIONS_VLE,Émissions atmosphériques et VLE air,375,6.3,non_conformities_9416,595,,,,,Groupe : WATER_AIR ; part sur 9416 non-conformités (10.6 % des établissements)
+CATEGORY,UNLABELED_OR_ILLEGAL_STORAGE,Stockage non conforme ou illégal,218,2.6,non_conformities_9416,241,,,,,Groupe : WASTE ; part sur 9416 non-conformités (6.2 % des établissements)
+CATEGORY,PFAS_HAZARDOUS_SUBSTANCES,PFAS et substances dangereuses,121,1.8,non_conformities_9416,170,,,,,Groupe : WATER_AIR ; part sur 9416 non-conformités (3.4 % des établissements)
+CATEGORY,NOISE_NUISANCE,Nuisances sonores et émergences,112,1.3,non_conformities_9416,125,,,,,Groupe : ADMIN ; part sur 9416 non-conformités (3.2 % des établissements)
+MOTIF,FIRE,"Incendie, extinction automatique et rétention",1794,50.6,sites_3544,3552,1260,112,129,317,"FIRE_SAFETY_SPRINKLER,RETENTION_CONTAINMENT"
+MOTIF,WATER_AIR,"Rejets eau, émissions air et PFAS",1099,31.0,sites_3544,1755,773,39,88,346,"WATER_DISCHARGE_VLE,AIR_EMISSIONS_VLE,PFAS_HAZARDOUS_SUBSTANCES"
+MOTIF,WASTE,Gestion des déchets et stockages non conformes,773,21.8,sites_3544,1117,541,101,40,124,"WASTE_MANAGEMENT,UNLABELED_OR_ILLEGAL_STORAGE"
+MOTIF,ADMIN,"Régularisation administrative, bruit et autres prescriptions techniques",1810,51.1,sites_3544,2992,1299,148,160,344,"ADMINISTRATIVE_DECLARATION,NOISE_NUISANCE,OTHER"
+RUBRIQUE,2925,Ateliers de charge d'accumulateurs électriques,611,17.2,sites_3544,1550,422,8,90,172,AM du 29 mai 2000 (ateliers de charge d'accumulateurs)
+RUBRIQUE,1510,Entrepôts couverts (stockage de matières combustibles),554,15.6,sites_3544,1486,395,6,90,127,AM du 11 avril 2017 (prescriptions générales entrepôts couverts)
+RUBRIQUE,2921,Installations de refroidissement évaporatif par dispersion d'eau,403,11.4,sites_3544,1001,253,8,102,254,"Arrêtés ministériels du 14 décembre 2013 (Enregistrement et DC, risque légionellose)"
+RUBRIQUE,2515,"Broyage, concassage et criblage de produits minéraux ou inertes",379,10.7,sites_3544,950,244,23,38,111,AM du 26 novembre 2012 (enregistrement) et AM du 30 juin 1997 (déclaration)
+RUBRIQUE,2714,"Transit, regroupement ou tri de déchets non dangereux combustibles",361,10.2,sites_3544,979,240,23,9,106,"Arrêtés ministériels du 6 juin 2018 (régimes Enregistrement et Déclaration, rubrique 2714)"
+RUBRIQUE,2713,"Transit, regroupement ou tri de métaux et déchets de métaux non dangereux",327,9.2,sites_3544,944,224,24,11,81,"Arrêtés ministériels du 6 juin 2018 (régimes Enregistrement et Déclaration, rubrique 2713)"
+RUBRIQUE,1530,"Dépôts de papiers, cartons ou matériaux combustibles analogues",321,9.1,sites_3544,852,236,5,25,79,AM du 15 avril 2010 (Enregistrement) et AM du 30 septembre 2008 (Déclaration)
+RUBRIQUE,4510,Substances dangereuses pour l'environnement aquatique (catégorie 1),311,8.8,sites_3544,788,211,3,163,147,AM du 4 octobre 2010 (risques accidentels) et AM du 23 décembre 1998 (DC)
+RUBRIQUE,1185,Gaz à effet de serre fluorés et substances appauvrissant la couche d'ozone,306,8.6,sites_3544,729,198,2,85,137,"AM du 4 août 2014 (prescriptions générales rubrique 1185, ex-4802)"
+RUBRIQUE,4718,"Gaz inflammables liquéfiés de catégorie 1 et 2 (GPL, propane, butane)",259,7.3,sites_3544,654,173,2,61,100,AM du 23 août 2005 (DC) et AM du 2 janvier 2008 (réservoirs fixes en autorisation)
+DEPARTMENT,67,Bas-Rhin,166,4.7,sites_3544,449,124,0,10,37,DREAL Grand Est ; recensement national 2025-2026
+DEPARTMENT,62,Pas-de-Calais,153,4.3,sites_3544,431,119,4,7,36,DREAL Hauts-de-France ; recensement national 2025-2026
+DEPARTMENT,13,Bouches-du-Rhône,116,3.3,sites_3544,329,81,9,28,32,DREAL Provence-Alpes-Côte d'Azur ; recensement national 2025-2026
+DEPARTMENT,59,Nord,114,3.2,sites_3544,302,85,0,7,37,DREAL Hauts-de-France ; recensement national 2025-2026
+DEPARTMENT,57,Moselle,108,3.0,sites_3544,215,64,0,10,31,DREAL Grand Est ; recensement national 2025-2026
+DEPARTMENT,38,Isère,92,2.6,sites_3544,203,62,10,19,26,DREAL Auvergne-Rhône-Alpes ; recensement national 2025-2026
+DEPARTMENT,80,Somme,89,2.5,sites_3544,245,66,2,6,24,DREAL Hauts-de-France ; recensement national 2025-2026
+DEPARTMENT,68,Haut-Rhin,89,2.5,sites_3544,197,45,1,14,22,DREAL Grand Est ; recensement national 2025-2026
+DEPARTMENT,29,Finistère,87,2.5,sites_3544,163,40,2,4,16,DREAL Bretagne ; recensement national 2025-2026
+DEPARTMENT,76,Seine-Maritime,77,2.2,sites_3544,184,45,1,16,28,DREAL Normandie ; recensement national 2025-2026
+DEPARTMENT,45,Loiret,71,2.0,sites_3544,200,44,2,8,13,DREAL Centre-Val de Loire ; recensement national 2025-2026
+DEPARTMENT,51,Marne,70,2.0,sites_3544,158,62,7,1,11,DREAL Grand Est ; recensement national 2025-2026
+DEPARTMENT,85,Vendée,63,1.8,sites_3544,148,46,2,1,19,DREAL Pays de la Loire ; recensement national 2025-2026
+DEPARTMENT,44,Loire-Atlantique,62,1.7,sites_3544,168,31,1,2,16,DREAL Pays de la Loire ; recensement national 2025-2026
+DEPARTMENT,31,Haute-Garonne,60,1.7,sites_3544,143,46,0,7,15,DREAL Occitanie ; recensement national 2025-2026
+DEPARTMENT,60,Oise,60,1.7,sites_3544,158,36,0,5,14,DREAL Hauts-de-France ; recensement national 2025-2026
+DEPARTMENT,35,Ille-et-Vilaine,60,1.7,sites_3544,118,38,2,0,16,DREAL Bretagne ; recensement national 2025-2026
+DEPARTMENT,81,Tarn,54,1.5,sites_3544,123,23,1,0,6,DREAL Occitanie ; recensement national 2025-2026
+DEPARTMENT,10,Aube,53,1.5,sites_3544,176,27,2,7,6,DREAL Grand Est ; recensement national 2025-2026
+DEPARTMENT,27,Eure,53,1.5,sites_3544,139,41,1,2,9,DREAL Normandie ; recensement national 2025-2026
+DEPARTMENT,56,Morbihan,52,1.5,sites_3544,154,33,3,0,18,DREAL Bretagne ; recensement national 2025-2026
+DEPARTMENT,08,Ardennes,52,1.5,sites_3544,146,33,2,2,10,DREAL Grand Est ; recensement national 2025-2026
+DEPARTMENT,69,Rhône,50,1.4,sites_3544,105,26,0,13,8,DREAL Auvergne-Rhône-Alpes ; recensement national 2025-2026
+DEPARTMENT,33,Gironde,49,1.4,sites_3544,122,35,1,14,11,DREAL Nouvelle-Aquitaine ; recensement national 2025-2026
+DEPARTMENT,95,Val-d'Oise,48,1.4,sites_3544,144,39,1,4,8,DRIEAT Île-de-France ; recensement national 2025-2026
+DEPARTMENT,78,Yvelines,47,1.3,sites_3544,149,36,8,4,11,DRIEAT Île-de-France ; recensement national 2025-2026
+DEPARTMENT,28,Eure-et-Loir,46,1.3,sites_3544,116,31,4,2,5,DREAL Centre-Val de Loire ; recensement national 2025-2026
+DEPARTMENT,49,Maine-et-Loire,46,1.3,sites_3544,120,27,2,3,16,DREAL Pays de la Loire ; recensement national 2025-2026
+DEPARTMENT,37,Indre-et-Loire,45,1.3,sites_3544,143,35,1,1,3,DREAL Centre-Val de Loire ; recensement national 2025-2026
+DEPARTMENT,88,Vosges,45,1.3,sites_3544,132,33,2,0,8,DREAL Grand Est ; recensement national 2025-2026
+DEPARTMENT,91,Essonne,44,1.2,sites_3544,126,40,0,1,7,DRIEAT Île-de-France ; recensement national 2025-2026
+DEPARTMENT,77,Seine-et-Marne,43,1.2,sites_3544,125,34,2,9,8,DRIEAT Île-de-France ; recensement national 2025-2026
+DEPARTMENT,06,Alpes-Maritimes,42,1.2,sites_3544,127,36,1,6,10,DREAL Provence-Alpes-Côte d'Azur ; recensement national 2025-2026
+DEPARTMENT,01,Ain,42,1.2,sites_3544,88,27,2,3,15,DREAL Auvergne-Rhône-Alpes ; recensement national 2025-2026
+DEPARTMENT,21,Côte-d'Or,41,1.2,sites_3544,98,30,2,5,9,DREAL Bourgogne-Franche-Comté ; recensement national 2025-2026
+DEPARTMENT,89,Yonne,41,1.2,sites_3544,128,34,0,3,4,DREAL Bourgogne-Franche-Comté ; recensement national 2025-2026
+DEPARTMENT,74,Haute-Savoie,39,1.1,sites_3544,73,32,2,1,9,DREAL Auvergne-Rhône-Alpes ; recensement national 2025-2026
+DEPARTMENT,54,Meurthe-et-Moselle,38,1.1,sites_3544,107,24,2,2,12,DREAL Grand Est ; recensement national 2025-2026
+DEPARTMENT,83,Var,37,1.0,sites_3544,95,29,14,0,6,DREAL Provence-Alpes-Côte d'Azur ; recensement national 2025-2026
+DEPARTMENT,92,Hauts-de-Seine,37,1.0,sites_3544,63,29,0,4,11,DRIEAT Île-de-France ; recensement national 2025-2026
+DEPARTMENT,34,Hérault,34,1.0,sites_3544,80,23,5,1,4,DREAL Occitanie ; recensement national 2025-2026
+DEPARTMENT,41,Loir-et-Cher,34,1.0,sites_3544,121,23,0,2,5,DREAL Centre-Val de Loire ; recensement national 2025-2026
+DEPARTMENT,55,Meuse,33,0.9,sites_3544,69,19,2,1,5,DREAL Grand Est ; recensement national 2025-2026
+DEPARTMENT,84,Vaucluse,32,0.9,sites_3544,102,23,2,0,3,DREAL Provence-Alpes-Côte d'Azur ; recensement national 2025-2026
+DEPARTMENT,42,Loire,30,0.8,sites_3544,68,19,1,1,7,DREAL Auvergne-Rhône-Alpes ; recensement national 2025-2026
+DEPARTMENT,71,Saône-et-Loire,29,0.8,sites_3544,112,21,1,3,6,DREAL Bourgogne-Franche-Comté ; recensement national 2025-2026
+DEPARTMENT,72,Sarthe,29,0.8,sites_3544,66,20,0,3,10,DREAL Pays de la Loire ; recensement national 2025-2026
+DEPARTMENT,12,Aveyron,27,0.8,sites_3544,57,14,1,2,3,DREAL Occitanie ; recensement national 2025-2026
+DEPARTMENT,17,Charente-Maritime,27,0.8,sites_3544,90,19,0,5,5,DREAL Nouvelle-Aquitaine ; recensement national 2025-2026
+DEPARTMENT,47,Lot-et-Garonne,27,0.8,sites_3544,76,21,8,1,3,DREAL Nouvelle-Aquitaine ; recensement national 2025-2026
+DEPARTMENT,53,Mayenne,27,0.8,sites_3544,53,16,2,1,6,DREAL Pays de la Loire ; recensement national 2025-2026
+DEPARTMENT,05,Hautes-Alpes,26,0.7,sites_3544,72,21,1,0,0,DREAL Provence-Alpes-Côte d'Azur ; recensement national 2025-2026
+DEPARTMENT,07,Ardèche,26,0.7,sites_3544,88,15,3,3,5,DREAL Auvergne-Rhône-Alpes ; recensement national 2025-2026
+DEPARTMENT,26,Drôme,26,0.7,sites_3544,57,21,0,3,5,DREAL Auvergne-Rhône-Alpes ; recensement national 2025-2026
+DEPARTMENT,79,Deux-Sèvres,26,0.7,sites_3544,76,17,4,2,6,DREAL Nouvelle-Aquitaine ; recensement national 2025-2026
+DEPARTMENT,61,Orne,25,0.7,sites_3544,65,18,1,2,11,DREAL Normandie ; recensement national 2025-2026
+DEPARTMENT,16,Charente,24,0.7,sites_3544,79,14,2,4,3,DREAL Nouvelle-Aquitaine ; recensement national 2025-2026
+DEPARTMENT,40,Landes,23,0.6,sites_3544,74,17,1,4,6,DREAL Nouvelle-Aquitaine ; recensement national 2025-2026
+DEPARTMENT,46,Lot,23,0.6,sites_3544,79,14,3,0,3,DREAL Occitanie ; recensement national 2025-2026
+DEPARTMENT,52,Haute-Marne,23,0.6,sites_3544,60,8,5,1,4,DREAL Grand Est ; recensement national 2025-2026
+DEPARTMENT,11,Aude,22,0.6,sites_3544,81,17,6,2,6,DREAL Occitanie ; recensement national 2025-2026
+DEPARTMENT,39,Jura,22,0.6,sites_3544,71,20,1,3,5,DREAL Bourgogne-Franche-Comté ; recensement national 2025-2026
+DEPARTMENT,18,Cher,21,0.6,sites_3544,58,17,0,4,4,DREAL Centre-Val de Loire ; recensement national 2025-2026
+DEPARTMENT,02,Aisne,21,0.6,sites_3544,57,18,3,0,6,DREAL Hauts-de-France ; recensement national 2025-2026
+DEPARTMENT,58,Nièvre,21,0.6,sites_3544,75,14,4,0,1,DREAL Bourgogne-Franche-Comté ; recensement national 2025-2026
+DEPARTMENT,50,Manche,20,0.6,sites_3544,73,17,0,0,2,DREAL Normandie ; recensement national 2025-2026
+DEPARTMENT,82,Tarn-et-Garonne,20,0.6,sites_3544,76,11,4,3,1,DREAL Occitanie ; recensement national 2025-2026
+DEPARTMENT,73,Savoie,18,0.5,sites_3544,47,14,0,3,5,DREAL Auvergne-Rhône-Alpes ; recensement national 2025-2026
+DEPARTMENT,63,Puy-de-Dôme,17,0.5,sites_3544,45,13,2,1,4,DREAL Auvergne-Rhône-Alpes ; recensement national 2025-2026
+DEPARTMENT,03,Allier,15,0.4,sites_3544,28,14,2,2,1,DREAL Auvergne-Rhône-Alpes ; recensement national 2025-2026
+DEPARTMENT,24,Dordogne,14,0.4,sites_3544,34,10,0,2,0,DREAL Nouvelle-Aquitaine ; recensement national 2025-2026
+DEPARTMENT,04,Alpes-de-Haute-Provence,13,0.4,sites_3544,34,8,1,1,4,DREAL Provence-Alpes-Côte d'Azur ; recensement national 2025-2026
+DEPARTMENT,14,Calvados,13,0.4,sites_3544,36,9,1,1,3,DREAL Normandie ; recensement national 2025-2026
+DEPARTMENT,30,Gard,13,0.4,sites_3544,49,9,3,1,2,DREAL Occitanie ; recensement national 2025-2026
+DEPARTMENT,94,Val-de-Marne,13,0.4,sites_3544,30,12,0,1,3,DRIEAT Île-de-France ; recensement national 2025-2026
+DEPARTMENT,19,Corrèze,12,0.3,sites_3544,62,10,1,0,3,DREAL Nouvelle-Aquitaine ; recensement national 2025-2026
+DEPARTMENT,36,Indre,12,0.3,sites_3544,25,8,0,0,3,DREAL Centre-Val de Loire ; recensement national 2025-2026
+DEPARTMENT,09,Ariège,11,0.3,sites_3544,33,7,1,1,2,DREAL Occitanie ; recensement national 2025-2026
+DEPARTMENT,25,Doubs,11,0.3,sites_3544,47,8,2,0,1,DREAL Bourgogne-Franche-Comté ; recensement national 2025-2026
+DEPARTMENT,2A,Corse-du-Sud,11,0.3,sites_3544,30,8,3,0,1,DREAL Corse ; recensement national 2025-2026
+DEPARTMENT,2B,Haute-Corse,10,0.3,sites_3544,34,9,0,0,0,DREAL Corse ; recensement national 2025-2026
+DEPARTMENT,43,Haute-Loire,10,0.3,sites_3544,21,10,1,0,1,DREAL Auvergne-Rhône-Alpes ; recensement national 2025-2026
+DEPARTMENT,64,Pyrénées-Atlantiques,9,0.3,sites_3544,31,4,0,1,2,DREAL Nouvelle-Aquitaine ; recensement national 2025-2026
+DEPARTMENT,86,Vienne,8,0.2,sites_3544,24,4,1,0,1,DREAL Nouvelle-Aquitaine ; recensement national 2025-2026
+DEPARTMENT,65,Hautes-Pyrénées,7,0.2,sites_3544,20,2,1,1,3,DREAL Occitanie ; recensement national 2025-2026
+DEPARTMENT,66,Pyrénées-Orientales,7,0.2,sites_3544,27,4,6,0,0,DREAL Occitanie ; recensement national 2025-2026
+DEPARTMENT,87,Haute-Vienne,7,0.2,sites_3544,11,3,0,0,3,DREAL Nouvelle-Aquitaine ; recensement national 2025-2026
+DEPARTMENT,70,Haute-Saône,6,0.2,sites_3544,22,6,1,0,0,DREAL Bourgogne-Franche-Comté ; recensement national 2025-2026
+DEPARTMENT,AUTRES,Autres départements (< 6 établissements ; 8 départements),28,0.8,sites_3544,81,21,5,0,4,Regroupement de confidentialité (seuil >= 6 établissements) ; recensement national 2025-2026
+DEADLINE_BUCKET,LE_1M,Immédiat à 1 mois,,25.3,non_conformities_9416,2380,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
+DEADLINE_BUCKET,2_3M,2 à 3 mois,,39.0,non_conformities_9416,3671,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
+DEADLINE_BUCKET,4_6M,4 à 6 mois,,22.5,non_conformities_9416,2114,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
+DEADLINE_BUCKET,7_12M,7 à 12 mois,,7.4,non_conformities_9416,697,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
+DEADLINE_BUCKET,GT_12M,Plus de 12 mois,,1.0,non_conformities_9416,94,,,,,Part calculée sur les non-conformités extraites (délais exprimés en mois)
+DEADLINE_BUCKET,UNSPECIFIED,Date calendaire fixe ou non précisé,,4.9,non_conformities_9416,460,,,,,"Part calculée sur les 9416 non-conformités extraites (hors délais exprimés en mois : 181 dates calendaires fixes, dont 58 à 92 jours ou moins, et 279 sans délai chiffré)"

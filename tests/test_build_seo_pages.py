@@ -720,11 +720,18 @@ _SNAKE_CASE_ASCII_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
-def _assert_valid_datagouv_tidy_csvs(datagouv_dir: Path, real_bundle: dict[str, Any]) -> None:
+def _assert_valid_datagouv_tidy_csvs(
+    datagouv_dir: Path,
+    real_bundle: dict[str, Any],
+    agg_json: dict[str, Any] | None = None,
+) -> None:
     """Validate all 5 normalized single-grain tidy CSVs for data.gouv.fr Tabular Explorer."""
     assert datagouv_dir.is_dir(), f"Missing datagouv CSV directory: {datagouv_dir}"
     actual_files = sorted(p.name for p in datagouv_dir.glob("*.csv"))
     assert tuple(actual_files) == tuple(sorted(_EXPECTED_DATAGOUV_CSVS))
+    is_national = bool(
+        agg_json and agg_json.get("sampling_design", {}).get("is_exhaustive_national_census")
+    )
 
     forbidden_sirets = [str(r["siret"]) for r in real_bundle["records"] if r.get("siret")]
     forbidden_names = [
@@ -784,22 +791,41 @@ def _assert_valid_datagouv_tidy_csvs(datagouv_dir: Path, real_bundle: dict[str, 
     for ind_row in ind_rows:
         float(ind_row["value"])  # Must parse cleanly as numeric float/int (zero dates/strings).
         assert _ISO_DATE_RE.match(ind_row["snapshot_date"]), f"Bad snapshot_date: {ind_row}"
-    assert (
-        "Moyenne de 4,8 inspections/site" in ind_by_code["TIMELINE_INSPECTIONS_TOTAL"]["scope_note"]
-    )
-    assert int(float(ind_by_code["SAMPLE_ESTABLISHMENTS"]["value"])) == 250
-    assert int(float(ind_by_code["SAMPLE_VALID_SIRET_SITES"]["value"])) == 248
-    assert int(float(ind_by_code["SAMPLE_UNIQUE_SIRETS"]["value"])) == 246
-    assert int(float(ind_by_code["SAMPLE_MISSING_SIRET_SITES"]["value"])) == 2
-    assert int(float(ind_by_code["NON_CONFORMITIES_TOTAL"]["value"])) == 656
-    assert int(float(ind_by_code["STATUS_OVERDUE_SITES"]["value"])) == 186
-    assert int(float(ind_by_code["STATUS_OPEN_SITES"]["value"])) == 49
-    assert int(float(ind_by_code["STATUS_LIFTED_SITES"]["value"])) == 15
-    assert int(float(ind_by_code["STATUS_POST_APMD_SANCTIONED_SITES"]["value"])) == 0
-    assert int(float(ind_by_code["APMD_TEXT_FINE_OR_ASTREINTE_SITES"]["value"])) == 3
-    assert int(float(ind_by_code["SUSPENSION_RISK_L171_8_SITES"]["value"])) == 13
+    if is_national:
+        assert (
+            "Moyenne de 4,0 inspections/site"
+            in ind_by_code["TIMELINE_INSPECTIONS_TOTAL"]["scope_note"]
+        )
+        assert int(float(ind_by_code["POOL_SITES_SCANNED"]["value"])) == 56886
+        assert int(float(ind_by_code["SAMPLE_ESTABLISHMENTS"]["value"])) == 3544
+        assert int(float(ind_by_code["SAMPLE_VALID_SIRET_SITES"]["value"])) == 3460
+        assert int(float(ind_by_code["SAMPLE_UNIQUE_SIRETS"]["value"])) == 3370
+        assert int(float(ind_by_code["SAMPLE_MISSING_SIRET_SITES"]["value"])) == 84
+        assert int(float(ind_by_code["NON_CONFORMITIES_TOTAL"]["value"])) == 9416
+        assert int(float(ind_by_code["STATUS_OVERDUE_SITES"]["value"])) == 2438
+        assert int(float(ind_by_code["STATUS_OPEN_SITES"]["value"])) == 460
+        assert int(float(ind_by_code["STATUS_LIFTED_SITES"]["value"])) == 378
+        assert int(float(ind_by_code["STATUS_POST_APMD_SANCTIONED_SITES"]["value"])) == 268
+        assert int(float(ind_by_code["APMD_TEXT_FINE_OR_ASTREINTE_SITES"]["value"])) == 59
+        assert int(float(ind_by_code["SUSPENSION_RISK_L171_8_SITES"]["value"])) == 187
+    else:
+        assert (
+            "Moyenne de 4,8 inspections/site"
+            in ind_by_code["TIMELINE_INSPECTIONS_TOTAL"]["scope_note"]
+        )
+        assert int(float(ind_by_code["SAMPLE_ESTABLISHMENTS"]["value"])) == 250
+        assert int(float(ind_by_code["SAMPLE_VALID_SIRET_SITES"]["value"])) == 248
+        assert int(float(ind_by_code["SAMPLE_UNIQUE_SIRETS"]["value"])) == 246
+        assert int(float(ind_by_code["SAMPLE_MISSING_SIRET_SITES"]["value"])) == 2
+        assert int(float(ind_by_code["NON_CONFORMITIES_TOTAL"]["value"])) == 656
+        assert int(float(ind_by_code["STATUS_OVERDUE_SITES"]["value"])) == 186
+        assert int(float(ind_by_code["STATUS_OPEN_SITES"]["value"])) == 49
+        assert int(float(ind_by_code["STATUS_LIFTED_SITES"]["value"])) == 15
+        assert int(float(ind_by_code["STATUS_POST_APMD_SANCTIONED_SITES"]["value"])) == 0
+        assert int(float(ind_by_code["APMD_TEXT_FINE_OR_ASTREINTE_SITES"]["value"])) == 3
+        assert int(float(ind_by_code["SUSPENSION_RISK_L171_8_SITES"]["value"])) == 13
 
-    # 2. categories_nc.csv: exact 10 rows summing to 656 NCs, OTHER -> AUTRES_TECHNIQUES.
+    # 2. categories_nc.csv: exact 10 rows reconciling to total NCs, OTHER -> AUTRES_TECHNIQUES.
     cat_headers, cat_rows = parsed_tables["barometre_icpe_2026_categories_nc.csv"]
     assert cat_headers == [
         "category_code",
@@ -811,19 +837,25 @@ def _assert_valid_datagouv_tidy_csvs(datagouv_dir: Path, real_bundle: dict[str, 
         "sites_affected_pct",
     ]
     assert len(cat_rows) == 10
-    assert sum(int(r["nc_count"]) for r in cat_rows) == 656
     cat_by_code = {r["category_code"]: r for r in cat_rows}
     assert cat_by_code["OTHER"]["motif_group"] == "AUTRES_TECHNIQUES"
-    assert cat_by_code["OTHER"]["nc_count"] == "128"
-    assert cat_by_code["OTHER"]["sites_affected_count"] == "69"
-    assert float(cat_by_code["OTHER"]["sites_affected_pct"]) == 27.6
-    assert cat_by_code["FIRE_SAFETY_SPRINKLER"]["sites_affected_count"] == "99"
+    if is_national:
+        assert sum(int(r["nc_count"]) for r in cat_rows) == 9416
+        assert cat_by_code["FIRE_SAFETY_SPRINKLER"]["nc_count"] == "2442"
+        assert cat_by_code["FIRE_SAFETY_SPRINKLER"]["sites_affected_count"] == "1332"
+        assert cat_by_code["OTHER"]["nc_count"] == "1429"
+    else:
+        assert sum(int(r["nc_count"]) for r in cat_rows) == 656
+        assert cat_by_code["OTHER"]["nc_count"] == "128"
+        assert cat_by_code["OTHER"]["sites_affected_count"] == "69"
+        assert float(cat_by_code["OTHER"]["sites_affected_pct"]) == 27.6
+        assert cat_by_code["FIRE_SAFETY_SPRINKLER"]["sites_affected_count"] == "99"
 
-    # 3. delais_nc.csv: exact 6 rows summing to 656 NCs.
+    # 3. delais_nc.csv: exact 6 rows reconciling to total NCs.
     del_headers, del_rows = parsed_tables["barometre_icpe_2026_delais_nc.csv"]
     assert del_headers == ["deadline_bucket", "label_fr", "nc_count", "nc_share_pct"]
     assert len(del_rows) == 6
-    assert sum(int(r["nc_count"]) for r in del_rows) == 656
+    assert sum(int(r["nc_count"]) for r in del_rows) == (9416 if is_national else 656)
 
     # 4. rubriques_echantillon.csv: exact 10 rows with multi_label_note.
     rub_headers, rub_rows = parsed_tables["barometre_icpe_2026_rubriques_echantillon.csv"]
@@ -843,10 +875,16 @@ def _assert_valid_datagouv_tidy_csvs(datagouv_dir: Path, real_bundle: dict[str, 
         "multi_label_note",
     ]
     assert len(rub_rows) == 10
-    assert rub_rows[0]["rubrique_code"] == "1510"
-    assert rub_rows[0]["sites_count"] == "47"
+    if is_national:
+        assert rub_rows[0]["rubrique_code"] == "2925"
+        assert rub_rows[0]["sites_count"] == "611"
+        assert rub_rows[1]["rubrique_code"] == "1510"
+        assert rub_rows[1]["sites_count"] == "554"
+    else:
+        assert rub_rows[0]["rubrique_code"] == "1510"
+        assert rub_rows[0]["sites_count"] == "47"
 
-    # 5. departements_echantillon.csv: 17 depts >= 6 + 1 AUTRES row reconciling to 250 / 544.
+    # 5. departements_echantillon.csv: depts >= 6 + 1 privacy-safe AUTRES residual row.
     dep_headers, dep_rows = parsed_tables["barometre_icpe_2026_departements_echantillon.csv"]
     assert dep_headers == [
         "department_code",
@@ -864,22 +902,37 @@ def _assert_valid_datagouv_tidy_csvs(datagouv_dir: Path, real_bundle: dict[str, 
         "ied_sites_count",
         "sampling_caveat",
     ]
-    assert len(dep_rows) == 18
     dep_codes = [r["department_code"] for r in dep_rows]
     assert "06" in dep_codes, "Leading zero lost on department_code '06'"
     assert dep_rows[-1]["department_code"] == "AUTRES"
     for dep_row in dep_rows[:-1]:
         assert int(dep_row["sites_count"]) >= 6
-    assert int(dep_rows[-1]["sites_count"]) == 114
-    assert sum(int(r["sites_count"]) for r in dep_rows) == 250
-    assert round(sum(float(r["sites_share_pct"]) for r in dep_rows), 1) == 100.0
-    assert sum(int(r["nc_count"]) for r in dep_rows) == 656
-    assert sum(int(r["overdue_sites_count"]) for r in dep_rows) == 186
-    assert sum(int(r["open_sites_count"]) for r in dep_rows) == 49
-    assert sum(int(r["lifted_sites_count"]) for r in dep_rows) == 15
-    assert sum(int(r["suspension_risk_sites_count"]) for r in dep_rows) == 13
-    assert sum(int(r["seveso_sites_count"]) for r in dep_rows) == 30
-    assert sum(int(r["ied_sites_count"]) for r in dep_rows) == 62
+    pct_sum = round(sum(float(r["sites_share_pct"]) for r in dep_rows), 1)
+    if is_national:
+        # 89 independently 1-decimal-rounded percentages naturally carry <= 0.5 pt rounding drift.
+        assert abs(pct_sum - 100.0) <= 0.5, f"Unexpected department share sum: {pct_sum}"
+        assert len(dep_rows) == 89  # 88 departments >= 6 + 1 AUTRES row
+        assert int(dep_rows[-1]["sites_count"]) == 28
+        assert sum(int(r["sites_count"]) for r in dep_rows) == 3544
+        assert sum(int(r["nc_count"]) for r in dep_rows) == 9416
+        assert sum(int(r["overdue_sites_count"]) for r in dep_rows) == 2438
+        assert sum(int(r["open_sites_count"]) for r in dep_rows) == 460
+        assert sum(int(r["lifted_sites_count"]) for r in dep_rows) == 378
+        assert sum(int(r["suspension_risk_sites_count"]) for r in dep_rows) == 187
+        assert sum(int(r["seveso_sites_count"]) for r in dep_rows) == 297
+        assert sum(int(r["ied_sites_count"]) for r in dep_rows) == 774
+    else:
+        assert pct_sum == 100.0
+        assert len(dep_rows) == 18
+        assert int(dep_rows[-1]["sites_count"]) == 114
+        assert sum(int(r["sites_count"]) for r in dep_rows) == 250
+        assert sum(int(r["nc_count"]) for r in dep_rows) == 656
+        assert sum(int(r["overdue_sites_count"]) for r in dep_rows) == 186
+        assert sum(int(r["open_sites_count"]) for r in dep_rows) == 49
+        assert sum(int(r["lifted_sites_count"]) for r in dep_rows) == 15
+        assert sum(int(r["suspension_risk_sites_count"]) for r in dep_rows) == 13
+        assert sum(int(r["seveso_sites_count"]) for r in dep_rows) == 30
+        assert sum(int(r["ied_sites_count"]) for r in dep_rows) == 62
 
 
 def _resolve_internal_href(sandbox_dir: Path, href: str) -> Path:
@@ -1508,14 +1561,21 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
     """Verify the real committed sample/sandbox/ build meets every SEO, link, and leak gate."""
     sandbox_dir = REAL_SANDBOX_DIR
     all_deployed_files = [p for p in sandbox_dir.rglob("*") if p.is_file()]
-    assert len(all_deployed_files) < 100, (
-        f"Expected < 100 deployed files in sandbox, found {len(all_deployed_files)}"
+    assert len(all_deployed_files) < 200, (
+        f"Expected < 200 deployed files in sandbox, found {len(all_deployed_files)}"
     )
+
+    json_path = sandbox_dir / "data" / "barometre_icpe_2026_agregat.json"
+    assert json_path.is_file()
+    live_agg_json = json.loads(json_path.read_text(encoding="utf-8"))
+    assert live_agg_json["sampling_design"]["is_exhaustive_national_census"] is True
+    assert live_agg_json["sampling_design"]["national_ae_sites_total"] == 56886
+    assert live_agg_json["sampling_design"]["total_establishments"] == 3544
 
     all_html_files = sorted(sandbox_dir.rglob("*.html"))
     generated_fr_html = sorted((sandbox_dir / "fr").rglob("*.html"))
-    assert len(generated_fr_html) == 53
-    assert len(all_html_files) == 57  # index, confidentialite, sources, 404 + 53 /fr/ pages
+    assert len(generated_fr_html) == 124
+    assert len(all_html_files) == 128  # index, confidentialite, sources, 404 + 124 /fr/ pages
     assert not (sandbox_dir / "fr" / "guides" / "api-georisques-pdf-scannes-ocr").exists()
 
     redirects_text = (sandbox_dir / "_redirects").read_text(encoding="utf-8")
@@ -1528,23 +1588,30 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
         in redirects_text
     )
 
-    # 1. Exact 46-URL sitemap parity against indexable HTML pages (excl. 404 + 10 noindex hubs).
+    # 1. Exact 94-URL sitemap parity against indexable HTML pages (SEO-1: >=25 depts indexed).
+    expected_noindex_slugs: set[str] = {"fr/icpe/motif/regularisation-suspension"}
+    for dept in live_agg_json["top_departments"]:
+        if int(dept["sites_count"]) < bsp.NATIONAL_INDEXABLE_DEPARTMENT_SITES:
+            spec = bsp._department_spec(str(dept["code"]))
+            expected_noindex_slugs.add(f"fr/icpe/departement/{spec.slug}")
+    assert len(expected_noindex_slugs) == 33  # 1 motif + 32 departments with 6..24 sites
+
     sitemap_root = ET.fromstring((sandbox_dir / "sitemap.xml").read_text(encoding="utf-8"))
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     sitemap_locs = [elem.text for elem in sitemap_root.findall("sm:url/sm:loc", ns) if elem.text]
-    assert len(sitemap_locs) == 46
-    assert len(set(sitemap_locs)) == 46
+    assert len(sitemap_locs) == 94
+    assert len(set(sitemap_locs)) == 94
 
     sitemap_files = {_sitemap_loc_to_file(sandbox_dir, loc).resolve() for loc in sitemap_locs}
     for target_file in sitemap_files:
         assert target_file.is_file(), f"Sitemap URL missing on disk: {target_file}"
     noindex_files = {
-        (sandbox_dir / slug / "index.html").resolve() for slug in _EXPECTED_NOINDEX_SLUGS
+        (sandbox_dir / slug / "index.html").resolve() for slug in expected_noindex_slugs
     }
     expected_indexed_files = {
         p.resolve() for p in all_html_files if p.name != "404.html"
     } - noindex_files
-    assert len(noindex_files) == 10
+    assert len(noindex_files) == 33
     assert sitemap_files == expected_indexed_files
 
     # 2. Global HTML hygiene, zero broken internal links, JSON-LD, and FAQPage parity.
@@ -1623,7 +1690,7 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
             expected_canonical = f"{bsp.SITE_BASE_URL}/{expected_slug}/"
             assert f'<link rel="canonical" href="{expected_canonical}" />' in html
             expected_robots = (
-                bsp.NOINDEX_ROBOTS if expected_slug in _EXPECTED_NOINDEX_SLUGS else bsp.INDEX_ROBOTS
+                bsp.NOINDEX_ROBOTS if expected_slug in expected_noindex_slugs else bsp.INDEX_ROBOTS
             )
             assert f'<meta name="robots" content="{expected_robots}" />' in html, (
                 f"Wrong robots directive on {rel_path}: expected {expected_robots!r}"
@@ -1649,19 +1716,16 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
 
     # 3. Zero establishment_name, SIRET, or '250/248 SIRET' leaks across hubs, Baromètre, exports.
     csv_path = sandbox_dir / "data" / "barometre_icpe_2026_agregat.csv"
-    json_path = sandbox_dir / "data" / "barometre_icpe_2026_agregat.json"
     datagouv_dir = sandbox_dir / "data" / "datagouv"
     barometre_path = sandbox_dir / "fr" / "etudes" / "barometre-apmd-icpe-2026" / "index.html"
     obs_hubs = sorted((sandbox_dir / "fr" / "icpe").rglob("*.html"))
-    assert len(obs_hubs) == 38
+    assert len(obs_hubs) == 109  # 1 master + 4 motifs + 16 rubriques + 88 departments (>= 6)
     assert csv_path.is_file()
-    assert json_path.is_file()
-    live_agg_json = json.loads(json_path.read_text(encoding="utf-8"))
     for attribution_org in ("MTE", "DREAL", "BRGM", "DINUM", "INSEE", "Etalab v2.0"):
         assert attribution_org in live_agg_json["source_attribution"], (
             f"Missing {attribution_org!r} in live agregat.json source_attribution"
         )
-    _assert_valid_datagouv_tidy_csvs(datagouv_dir, real_bundle)
+    _assert_valid_datagouv_tidy_csvs(datagouv_dir, real_bundle, agg_json=live_agg_json)
 
     forbidden_sirets = [str(r["siret"]) for r in real_bundle["records"] if r.get("siret")]
     forbidden_names = [
@@ -1798,7 +1862,7 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
     wave15_anchor_checks: tuple[tuple[str, tuple[str, ...]], ...] = (
         ("fr/guides/basias-basol-casias-icpe", ("CASIAS", "BASOL", "L.125-6", "InfoSols")),
         ("fr/guides/porter-a-connaissance-icpe", ("R.181-46", "R.512-46-23", "substantielle")),
-        ("fr/guides/inspection-icpe-dreal", ("L.171-6", "L.514-5", "25 920", "1 202")),
+        ("fr/guides/inspection-icpe-dreal", ("L.171-6", "L.514-5", "25 920", "14 189")),
         (
             "fr/guides/garanties-financieres-icpe",
             ("L.516-1", "R.516-1", "2023-973", "2024-742"),

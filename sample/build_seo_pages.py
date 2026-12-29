@@ -83,6 +83,37 @@ DATAGOUV_TIDY_CSV_SPECS: tuple[tuple[str, str], ...] = (
     ),
 )
 
+
+def _datagouv_tidy_csv_specs(metrics: ObservatoryMetrics) -> tuple[tuple[str, str], ...]:
+    """Return CSV file specs with descriptions aligned to exhaustive vs exploratory scope."""
+    if not metrics.is_exhaustive_census:
+        return DATAGOUV_TIDY_CSV_SPECS
+    dept_count = len(metrics.top_departments)
+    return (
+        (
+            "barometre_icpe_2026_indicateurs_globaux.csv",
+            "Indicateurs globaux du recensement national 2025-2026 (UTF-8 sans BOM)",
+        ),
+        (
+            "barometre_icpe_2026_categories_nc.csv",
+            "Catégories de non-conformités : constats et établissements touchés (UTF-8 sans BOM)",
+        ),
+        (
+            "barometre_icpe_2026_delais_nc.csv",
+            "Distribution des délais de mise en conformité (UTF-8 sans BOM)",
+        ),
+        (
+            "barometre_icpe_2026_rubriques_echantillon.csv",
+            "Répartition par rubrique ICPE : 10 rubriques les plus fréquentes (UTF-8 sans BOM)",
+        ),
+        (
+            "barometre_icpe_2026_departements_echantillon.csv",
+            f"Répartition par département : {dept_count} départements à "
+            f"{MIN_DEPARTMENT_SITES} sites ou plus et ligne AUTRES (UTF-8 sans BOM)",
+        ),
+    )
+
+
 # frame-ancestors is enforced strictly via Cloudflare HTTP _headers + X-Frame-Options: DENY;
 # omitting it from <meta http-equiv="Content-Security-Policy"> avoids browser console errors.
 SUBPAGE_CSP = (
@@ -3183,7 +3214,13 @@ def compute_observatory_metrics(
     )
 
     total_sites = len(records)
-    act_dates = sorted(str(r["act_date"]) for r in records if r.get("act_date"))
+    act_dates = sorted(
+        str(r["act_date"])[:10]
+        for r in records
+        if r.get("act_date")
+        and _ISO_DATE_RE.match(str(r["act_date"])[:10])
+        and str(r["act_date"])[:10] <= snapshot_date
+    )
     act_date_min = act_dates[0] if act_dates else snapshot_date
     act_date_max = act_dates[-1] if act_dates else snapshot_date
 
@@ -3261,12 +3298,15 @@ def compute_observatory_metrics(
                     explicit_calendar_deadline_ncs += 1
                     raw_act_date = rec.get("act_date")
                     if raw_act_date and _ISO_DATE_RE.match(str(raw_deadline)[:10]):
-                        delta_days = (
-                            date.fromisoformat(str(raw_deadline)[:10])
-                            - date.fromisoformat(str(raw_act_date)[:10])
-                        ).days
-                        if delta_days <= 92:
-                            short_calendar_deadline_ncs += 1
+                        try:
+                            delta_days = (
+                                date.fromisoformat(str(raw_deadline)[:10])
+                                - date.fromisoformat(str(raw_act_date)[:10])
+                            ).days
+                            if delta_days <= 92:
+                                short_calendar_deadline_ncs += 1
+                        except ValueError:
+                            pass
                 else:
                     truly_unspecified_deadline_ncs += 1
         for cat in rec_cats:
@@ -3826,13 +3866,25 @@ def render_barometre_svg_charts(metrics: ObservatoryMetrics) -> tuple[str, str]:
             f"{_fmt_int(metrics.lifted_count)} ({_fmt_pct(metrics.lifted_pct)})",
             "bar-svg-fill-ok",
         ),
+    ]
+    if metrics.sanctioned_count > 0:
+        sanctioned_pct = _pct(metrics.sanctioned_count, metrics.total_sites)
+        status_rows.append(
+            (
+                "Sanction publiée sur Géorisques",
+                metrics.sanctioned_count,
+                f"{_fmt_int(metrics.sanctioned_count)} ({_fmt_pct(sanctioned_pct)})",
+                "bar-svg-fill-fire",
+            )
+        )
+    status_rows.append(
         (
             "Mention risque suspension L.171-8",
             metrics.suspension_risk_count,
             f"{_fmt_int(metrics.suspension_risk_count)} ({_fmt_pct(metrics.suspension_risk_pct)})",
             "bar-svg-fill",
-        ),
-    ]
+        )
+    )
     status_svg = render_svg_bar_chart(
         title=(
             f"Statut des échéances publiées et risque L.171-8 "
@@ -4680,7 +4732,7 @@ def _render_national_barometre_page(
     tidy_csv_links_html = "\n".join(
         f'            <li><a href="/data/datagouv/{_esc_attr(fname)}">'
         f"{_esc_text(fname)}</a> — {_esc_text(desc)}</li>"
-        for fname, desc in DATAGOUV_TIDY_CSV_SPECS
+        for fname, desc in _datagouv_tidy_csv_specs(metrics)
     )
 
     faqs = (
@@ -4853,10 +4905,13 @@ def _render_national_barometre_page(
                 f"({_fmt_pct(metrics.overdue_pct)}) affichent une échéance dépassée sans arrêté "
                 f"de levée publié sur Géorisques, contre "
                 f"{fr_count(metrics.open_count, 'dossier en cours', 'dossiers en cours')} "
-                f"({_fmt_pct(metrics.open_pct)}) et "
+                f"({_fmt_pct(metrics.open_pct)}), "
                 f"{fr_count(metrics.lifted_count, 'levée publiée', 'levées publiées')} "
-                f"({_fmt_pct(metrics.lifted_pct)}). Ce statut mesure uniquement l'état de "
-                "publication sur Géorisques et ne prouve jamais une infraction persistante."
+                f"({_fmt_pct(metrics.lifted_pct)}) et "
+                f"{fr_count(metrics.sanctioned_count, 'sanction publiée', 'sanctions publiées')} "
+                f"({_fmt_pct(_pct(metrics.sanctioned_count, metrics.total_sites))}). Ce statut "
+                "mesure uniquement l'état de publication sur Géorisques et ne prouve jamais une "
+                "infraction persistante."
                 "</p>\n"
                 "          <p>"
                 f"En complément, {fr_count(metrics.suspension_risk_count, 'arrêté', 'arrêtés')} "
@@ -4964,7 +5019,7 @@ def _render_national_barometre_page(
             "name": desc,
             "contentUrl": f"{SITE_BASE_URL}/data/datagouv/{fname}",
         }
-        for fname, desc in DATAGOUV_TIDY_CSV_SPECS
+        for fname, desc in _datagouv_tidy_csv_specs(metrics)
     ] + [
         {
             "@type": "DataDownload",
@@ -6449,7 +6504,7 @@ def _render_rubrique_hub(
     canonical_url = f"{SITE_BASE_URL}/{slug}/"
     snapshot_fr = format_french_date(metrics.snapshot_date)
     ref_scope_label = (
-        f"recensement 2025-2026 ({_fmt_int(metrics.total_sites)})"
+        f"recensement 2025-2026, {_fmt_int(metrics.total_sites)} sites"
         if metrics.is_exhaustive_census
         else f"panel de {_fmt_int(metrics.total_sites)}"
     )
@@ -6606,8 +6661,11 @@ def _render_rubrique_hub(
             f"risque de suspension {susp_cmp} ({_fmt_pct(rubrique.suspension_risk_pct)})"
         )
     nc_unit = "non-conformité" if rubrique.ncs_per_site < 2.0 else "non-conformités"
+    rub_bench_label = (
+        "au recensement national" if metrics.is_exhaustive_census else "au panel de référence"
+    )
     comparative_prose = (
-        f"Comparée au panel de référence (N = {_fmt_int(metrics.total_sites)} : "
+        f"Comparée {rub_bench_label} (N = {_fmt_int(metrics.total_sites)} : "
         f"{_fmt_pct(metrics.overdue_pct)} d'échéances dépassées sans levée publiée et "
         f"{_fmt_pct(metrics.suspension_risk_pct)} d'arrêtés évoquant un risque de suspension "
         f"L.171-8), {rub_cmp_clause}. En moyenne, chaque site cumule "
@@ -7129,6 +7187,11 @@ def _render_department_hub(
         if metrics.is_exhaustive_census
         else f"le panel de référence (N = {_fmt_int(metrics.total_sites)})"
     )
+    face_ref_label = (
+        f"au recensement national (N = {_fmt_int(metrics.total_sites)})"
+        if metrics.is_exhaustive_census
+        else f"au panel de référence (N = {_fmt_int(metrics.total_sites)})"
+    )
     if is_small_n:
         comparative_prose = (
             f"{enforcement_reading} En repère, {ref_bench_label} compte "
@@ -7156,7 +7219,7 @@ def _render_department_hub(
                 f"{susp_cmp} ({_fmt_pct(dept.suspension_risk_pct)})"
             )
         comparative_prose = (
-            f"{enforcement_reading} Face à {ref_bench_label} "
+            f"{enforcement_reading} Face {face_ref_label} "
             f"({_fmt_pct(metrics.overdue_pct)} d'échéances dépassées sans levée publiée, "
             f"{_fmt_pct(metrics.suspension_risk_pct)} d'arrêtés évoquant un risque de suspension "
             f"L.171-8), le département {dept.of_fr} présente {dept_cmp_clause}, avec "
@@ -7422,6 +7485,12 @@ def export_datagouv_tidy_csvs(
         if metrics.is_exhaustive_census
         else f"echantillon_{metrics.total_sites}"
     )
+    status_sum_note = (
+        "Statut exclusif (OVERDUE + OPEN + LIFTED + SANCTIONED = 100 %)"
+        if metrics.sanctioned_count > 0
+        else "Statut exclusif (OVERDUE + OPEN + LIFTED = 100 %)"
+    )
+    cohort_noun = "du recensement" if metrics.is_exhaustive_census else "de l'échantillon"
     indicateurs_rows: list[dict[str, object]] = [
         {
             "metric_code": "POOL_SITES_SCANNED",
@@ -7529,19 +7598,23 @@ def export_datagouv_tidy_csvs(
         },
         {
             "metric_code": "SAMPLE_VALID_SIRET_SITES",
-            "label_fr": "Établissements de l'échantillon comportant un SIRET renseigné",
+            "label_fr": f"Établissements {cohort_noun} comportant un SIRET renseigné",
             "value": metrics.valid_siret_sites,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": "Établissements disposant d'un SIRET renseigné (format à 14 chiffres)",
         },
         {
             "metric_code": "SAMPLE_UNIQUE_SIRETS",
-            "label_fr": "Numéros SIRET uniques dans l'échantillon",
+            "label_fr": (
+                "Numéros SIRET uniques dans le recensement"
+                if metrics.is_exhaustive_census
+                else "Numéros SIRET uniques dans l'échantillon"
+            ),
             "value": metrics.unique_sirets,
             "unit": "siret_uniques",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": (
                 f"{metrics.shared_siret_pairs} paires d'établissements distincts partagent "
@@ -7550,19 +7623,23 @@ def export_datagouv_tidy_csvs(
         },
         {
             "metric_code": "SAMPLE_MISSING_SIRET_SITES",
-            "label_fr": "Établissements de l'échantillon sans SIRET renseigné",
+            "label_fr": f"Établissements {cohort_noun} sans SIRET renseigné",
             "value": metrics.missing_siret_sites,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": "Établissements identifiés par code AIOT sans SIRET sur Géorisques",
         },
         {
             "metric_code": "DEPARTMENTS_COVERED",
-            "label_fr": "Départements métropolitains représentés dans l'échantillon",
+            "label_fr": (
+                "Départements métropolitains couverts par le recensement"
+                if metrics.is_exhaustive_census
+                else "Départements métropolitains représentés dans l'échantillon"
+            ),
             "value": metrics.departments_covered,
             "unit": "departements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": (
                 f"{len(metrics.top_departments)} départements comptent au moins "
@@ -7575,7 +7652,7 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Établissements soumis au régime d'Autorisation ICPE",
             "value": metrics.autorisation_count,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": "Régime administratif principal dans Géorisques",
         },
@@ -7584,7 +7661,7 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Établissements soumis au régime d'Enregistrement ICPE",
             "value": metrics.enregistrement_count,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": "Régime administratif principal dans Géorisques",
         },
@@ -7593,7 +7670,7 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Établissements classés Seveso (Seuil Haut et Seuil Bas)",
             "value": metrics.seveso_total_count,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": (
                 f"{metrics.seveso_seuil_haut_count} Seuil Haut et "
@@ -7605,25 +7682,25 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Établissements classés Seveso Seuil Haut",
             "value": metrics.seveso_seuil_haut_count,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
-            "scope_note": "Sous-ensemble des sites Seveso de l'échantillon",
+            "scope_note": f"Sous-ensemble des sites Seveso {cohort_noun}",
         },
         {
             "metric_code": "SEVESO_SEUIL_BAS_SITES",
             "label_fr": "Établissements classés Seveso Seuil Bas",
             "value": metrics.seveso_seuil_bas_count,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
-            "scope_note": "Sous-ensemble des sites Seveso de l'échantillon",
+            "scope_note": f"Sous-ensemble des sites Seveso {cohort_noun}",
         },
         {
             "metric_code": "IED_SITES",
             "label_fr": "Établissements relevant de la directive européenne IED",
             "value": metrics.ied_count,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": "Indicateur IED issu des métadonnées Géorisques",
         },
@@ -7632,7 +7709,7 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Établissements classés Priorité nationale",
             "value": metrics.national_priority_count,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": "Indicateur Priorité nationale issu de Géorisques",
         },
@@ -7725,7 +7802,7 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Rapports d'inspection DREAL recensés dans l'historique",
             "value": metrics.timeline_inspections_total,
             "unit": "inspections",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": (
                 f"Moyenne de {_fmt_dec(metrics.avg_inspections_per_site, 1)} inspections/site"
@@ -7736,7 +7813,7 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Actes administratifs recensés dans l'historique",
             "value": metrics.timeline_acts_total,
             "unit": "actes",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": "APC, APMD, autorisations, arrêtés de levée et sanctions publiés",
         },
@@ -7745,7 +7822,7 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Documents complémentaires traités par extraction OCR",
             "value": metrics.l2_ocr_documents_extracted,
             "unit": "documents_pdf",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": "Rapports d'inspection récents, arrêtés de levée et sanction",
         },
@@ -7754,7 +7831,7 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Établissements couverts par au moins un document complémentaire OCR",
             "value": metrics.l2_ocr_sites_covered,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": f"{metrics.l2_ocr_sites_covered} des {metrics.total_sites} sites",
         },
@@ -7806,7 +7883,7 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Dossiers à échéance dépassée sans arrêté de levée publié",
             "value": metrics.overdue_count,
             "unit": "etablissements",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": (
                 "Absence d'acte de levée publié sur Géorisques (délai de publication ou "
@@ -7818,9 +7895,9 @@ def export_datagouv_tidy_csvs(
             "label_fr": "Part de dossiers à échéance dépassée sans levée publiée",
             "value": metrics.overdue_pct,
             "unit": "pourcent",
-            "denominator_label": f"echantillon_{metrics.total_sites}",
+            "denominator_label": cohort_denom,
             "snapshot_date": snap,
-            "scope_note": "Statut exclusif (OVERDUE + OPEN + LIFTED = 100 %)",
+            "scope_note": status_sum_note,
         },
         {
             "metric_code": "STATUS_OPEN_SITES",
@@ -7847,7 +7924,7 @@ def export_datagouv_tidy_csvs(
             "unit": "pourcent",
             "denominator_label": cohort_denom,
             "snapshot_date": snap,
-            "scope_note": "Statut exclusif (OVERDUE + OPEN + LIFTED = 100 %)",
+            "scope_note": status_sum_note,
         },
         {
             "metric_code": "STATUS_LIFTED_SITES",
@@ -7865,7 +7942,7 @@ def export_datagouv_tidy_csvs(
             "unit": "pourcent",
             "denominator_label": cohort_denom,
             "snapshot_date": snap,
-            "scope_note": "Statut exclusif (OVERDUE + OPEN + LIFTED = 100 %)",
+            "scope_note": status_sum_note,
         },
         {
             "metric_code": "STATUS_POST_APMD_SANCTIONED_SITES",
@@ -7875,7 +7952,9 @@ def export_datagouv_tidy_csvs(
             "denominator_label": cohort_denom,
             "snapshot_date": snap,
             "scope_note": (
-                f"{metrics.sanctioned_count} dossiers avec arrêté de sanction postérieur à l'APMD"
+                f"{metrics.sanctioned_count} dossiers avec arrêté de sanction postérieur à l'APMD "
+                f"({_fmt_pct(_pct(metrics.sanctioned_count, metrics.total_sites))} ; "
+                f"{status_sum_note})"
                 if metrics.is_exhaustive_census
                 else (
                     "0 arrêté de sanction distinct postérieur à l'APMD suivi (1 arrêté de mesures "
@@ -8410,7 +8489,7 @@ def export_datagouv_aggregates(
                 "description_fr": desc,
                 "url": f"{SITE_BASE_URL}/data/datagouv/{fname}",
             }
-            for fname, desc in DATAGOUV_TIDY_CSV_SPECS
+            for fname, desc in _datagouv_tidy_csv_specs(metrics)
         ],
         "sampling_design": (
             {

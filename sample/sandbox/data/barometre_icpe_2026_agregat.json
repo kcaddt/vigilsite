@@ -1,10 +1,10 @@
 {
-  "dataset_title": "Étude exploratoire sur les mises en demeure ICPE (2025-2026) — Agrégats anonymisés sur 250 établissements",
-  "snapshot_date": "2026-12-28",
-  "published_date": "2026-12-15",
+  "dataset_title": "Baromètre national des mises en demeure ICPE (2025-2026) — Agrégats anonymisés sur 3 544 établissements",
+  "snapshot_date": "2026-12-29",
+  "published_date": "2026-12-28",
   "act_date_range": {
-    "min": "2025-01-21",
-    "max": "2026-12-07"
+    "min": "2025-01-02",
+    "max": "2026-12-24"
   },
   "license": "Licence Ouverte / Open Licence Etalab v2.0",
   "license_url": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
@@ -14,7 +14,7 @@
   "tidy_csv_files": [
     {
       "filename": "barometre_icpe_2026_indicateurs_globaux.csv",
-      "description_fr": "Indicateurs globaux de l'échantillon (UTF-8 sans BOM)",
+      "description_fr": "Indicateurs globaux du recensement national 2025-2026 (UTF-8 sans BOM)",
       "url": "https://vigilsite.com/data/datagouv/barometre_icpe_2026_indicateurs_globaux.csv"
     },
     {
@@ -29,79 +29,77 @@
     },
     {
       "filename": "barometre_icpe_2026_rubriques_echantillon.csv",
-      "description_fr": "Composition par rubrique ICPE : 10 rubriques les plus fréquentes (UTF-8 sans BOM)",
+      "description_fr": "Répartition par rubrique ICPE : 10 rubriques les plus fréquentes (UTF-8 sans BOM)",
       "url": "https://vigilsite.com/data/datagouv/barometre_icpe_2026_rubriques_echantillon.csv"
     },
     {
       "filename": "barometre_icpe_2026_departements_echantillon.csv",
-      "description_fr": "Composition par département : 17 départements à 6 sites ou plus et ligne AUTRES (UTF-8 sans BOM)",
+      "description_fr": "Répartition par département : 88 départements à 6 sites ou plus et ligne AUTRES (UTF-8 sans BOM)",
       "url": "https://vigilsite.com/data/datagouv/barometre_icpe_2026_departements_echantillon.csv"
     }
   ],
   "sampling_design": {
-    "is_probabilistic_national_sample": false,
-    "total_establishments": 250,
-    "establishments_with_valid_siret": 248,
-    "unique_valid_sirets": 246,
-    "establishments_without_siret": 2,
-    "shared_siret_pairs": 2,
-    "sampling_protocol": "Échantillon stratifié non probabiliste : 50 établissements pré-sélectionnés par filière (17 logistique rubrique 1510, 17 déchets 2714/2716/2718/2791, 16 chimie et agroalimentaire 3410/3420/3642/2220, issus d'un lot distinct de 550 sites) complétés par 200 établissements répartis selon des quotas cibles quasi égaux (16 à 17 par région continentale, plafonné à 6 en Corse ; 13 régions métropolitaines, cohorte filtrée sur APMD 2025-2026, 0 Déclaration, arrêt précoce dans l'ordre de pagination de l'API Géorisques, PDF limités à 15 Mo). Ne constitue pas un classement national.",
-    "geographic_bias_note": "L'arrêt précoce par quota régional concentre certaines régions sur les premiers départements renvoyés par l'API (15 sur 15 établissements d'Île-de-France en Seine-et-Marne, 14 en Eure-et-Loir contre 2 dans les Bouches-du-Rhône et 2 dans le Rhône)."
+    "is_probabilistic_national_sample": true,
+    "is_exhaustive_national_census": true,
+    "national_ae_sites_total": 56886,
+    "total_establishments": 3544,
+    "establishments_with_valid_siret": 3460,
+    "unique_valid_sirets": 3370,
+    "establishments_without_siret": 84,
+    "shared_siret_pairs": 78,
+    "sampling_protocol": "Recensement national exhaustif du parc ICPE Autorisation et Enregistrement (56886 installations en France métropolitaine, hors DROM-COM) publié sur l'API Géorisques, avec extraction OCR complète des arrêtés d'exécution publiés en 2025-2026 (APMD, levées, sanctions, mesures d'urgence)."
   },
   "methodology": {
-    "snapshot_nature": "Instantané ponctuel reconstituant l'historique documentaire publié sur Géorisques au 2026-12-28 (non un panel longitudinal).",
-    "overdue_caveat": "Le statut OVERDUE (170 établissements, 68,0 %) constate uniquement une échéance échue sans arrêté de levée publié sur Géorisques (délai de mise en ligne ou clôture par simple rapport d'inspection), et non une preuve d'infraction persistante.",
-    "fine_vs_sanction_note": "3 arrêtés de mise en demeure prononcent directement une amende administrative dans leur texte (15 000 EUR, 10 000 EUR et 6 000 EUR), tandis que 0 arrêté de sanction distinct publié postérieurement à l'APMD suivi ne figure dans l'instantané (1 arrêté de mesures d'urgence antérieur à l'APMD principal est classé en catégorie sanction dans l'historique d'un site, à côté de 8 autres arrêtés de mesures d'urgence classés en arrêtés complémentaires APC).",
-    "deadline_buckets_note": "Les tranches mensuelles (LE_1M à GT_12M) couvrent les 624 prescriptions assorties d'un délai exprimé en mois. La tranche UNSPECIFIED (32 constats) regroupe 17 dates calendaires fixes (dont 6 à 92 jours ou moins) et 15 prescriptions sans délai chiffré.",
-    "c_map_provenance_note": "En complément des 250 APMD principaux, 21 sur 308 rapports d'inspection DREAL natifs (6,8 % ; 21 sur 311 documents PDF natifs incluant 3 arrêtés de levée) comportaient une table de polices ToUnicode corrompue, mesurée directement sur les PDF téléchargés depuis Géorisques.",
-    "admin_hub_composition_note": "La catégorie OTHER (96 non-conformités sur 62 établissements : POI, ESP, électricité/foudre, carrières, ATEX) porte motif_group = AUTRES_TECHNIQUES dans les exports ouverts ; le hub web /fr/icpe/motif/regularisation-suspension/ (122 établissements, 180 non-conformités) associe les motifs administratifs et bruit (76 établissements, 84 non-conformités) à ces 96 prescriptions techniques (16 établissements en commun).",
-    "multi_label_and_tie_note": "Un même établissement relevant souvent de plusieurs motifs ou rubriques, les effectifs par motif (somme 377) et par rubrique (somme 350 sur les 10 principales) dépassent 250. Au 10e rang, les rubriques 2662 et 2663 sont ex aequo (24 établissements et 48 non-conformités chacune) ; la rubrique 2663 est affichée.",
-    "privacy_threshold_note": "Seuls les 17 départements comptant au moins 6 établissements sont détaillés individuellement (49 départements regroupés dans AUTRES). Les croisements rubrique x département dans ce JSON sont filtrés au seuil >= 3 établissements pour prévenir toute ré-identification."
+    "snapshot_nature": "Recensement national exhaustif reconstituant les arrêtés publiés sur Géorisques au 2026-12-29.",
+    "overdue_caveat": "Le statut OVERDUE (2438 établissements, 68,8 %) constate uniquement une échéance échue sans arrêté de levée publié sur Géorisques, et non une preuve d'infraction persistante.",
+    "fine_vs_sanction_note": "59 APMD prononcent directement une amende ou astreinte dans leur texte ; 268 dossiers comportent un arrêté de sanction distinct postérieur à l'APMD.",
+    "deadline_buckets_note": "Les tranches mensuelles (LE_1M à GT_12M) couvrent les 8956 prescriptions assorties d'un délai exprimé en mois. La tranche UNSPECIFIED (460 constats) regroupe 181 dates calendaires fixes (dont 58 à 92 jours ou moins) et 279 prescriptions sans délai chiffré.",
+    "privacy_threshold_note": "Seuls les 88 départements comptant au moins 6 établissements sont détaillés individuellement (8 départements regroupés dans AUTRES). Les croisements rubrique x département dans ce JSON sont filtrés au seuil >= 3 établissements."
   },
   "global_metrics": {
-    "pool_sites_scanned": 2700,
-    "pool_sites_with_valid_siret": 2603,
-    "pool_siret_fill_rate_pct": 96.41,
-    "pool_acts_total": 15099,
-    "total_sites": 250,
-    "valid_siret_sites": 248,
-    "unique_sirets": 246,
-    "missing_siret_sites": 2,
-    "shared_siret_pairs": 2,
-    "departments_covered": 66,
-    "autorisation_count": 149,
-    "enregistrement_count": 101,
-    "seveso_seuil_haut_count": 15,
-    "seveso_seuil_bas_count": 15,
-    "seveso_total_count": 30,
-    "ied_count": 62,
-    "national_priority_count": 94,
-    "primary_pdf_scanned_count": 226,
-    "primary_pdf_scanned_pct": 90.4,
-    "primary_pdf_mean_pages": 4.0,
-    "probe_pdf_count": 262,
-    "probe_pdf_scanned_count": 236,
-    "probe_pdf_scanned_pct": 90.08,
+    "pool_sites_scanned": 56886,
+    "pool_sites_with_valid_siret": 52826,
+    "pool_siret_fill_rate_pct": 92.86,
+    "pool_acts_total": 0,
+    "total_sites": 3544,
+    "valid_siret_sites": 3460,
+    "unique_sirets": 3370,
+    "missing_siret_sites": 84,
+    "shared_siret_pairs": 78,
+    "departments_covered": 96,
+    "autorisation_count": 2008,
+    "enregistrement_count": 1536,
+    "seveso_seuil_haut_count": 177,
+    "seveso_seuil_bas_count": 120,
+    "seveso_total_count": 297,
+    "ied_count": 774,
+    "national_priority_count": 1217,
+    "primary_pdf_scanned_count": 3219,
+    "primary_pdf_scanned_pct": 90.8,
+    "primary_pdf_mean_pages": 4.02,
+    "probe_pdf_count": 3544,
+    "probe_pdf_scanned_count": 3219,
+    "probe_pdf_scanned_pct": 90.8,
     "probe_pdf_mean_pages": 4.02,
-    "probe_pdf_mean_mb": 0.966,
-    "timeline_events_total": 3136,
-    "timeline_inspections_total": 1202,
-    "timeline_acts_total": 1934,
-    "avg_inspections_per_site": 4.8,
-    "l2_ocr_documents_extracted": 426,
-    "l2_ocr_sites_covered": 248,
-    "total_non_conformities": 656,
-    "ncs_per_site": 2.62,
-    "short_deadline_ncs_count": 447,
-    "short_deadline_ncs_pct": 68.1,
-    "suspension_risk_count": 13,
-    "suspension_risk_pct": 5.2,
-    "fine_or_astreinte_count": 3,
+    "probe_pdf_mean_mb": 0.0,
+    "timeline_events_total": 39531,
+    "timeline_inspections_total": 14189,
+    "timeline_acts_total": 25342,
+    "avg_inspections_per_site": 4.0,
+    "l2_ocr_documents_extracted": 0,
+    "l2_ocr_sites_covered": 0,
+    "total_non_conformities": 9416,
+    "ncs_per_site": 2.66,
+    "short_deadline_ncs_count": 6051,
+    "short_deadline_ncs_pct": 64.3,
+    "suspension_risk_count": 187,
+    "suspension_risk_pct": 5.3,
+    "fine_or_astreinte_count": 59,
     "enforcement_status_counts": {
-      "OVERDUE": 186,
-      "OPEN": 49,
-      "LIFTED": 15,
-      "SANCTIONED": 0
+      "OVERDUE": 2438,
+      "OPEN": 460,
+      "LIFTED": 378,
+      "SANCTIONED": 268
     }
   },
   "categories": [
@@ -110,137 +108,137 @@
       "label_fr": "Sécurité incendie et sprinklage",
       "motif_group": "FIRE",
       "web_hub_motif_key": "FIRE",
-      "count": 189,
-      "share_pct": 28.8,
-      "sites_affected_count": 99,
-      "sites_affected_pct": 39.6
-    },
-    {
-      "code": "OTHER",
-      "label_fr": "Autres prescriptions techniques (POI, ESP, électricité/foudre, carrières, ATEX)",
-      "motif_group": "AUTRES_TECHNIQUES",
-      "web_hub_motif_key": "ADMIN",
-      "count": 128,
-      "share_pct": 19.5,
-      "sites_affected_count": 69,
-      "sites_affected_pct": 27.6
+      "count": 2442,
+      "share_pct": 25.9,
+      "sites_affected_count": 1332,
+      "sites_affected_pct": 37.6
     },
     {
       "code": "ADMINISTRATIVE_DECLARATION",
       "label_fr": "Régularisation et déclarations",
       "motif_group": "ADMIN",
       "web_hub_motif_key": "ADMIN",
-      "count": 76,
-      "share_pct": 11.6,
-      "sites_affected_count": 61,
-      "sites_affected_pct": 24.4
+      "count": 1438,
+      "share_pct": 15.3,
+      "sites_affected_count": 1124,
+      "sites_affected_pct": 31.7
+    },
+    {
+      "code": "OTHER",
+      "label_fr": "Autres prescriptions techniques (POI, ESP, électricité/foudre, carrières, ATEX)",
+      "motif_group": "AUTRES_TECHNIQUES",
+      "web_hub_motif_key": "ADMIN",
+      "count": 1429,
+      "share_pct": 15.2,
+      "sites_affected_count": 929,
+      "sites_affected_pct": 26.2
     },
     {
       "code": "RETENTION_CONTAINMENT",
       "label_fr": "Rétention et confinement des eaux",
       "motif_group": "FIRE",
       "web_hub_motif_key": "FIRE",
-      "count": 68,
-      "share_pct": 10.4,
-      "sites_affected_count": 50,
-      "sites_affected_pct": 20.0
-    },
-    {
-      "code": "WASTE_MANAGEMENT",
-      "label_fr": "Gestion et traçabilité des déchets",
-      "motif_group": "WASTE",
-      "web_hub_motif_key": "WASTE",
-      "count": 66,
-      "share_pct": 10.1,
-      "sites_affected_count": 48,
-      "sites_affected_pct": 19.2
+      "count": 1110,
+      "share_pct": 11.8,
+      "sites_affected_count": 846,
+      "sites_affected_pct": 23.9
     },
     {
       "code": "WATER_DISCHARGE_VLE",
       "label_fr": "Rejets aqueux et VLE eau",
       "motif_group": "WATER_AIR",
       "web_hub_motif_key": "WATER_AIR",
-      "count": 54,
-      "share_pct": 8.2,
-      "sites_affected_count": 39,
-      "sites_affected_pct": 15.6
+      "count": 990,
+      "share_pct": 10.5,
+      "sites_affected_count": 693,
+      "sites_affected_pct": 19.6
+    },
+    {
+      "code": "WASTE_MANAGEMENT",
+      "label_fr": "Gestion et traçabilité des déchets",
+      "motif_group": "WASTE",
+      "web_hub_motif_key": "WASTE",
+      "count": 876,
+      "share_pct": 9.3,
+      "sites_affected_count": 626,
+      "sites_affected_pct": 17.7
     },
     {
       "code": "AIR_EMISSIONS_VLE",
       "label_fr": "Émissions atmosphériques et VLE air",
       "motif_group": "WATER_AIR",
       "web_hub_motif_key": "WATER_AIR",
-      "count": 37,
-      "share_pct": 5.6,
-      "sites_affected_count": 24,
-      "sites_affected_pct": 9.6
+      "count": 595,
+      "share_pct": 6.3,
+      "sites_affected_count": 375,
+      "sites_affected_pct": 10.6
     },
     {
       "code": "UNLABELED_OR_ILLEGAL_STORAGE",
       "label_fr": "Stockage non conforme ou illégal",
       "motif_group": "WASTE",
       "web_hub_motif_key": "WASTE",
-      "count": 22,
-      "share_pct": 3.4,
-      "sites_affected_count": 20,
-      "sites_affected_pct": 8.0
-    },
-    {
-      "code": "NOISE_NUISANCE",
-      "label_fr": "Nuisances sonores et émergences",
-      "motif_group": "ADMIN",
-      "web_hub_motif_key": "ADMIN",
-      "count": 9,
-      "share_pct": 1.4,
-      "sites_affected_count": 8,
-      "sites_affected_pct": 3.2
+      "count": 241,
+      "share_pct": 2.6,
+      "sites_affected_count": 218,
+      "sites_affected_pct": 6.2
     },
     {
       "code": "PFAS_HAZARDOUS_SUBSTANCES",
       "label_fr": "PFAS et substances dangereuses",
       "motif_group": "WATER_AIR",
       "web_hub_motif_key": "WATER_AIR",
-      "count": 7,
-      "share_pct": 1.1,
-      "sites_affected_count": 6,
-      "sites_affected_pct": 2.4
+      "count": 170,
+      "share_pct": 1.8,
+      "sites_affected_count": 121,
+      "sites_affected_pct": 3.4
+    },
+    {
+      "code": "NOISE_NUISANCE",
+      "label_fr": "Nuisances sonores et émergences",
+      "motif_group": "ADMIN",
+      "web_hub_motif_key": "ADMIN",
+      "count": 125,
+      "share_pct": 1.3,
+      "sites_affected_count": 112,
+      "sites_affected_pct": 3.2
     }
   ],
   "deadline_distribution": [
     {
       "code": "LE_1M",
       "label_fr": "Immédiat à 1 mois",
-      "count": 136,
-      "share_pct": 20.7
+      "count": 2380,
+      "share_pct": 25.3
     },
     {
       "code": "2_3M",
       "label_fr": "2 à 3 mois",
-      "count": 311,
-      "share_pct": 47.4
+      "count": 3671,
+      "share_pct": 39.0
     },
     {
       "code": "4_6M",
       "label_fr": "4 à 6 mois",
-      "count": 129,
-      "share_pct": 19.7
+      "count": 2114,
+      "share_pct": 22.5
     },
     {
       "code": "7_12M",
       "label_fr": "7 à 12 mois",
-      "count": 39,
-      "share_pct": 5.9
+      "count": 697,
+      "share_pct": 7.4
     },
     {
       "code": "GT_12M",
       "label_fr": "Plus de 12 mois",
-      "count": 9,
-      "share_pct": 1.4
+      "count": 94,
+      "share_pct": 1.0
     },
     {
       "code": "UNSPECIFIED",
       "label_fr": "Date calendaire fixe ou non précisé",
-      "count": 32,
+      "count": 460,
       "share_pct": 4.9
     }
   ],
@@ -249,15 +247,15 @@
       "key": "FIRE",
       "slug": "incendie-apsad-retention",
       "label_fr": "Incendie, extinction automatique et rétention",
-      "sites_count": 127,
-      "sites_share_pct": 50.8,
-      "non_conformities_count": 257,
-      "overdue_sites_count": 100,
-      "open_sites_count": 19,
-      "lifted_sites_count": 8,
-      "suspension_risk_sites_count": 9,
-      "seveso_sites_count": 11,
-      "ied_sites_count": 23,
+      "sites_count": 1794,
+      "sites_share_pct": 50.6,
+      "non_conformities_count": 3552,
+      "overdue_sites_count": 1260,
+      "open_sites_count": 218,
+      "lifted_sites_count": 171,
+      "suspension_risk_sites_count": 112,
+      "seveso_sites_count": 129,
+      "ied_sites_count": 317,
       "categories": [
         "FIRE_SAFETY_SPRINKLER",
         "RETENTION_CONTAINMENT"
@@ -267,15 +265,15 @@
       "key": "WATER_AIR",
       "slug": "eau-air-pfas",
       "label_fr": "Rejets eau, émissions air et PFAS",
-      "sites_count": 66,
-      "sites_share_pct": 26.4,
-      "non_conformities_count": 98,
-      "overdue_sites_count": 45,
-      "open_sites_count": 17,
-      "lifted_sites_count": 4,
-      "suspension_risk_sites_count": 3,
-      "seveso_sites_count": 9,
-      "ied_sites_count": 26,
+      "sites_count": 1099,
+      "sites_share_pct": 31.0,
+      "non_conformities_count": 1755,
+      "overdue_sites_count": 773,
+      "open_sites_count": 139,
+      "lifted_sites_count": 105,
+      "suspension_risk_sites_count": 39,
+      "seveso_sites_count": 88,
+      "ied_sites_count": 346,
       "categories": [
         "WATER_DISCHARGE_VLE",
         "AIR_EMISSIONS_VLE",
@@ -286,15 +284,15 @@
       "key": "WASTE",
       "slug": "dechets-stockage",
       "label_fr": "Gestion des déchets et stockages non conformes",
-      "sites_count": 60,
-      "sites_share_pct": 24.0,
-      "non_conformities_count": 88,
-      "overdue_sites_count": 48,
-      "open_sites_count": 8,
-      "lifted_sites_count": 4,
-      "suspension_risk_sites_count": 2,
-      "seveso_sites_count": 5,
-      "ied_sites_count": 11,
+      "sites_count": 773,
+      "sites_share_pct": 21.8,
+      "non_conformities_count": 1117,
+      "overdue_sites_count": 541,
+      "open_sites_count": 47,
+      "lifted_sites_count": 71,
+      "suspension_risk_sites_count": 101,
+      "seveso_sites_count": 40,
+      "ied_sites_count": 124,
       "categories": [
         "WASTE_MANAGEMENT",
         "UNLABELED_OR_ILLEGAL_STORAGE"
@@ -304,15 +302,15 @@
       "key": "ADMIN",
       "slug": "regularisation-suspension",
       "label_fr": "Régularisation administrative, bruit et autres prescriptions techniques",
-      "sites_count": 124,
-      "sites_share_pct": 49.6,
-      "non_conformities_count": 213,
-      "overdue_sites_count": 103,
-      "open_sites_count": 16,
-      "lifted_sites_count": 5,
-      "suspension_risk_sites_count": 8,
-      "seveso_sites_count": 14,
-      "ied_sites_count": 26,
+      "sites_count": 1810,
+      "sites_share_pct": 51.1,
+      "non_conformities_count": 2992,
+      "overdue_sites_count": 1299,
+      "open_sites_count": 170,
+      "lifted_sites_count": 191,
+      "suspension_risk_sites_count": 148,
+      "seveso_sites_count": 160,
+      "ied_sites_count": 344,
       "categories": [
         "ADMINISTRATIVE_DECLARATION",
         "NOISE_NUISANCE",
@@ -322,80 +320,100 @@
   ],
   "top_rubriques": [
     {
-      "code": "1510",
-      "label_fr": "Entrepôts couverts (stockage de matières combustibles)",
-      "ministerial_order": "AM du 11 avril 2017 (prescriptions générales entrepôts couverts)",
-      "sites_count": 47,
-      "sites_share_pct": 18.8,
-      "non_conformities_count": 99,
-      "ncs_per_site": 2.11,
-      "overdue_sites_count": 31,
-      "open_sites_count": 12,
-      "lifted_sites_count": 4,
-      "suspension_risk_sites_count": 0,
-      "seveso_sites_count": 14,
-      "ied_sites_count": 10,
+      "code": "2925",
+      "label_fr": "Ateliers de charge d'accumulateurs électriques",
+      "ministerial_order": "AM du 29 mai 2000 (ateliers de charge d'accumulateurs)",
+      "sites_count": 611,
+      "sites_share_pct": 17.2,
+      "non_conformities_count": 1550,
+      "ncs_per_site": 2.54,
+      "overdue_sites_count": 422,
+      "open_sites_count": 82,
+      "lifted_sites_count": 68,
+      "suspension_risk_sites_count": 8,
+      "seveso_sites_count": 90,
+      "ied_sites_count": 172,
       "top_departments": [
         {
-          "department": "76",
-          "sites_count": 4
-        },
-        {
-          "department": "80",
-          "sites_count": 4
-        },
-        {
-          "department": "29",
-          "sites_count": 3
-        },
-        {
           "department": "62",
-          "sites_count": 3
+          "sites_count": 40
+        },
+        {
+          "department": "59",
+          "sites_count": 39
+        },
+        {
+          "department": "13",
+          "sites_count": 31
         },
         {
           "department": "67",
-          "sites_count": 3
+          "sites_count": 31
+        },
+        {
+          "department": "68",
+          "sites_count": 24
+        },
+        {
+          "department": "38",
+          "sites_count": 22
+        },
+        {
+          "department": "45",
+          "sites_count": 22
+        },
+        {
+          "department": "76",
+          "sites_count": 21
         }
       ]
     },
     {
-      "code": "4510",
-      "label_fr": "Substances dangereuses pour l'environnement aquatique (catégorie 1)",
-      "ministerial_order": "AM du 4 octobre 2010 (risques accidentels) et AM du 23 décembre 1998 (DC)",
-      "sites_count": 42,
-      "sites_share_pct": 16.8,
-      "non_conformities_count": 84,
-      "ncs_per_site": 2.0,
-      "overdue_sites_count": 29,
-      "open_sites_count": 11,
-      "lifted_sites_count": 2,
-      "suspension_risk_sites_count": 1,
-      "seveso_sites_count": 25,
-      "ied_sites_count": 24,
+      "code": "1510",
+      "label_fr": "Entrepôts couverts (stockage de matières combustibles)",
+      "ministerial_order": "AM du 11 avril 2017 (prescriptions générales entrepôts couverts)",
+      "sites_count": 554,
+      "sites_share_pct": 15.6,
+      "non_conformities_count": 1486,
+      "ncs_per_site": 2.68,
+      "overdue_sites_count": 395,
+      "open_sites_count": 77,
+      "lifted_sites_count": 58,
+      "suspension_risk_sites_count": 6,
+      "seveso_sites_count": 90,
+      "ied_sites_count": 127,
       "top_departments": [
         {
-          "department": "06",
-          "sites_count": 6
+          "department": "59",
+          "sites_count": 38
         },
         {
-          "department": "28",
-          "sites_count": 5
+          "department": "62",
+          "sites_count": 34
         },
         {
-          "department": "38",
-          "sites_count": 4
-        },
-        {
-          "department": "77",
-          "sites_count": 4
-        },
-        {
-          "department": "39",
-          "sites_count": 3
+          "department": "67",
+          "sites_count": 28
         },
         {
           "department": "76",
-          "sites_count": 3
+          "sites_count": 25
+        },
+        {
+          "department": "68",
+          "sites_count": 20
+        },
+        {
+          "department": "80",
+          "sites_count": 19
+        },
+        {
+          "department": "95",
+          "sites_count": 19
+        },
+        {
+          "department": "13",
+          "sites_count": 17
         }
       ]
     },
@@ -403,65 +421,48 @@
       "code": "2921",
       "label_fr": "Installations de refroidissement évaporatif par dispersion d'eau",
       "ministerial_order": "Arrêtés ministériels du 14 décembre 2013 (Enregistrement et DC, risque légionellose)",
-      "sites_count": 41,
-      "sites_share_pct": 16.4,
-      "non_conformities_count": 91,
-      "ncs_per_site": 2.22,
-      "overdue_sites_count": 29,
-      "open_sites_count": 10,
-      "lifted_sites_count": 2,
-      "suspension_risk_sites_count": 3,
-      "seveso_sites_count": 13,
-      "ied_sites_count": 31,
+      "sites_count": 403,
+      "sites_share_pct": 11.4,
+      "non_conformities_count": 1001,
+      "ncs_per_site": 2.48,
+      "overdue_sites_count": 253,
+      "open_sites_count": 72,
+      "lifted_sites_count": 46,
+      "suspension_risk_sites_count": 8,
+      "seveso_sites_count": 102,
+      "ied_sites_count": 254,
       "top_departments": [
         {
-          "department": "06",
-          "sites_count": 6
+          "department": "59",
+          "sites_count": 33
         },
         {
-          "department": "29",
-          "sites_count": 3
+          "department": "13",
+          "sites_count": 21
         },
         {
-          "department": "80",
-          "sites_count": 3
-        }
-      ]
-    },
-    {
-      "code": "2925",
-      "label_fr": "Ateliers de charge d'accumulateurs électriques",
-      "ministerial_order": "AM du 29 mai 2000 (ateliers de charge d'accumulateurs)",
-      "sites_count": 39,
-      "sites_share_pct": 15.6,
-      "non_conformities_count": 81,
-      "ncs_per_site": 2.08,
-      "overdue_sites_count": 27,
-      "open_sites_count": 6,
-      "lifted_sites_count": 6,
-      "suspension_risk_sites_count": 0,
-      "seveso_sites_count": 10,
-      "ied_sites_count": 10,
-      "top_departments": [
-        {
-          "department": "06",
-          "sites_count": 4
-        },
-        {
-          "department": "28",
-          "sites_count": 4
+          "department": "62",
+          "sites_count": 20
         },
         {
           "department": "38",
-          "sites_count": 3
+          "sites_count": 17
         },
         {
           "department": "67",
-          "sites_count": 3
+          "sites_count": 17
+        },
+        {
+          "department": "57",
+          "sites_count": 16
         },
         {
           "department": "76",
-          "sites_count": 3
+          "sites_count": 13
+        },
+        {
+          "department": "33",
+          "sites_count": 11
         }
       ]
     },
@@ -469,90 +470,48 @@
       "code": "2515",
       "label_fr": "Broyage, concassage et criblage de produits minéraux ou inertes",
       "ministerial_order": "AM du 26 novembre 2012 (enregistrement) et AM du 30 juin 1997 (déclaration)",
-      "sites_count": 36,
-      "sites_share_pct": 14.4,
-      "non_conformities_count": 92,
-      "ncs_per_site": 2.56,
-      "overdue_sites_count": 26,
-      "open_sites_count": 8,
-      "lifted_sites_count": 2,
-      "suspension_risk_sites_count": 3,
-      "seveso_sites_count": 6,
-      "ied_sites_count": 14,
+      "sites_count": 379,
+      "sites_share_pct": 10.7,
+      "non_conformities_count": 950,
+      "ncs_per_site": 2.51,
+      "overdue_sites_count": 244,
+      "open_sites_count": 60,
+      "lifted_sites_count": 43,
+      "suspension_risk_sites_count": 23,
+      "seveso_sites_count": 38,
+      "ied_sites_count": 111,
       "top_departments": [
         {
-          "department": "11",
-          "sites_count": 5
+          "department": "13",
+          "sites_count": 17
         },
         {
-          "department": "21",
-          "sites_count": 3
+          "department": "57",
+          "sites_count": 17
         },
         {
-          "department": "33",
-          "sites_count": 3
+          "department": "68",
+          "sites_count": 16
         },
         {
-          "department": "60",
-          "sites_count": 3
-        }
-      ]
-    },
-    {
-      "code": "4718",
-      "label_fr": "Gaz inflammables liquéfiés de catégorie 1 et 2 (GPL, propane, butane)",
-      "ministerial_order": "AM du 23 août 2005 (DC) et AM du 2 janvier 2008 (réservoirs fixes en autorisation)",
-      "sites_count": 34,
-      "sites_share_pct": 13.6,
-      "non_conformities_count": 78,
-      "ncs_per_site": 2.29,
-      "overdue_sites_count": 21,
-      "open_sites_count": 12,
-      "lifted_sites_count": 1,
-      "suspension_risk_sites_count": 0,
-      "seveso_sites_count": 11,
-      "ied_sites_count": 15,
-      "top_departments": [
-        {
-          "department": "28",
-          "sites_count": 4
+          "department": "59",
+          "sites_count": 15
         },
         {
-          "department": "77",
-          "sites_count": 4
+          "department": "62",
+          "sites_count": 14
         },
         {
-          "department": "39",
-          "sites_count": 3
+          "department": "42",
+          "sites_count": 13
         },
         {
-          "department": "76",
-          "sites_count": 3
-        }
-      ]
-    },
-    {
-      "code": "2713",
-      "label_fr": "Transit, regroupement ou tri de métaux et déchets de métaux non dangereux",
-      "ministerial_order": "Arrêtés ministériels du 6 juin 2018 (régimes Enregistrement et Déclaration, rubrique 2713)",
-      "sites_count": 30,
-      "sites_share_pct": 12.0,
-      "non_conformities_count": 96,
-      "ncs_per_site": 3.2,
-      "overdue_sites_count": 20,
-      "open_sites_count": 6,
-      "lifted_sites_count": 4,
-      "suspension_risk_sites_count": 3,
-      "seveso_sites_count": 0,
-      "ied_sites_count": 7,
-      "top_departments": [
-        {
-          "department": "29",
-          "sites_count": 3
+          "department": "67",
+          "sites_count": 13
         },
         {
-          "department": "77",
-          "sites_count": 3
+          "department": "38",
+          "sites_count": 12
         }
       ]
     },
@@ -560,232 +519,347 @@
       "code": "2714",
       "label_fr": "Transit, regroupement ou tri de déchets non dangereux combustibles",
       "ministerial_order": "Arrêtés ministériels du 6 juin 2018 (régimes Enregistrement et Déclaration, rubrique 2714)",
-      "sites_count": 30,
-      "sites_share_pct": 12.0,
-      "non_conformities_count": 100,
-      "ncs_per_site": 3.33,
-      "overdue_sites_count": 22,
-      "open_sites_count": 4,
-      "lifted_sites_count": 4,
-      "suspension_risk_sites_count": 2,
-      "seveso_sites_count": 0,
-      "ied_sites_count": 9,
+      "sites_count": 361,
+      "sites_share_pct": 10.2,
+      "non_conformities_count": 979,
+      "ncs_per_site": 2.71,
+      "overdue_sites_count": 240,
+      "open_sites_count": 43,
+      "lifted_sites_count": 29,
+      "suspension_risk_sites_count": 23,
+      "seveso_sites_count": 9,
+      "ied_sites_count": 106,
       "top_departments": [
         {
-          "department": "28",
-          "sites_count": 3
+          "department": "29",
+          "sites_count": 26
         },
         {
-          "department": "29",
-          "sites_count": 3
+          "department": "13",
+          "sites_count": 15
+        },
+        {
+          "department": "62",
+          "sites_count": 15
+        },
+        {
+          "department": "67",
+          "sites_count": 14
         },
         {
           "department": "60",
-          "sites_count": 3
+          "sites_count": 11
+        },
+        {
+          "department": "45",
+          "sites_count": 10
+        },
+        {
+          "department": "68",
+          "sites_count": 10
+        },
+        {
+          "department": "80",
+          "sites_count": 10
         }
       ]
     },
     {
-      "code": "4331",
-      "label_fr": "Liquides inflammables de catégorie 2 ou catégorie 3",
-      "ministerial_order": "AM du 3 octobre 2010 (A), AM du 1er juin 2015 (E) et AM du 22 décembre 2008 (DC)",
-      "sites_count": 27,
-      "sites_share_pct": 10.8,
-      "non_conformities_count": 56,
-      "ncs_per_site": 2.07,
-      "overdue_sites_count": 16,
-      "open_sites_count": 9,
-      "lifted_sites_count": 2,
-      "suspension_risk_sites_count": 0,
-      "seveso_sites_count": 16,
-      "ied_sites_count": 14,
+      "code": "2713",
+      "label_fr": "Transit, regroupement ou tri de métaux et déchets de métaux non dangereux",
+      "ministerial_order": "Arrêtés ministériels du 6 juin 2018 (régimes Enregistrement et Déclaration, rubrique 2713)",
+      "sites_count": 327,
+      "sites_share_pct": 9.2,
+      "non_conformities_count": 944,
+      "ncs_per_site": 2.89,
+      "overdue_sites_count": 224,
+      "open_sites_count": 38,
+      "lifted_sites_count": 23,
+      "suspension_risk_sites_count": 24,
+      "seveso_sites_count": 11,
+      "ied_sites_count": 81,
       "top_departments": [
         {
-          "department": "06",
-          "sites_count": 5
+          "department": "29",
+          "sites_count": 24
+        },
+        {
+          "department": "13",
+          "sites_count": 19
+        },
+        {
+          "department": "62",
+          "sites_count": 13
+        },
+        {
+          "department": "67",
+          "sites_count": 12
+        },
+        {
+          "department": "60",
+          "sites_count": 10
+        },
+        {
+          "department": "56",
+          "sites_count": 9
+        },
+        {
+          "department": "59",
+          "sites_count": 9
+        },
+        {
+          "department": "08",
+          "sites_count": 7
+        }
+      ]
+    },
+    {
+      "code": "1530",
+      "label_fr": "Dépôts de papiers, cartons ou matériaux combustibles analogues",
+      "ministerial_order": "AM du 15 avril 2010 (Enregistrement) et AM du 30 septembre 2008 (Déclaration)",
+      "sites_count": 321,
+      "sites_share_pct": 9.1,
+      "non_conformities_count": 852,
+      "ncs_per_site": 2.65,
+      "overdue_sites_count": 236,
+      "open_sites_count": 39,
+      "lifted_sites_count": 30,
+      "suspension_risk_sites_count": 5,
+      "seveso_sites_count": 25,
+      "ied_sites_count": 79,
+      "top_departments": [
+        {
+          "department": "59",
+          "sites_count": 30
+        },
+        {
+          "department": "67",
+          "sites_count": 21
+        },
+        {
+          "department": "62",
+          "sites_count": 19
+        },
+        {
+          "department": "45",
+          "sites_count": 14
+        },
+        {
+          "department": "68",
+          "sites_count": 14
         },
         {
           "department": "76",
-          "sites_count": 4
+          "sites_count": 12
+        },
+        {
+          "department": "13",
+          "sites_count": 10
         },
         {
           "department": "38",
-          "sites_count": 3
+          "sites_count": 10
         }
       ]
     },
     {
-      "code": "2663",
-      "label_fr": "Stockage de pneumatiques et produits composés de polymères",
-      "ministerial_order": "AM du 14 janvier 2000 (Déclaration) et AM du 15 avril 2010 (Enregistrement)",
-      "sites_count": 24,
-      "sites_share_pct": 9.6,
-      "non_conformities_count": 51,
-      "ncs_per_site": 2.12,
-      "overdue_sites_count": 16,
-      "open_sites_count": 4,
-      "lifted_sites_count": 4,
-      "suspension_risk_sites_count": 0,
-      "seveso_sites_count": 3,
-      "ied_sites_count": 3,
+      "code": "4510",
+      "label_fr": "Substances dangereuses pour l'environnement aquatique (catégorie 1)",
+      "ministerial_order": "AM du 4 octobre 2010 (risques accidentels) et AM du 23 décembre 1998 (DC)",
+      "sites_count": 311,
+      "sites_share_pct": 8.8,
+      "non_conformities_count": 788,
+      "ncs_per_site": 2.53,
+      "overdue_sites_count": 211,
+      "open_sites_count": 52,
+      "lifted_sites_count": 28,
+      "suspension_risk_sites_count": 3,
+      "seveso_sites_count": 163,
+      "ied_sites_count": 147,
       "top_departments": [
         {
+          "department": "13",
+          "sites_count": 16
+        },
+        {
+          "department": "38",
+          "sites_count": 15
+        },
+        {
+          "department": "80",
+          "sites_count": 14
+        },
+        {
+          "department": "67",
+          "sites_count": 13
+        },
+        {
+          "department": "06",
+          "sites_count": 12
+        },
+        {
+          "department": "76",
+          "sites_count": 12
+        },
+        {
+          "department": "68",
+          "sites_count": 11
+        },
+        {
           "department": "28",
-          "sites_count": 3
+          "sites_count": 9
+        }
+      ]
+    },
+    {
+      "code": "1185",
+      "label_fr": "Gaz à effet de serre fluorés et substances appauvrissant la couche d'ozone",
+      "ministerial_order": "AM du 4 août 2014 (prescriptions générales rubrique 1185, ex-4802)",
+      "sites_count": 306,
+      "sites_share_pct": 8.6,
+      "non_conformities_count": 729,
+      "ncs_per_site": 2.38,
+      "overdue_sites_count": 198,
+      "open_sites_count": 60,
+      "lifted_sites_count": 32,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 85,
+      "ied_sites_count": 137,
+      "top_departments": [
+        {
+          "department": "67",
+          "sites_count": 29
+        },
+        {
+          "department": "38",
+          "sites_count": 15
+        },
+        {
+          "department": "59",
+          "sites_count": 15
+        },
+        {
+          "department": "13",
+          "sites_count": 13
+        },
+        {
+          "department": "31",
+          "sites_count": 12
+        },
+        {
+          "department": "62",
+          "sites_count": 12
+        },
+        {
+          "department": "57",
+          "sites_count": 10
+        },
+        {
+          "department": "51",
+          "sites_count": 9
+        }
+      ]
+    },
+    {
+      "code": "4718",
+      "label_fr": "Gaz inflammables liquéfiés de catégorie 1 et 2 (GPL, propane, butane)",
+      "ministerial_order": "AM du 23 août 2005 (DC) et AM du 2 janvier 2008 (réservoirs fixes en autorisation)",
+      "sites_count": 259,
+      "sites_share_pct": 7.3,
+      "non_conformities_count": 654,
+      "ncs_per_site": 2.53,
+      "overdue_sites_count": 173,
+      "open_sites_count": 52,
+      "lifted_sites_count": 24,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 61,
+      "ied_sites_count": 100,
+      "top_departments": [
+        {
+          "department": "67",
+          "sites_count": 17
+        },
+        {
+          "department": "13",
+          "sites_count": 15
+        },
+        {
+          "department": "38",
+          "sites_count": 10
+        },
+        {
+          "department": "57",
+          "sites_count": 10
+        },
+        {
+          "department": "62",
+          "sites_count": 10
+        },
+        {
+          "department": "76",
+          "sites_count": 10
+        },
+        {
+          "department": "28",
+          "sites_count": 9
+        },
+        {
+          "department": "45",
+          "sites_count": 8
         }
       ]
     }
   ],
   "top_departments": [
     {
-      "code": "77",
-      "name_fr": "Seine-et-Marne",
-      "slug": "77-seine-et-marne",
-      "region_fr": "Île-de-France",
-      "dreal_authority": "DRIEAT Île-de-France",
-      "sites_count": 15,
-      "sites_share_pct": 6.0,
-      "non_conformities_count": 44,
-      "ncs_per_site": 2.93,
-      "overdue_sites_count": 13,
-      "open_sites_count": 1,
-      "lifted_sites_count": 1,
+      "code": "67",
+      "name_fr": "Bas-Rhin",
+      "slug": "67-bas-rhin",
+      "region_fr": "Grand Est",
+      "dreal_authority": "DREAL Grand Est",
+      "sites_count": 166,
+      "sites_share_pct": 4.7,
+      "non_conformities_count": 449,
+      "ncs_per_site": 2.7,
+      "overdue_sites_count": 124,
+      "open_sites_count": 37,
+      "lifted_sites_count": 3,
       "suspension_risk_sites_count": 0,
-      "seveso_sites_count": 4,
-      "ied_sites_count": 2,
-      "national_priority_count": 4,
+      "seveso_sites_count": 10,
+      "ied_sites_count": 37,
+      "national_priority_count": 57,
       "top_rubriques": [
-        {
-          "rubrique": "2160",
-          "sites_count": 6
-        },
-        {
-          "rubrique": "2712",
-          "sites_count": 4
-        },
-        {
-          "rubrique": "4510",
-          "sites_count": 4
-        },
-        {
-          "rubrique": "4718",
-          "sites_count": 4
-        },
-        {
-          "rubrique": "2260",
-          "sites_count": 3
-        },
-        {
-          "rubrique": "2713",
-          "sites_count": 3
-        },
-        {
-          "rubrique": "4441",
-          "sites_count": 3
-        }
-      ]
-    },
-    {
-      "code": "28",
-      "name_fr": "Eure-et-Loir",
-      "slug": "28-eure-et-loir",
-      "region_fr": "Centre-Val de Loire",
-      "dreal_authority": "DREAL Centre-Val de Loire",
-      "sites_count": 14,
-      "sites_share_pct": 5.6,
-      "non_conformities_count": 37,
-      "ncs_per_site": 2.64,
-      "overdue_sites_count": 10,
-      "open_sites_count": 3,
-      "lifted_sites_count": 1,
-      "suspension_risk_sites_count": 0,
-      "seveso_sites_count": 0,
-      "ied_sites_count": 2,
-      "national_priority_count": 7,
-      "top_rubriques": [
-        {
-          "rubrique": "2160",
-          "sites_count": 5
-        },
-        {
-          "rubrique": "2260",
-          "sites_count": 5
-        },
-        {
-          "rubrique": "4510",
-          "sites_count": 5
-        },
-        {
-          "rubrique": "2175",
-          "sites_count": 4
-        },
-        {
-          "rubrique": "2661",
-          "sites_count": 4
-        },
-        {
-          "rubrique": "2662",
-          "sites_count": 4
-        },
         {
           "rubrique": "2925",
-          "sites_count": 4
+          "sites_count": 31
         },
         {
-          "rubrique": "4702",
-          "sites_count": 4
-        }
-      ]
-    },
-    {
-      "code": "76",
-      "name_fr": "Seine-Maritime",
-      "slug": "76-seine-maritime",
-      "region_fr": "Normandie",
-      "dreal_authority": "DREAL Normandie",
-      "sites_count": 9,
-      "sites_share_pct": 3.6,
-      "non_conformities_count": 18,
-      "ncs_per_site": 2.0,
-      "overdue_sites_count": 6,
-      "open_sites_count": 3,
-      "lifted_sites_count": 0,
-      "suspension_risk_sites_count": 0,
-      "seveso_sites_count": 3,
-      "ied_sites_count": 1,
-      "national_priority_count": 3,
-      "top_rubriques": [
+          "rubrique": "1185",
+          "sites_count": 29
+        },
         {
           "rubrique": "1510",
-          "sites_count": 4
+          "sites_count": 28
         },
         {
-          "rubrique": "4331",
-          "sites_count": 4
+          "rubrique": "2940",
+          "sites_count": 26
         },
         {
-          "rubrique": "1436",
-          "sites_count": 3
+          "rubrique": "2560",
+          "sites_count": 23
         },
         {
-          "rubrique": "2925",
-          "sites_count": 3
+          "rubrique": "1530",
+          "sites_count": 21
         },
         {
-          "rubrique": "4320",
-          "sites_count": 3
-        },
-        {
-          "rubrique": "4330",
-          "sites_count": 3
-        },
-        {
-          "rubrique": "4510",
-          "sites_count": 3
+          "rubrique": "2921",
+          "sites_count": 17
         },
         {
           "rubrique": "4718",
-          "sites_count": 3
+          "sites_count": 17
         }
       ]
     },
@@ -795,21 +869,257 @@
       "slug": "62-pas-de-calais",
       "region_fr": "Hauts-de-France",
       "dreal_authority": "DREAL Hauts-de-France",
-      "sites_count": 9,
-      "sites_share_pct": 3.6,
-      "non_conformities_count": 21,
-      "ncs_per_site": 2.33,
-      "overdue_sites_count": 9,
-      "open_sites_count": 0,
-      "lifted_sites_count": 0,
-      "suspension_risk_sites_count": 0,
-      "seveso_sites_count": 0,
-      "ied_sites_count": 0,
-      "national_priority_count": 0,
+      "sites_count": 153,
+      "sites_share_pct": 4.3,
+      "non_conformities_count": 431,
+      "ncs_per_site": 2.82,
+      "overdue_sites_count": 119,
+      "open_sites_count": 16,
+      "lifted_sites_count": 15,
+      "suspension_risk_sites_count": 4,
+      "seveso_sites_count": 7,
+      "ied_sites_count": 36,
+      "national_priority_count": 43,
       "top_rubriques": [
         {
+          "rubrique": "2925",
+          "sites_count": 40
+        },
+        {
           "rubrique": "1510",
-          "sites_count": 3
+          "sites_count": 34
+        },
+        {
+          "rubrique": "2221",
+          "sites_count": 20
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 20
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 19
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 17
+        },
+        {
+          "rubrique": "2661",
+          "sites_count": 15
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 15
+        }
+      ]
+    },
+    {
+      "code": "13",
+      "name_fr": "Bouches-du-Rhône",
+      "slug": "13-bouches-du-rhone",
+      "region_fr": "Provence-Alpes-Côte d'Azur",
+      "dreal_authority": "DREAL Provence-Alpes-Côte d'Azur",
+      "sites_count": 116,
+      "sites_share_pct": 3.3,
+      "non_conformities_count": 329,
+      "ncs_per_site": 2.84,
+      "overdue_sites_count": 81,
+      "open_sites_count": 16,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 9,
+      "seveso_sites_count": 28,
+      "ied_sites_count": 32,
+      "national_priority_count": 53,
+      "top_rubriques": [
+        {
+          "rubrique": "2925",
+          "sites_count": 31
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 21
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 19
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 17
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 17
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 16
+        },
+        {
+          "rubrique": "4734",
+          "sites_count": 16
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 15
+        }
+      ]
+    },
+    {
+      "code": "59",
+      "name_fr": "Nord",
+      "slug": "59-nord",
+      "region_fr": "Hauts-de-France",
+      "dreal_authority": "DREAL Hauts-de-France",
+      "sites_count": 114,
+      "sites_share_pct": 3.2,
+      "non_conformities_count": 302,
+      "ncs_per_site": 2.65,
+      "overdue_sites_count": 85,
+      "open_sites_count": 9,
+      "lifted_sites_count": 18,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 7,
+      "ied_sites_count": 37,
+      "national_priority_count": 44,
+      "top_rubriques": [
+        {
+          "rubrique": "2925",
+          "sites_count": 39
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 38
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 33
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 30
+        },
+        {
+          "rubrique": "2663",
+          "sites_count": 23
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 22
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 19
+        },
+        {
+          "rubrique": "1185",
+          "sites_count": 15
+        }
+      ]
+    },
+    {
+      "code": "57",
+      "name_fr": "Moselle",
+      "slug": "57-moselle",
+      "region_fr": "Grand Est",
+      "dreal_authority": "DREAL Grand Est",
+      "sites_count": 108,
+      "sites_share_pct": 3.0,
+      "non_conformities_count": 215,
+      "ncs_per_site": 1.99,
+      "overdue_sites_count": 64,
+      "open_sites_count": 18,
+      "lifted_sites_count": 22,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 10,
+      "ied_sites_count": 31,
+      "national_priority_count": 41,
+      "top_rubriques": [
+        {
+          "rubrique": "2515",
+          "sites_count": 17
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 16
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 15
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 13
+        },
+        {
+          "rubrique": "2517",
+          "sites_count": 11
+        },
+        {
+          "rubrique": "2910",
+          "sites_count": 11
+        },
+        {
+          "rubrique": "1185",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "2560",
+          "sites_count": 10
+        }
+      ]
+    },
+    {
+      "code": "38",
+      "name_fr": "Isère",
+      "slug": "38-isere",
+      "region_fr": "Auvergne-Rhône-Alpes",
+      "dreal_authority": "DREAL Auvergne-Rhône-Alpes",
+      "sites_count": 92,
+      "sites_share_pct": 2.6,
+      "non_conformities_count": 203,
+      "ncs_per_site": 2.21,
+      "overdue_sites_count": 62,
+      "open_sites_count": 18,
+      "lifted_sites_count": 2,
+      "suspension_risk_sites_count": 10,
+      "seveso_sites_count": 19,
+      "ied_sites_count": 26,
+      "national_priority_count": 43,
+      "top_rubriques": [
+        {
+          "rubrique": "2925",
+          "sites_count": 22
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 17
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 17
+        },
+        {
+          "rubrique": "1185",
+          "sites_count": 15
+        },
+        {
+          "rubrique": "4130",
+          "sites_count": 15
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 15
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 12
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 10
         }
       ]
     },
@@ -819,25 +1129,101 @@
       "slug": "80-somme",
       "region_fr": "Hauts-de-France",
       "dreal_authority": "DREAL Hauts-de-France",
-      "sites_count": 9,
-      "sites_share_pct": 3.6,
-      "non_conformities_count": 24,
-      "ncs_per_site": 2.67,
-      "overdue_sites_count": 4,
-      "open_sites_count": 4,
-      "lifted_sites_count": 1,
-      "suspension_risk_sites_count": 0,
-      "seveso_sites_count": 2,
-      "ied_sites_count": 5,
-      "national_priority_count": 6,
+      "sites_count": 89,
+      "sites_share_pct": 2.5,
+      "non_conformities_count": 245,
+      "ncs_per_site": 2.75,
+      "overdue_sites_count": 66,
+      "open_sites_count": 10,
+      "lifted_sites_count": 13,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 6,
+      "ied_sites_count": 24,
+      "national_priority_count": 35,
       "top_rubriques": [
         {
           "rubrique": "1510",
-          "sites_count": 4
+          "sites_count": 19
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 15
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 14
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 10
         },
         {
           "rubrique": "2921",
-          "sites_count": 3
+          "sites_count": 10
+        },
+        {
+          "rubrique": "4331",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "2661",
+          "sites_count": 9
+        }
+      ]
+    },
+    {
+      "code": "68",
+      "name_fr": "Haut-Rhin",
+      "slug": "68-haut-rhin",
+      "region_fr": "Grand Est",
+      "dreal_authority": "DREAL Grand Est",
+      "sites_count": 89,
+      "sites_share_pct": 2.5,
+      "non_conformities_count": 197,
+      "ncs_per_site": 2.21,
+      "overdue_sites_count": 45,
+      "open_sites_count": 16,
+      "lifted_sites_count": 27,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 14,
+      "ied_sites_count": 22,
+      "national_priority_count": 37,
+      "top_rubriques": [
+        {
+          "rubrique": "2925",
+          "sites_count": 24
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 20
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 16
+        },
+        {
+          "rubrique": "2517",
+          "sites_count": 15
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 14
+        },
+        {
+          "rubrique": "2940",
+          "sites_count": 14
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 13
+        },
+        {
+          "rubrique": "2510",
+          "sites_count": 11
         }
       ]
     },
@@ -847,24 +1233,2708 @@
       "slug": "29-finistere",
       "region_fr": "Bretagne",
       "dreal_authority": "DREAL Bretagne",
-      "sites_count": 9,
-      "sites_share_pct": 3.6,
-      "non_conformities_count": 22,
-      "ncs_per_site": 2.44,
-      "overdue_sites_count": 4,
+      "sites_count": 87,
+      "sites_share_pct": 2.5,
+      "non_conformities_count": 163,
+      "ncs_per_site": 1.87,
+      "overdue_sites_count": 40,
+      "open_sites_count": 7,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 4,
+      "ied_sites_count": 16,
+      "national_priority_count": 18,
+      "top_rubriques": [
+        {
+          "rubrique": "2716",
+          "sites_count": 32
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 26
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 24
+        },
+        {
+          "rubrique": "2710",
+          "sites_count": 17
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 15
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "2711",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "2794",
+          "sites_count": 8
+        }
+      ]
+    },
+    {
+      "code": "76",
+      "name_fr": "Seine-Maritime",
+      "slug": "76-seine-maritime",
+      "region_fr": "Normandie",
+      "dreal_authority": "DREAL Normandie",
+      "sites_count": 77,
+      "sites_share_pct": 2.2,
+      "non_conformities_count": 184,
+      "ncs_per_site": 2.39,
+      "overdue_sites_count": 45,
+      "open_sites_count": 19,
+      "lifted_sites_count": 8,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 16,
+      "ied_sites_count": 28,
+      "national_priority_count": 38,
+      "top_rubriques": [
+        {
+          "rubrique": "1510",
+          "sites_count": 25
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 21
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 13
+        },
+        {
+          "rubrique": "4331",
+          "sites_count": 13
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 12
+        },
+        {
+          "rubrique": "2661",
+          "sites_count": 12
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 12
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 11
+        }
+      ]
+    },
+    {
+      "code": "45",
+      "name_fr": "Loiret",
+      "slug": "45-loiret",
+      "region_fr": "Centre-Val de Loire",
+      "dreal_authority": "DREAL Centre-Val de Loire",
+      "sites_count": 71,
+      "sites_share_pct": 2.0,
+      "non_conformities_count": 200,
+      "ncs_per_site": 2.82,
+      "overdue_sites_count": 44,
+      "open_sites_count": 12,
+      "lifted_sites_count": 10,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 8,
+      "ied_sites_count": 13,
+      "national_priority_count": 39,
+      "top_rubriques": [
+        {
+          "rubrique": "2925",
+          "sites_count": 22
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 14
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 14
+        },
+        {
+          "rubrique": "2663",
+          "sites_count": 14
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 13
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 12
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 10
+        }
+      ]
+    },
+    {
+      "code": "51",
+      "name_fr": "Marne",
+      "slug": "51-marne",
+      "region_fr": "Grand Est",
+      "dreal_authority": "DREAL Grand Est",
+      "sites_count": 70,
+      "sites_share_pct": 2.0,
+      "non_conformities_count": 158,
+      "ncs_per_site": 2.26,
+      "overdue_sites_count": 62,
+      "open_sites_count": 3,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 7,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 11,
+      "national_priority_count": 21,
+      "top_rubriques": [
+        {
+          "rubrique": "1510",
+          "sites_count": 14
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 13
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "1185",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "2781",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2910",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2260",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 7
+        }
+      ]
+    },
+    {
+      "code": "85",
+      "name_fr": "Vendée",
+      "slug": "85-vendee",
+      "region_fr": "Pays de la Loire",
+      "dreal_authority": "DREAL Pays de la Loire",
+      "sites_count": 63,
+      "sites_share_pct": 1.8,
+      "non_conformities_count": 148,
+      "ncs_per_site": 2.35,
+      "overdue_sites_count": 46,
+      "open_sites_count": 2,
+      "lifted_sites_count": 14,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 19,
+      "national_priority_count": 23,
+      "top_rubriques": [
+        {
+          "rubrique": "2940",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "3660",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2410",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2560",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "4718",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 6
+        }
+      ]
+    },
+    {
+      "code": "44",
+      "name_fr": "Loire-Atlantique",
+      "slug": "44-loire-atlantique",
+      "region_fr": "Pays de la Loire",
+      "dreal_authority": "DREAL Pays de la Loire",
+      "sites_count": 62,
+      "sites_share_pct": 1.7,
+      "non_conformities_count": 168,
+      "ncs_per_site": 2.71,
+      "overdue_sites_count": 31,
+      "open_sites_count": 11,
+      "lifted_sites_count": 17,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 2,
+      "ied_sites_count": 16,
+      "national_priority_count": 18,
+      "top_rubriques": [
+        {
+          "rubrique": "2102",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2661",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2910",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2710",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 6
+        }
+      ]
+    },
+    {
+      "code": "31",
+      "name_fr": "Haute-Garonne",
+      "slug": "31-haute-garonne",
+      "region_fr": "Occitanie",
+      "dreal_authority": "DREAL Occitanie",
+      "sites_count": 60,
+      "sites_share_pct": 1.7,
+      "non_conformities_count": 143,
+      "ncs_per_site": 2.38,
+      "overdue_sites_count": 46,
+      "open_sites_count": 11,
+      "lifted_sites_count": 2,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 7,
+      "ied_sites_count": 15,
+      "national_priority_count": 21,
+      "top_rubriques": [
+        {
+          "rubrique": "1510",
+          "sites_count": 13
+        },
+        {
+          "rubrique": "1185",
+          "sites_count": 12
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 12
+        },
+        {
+          "rubrique": "2710",
+          "sites_count": 11
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "4130",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 7
+        }
+      ]
+    },
+    {
+      "code": "60",
+      "name_fr": "Oise",
+      "slug": "60-oise",
+      "region_fr": "Hauts-de-France",
+      "dreal_authority": "DREAL Hauts-de-France",
+      "sites_count": 60,
+      "sites_share_pct": 1.7,
+      "non_conformities_count": 158,
+      "ncs_per_site": 2.63,
+      "overdue_sites_count": 36,
+      "open_sites_count": 4,
+      "lifted_sites_count": 18,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 5,
+      "ied_sites_count": 14,
+      "national_priority_count": 22,
+      "top_rubriques": [
+        {
+          "rubrique": "2925",
+          "sites_count": 18
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 14
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 11
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "2716",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 7
+        }
+      ]
+    },
+    {
+      "code": "35",
+      "name_fr": "Ille-et-Vilaine",
+      "slug": "35-ille-et-vilaine",
+      "region_fr": "Bretagne",
+      "dreal_authority": "DREAL Bretagne",
+      "sites_count": 60,
+      "sites_share_pct": 1.7,
+      "non_conformities_count": 118,
+      "ncs_per_site": 1.97,
+      "overdue_sites_count": 38,
+      "open_sites_count": 11,
+      "lifted_sites_count": 10,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 16,
+      "national_priority_count": 18,
+      "top_rubriques": [
+        {
+          "rubrique": "2102",
+          "sites_count": 22
+        },
+        {
+          "rubrique": "3642",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "3660",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2781",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "4735",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1185",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "81",
+      "name_fr": "Tarn",
+      "slug": "81-tarn",
+      "region_fr": "Occitanie",
+      "dreal_authority": "DREAL Occitanie",
+      "sites_count": 54,
+      "sites_share_pct": 1.5,
+      "non_conformities_count": 123,
+      "ncs_per_site": 2.28,
+      "overdue_sites_count": 23,
+      "open_sites_count": 5,
+      "lifted_sites_count": 26,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 6,
+      "national_priority_count": 7,
+      "top_rubriques": [
+        {
+          "rubrique": "2410",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2910",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2260",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2980",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "10",
+      "name_fr": "Aube",
+      "slug": "10-aube",
+      "region_fr": "Grand Est",
+      "dreal_authority": "DREAL Grand Est",
+      "sites_count": 53,
+      "sites_share_pct": 1.5,
+      "non_conformities_count": 176,
+      "ncs_per_site": 3.32,
+      "overdue_sites_count": 27,
+      "open_sites_count": 9,
+      "lifted_sites_count": 3,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 7,
+      "ied_sites_count": 6,
+      "national_priority_count": 16,
+      "top_rubriques": [
+        {
+          "rubrique": "1510",
+          "sites_count": 13
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 13
+        },
+        {
+          "rubrique": "2160",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2980",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2175",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "4511",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 5
+        }
+      ]
+    },
+    {
+      "code": "27",
+      "name_fr": "Eure",
+      "slug": "27-eure",
+      "region_fr": "Normandie",
+      "dreal_authority": "DREAL Normandie",
+      "sites_count": 53,
+      "sites_share_pct": 1.5,
+      "non_conformities_count": 139,
+      "ncs_per_site": 2.62,
+      "overdue_sites_count": 41,
+      "open_sites_count": 7,
+      "lifted_sites_count": 3,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 2,
+      "ied_sites_count": 9,
+      "national_priority_count": 16,
+      "top_rubriques": [
+        {
+          "rubrique": "1510",
+          "sites_count": 14
+        },
+        {
+          "rubrique": "2910",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "2260",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "2565",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2661",
+          "sites_count": 8
+        }
+      ]
+    },
+    {
+      "code": "56",
+      "name_fr": "Morbihan",
+      "slug": "56-morbihan",
+      "region_fr": "Bretagne",
+      "dreal_authority": "DREAL Bretagne",
+      "sites_count": 52,
+      "sites_share_pct": 1.5,
+      "non_conformities_count": 154,
+      "ncs_per_site": 2.96,
+      "overdue_sites_count": 33,
+      "open_sites_count": 7,
+      "lifted_sites_count": 6,
+      "suspension_risk_sites_count": 3,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 18,
+      "national_priority_count": 20,
+      "top_rubriques": [
+        {
+          "rubrique": "3660",
+          "sites_count": 11
+        },
+        {
+          "rubrique": "2710",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2716",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "4718",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 5
+        }
+      ]
+    },
+    {
+      "code": "08",
+      "name_fr": "Ardennes",
+      "slug": "08-ardennes",
+      "region_fr": "Grand Est",
+      "dreal_authority": "DREAL Grand Est",
+      "sites_count": 52,
+      "sites_share_pct": 1.5,
+      "non_conformities_count": 146,
+      "ncs_per_site": 2.81,
+      "overdue_sites_count": 33,
+      "open_sites_count": 4,
+      "lifted_sites_count": 14,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 2,
+      "ied_sites_count": 10,
+      "national_priority_count": 17,
+      "top_rubriques": [
+        {
+          "rubrique": "2921",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "2560",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2575",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2940",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2517",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2661",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 7
+        }
+      ]
+    },
+    {
+      "code": "69",
+      "name_fr": "Rhône",
+      "slug": "69-rhone",
+      "region_fr": "Auvergne-Rhône-Alpes",
+      "dreal_authority": "DREAL Auvergne-Rhône-Alpes",
+      "sites_count": 50,
+      "sites_share_pct": 1.4,
+      "non_conformities_count": 105,
+      "ncs_per_site": 2.1,
+      "overdue_sites_count": 26,
+      "open_sites_count": 7,
+      "lifted_sites_count": 16,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 13,
+      "ied_sites_count": 8,
+      "national_priority_count": 22,
+      "top_rubriques": [
+        {
+          "rubrique": "2925",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "4120",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "1185",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1434",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2565",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 6
+        }
+      ]
+    },
+    {
+      "code": "33",
+      "name_fr": "Gironde",
+      "slug": "33-gironde",
+      "region_fr": "Nouvelle-Aquitaine",
+      "dreal_authority": "DREAL Nouvelle-Aquitaine",
+      "sites_count": 49,
+      "sites_share_pct": 1.4,
+      "non_conformities_count": 122,
+      "ncs_per_site": 2.49,
+      "overdue_sites_count": 35,
+      "open_sites_count": 11,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 14,
+      "ied_sites_count": 11,
+      "national_priority_count": 23,
+      "top_rubriques": [
+        {
+          "rubrique": "2925",
+          "sites_count": 16
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 15
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 11
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "1434",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "4130",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "4734",
+          "sites_count": 8
+        }
+      ]
+    },
+    {
+      "code": "95",
+      "name_fr": "Val-d'Oise",
+      "slug": "95-val-d-oise",
+      "region_fr": "Île-de-France",
+      "dreal_authority": "DRIEAT Île-de-France",
+      "sites_count": 48,
+      "sites_share_pct": 1.4,
+      "non_conformities_count": 144,
+      "ncs_per_site": 3.0,
+      "overdue_sites_count": 39,
+      "open_sites_count": 6,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 4,
+      "ied_sites_count": 8,
+      "national_priority_count": 12,
+      "top_rubriques": [
+        {
+          "rubrique": "1510",
+          "sites_count": 19
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 18
+        },
+        {
+          "rubrique": "1185",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2663",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1434",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2565",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "78",
+      "name_fr": "Yvelines",
+      "slug": "78-yvelines",
+      "region_fr": "Île-de-France",
+      "dreal_authority": "DRIEAT Île-de-France",
+      "sites_count": 47,
+      "sites_share_pct": 1.3,
+      "non_conformities_count": 149,
+      "ncs_per_site": 3.17,
+      "overdue_sites_count": 36,
+      "open_sites_count": 3,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 8,
+      "seveso_sites_count": 4,
+      "ied_sites_count": 11,
+      "national_priority_count": 16,
+      "top_rubriques": [
+        {
+          "rubrique": "2925",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2771",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "28",
+      "name_fr": "Eure-et-Loir",
+      "slug": "28-eure-et-loir",
+      "region_fr": "Centre-Val de Loire",
+      "dreal_authority": "DREAL Centre-Val de Loire",
+      "sites_count": 46,
+      "sites_share_pct": 1.3,
+      "non_conformities_count": 116,
+      "ncs_per_site": 2.52,
+      "overdue_sites_count": 31,
+      "open_sites_count": 4,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 4,
+      "seveso_sites_count": 2,
+      "ied_sites_count": 5,
+      "national_priority_count": 22,
+      "top_rubriques": [
+        {
+          "rubrique": "2260",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "2160",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "4718",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2663",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 7
+        }
+      ]
+    },
+    {
+      "code": "49",
+      "name_fr": "Maine-et-Loire",
+      "slug": "49-maine-et-loire",
+      "region_fr": "Pays de la Loire",
+      "dreal_authority": "DREAL Pays de la Loire",
+      "sites_count": 46,
+      "sites_share_pct": 1.3,
+      "non_conformities_count": 120,
+      "ncs_per_site": 2.61,
+      "overdue_sites_count": 27,
+      "open_sites_count": 6,
+      "lifted_sites_count": 12,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 3,
+      "ied_sites_count": 16,
+      "national_priority_count": 19,
+      "top_rubriques": [
+        {
+          "rubrique": "4718",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2940",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2663",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2910",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 5
+        }
+      ]
+    },
+    {
+      "code": "37",
+      "name_fr": "Indre-et-Loire",
+      "slug": "37-indre-et-loire",
+      "region_fr": "Centre-Val de Loire",
+      "dreal_authority": "DREAL Centre-Val de Loire",
+      "sites_count": 45,
+      "sites_share_pct": 1.3,
+      "non_conformities_count": 143,
+      "ncs_per_site": 3.18,
+      "overdue_sites_count": 35,
+      "open_sites_count": 5,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 3,
+      "national_priority_count": 19,
+      "top_rubriques": [
+        {
+          "rubrique": "1530",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2565",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2160",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2260",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "88",
+      "name_fr": "Vosges",
+      "slug": "88-vosges",
+      "region_fr": "Grand Est",
+      "dreal_authority": "DREAL Grand Est",
+      "sites_count": 45,
+      "sites_share_pct": 1.3,
+      "non_conformities_count": 132,
+      "ncs_per_site": 2.93,
+      "overdue_sites_count": 33,
+      "open_sites_count": 4,
+      "lifted_sites_count": 5,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 8,
+      "national_priority_count": 8,
+      "top_rubriques": [
+        {
+          "rubrique": "2410",
+          "sites_count": 13
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 12
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2260",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2910",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2940",
+          "sites_count": 5
+        }
+      ]
+    },
+    {
+      "code": "91",
+      "name_fr": "Essonne",
+      "slug": "91-essonne",
+      "region_fr": "Île-de-France",
+      "dreal_authority": "DRIEAT Île-de-France",
+      "sites_count": 44,
+      "sites_share_pct": 1.2,
+      "non_conformities_count": 126,
+      "ncs_per_site": 2.86,
+      "overdue_sites_count": 40,
+      "open_sites_count": 1,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 7,
+      "national_priority_count": 9,
+      "top_rubriques": [
+        {
+          "rubrique": "2925",
+          "sites_count": 13
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2663",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2795",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1185",
+          "sites_count": 5
+        }
+      ]
+    },
+    {
+      "code": "77",
+      "name_fr": "Seine-et-Marne",
+      "slug": "77-seine-et-marne",
+      "region_fr": "Île-de-France",
+      "dreal_authority": "DRIEAT Île-de-France",
+      "sites_count": 43,
+      "sites_share_pct": 1.2,
+      "non_conformities_count": 125,
+      "ncs_per_site": 2.91,
+      "overdue_sites_count": 34,
+      "open_sites_count": 1,
+      "lifted_sites_count": 3,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 9,
+      "ied_sites_count": 8,
+      "national_priority_count": 17,
+      "top_rubriques": [
+        {
+          "rubrique": "2712",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "2160",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "4130",
+          "sites_count": 6
+        }
+      ]
+    },
+    {
+      "code": "06",
+      "name_fr": "Alpes-Maritimes",
+      "slug": "06-alpes-maritimes",
+      "region_fr": "Provence-Alpes-Côte d'Azur",
+      "dreal_authority": "DREAL Provence-Alpes-Côte d'Azur",
+      "sites_count": 42,
+      "sites_share_pct": 1.2,
+      "non_conformities_count": 127,
+      "ncs_per_site": 3.02,
+      "overdue_sites_count": 36,
       "open_sites_count": 5,
       "lifted_sites_count": 0,
       "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 6,
+      "ied_sites_count": 10,
+      "national_priority_count": 18,
+      "top_rubriques": [
+        {
+          "rubrique": "4510",
+          "sites_count": 12
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 11
+        },
+        {
+          "rubrique": "1434",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "4331",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1450",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "3410",
+          "sites_count": 5
+        }
+      ]
+    },
+    {
+      "code": "01",
+      "name_fr": "Ain",
+      "slug": "01-ain",
+      "region_fr": "Auvergne-Rhône-Alpes",
+      "dreal_authority": "DREAL Auvergne-Rhône-Alpes",
+      "sites_count": 42,
+      "sites_share_pct": 1.2,
+      "non_conformities_count": 88,
+      "ncs_per_site": 2.1,
+      "overdue_sites_count": 27,
+      "open_sites_count": 6,
+      "lifted_sites_count": 8,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 3,
+      "ied_sites_count": 15,
+      "national_priority_count": 18,
+      "top_rubriques": [
+        {
+          "rubrique": "2662",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2661",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2940",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "4331",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 5
+        }
+      ]
+    },
+    {
+      "code": "21",
+      "name_fr": "Côte-d'Or",
+      "slug": "21-cote-d-or",
+      "region_fr": "Bourgogne-Franche-Comté",
+      "dreal_authority": "DREAL Bourgogne-Franche-Comté",
+      "sites_count": 41,
+      "sites_share_pct": 1.2,
+      "non_conformities_count": 98,
+      "ncs_per_site": 2.39,
+      "overdue_sites_count": 30,
+      "open_sites_count": 8,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 5,
+      "ied_sites_count": 9,
+      "national_priority_count": 15,
+      "top_rubriques": [
+        {
+          "rubrique": "1510",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2510",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2663",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1185",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "89",
+      "name_fr": "Yonne",
+      "slug": "89-yonne",
+      "region_fr": "Bourgogne-Franche-Comté",
+      "dreal_authority": "DREAL Bourgogne-Franche-Comté",
+      "sites_count": 41,
+      "sites_share_pct": 1.2,
+      "non_conformities_count": 128,
+      "ncs_per_site": 3.12,
+      "overdue_sites_count": 34,
+      "open_sites_count": 4,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 3,
+      "ied_sites_count": 4,
+      "national_priority_count": 5,
+      "top_rubriques": [
+        {
+          "rubrique": "2712",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2160",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2560",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2940",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "4702",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2175",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2561",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "74",
+      "name_fr": "Haute-Savoie",
+      "slug": "74-haute-savoie",
+      "region_fr": "Auvergne-Rhône-Alpes",
+      "dreal_authority": "DREAL Auvergne-Rhône-Alpes",
+      "sites_count": 39,
+      "sites_share_pct": 1.1,
+      "non_conformities_count": 73,
+      "ncs_per_site": 1.87,
+      "overdue_sites_count": 32,
+      "open_sites_count": 4,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 9,
+      "national_priority_count": 11,
+      "top_rubriques": [
+        {
+          "rubrique": "2712",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2940",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2565",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2340",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2410",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "54",
+      "name_fr": "Meurthe-et-Moselle",
+      "slug": "54-meurthe-et-moselle",
+      "region_fr": "Grand Est",
+      "dreal_authority": "DREAL Grand Est",
+      "sites_count": 38,
+      "sites_share_pct": 1.1,
+      "non_conformities_count": 107,
+      "ncs_per_site": 2.82,
+      "overdue_sites_count": 24,
+      "open_sites_count": 6,
+      "lifted_sites_count": 5,
+      "suspension_risk_sites_count": 2,
       "seveso_sites_count": 2,
+      "ied_sites_count": 12,
+      "national_priority_count": 17,
+      "top_rubriques": [
+        {
+          "rubrique": "2515",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2560",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2760",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2517",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 5
+        }
+      ]
+    },
+    {
+      "code": "83",
+      "name_fr": "Var",
+      "slug": "83-var",
+      "region_fr": "Provence-Alpes-Côte d'Azur",
+      "dreal_authority": "DREAL Provence-Alpes-Côte d'Azur",
+      "sites_count": 37,
+      "sites_share_pct": 1.0,
+      "non_conformities_count": 95,
+      "ncs_per_site": 2.57,
+      "overdue_sites_count": 29,
+      "open_sites_count": 4,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 14,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 6,
+      "national_priority_count": 6,
+      "top_rubriques": [
+        {
+          "rubrique": "2710",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "2251",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2716",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2510",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2517",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "92",
+      "name_fr": "Hauts-de-Seine",
+      "slug": "92-hauts-de-seine",
+      "region_fr": "Île-de-France",
+      "dreal_authority": "DRIEAT Île-de-France",
+      "sites_count": 37,
+      "sites_share_pct": 1.0,
+      "non_conformities_count": 63,
+      "ncs_per_site": 1.7,
+      "overdue_sites_count": 29,
+      "open_sites_count": 6,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 4,
+      "ied_sites_count": 11,
+      "national_priority_count": 16,
+      "top_rubriques": [
+        {
+          "rubrique": "2921",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "1185",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2716",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "34",
+      "name_fr": "Hérault",
+      "slug": "34-herault",
+      "region_fr": "Occitanie",
+      "dreal_authority": "DREAL Occitanie",
+      "sites_count": 34,
+      "sites_share_pct": 1.0,
+      "non_conformities_count": 80,
+      "ncs_per_site": 2.35,
+      "overdue_sites_count": 23,
+      "open_sites_count": 7,
+      "lifted_sites_count": 2,
+      "suspension_risk_sites_count": 5,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 4,
+      "national_priority_count": 13,
+      "top_rubriques": [
+        {
+          "rubrique": "2980",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2260",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2510",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2517",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "4130",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "41",
+      "name_fr": "Loir-et-Cher",
+      "slug": "41-loir-et-cher",
+      "region_fr": "Centre-Val de Loire",
+      "dreal_authority": "DREAL Centre-Val de Loire",
+      "sites_count": 34,
+      "sites_share_pct": 1.0,
+      "non_conformities_count": 121,
+      "ncs_per_site": 3.56,
+      "overdue_sites_count": 23,
+      "open_sites_count": 4,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 2,
+      "ied_sites_count": 5,
+      "national_priority_count": 20,
+      "top_rubriques": [
+        {
+          "rubrique": "2925",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2160",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2663",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2716",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "55",
+      "name_fr": "Meuse",
+      "slug": "55-meuse",
+      "region_fr": "Grand Est",
+      "dreal_authority": "DREAL Grand Est",
+      "sites_count": 33,
+      "sites_share_pct": 0.9,
+      "non_conformities_count": 69,
+      "ncs_per_site": 2.09,
+      "overdue_sites_count": 19,
+      "open_sites_count": 1,
+      "lifted_sites_count": 10,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 1,
       "ied_sites_count": 5,
       "national_priority_count": 5,
       "top_rubriques": [
+        {
+          "rubrique": "2980",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2661",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2260",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2710",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2760",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "84",
+      "name_fr": "Vaucluse",
+      "slug": "84-vaucluse",
+      "region_fr": "Provence-Alpes-Côte d'Azur",
+      "dreal_authority": "DREAL Provence-Alpes-Côte d'Azur",
+      "sites_count": 32,
+      "sites_share_pct": 0.9,
+      "non_conformities_count": 102,
+      "ncs_per_site": 3.19,
+      "overdue_sites_count": 23,
+      "open_sites_count": 5,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 3,
+      "national_priority_count": 5,
+      "top_rubriques": [
+        {
+          "rubrique": "2921",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2220",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1185",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "42",
+      "name_fr": "Loire",
+      "slug": "42-loire",
+      "region_fr": "Auvergne-Rhône-Alpes",
+      "dreal_authority": "DREAL Auvergne-Rhône-Alpes",
+      "sites_count": 30,
+      "sites_share_pct": 0.8,
+      "non_conformities_count": 68,
+      "ncs_per_site": 2.27,
+      "overdue_sites_count": 19,
+      "open_sites_count": 8,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 7,
+      "national_priority_count": 12,
+      "top_rubriques": [
+        {
+          "rubrique": "2515",
+          "sites_count": 13
+        },
+        {
+          "rubrique": "2510",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2517",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1434",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2410",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2560",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2561",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "71",
+      "name_fr": "Saône-et-Loire",
+      "slug": "71-saone-et-loire",
+      "region_fr": "Bourgogne-Franche-Comté",
+      "dreal_authority": "DREAL Bourgogne-Franche-Comté",
+      "sites_count": 29,
+      "sites_share_pct": 0.8,
+      "non_conformities_count": 112,
+      "ncs_per_site": 3.86,
+      "overdue_sites_count": 21,
+      "open_sites_count": 3,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 3,
+      "ied_sites_count": 6,
+      "national_priority_count": 9,
+      "top_rubriques": [
+        {
+          "rubrique": "1532",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2710",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "1414",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2410",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2560",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2661",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "72",
+      "name_fr": "Sarthe",
+      "slug": "72-sarthe",
+      "region_fr": "Pays de la Loire",
+      "dreal_authority": "DREAL Pays de la Loire",
+      "sites_count": 29,
+      "sites_share_pct": 0.8,
+      "non_conformities_count": 66,
+      "ncs_per_site": 2.28,
+      "overdue_sites_count": 20,
+      "open_sites_count": 2,
+      "lifted_sites_count": 6,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 3,
+      "ied_sites_count": 10,
+      "national_priority_count": 13,
+      "top_rubriques": [
+        {
+          "rubrique": "2560",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2564",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1185",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1978",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 5
+        }
+      ]
+    },
+    {
+      "code": "12",
+      "name_fr": "Aveyron",
+      "slug": "12-aveyron",
+      "region_fr": "Occitanie",
+      "dreal_authority": "DREAL Occitanie",
+      "sites_count": 27,
+      "sites_share_pct": 0.8,
+      "non_conformities_count": 57,
+      "ncs_per_site": 2.11,
+      "overdue_sites_count": 14,
+      "open_sites_count": 5,
+      "lifted_sites_count": 8,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 2,
+      "ied_sites_count": 3,
+      "national_priority_count": 7,
+      "top_rubriques": [
+        {
+          "rubrique": "2510",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2517",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2410",
+          "sites_count": 4
+        },
         {
           "rubrique": "1510",
           "sites_count": 3
         },
         {
+          "rubrique": "1532",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2260",
+          "sites_count": 3
+        },
+        {
           "rubrique": "2712",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "17",
+      "name_fr": "Charente-Maritime",
+      "slug": "17-charente-maritime",
+      "region_fr": "Nouvelle-Aquitaine",
+      "dreal_authority": "DREAL Nouvelle-Aquitaine",
+      "sites_count": 27,
+      "sites_share_pct": 0.8,
+      "non_conformities_count": 90,
+      "ncs_per_site": 3.33,
+      "overdue_sites_count": 19,
+      "open_sites_count": 4,
+      "lifted_sites_count": 4,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 5,
+      "ied_sites_count": 5,
+      "national_priority_count": 9,
+      "top_rubriques": [
+        {
+          "rubrique": "4755",
+          "sites_count": 8
+        },
+        {
+          "rubrique": "2250",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "4718",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2260",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "47",
+      "name_fr": "Lot-et-Garonne",
+      "slug": "47-lot-et-garonne",
+      "region_fr": "Nouvelle-Aquitaine",
+      "dreal_authority": "DREAL Nouvelle-Aquitaine",
+      "sites_count": 27,
+      "sites_share_pct": 0.8,
+      "non_conformities_count": 76,
+      "ncs_per_site": 2.81,
+      "overdue_sites_count": 21,
+      "open_sites_count": 5,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 8,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 3,
+      "national_priority_count": 7,
+      "top_rubriques": [
+        {
+          "rubrique": "1510",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2260",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2160",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2410",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2940",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "4718",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "53",
+      "name_fr": "Mayenne",
+      "slug": "53-mayenne",
+      "region_fr": "Pays de la Loire",
+      "dreal_authority": "DREAL Pays de la Loire",
+      "sites_count": 27,
+      "sites_share_pct": 0.8,
+      "non_conformities_count": 53,
+      "ncs_per_site": 1.96,
+      "overdue_sites_count": 16,
+      "open_sites_count": 3,
+      "lifted_sites_count": 6,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 6,
+      "national_priority_count": 8,
+      "top_rubriques": [
+        {
+          "rubrique": "1510",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "1414",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "1435",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2102",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2160",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2517",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "05",
+      "name_fr": "Hautes-Alpes",
+      "slug": "05-hautes-alpes",
+      "region_fr": "Provence-Alpes-Côte d'Azur",
+      "dreal_authority": "DREAL Provence-Alpes-Côte d'Azur",
+      "sites_count": 26,
+      "sites_share_pct": 0.7,
+      "non_conformities_count": 72,
+      "ncs_per_site": 2.77,
+      "overdue_sites_count": 21,
+      "open_sites_count": 5,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 0,
+      "national_priority_count": 2,
+      "top_rubriques": [
+        {
+          "rubrique": "2515",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2517",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2710",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2510",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "07",
+      "name_fr": "Ardèche",
+      "slug": "07-ardeche",
+      "region_fr": "Auvergne-Rhône-Alpes",
+      "dreal_authority": "DREAL Auvergne-Rhône-Alpes",
+      "sites_count": 26,
+      "sites_share_pct": 0.7,
+      "non_conformities_count": 88,
+      "ncs_per_site": 3.38,
+      "overdue_sites_count": 15,
+      "open_sites_count": 6,
+      "lifted_sites_count": 3,
+      "suspension_risk_sites_count": 3,
+      "seveso_sites_count": 3,
+      "ied_sites_count": 5,
+      "national_priority_count": 7,
+      "top_rubriques": [
+        {
+          "rubrique": "1510",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2102",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2220",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2940",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "26",
+      "name_fr": "Drôme",
+      "slug": "26-drome",
+      "region_fr": "Auvergne-Rhône-Alpes",
+      "dreal_authority": "DREAL Auvergne-Rhône-Alpes",
+      "sites_count": 26,
+      "sites_share_pct": 0.7,
+      "non_conformities_count": 57,
+      "ncs_per_site": 2.19,
+      "overdue_sites_count": 21,
+      "open_sites_count": 5,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 3,
+      "ied_sites_count": 5,
+      "national_priority_count": 7,
+      "top_rubriques": [
+        {
+          "rubrique": "1185",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2661",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2663",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2220",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "79",
+      "name_fr": "Deux-Sèvres",
+      "slug": "79-deux-sevres",
+      "region_fr": "Nouvelle-Aquitaine",
+      "dreal_authority": "DREAL Nouvelle-Aquitaine",
+      "sites_count": 26,
+      "sites_share_pct": 0.7,
+      "non_conformities_count": 76,
+      "ncs_per_site": 2.92,
+      "overdue_sites_count": 17,
+      "open_sites_count": 5,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 4,
+      "seveso_sites_count": 2,
+      "ied_sites_count": 6,
+      "national_priority_count": 8,
+      "top_rubriques": [
+        {
+          "rubrique": "2925",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2940",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2410",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2662",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2910",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2260",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "61",
+      "name_fr": "Orne",
+      "slug": "61-orne",
+      "region_fr": "Normandie",
+      "dreal_authority": "DREAL Normandie",
+      "sites_count": 25,
+      "sites_share_pct": 0.7,
+      "non_conformities_count": 65,
+      "ncs_per_site": 2.6,
+      "overdue_sites_count": 18,
+      "open_sites_count": 3,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 2,
+      "ied_sites_count": 11,
+      "national_priority_count": 13,
+      "top_rubriques": [
+        {
+          "rubrique": "1510",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1414",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1185",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "4120",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "1435",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "16",
+      "name_fr": "Charente",
+      "slug": "16-charente",
+      "region_fr": "Nouvelle-Aquitaine",
+      "dreal_authority": "DREAL Nouvelle-Aquitaine",
+      "sites_count": 24,
+      "sites_share_pct": 0.7,
+      "non_conformities_count": 79,
+      "ncs_per_site": 3.29,
+      "overdue_sites_count": 14,
+      "open_sites_count": 4,
+      "lifted_sites_count": 4,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 4,
+      "ied_sites_count": 3,
+      "national_priority_count": 7,
+      "top_rubriques": [
+        {
+          "rubrique": "4755",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2250",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2710",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2716",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2251",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2260",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2560",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "40",
+      "name_fr": "Landes",
+      "slug": "40-landes",
+      "region_fr": "Nouvelle-Aquitaine",
+      "dreal_authority": "DREAL Nouvelle-Aquitaine",
+      "sites_count": 23,
+      "sites_share_pct": 0.6,
+      "non_conformities_count": 74,
+      "ncs_per_site": 3.22,
+      "overdue_sites_count": 17,
+      "open_sites_count": 4,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 4,
+      "ied_sites_count": 6,
+      "national_priority_count": 8,
+      "top_rubriques": [
+        {
+          "rubrique": "2260",
+          "sites_count": 9
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1630",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2915",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "46",
+      "name_fr": "Lot",
+      "slug": "46-lot",
+      "region_fr": "Occitanie",
+      "dreal_authority": "DREAL Occitanie",
+      "sites_count": 23,
+      "sites_share_pct": 0.6,
+      "non_conformities_count": 79,
+      "ncs_per_site": 3.43,
+      "overdue_sites_count": 14,
+      "open_sites_count": 1,
+      "lifted_sites_count": 7,
+      "suspension_risk_sites_count": 3,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 3,
+      "national_priority_count": 5,
+      "top_rubriques": [
+        {
+          "rubrique": "2510",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "4718",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2517",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2716",
+          "sites_count": 4
+        }
+      ]
+    },
+    {
+      "code": "52",
+      "name_fr": "Haute-Marne",
+      "slug": "52-haute-marne",
+      "region_fr": "Grand Est",
+      "dreal_authority": "DREAL Grand Est",
+      "sites_count": 23,
+      "sites_share_pct": 0.6,
+      "non_conformities_count": 60,
+      "ncs_per_site": 2.61,
+      "overdue_sites_count": 8,
+      "open_sites_count": 3,
+      "lifted_sites_count": 6,
+      "suspension_risk_sites_count": 5,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 4,
+      "national_priority_count": 5,
+      "top_rubriques": [
+        {
+          "rubrique": "2560",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2561",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2575",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2980",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "11",
+      "name_fr": "Aude",
+      "slug": "11-aude",
+      "region_fr": "Occitanie",
+      "dreal_authority": "DREAL Occitanie",
+      "sites_count": 22,
+      "sites_share_pct": 0.6,
+      "non_conformities_count": 81,
+      "ncs_per_site": 3.68,
+      "overdue_sites_count": 17,
+      "open_sites_count": 1,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 6,
+      "seveso_sites_count": 2,
+      "ied_sites_count": 6,
+      "national_priority_count": 11,
+      "top_rubriques": [
+        {
+          "rubrique": "2515",
+          "sites_count": 10
+        },
+        {
+          "rubrique": "2517",
+          "sites_count": 7
+        },
+        {
+          "rubrique": "2510",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "1532",
           "sites_count": 3
         },
         {
@@ -880,199 +3950,60 @@
           "sites_count": 3
         },
         {
-          "rubrique": "2921",
+          "rubrique": "2780",
           "sites_count": 3
         }
       ]
     },
     {
-      "code": "11",
-      "name_fr": "Aude",
-      "slug": "11-aude",
-      "region_fr": "Occitanie",
-      "dreal_authority": "DREAL Occitanie",
-      "sites_count": 8,
-      "sites_share_pct": 3.2,
-      "non_conformities_count": 27,
-      "ncs_per_site": 3.38,
-      "overdue_sites_count": 7,
-      "open_sites_count": 1,
-      "lifted_sites_count": 0,
-      "suspension_risk_sites_count": 2,
-      "seveso_sites_count": 0,
-      "ied_sites_count": 2,
-      "national_priority_count": 3,
-      "top_rubriques": [
-        {
-          "rubrique": "2515",
-          "sites_count": 5
-        },
-        {
-          "rubrique": "2517",
-          "sites_count": 4
-        }
-      ]
-    },
-    {
-      "code": "06",
-      "name_fr": "Alpes-Maritimes",
-      "slug": "06-alpes-maritimes",
-      "region_fr": "Provence-Alpes-Côte d'Azur",
-      "dreal_authority": "DREAL Provence-Alpes-Côte d'Azur",
-      "sites_count": 8,
-      "sites_share_pct": 3.2,
-      "non_conformities_count": 18,
-      "ncs_per_site": 2.25,
-      "overdue_sites_count": 7,
-      "open_sites_count": 1,
-      "lifted_sites_count": 0,
-      "suspension_risk_sites_count": 0,
-      "seveso_sites_count": 3,
-      "ied_sites_count": 3,
-      "national_priority_count": 6,
-      "top_rubriques": [
-        {
-          "rubrique": "1434",
-          "sites_count": 6
-        },
-        {
-          "rubrique": "2921",
-          "sites_count": 6
-        },
-        {
-          "rubrique": "4510",
-          "sites_count": 6
-        },
-        {
-          "rubrique": "4331",
-          "sites_count": 5
-        },
-        {
-          "rubrique": "2925",
-          "sites_count": 4
-        },
-        {
-          "rubrique": "1185",
-          "sites_count": 3
-        },
-        {
-          "rubrique": "2220",
-          "sites_count": 3
-        },
-        {
-          "rubrique": "3410",
-          "sites_count": 3
-        }
-      ]
-    },
-    {
-      "code": "31",
-      "name_fr": "Haute-Garonne",
-      "slug": "31-haute-garonne",
-      "region_fr": "Occitanie",
-      "dreal_authority": "DREAL Occitanie",
-      "sites_count": 7,
-      "sites_share_pct": 2.8,
-      "non_conformities_count": 26,
-      "ncs_per_site": 3.71,
-      "overdue_sites_count": 5,
+      "code": "39",
+      "name_fr": "Jura",
+      "slug": "39-jura",
+      "region_fr": "Bourgogne-Franche-Comté",
+      "dreal_authority": "DREAL Bourgogne-Franche-Comté",
+      "sites_count": 22,
+      "sites_share_pct": 0.6,
+      "non_conformities_count": 71,
+      "ncs_per_site": 3.23,
+      "overdue_sites_count": 20,
       "open_sites_count": 2,
       "lifted_sites_count": 0,
       "suspension_risk_sites_count": 1,
-      "seveso_sites_count": 1,
-      "ied_sites_count": 2,
-      "national_priority_count": 3,
-      "top_rubriques": []
-    },
-    {
-      "code": "59",
-      "name_fr": "Nord",
-      "slug": "59-nord",
-      "region_fr": "Hauts-de-France",
-      "dreal_authority": "DREAL Hauts-de-France",
-      "sites_count": 6,
-      "sites_share_pct": 2.4,
-      "non_conformities_count": 16,
-      "ncs_per_site": 2.67,
-      "overdue_sites_count": 6,
-      "open_sites_count": 0,
-      "lifted_sites_count": 0,
-      "suspension_risk_sites_count": 0,
-      "seveso_sites_count": 0,
-      "ied_sites_count": 2,
-      "national_priority_count": 2,
+      "seveso_sites_count": 3,
+      "ied_sites_count": 5,
+      "national_priority_count": 8,
       "top_rubriques": [
         {
-          "rubrique": "1530",
-          "sites_count": 3
+          "rubrique": "2925",
+          "sites_count": 6
         },
         {
-          "rubrique": "1532",
-          "sites_count": 3
-        }
-      ]
-    },
-    {
-      "code": "60",
-      "name_fr": "Oise",
-      "slug": "60-oise",
-      "region_fr": "Hauts-de-France",
-      "dreal_authority": "DREAL Hauts-de-France",
-      "sites_count": 6,
-      "sites_share_pct": 2.4,
-      "non_conformities_count": 18,
-      "ncs_per_site": 3.0,
-      "overdue_sites_count": 4,
-      "open_sites_count": 1,
-      "lifted_sites_count": 1,
-      "suspension_risk_sites_count": 0,
-      "seveso_sites_count": 2,
-      "ied_sites_count": 2,
-      "national_priority_count": 4,
-      "top_rubriques": [
-        {
-          "rubrique": "2515",
-          "sites_count": 3
+          "rubrique": "2662",
+          "sites_count": 5
         },
         {
-          "rubrique": "2714",
-          "sites_count": 3
-        }
-      ]
-    },
-    {
-      "code": "38",
-      "name_fr": "Isère",
-      "slug": "38-isere",
-      "region_fr": "Auvergne-Rhône-Alpes",
-      "dreal_authority": "DREAL Auvergne-Rhône-Alpes",
-      "sites_count": 6,
-      "sites_share_pct": 2.4,
-      "non_conformities_count": 12,
-      "ncs_per_site": 2.0,
-      "overdue_sites_count": 4,
-      "open_sites_count": 1,
-      "lifted_sites_count": 1,
-      "suspension_risk_sites_count": 0,
-      "seveso_sites_count": 2,
-      "ied_sites_count": 3,
-      "national_priority_count": 4,
-      "top_rubriques": [
+          "rubrique": "2940",
+          "sites_count": 5
+        },
         {
-          "rubrique": "4510",
+          "rubrique": "4330",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "4718",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1185",
           "sites_count": 4
         },
         {
-          "rubrique": "1532",
-          "sites_count": 3
+          "rubrique": "2515",
+          "sites_count": 4
         },
         {
-          "rubrique": "2925",
-          "sites_count": 3
-        },
-        {
-          "rubrique": "4331",
-          "sites_count": 3
+          "rubrique": "2661",
+          "sites_count": 4
         }
       ]
     },
@@ -1082,136 +4013,829 @@
       "slug": "18-cher",
       "region_fr": "Centre-Val de Loire",
       "dreal_authority": "DREAL Centre-Val de Loire",
-      "sites_count": 6,
-      "sites_share_pct": 2.4,
-      "non_conformities_count": 20,
-      "ncs_per_site": 3.33,
-      "overdue_sites_count": 5,
+      "sites_count": 21,
+      "sites_share_pct": 0.6,
+      "non_conformities_count": 58,
+      "ncs_per_site": 2.76,
+      "overdue_sites_count": 17,
+      "open_sites_count": 3,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 4,
+      "ied_sites_count": 4,
+      "national_priority_count": 11,
+      "top_rubriques": [
+        {
+          "rubrique": "2560",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1450",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2561",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2565",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2575",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "02",
+      "name_fr": "Aisne",
+      "slug": "02-aisne",
+      "region_fr": "Hauts-de-France",
+      "dreal_authority": "DREAL Hauts-de-France",
+      "sites_count": 21,
+      "sites_share_pct": 0.6,
+      "non_conformities_count": 57,
+      "ncs_per_site": 2.71,
+      "overdue_sites_count": 18,
+      "open_sites_count": 2,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 3,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 6,
+      "national_priority_count": 6,
+      "top_rubriques": [
+        {
+          "rubrique": "2510",
+          "sites_count": 6
+        }
+      ]
+    },
+    {
+      "code": "58",
+      "name_fr": "Nièvre",
+      "slug": "58-nievre",
+      "region_fr": "Bourgogne-Franche-Comté",
+      "dreal_authority": "DREAL Bourgogne-Franche-Comté",
+      "sites_count": 21,
+      "sites_share_pct": 0.6,
+      "non_conformities_count": 75,
+      "ncs_per_site": 3.57,
+      "overdue_sites_count": 14,
+      "open_sites_count": 3,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 4,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 1,
+      "national_priority_count": 3,
+      "top_rubriques": [
+        {
+          "rubrique": "2714",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2260",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2710",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "50",
+      "name_fr": "Manche",
+      "slug": "50-manche",
+      "region_fr": "Normandie",
+      "dreal_authority": "DREAL Normandie",
+      "sites_count": 20,
+      "sites_share_pct": 0.6,
+      "non_conformities_count": 73,
+      "ncs_per_site": 3.65,
+      "overdue_sites_count": 17,
+      "open_sites_count": 1,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 2,
+      "national_priority_count": 3,
+      "top_rubriques": [
+        {
+          "rubrique": "2710",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2760",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2716",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "82",
+      "name_fr": "Tarn-et-Garonne",
+      "slug": "82-tarn-et-garonne",
+      "region_fr": "Occitanie",
+      "dreal_authority": "DREAL Occitanie",
+      "sites_count": 20,
+      "sites_share_pct": 0.6,
+      "non_conformities_count": 76,
+      "ncs_per_site": 3.8,
+      "overdue_sites_count": 11,
+      "open_sites_count": 2,
+      "lifted_sites_count": 5,
+      "suspension_risk_sites_count": 4,
+      "seveso_sites_count": 3,
+      "ied_sites_count": 1,
+      "national_priority_count": 4,
+      "top_rubriques": [
+        {
+          "rubrique": "1510",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "4130",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "4331",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "4110",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "4120",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "73",
+      "name_fr": "Savoie",
+      "slug": "73-savoie",
+      "region_fr": "Auvergne-Rhône-Alpes",
+      "dreal_authority": "DREAL Auvergne-Rhône-Alpes",
+      "sites_count": 18,
+      "sites_share_pct": 0.5,
+      "non_conformities_count": 47,
+      "ncs_per_site": 2.61,
+      "overdue_sites_count": 14,
+      "open_sites_count": 3,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 3,
+      "ied_sites_count": 5,
+      "national_priority_count": 7,
+      "top_rubriques": [
+        {
+          "rubrique": "2713",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2921",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2710",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2716",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "63",
+      "name_fr": "Puy-de-Dôme",
+      "slug": "63-puy-de-dome",
+      "region_fr": "Auvergne-Rhône-Alpes",
+      "dreal_authority": "DREAL Auvergne-Rhône-Alpes",
+      "sites_count": 17,
+      "sites_share_pct": 0.5,
+      "non_conformities_count": 45,
+      "ncs_per_site": 2.65,
+      "overdue_sites_count": 13,
+      "open_sites_count": 2,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 4,
+      "national_priority_count": 5,
+      "top_rubriques": [
+        {
+          "rubrique": "2716",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "2714",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "4510",
+          "sites_count": 5
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2711",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2940",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2260",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "03",
+      "name_fr": "Allier",
+      "slug": "03-allier",
+      "region_fr": "Auvergne-Rhône-Alpes",
+      "dreal_authority": "DREAL Auvergne-Rhône-Alpes",
+      "sites_count": 15,
+      "sites_share_pct": 0.4,
+      "non_conformities_count": 28,
+      "ncs_per_site": 1.87,
+      "overdue_sites_count": 14,
+      "open_sites_count": 0,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 2,
+      "ied_sites_count": 1,
+      "national_priority_count": 3,
+      "top_rubriques": [
+        {
+          "rubrique": "2260",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2716",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "24",
+      "name_fr": "Dordogne",
+      "slug": "24-dordogne",
+      "region_fr": "Nouvelle-Aquitaine",
+      "dreal_authority": "DREAL Nouvelle-Aquitaine",
+      "sites_count": 14,
+      "sites_share_pct": 0.4,
+      "non_conformities_count": 34,
+      "ncs_per_site": 2.43,
+      "overdue_sites_count": 10,
+      "open_sites_count": 1,
+      "lifted_sites_count": 3,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 2,
+      "ied_sites_count": 0,
+      "national_priority_count": 3,
+      "top_rubriques": [
+        {
+          "rubrique": "2710",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2712",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2713",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "04",
+      "name_fr": "Alpes-de-Haute-Provence",
+      "slug": "04-alpes-de-haute-provence",
+      "region_fr": "Provence-Alpes-Côte d'Azur",
+      "dreal_authority": "DREAL Provence-Alpes-Côte d'Azur",
+      "sites_count": 13,
+      "sites_share_pct": 0.4,
+      "non_conformities_count": 34,
+      "ncs_per_site": 2.62,
+      "overdue_sites_count": 8,
+      "open_sites_count": 3,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 4,
+      "national_priority_count": 5,
+      "top_rubriques": []
+    },
+    {
+      "code": "14",
+      "name_fr": "Calvados",
+      "slug": "14-calvados",
+      "region_fr": "Normandie",
+      "dreal_authority": "DREAL Normandie",
+      "sites_count": 13,
+      "sites_share_pct": 0.4,
+      "non_conformities_count": 36,
+      "ncs_per_site": 2.77,
+      "overdue_sites_count": 9,
+      "open_sites_count": 0,
+      "lifted_sites_count": 2,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 3,
+      "national_priority_count": 4,
+      "top_rubriques": [
+        {
+          "rubrique": "4718",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "30",
+      "name_fr": "Gard",
+      "slug": "30-gard",
+      "region_fr": "Occitanie",
+      "dreal_authority": "DREAL Occitanie",
+      "sites_count": 13,
+      "sites_share_pct": 0.4,
+      "non_conformities_count": 49,
+      "ncs_per_site": 3.77,
+      "overdue_sites_count": 9,
+      "open_sites_count": 3,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 3,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 2,
+      "national_priority_count": 4,
+      "top_rubriques": [
+        {
+          "rubrique": "2710",
+          "sites_count": 6
+        },
+        {
+          "rubrique": "2515",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2517",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "94",
+      "name_fr": "Val-de-Marne",
+      "slug": "94-val-de-marne",
+      "region_fr": "Île-de-France",
+      "dreal_authority": "DRIEAT Île-de-France",
+      "sites_count": 13,
+      "sites_share_pct": 0.4,
+      "non_conformities_count": 30,
+      "ncs_per_site": 2.31,
+      "overdue_sites_count": 12,
       "open_sites_count": 1,
       "lifted_sites_count": 0,
       "suspension_risk_sites_count": 0,
       "seveso_sites_count": 1,
-      "ied_sites_count": 2,
+      "ied_sites_count": 3,
       "national_priority_count": 6,
-      "top_rubriques": []
+      "top_rubriques": [
+        {
+          "rubrique": "2710",
+          "sites_count": 3
+        }
+      ]
     },
     {
-      "code": "21",
-      "name_fr": "Côte-d'Or",
-      "slug": "21-cote-d-or",
+      "code": "19",
+      "name_fr": "Corrèze",
+      "slug": "19-correze",
+      "region_fr": "Nouvelle-Aquitaine",
+      "dreal_authority": "DREAL Nouvelle-Aquitaine",
+      "sites_count": 12,
+      "sites_share_pct": 0.3,
+      "non_conformities_count": 62,
+      "ncs_per_site": 5.17,
+      "overdue_sites_count": 10,
+      "open_sites_count": 0,
+      "lifted_sites_count": 2,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 3,
+      "national_priority_count": 4,
+      "top_rubriques": [
+        {
+          "rubrique": "1532",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2410",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "36",
+      "name_fr": "Indre",
+      "slug": "36-indre",
+      "region_fr": "Centre-Val de Loire",
+      "dreal_authority": "DREAL Centre-Val de Loire",
+      "sites_count": 12,
+      "sites_share_pct": 0.3,
+      "non_conformities_count": 25,
+      "ncs_per_site": 2.08,
+      "overdue_sites_count": 8,
+      "open_sites_count": 1,
+      "lifted_sites_count": 3,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 3,
+      "national_priority_count": 6,
+      "top_rubriques": [
+        {
+          "rubrique": "2565",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2925",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "09",
+      "name_fr": "Ariège",
+      "slug": "09-ariege",
+      "region_fr": "Occitanie",
+      "dreal_authority": "DREAL Occitanie",
+      "sites_count": 11,
+      "sites_share_pct": 0.3,
+      "non_conformities_count": 33,
+      "ncs_per_site": 3.0,
+      "overdue_sites_count": 7,
+      "open_sites_count": 1,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 2,
+      "national_priority_count": 4,
+      "top_rubriques": [
+        {
+          "rubrique": "2925",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "1510",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "1530",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "1532",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "25",
+      "name_fr": "Doubs",
+      "slug": "25-doubs",
       "region_fr": "Bourgogne-Franche-Comté",
       "dreal_authority": "DREAL Bourgogne-Franche-Comté",
-      "sites_count": 6,
-      "sites_share_pct": 2.4,
-      "non_conformities_count": 16,
-      "ncs_per_site": 2.67,
-      "overdue_sites_count": 4,
-      "open_sites_count": 2,
+      "sites_count": 11,
+      "sites_share_pct": 0.3,
+      "non_conformities_count": 47,
+      "ncs_per_site": 4.27,
+      "overdue_sites_count": 8,
+      "open_sites_count": 0,
+      "lifted_sites_count": 2,
+      "suspension_risk_sites_count": 2,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 1,
+      "national_priority_count": 1,
+      "top_rubriques": [
+        {
+          "rubrique": "2713",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "2A",
+      "name_fr": "Corse-du-Sud",
+      "slug": "2a-corse-du-sud",
+      "region_fr": "Corse",
+      "dreal_authority": "DREAL Corse",
+      "sites_count": 11,
+      "sites_share_pct": 0.3,
+      "non_conformities_count": 30,
+      "ncs_per_site": 2.73,
+      "overdue_sites_count": 8,
+      "open_sites_count": 1,
       "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 3,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 1,
+      "national_priority_count": 3,
+      "top_rubriques": [
+        {
+          "rubrique": "2710",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "2B",
+      "name_fr": "Haute-Corse",
+      "slug": "2b-haute-corse",
+      "region_fr": "Corse",
+      "dreal_authority": "DREAL Corse",
+      "sites_count": 10,
+      "sites_share_pct": 0.3,
+      "non_conformities_count": 34,
+      "ncs_per_site": 3.4,
+      "overdue_sites_count": 9,
+      "open_sites_count": 0,
+      "lifted_sites_count": 1,
+      "suspension_risk_sites_count": 0,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 0,
+      "national_priority_count": 1,
+      "top_rubriques": [
+        {
+          "rubrique": "2510",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "43",
+      "name_fr": "Haute-Loire",
+      "slug": "43-haute-loire",
+      "region_fr": "Auvergne-Rhône-Alpes",
+      "dreal_authority": "DREAL Auvergne-Rhône-Alpes",
+      "sites_count": 10,
+      "sites_share_pct": 0.3,
+      "non_conformities_count": 21,
+      "ncs_per_site": 2.1,
+      "overdue_sites_count": 10,
+      "open_sites_count": 0,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 1,
+      "national_priority_count": 2,
+      "top_rubriques": [
+        {
+          "rubrique": "2515",
+          "sites_count": 4
+        },
+        {
+          "rubrique": "2510",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "64",
+      "name_fr": "Pyrénées-Atlantiques",
+      "slug": "64-pyrenees-atlantiques",
+      "region_fr": "Nouvelle-Aquitaine",
+      "dreal_authority": "DREAL Nouvelle-Aquitaine",
+      "sites_count": 9,
+      "sites_share_pct": 0.3,
+      "non_conformities_count": 31,
+      "ncs_per_site": 3.44,
+      "overdue_sites_count": 4,
+      "open_sites_count": 1,
+      "lifted_sites_count": 1,
       "suspension_risk_sites_count": 0,
       "seveso_sites_count": 1,
       "ied_sites_count": 2,
       "national_priority_count": 3,
       "top_rubriques": [
         {
-          "rubrique": "2510",
+          "rubrique": "1434",
           "sites_count": 3
         },
         {
           "rubrique": "2515",
           "sites_count": 3
+        },
+        {
+          "rubrique": "2517",
+          "sites_count": 3
         }
       ]
     },
     {
-      "code": "56",
-      "name_fr": "Morbihan",
-      "slug": "56-morbihan",
-      "region_fr": "Bretagne",
-      "dreal_authority": "DREAL Bretagne",
-      "sites_count": 6,
-      "sites_share_pct": 2.4,
-      "non_conformities_count": 12,
-      "ncs_per_site": 2.0,
+      "code": "86",
+      "name_fr": "Vienne",
+      "slug": "86-vienne",
+      "region_fr": "Nouvelle-Aquitaine",
+      "dreal_authority": "DREAL Nouvelle-Aquitaine",
+      "sites_count": 8,
+      "sites_share_pct": 0.2,
+      "non_conformities_count": 24,
+      "ncs_per_site": 3.0,
       "overdue_sites_count": 4,
-      "open_sites_count": 2,
+      "open_sites_count": 0,
       "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 1,
+      "national_priority_count": 4,
+      "top_rubriques": []
+    },
+    {
+      "code": "65",
+      "name_fr": "Hautes-Pyrénées",
+      "slug": "65-hautes-pyrenees",
+      "region_fr": "Occitanie",
+      "dreal_authority": "DREAL Occitanie",
+      "sites_count": 7,
+      "sites_share_pct": 0.2,
+      "non_conformities_count": 20,
+      "ncs_per_site": 2.86,
+      "overdue_sites_count": 2,
+      "open_sites_count": 0,
+      "lifted_sites_count": 3,
+      "suspension_risk_sites_count": 1,
+      "seveso_sites_count": 1,
+      "ied_sites_count": 3,
+      "national_priority_count": 4,
+      "top_rubriques": [
+        {
+          "rubrique": "2921",
+          "sites_count": 3
+        }
+      ]
+    },
+    {
+      "code": "66",
+      "name_fr": "Pyrénées-Orientales",
+      "slug": "66-pyrenees-orientales",
+      "region_fr": "Occitanie",
+      "dreal_authority": "DREAL Occitanie",
+      "sites_count": 7,
+      "sites_share_pct": 0.2,
+      "non_conformities_count": 27,
+      "ncs_per_site": 3.86,
+      "overdue_sites_count": 4,
+      "open_sites_count": 0,
+      "lifted_sites_count": 0,
+      "suspension_risk_sites_count": 6,
+      "seveso_sites_count": 0,
+      "ied_sites_count": 0,
+      "national_priority_count": 2,
+      "top_rubriques": []
+    },
+    {
+      "code": "87",
+      "name_fr": "Haute-Vienne",
+      "slug": "87-haute-vienne",
+      "region_fr": "Nouvelle-Aquitaine",
+      "dreal_authority": "DREAL Nouvelle-Aquitaine",
+      "sites_count": 7,
+      "sites_share_pct": 0.2,
+      "non_conformities_count": 11,
+      "ncs_per_site": 1.57,
+      "overdue_sites_count": 3,
+      "open_sites_count": 2,
+      "lifted_sites_count": 2,
       "suspension_risk_sites_count": 0,
       "seveso_sites_count": 0,
       "ied_sites_count": 3,
       "national_priority_count": 3,
       "top_rubriques": [
         {
-          "rubrique": "1530",
+          "rubrique": "2712",
           "sites_count": 3
         },
         {
-          "rubrique": "4735",
+          "rubrique": "2714",
+          "sites_count": 3
+        },
+        {
+          "rubrique": "2718",
           "sites_count": 3
         }
       ]
     },
     {
-      "code": "33",
-      "name_fr": "Gironde",
-      "slug": "33-gironde",
-      "region_fr": "Nouvelle-Aquitaine",
-      "dreal_authority": "DREAL Nouvelle-Aquitaine",
+      "code": "70",
+      "name_fr": "Haute-Saône",
+      "slug": "70-haute-saone",
+      "region_fr": "Bourgogne-Franche-Comté",
+      "dreal_authority": "DREAL Bourgogne-Franche-Comté",
       "sites_count": 6,
-      "sites_share_pct": 2.4,
-      "non_conformities_count": 13,
-      "ncs_per_site": 2.17,
-      "overdue_sites_count": 4,
-      "open_sites_count": 2,
+      "sites_share_pct": 0.2,
+      "non_conformities_count": 22,
+      "ncs_per_site": 3.67,
+      "overdue_sites_count": 6,
+      "open_sites_count": 0,
       "lifted_sites_count": 0,
-      "suspension_risk_sites_count": 0,
+      "suspension_risk_sites_count": 1,
       "seveso_sites_count": 0,
       "ied_sites_count": 0,
-      "national_priority_count": 0,
-      "top_rubriques": [
-        {
-          "rubrique": "2515",
-          "sites_count": 3
-        }
-      ]
-    },
-    {
-      "code": "83",
-      "name_fr": "Var",
-      "slug": "83-var",
-      "region_fr": "Provence-Alpes-Côte d'Azur",
-      "dreal_authority": "DREAL Provence-Alpes-Côte d'Azur",
-      "sites_count": 6,
-      "sites_share_pct": 2.4,
-      "non_conformities_count": 9,
-      "ncs_per_site": 1.5,
-      "overdue_sites_count": 5,
-      "open_sites_count": 1,
-      "lifted_sites_count": 0,
-      "suspension_risk_sites_count": 3,
-      "seveso_sites_count": 0,
-      "ied_sites_count": 2,
-      "national_priority_count": 2,
-      "top_rubriques": [
-        {
-          "rubrique": "2251",
-          "sites_count": 4
-        }
-      ]
+      "national_priority_count": 1,
+      "top_rubriques": []
     }
   ],
   "other_departments_residual": {
     "code": "AUTRES",
-    "departments_count": 49,
-    "sites_count": 114,
-    "sites_share_pct": 45.6,
-    "non_conformities_count": 303,
-    "overdue_sites_count": 85,
-    "open_sites_count": 19,
-    "lifted_sites_count": 10,
-    "suspension_risk_sites_count": 6,
-    "seveso_sites_count": 9,
-    "ied_sites_count": 24,
-    "national_priority_count": 33
+    "departments_count": 8,
+    "sites_count": 28,
+    "sites_share_pct": 0.8,
+    "non_conformities_count": 81,
+    "overdue_sites_count": 21,
+    "open_sites_count": 1,
+    "lifted_sites_count": 3,
+    "suspension_risk_sites_count": 5,
+    "seveso_sites_count": 0,
+    "ied_sites_count": 4,
+    "national_priority_count": 6
   }
 }

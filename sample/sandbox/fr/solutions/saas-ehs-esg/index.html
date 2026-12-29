@@ -59,8 +59,8 @@
       "headline": "Intégrer la veille ICPE dans votre SaaS EHS, ESG ou KYB",
       "description": "Intégrez les arrêtés ICPE structurés par SIRET dans votre SaaS EHS, ESG ou KYB via API REST, webhooks ou MCP, sans maintenir de pipeline OCR.",
       "inLanguage": "fr-FR",
-      "datePublished": "2026-12-16",
-      "dateModified": "2026-12-16",
+      "datePublished": "2026-12-28",
+      "dateModified": "2026-12-28",
       "isPartOf": {
         "@id": "https://vigilsite.com/#website"
       },
@@ -115,7 +115,7 @@
           "name": "Comment gérez-vous les PDF scannés ou mal encodés ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Chaque PDF passe d'abord par une détection de couche texte. Les arrêtés scannés (90,4 % des mises en demeure) partent directement en OCR, et les PDF natifs dont l'extraction texte sort des caractères corrompus basculent automatiquement en OCR. Chaque constat inclut le lien direct vers le PDF officiel et le numéro de page pour vérification."
+            "text": "Chaque PDF passe d'abord par une détection de couche texte. Les arrêtés scannés (90,8 % des mises en demeure nationales) partent directement en OCR, et les PDF natifs dont l'extraction texte sort des caractères corrompus basculent automatiquement en OCR. Chaque constat inclut le lien direct vers le PDF officiel et le numéro de page pour vérification."
           }
         },
         {
@@ -183,7 +183,7 @@
         <div class="seo-meta-row">
           <span>Observatoire VigilSite</span>
           <span aria-hidden="true">·</span>
-          <span>Mis à jour le 16 décembre 2026</span>
+          <span>Mis à jour le 28 décembre 2026</span>
           <span aria-hidden="true">·</span>
           <span>Source : API Géorisques (Etalab v2.0)</span>
         </div>
@@ -195,8 +195,8 @@
           <p>Appeler l'API publique Géorisques pour afficher les métadonnées d'un site prend une demi-journée. Maintenir en production une veille fiable sur les arrêtés ICPE pour un SaaS EHS, CSRD ou KYB est un tout autre sujet.</p>
           <p>En pratique, quatre contraintes reviennent systématiquement dès que l'on industrialise la collecte sur le référentiel français :</p>
           <ul class="prose-list">
-            <li>Des arrêtés presque tous scannés : 90,4 % des mises en demeure analysées (226 sur 250, environ 4 pages en moyenne) sont des images scannées sans couche texte. Sans OCR dédié, on ne récupère qu'un lien PDF.</li>
-            <li>Des PDF natifs parfois illisibles : même quand un rapport d'inspection DREAL contient du texte natif, des encodages de police cassés rendent l'extraction classique (<code>pdftotext</code>) inexploitable (6,8 % sur notre échantillon) et imposent une détection qualité suivie d'une reprise OCR.</li>
+            <li>Des arrêtés presque tous scannés : 90,8 % des mises en demeure nationales 2025-2026 (3 219 sur 3 544, environ 4 pages en moyenne) sont des images scannées sans couche texte. Sans OCR dédié, on ne récupère qu'un lien PDF.</li>
+            <li>Des PDF natifs parfois illisibles : même quand un rapport d'inspection DREAL contient du texte natif, des encodages de police cassés rendent l'extraction classique (<code>pdftotext</code>) inexploitable (6,8 % sur un lot contrôlé de 308 rapports) et imposent une détection qualité suivie d'une reprise OCR.</li>
             <li>Une collecte amont instable et sans historique : l'API Géorisques coupe ponctuellement les transferts volumineux (<code>IncompleteRead</code>) et écrase <code>date_maj</code> à chaque mise à jour sans conserver la première date de parution. Détecter un nouvel arrêté demande donc un polling régulier et une déduplication propre.</li>
             <li>Aucun statut consolidé : les inspections, mises en demeure, levées et sanctions sont publiées comme fichiers indépendants, sans calcul de l'état courant du site (en cours, échéance dépassée sans levée publiée, levé ou sanctionné).</li>
           </ul>
@@ -208,8 +208,8 @@
           <table class="data-table">
             <thead><tr><th>Besoin produit</th><th>API Géorisques brute</th><th>VigilSite (API, webhooks et MCP)</th></tr></thead>
             <tbody>
-            <tr><td>Clé d'entrée SIRET</td><td>Présent sur 96,41 % des sites, pas de contrôle batch dédié</td><td>Consultation par SIRET et audit batch jusqu'à 500 SIRET par requête</td></tr>
-            <tr><td>Mises en demeure scannées (90,4 %)</td><td>Lien PDF image non indexé</td><td>10 catégories structurées, sévérité, délai, article visé et page PDF</td></tr>
+            <tr><td>Clé d'entrée SIRET</td><td>Présent sur 92,86 % des 56 886 sites A et E, pas de contrôle batch dédié</td><td>Consultation par SIRET et audit batch jusqu'à 500 SIRET par requête</td></tr>
+            <tr><td>Mises en demeure scannées (90,8 %)</td><td>Lien PDF image non indexé</td><td>10 catégories structurées, sévérité, délai, article visé et page PDF</td></tr>
             <tr><td>Rapports d'inspection DREAL</td><td>Lien PDF brut, texte parfois corrompu</td><td>Détection des textes illisibles, reprise OCR et synthèse des constats</td></tr>
             <tr><td>Statut administratif</td><td>Non calculé</td><td>Statut calculé d'après les arrêtés et levées publiés (<code>OPEN</code>, <code>OVERDUE</code>, <code>LIFTED</code>, <code>SANCTIONED</code>)</td></tr>
             <tr><td>Alertes sur portefeuille</td><td>Aucun webhook (polling requis)</td><td>Webhook <code>icpe.apmd.detected</code> signé HMAC-SHA256 dès détection</td></tr>
@@ -267,7 +267,7 @@
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Comment gérez-vous les PDF scannés ou mal encodés ?</summary>
-            <div class="faq-answer"><p>Chaque PDF passe d'abord par une détection de couche texte. Les arrêtés scannés (90,4 % des mises en demeure) partent directement en OCR, et les PDF natifs dont l'extraction texte sort des caractères corrompus basculent automatiquement en OCR. Chaque constat inclut le lien direct vers le PDF officiel et le numéro de page pour vérification.</p></div>
+            <div class="faq-answer"><p>Chaque PDF passe d'abord par une détection de couche texte. Les arrêtés scannés (90,8 % des mises en demeure nationales) partent directement en OCR, et les PDF natifs dont l'extraction texte sort des caractères corrompus basculent automatiquement en OCR. Chaque constat inclut le lien direct vers le PDF officiel et le numéro de page pour vérification.</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Le format est-il prêt pour d'autres pays européens ?</summary>
@@ -288,8 +288,8 @@
             <span>Outils en lecture seule pour brancher Claude, Cursor ou vos agents IA internes.</span>
           </a>
           <a class="related-link-card" href="/fr/etudes/barometre-apmd-icpe-2026/">
-            <strong>Étude exploratoire APMD ICPE 2025–2026</strong>
-            <span>Données empiriques sur les 250 établissements, les PDF scannés et les statuts.</span>
+            <strong>Baromètre national APMD ICPE 2025-2026</strong>
+            <span>Données nationales complètes sur les 3 544 établissements, les scans et les statuts.</span>
           </a>
         </div>
       </section>

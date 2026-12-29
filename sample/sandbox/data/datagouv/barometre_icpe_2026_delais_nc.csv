@@ -1,7 +1,7 @@
 deadline_bucket,label_fr,nc_count,nc_share_pct
-LE_1M,Immédiat à 1 mois (délai exprimé en mois),136,20.7
-2_3M,2 à 3 mois (délai exprimé en mois),311,47.4
-4_6M,4 à 6 mois (délai exprimé en mois),129,19.7
-7_12M,7 à 12 mois (délai exprimé en mois),39,5.9
-GT_12M,Plus de 12 mois (délai exprimé en mois),9,1.4
-UNSPECIFIED,Date calendaire fixe ou non précisé (hors délais exprimés en mois),32,4.9
+LE_1M,Immédiat à 1 mois (délai exprimé en mois),2380,25.3
+2_3M,2 à 3 mois (délai exprimé en mois),3671,39.0
+4_6M,4 à 6 mois (délai exprimé en mois),2114,22.5
+7_12M,7 à 12 mois (délai exprimé en mois),697,7.4
+GT_12M,Plus de 12 mois (délai exprimé en mois),94,1.0
+UNSPECIFIED,Date calendaire fixe ou non précisé (hors délais exprimés en mois),460,4.9

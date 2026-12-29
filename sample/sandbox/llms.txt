@@ -9,12 +9,12 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 3. **Reverse-chronological timeline and Level 2 OCR summaries** (`"Historique des contrôles et arrêtés"`): DREAL inspections, formal notices, lifting orders, and sanctions linked directly to official Géorisques HTTPS PDFs.
 4. **Authorized ICPE rubriques and quantified capacities** (`"Rubriques et capacités autorisées"`): regime, Seveso tier, national priority flag, and authorized capacities.
 
-## Empirical Snapshot Metrics (Snapshot: 2026-12-28; APMDs: 2025-01-21 to 2026-12-07)
+## Empirical Snapshot Metrics (Snapshot: 2026-12-29; APMDs: 2025-01-02 to 2026-12-24)
 
-- **Upstream pool scanned:** 2,700 metropolitan ICPE sites inspected since 2025-01-01 (2,603 populated 14-digit SIRETs = 96.41%, format-checked; 15,099 published records: 9,217 inspection reports and 5,882 regulatory acts; excludes the separate 550-site sector seed pool).
-- **Enriched sample (non-probabilistic stratified):** 250 APMD-filtered ICPE establishments (246 unique SIRETs, 2 shared SIRET pairs, 2 without SIRET; 149 Autorisation, 101 Enregistrement, 0 Déclaration; 30 Seveso, 62 IED, 94 Priorité nationale) across 66 metropolitan departments. Protocol: 50 sector-seeded + 200 regional quotas (16-17 per mainland region, capped at 6 in Corsica) with early-stop API pagination and SIRET-first sorting — not a representative national sample.
-- **Scanned PDF barrier:** 226/250 (90.4%) primary APMD PDFs are scanned images (4.08 mean pages on scanned vs 4.00 across all N=250; 4.02 mean pages and 0.966 MB on the N=262 upstream probe).
-- **Structured findings:** 656 extracted non-conformities (2.62/site), 13/250 (5.2%) citing L.171-8 suspension risk, 186 OVERDUE (74.4%, earliest deadline passed with no lifting order published on Géorisques — not proof of ongoing violation; 0 post-APMD sanction orders, 3 APMDs include an in-text fine), 49 OPEN (19.6%, incl. 7 undated), 15 LIFTED (6.0%).
+- **National ICPE census:** 56,886 metropolitan Autorisation and Enregistrement sites indexed from API Géorisques.
+- **Exhaustive 2025-2026 APMD cohort:** 3,544 APMD-filtered ICPE establishments (3,370 unique SIRETs, 78 shared SIRET pairs, 84 without SIRET; 2,008 Autorisation, 1,536 Enregistrement; 297 Seveso, 774 IED, 1,217 Priorité nationale) across 96 metropolitan departments.
+- **Scanned PDF barrier:** 3,219/3,544 (90.8%) primary APMD PDFs are scanned images (4.02 mean pages).
+- **Structured findings:** 9,416 extracted non-conformities (2.66/site), 187/3,544 (5.3%) citing L.171-8 suspension risk, 2,438 OVERDUE (68.8%, earliest deadline passed with no lifting order published on Géorisques — not proof of ongoing violation), 460 OPEN (13.0%), 378 LIFTED (10.7%), 268 SANCTIONED.
 
 ## Public Sources and Licensing
 
@@ -27,7 +27,7 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 
 - [Interactive Portal and Per-SIRET Showcase (250 établissements ICPE)](https://vigilsite.com/): Interactive France map (`"Carte"` with `"Fiche complète"` and `"PDF officiel"` actions), per-SIRET search, multi-SIRET CSV export, and developer previews.
 - [Structured Sample Dataset (250 établissements ICPE, 246 SIRET uniques)](https://vigilsite.com/data/sample_250.json): Full enriched sample JSON (includes public legal-entity names and SIRETs; no extracted emails or phones; 6 sole-proprietor natural-person names redacted — unlike the anonymized aggregates below).
-- [Étude exploratoire APMD ICPE 2025-2026 (250 établissements)](https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/): Empirical study with inline SVG charts, non-probabilistic sampling methodology, and open-data exports.
+- [Baromètre national APMD ICPE 2025-2026 (3,544 établissements)](https://vigilsite.com/fr/etudes/barometre-apmd-icpe-2026/): Exhaustive national study with inline SVG charts, census methodology, and open-data exports.
 - [Open-Data Tidy CSV — Indicateurs globaux (Etalab v2.0, UTF-8 without BOM)](https://vigilsite.com/data/datagouv/barometre_icpe_2026_indicateurs_globaux.csv)
 - [Open-Data Tidy CSV — Catégories de non-conformités](https://vigilsite.com/data/datagouv/barometre_icpe_2026_categories_nc.csv)
 - [Open-Data Tidy CSV — Distribution des délais](https://vigilsite.com/data/datagouv/barometre_icpe_2026_delais_nc.csv)
@@ -35,7 +35,7 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 - [Open-Data Tidy CSV — Départements de l'échantillon (seuil >= 6 + AUTRES)](https://vigilsite.com/data/datagouv/barometre_icpe_2026_departements_echantillon.csv)
 - [Combined Aggregated CSV (Etalab v2.0, UTF-8 without BOM, zero company names)](https://vigilsite.com/data/barometre_icpe_2026_agregat.csv)
 - [Combined Aggregated JSON (Etalab v2.0, methodology metadata, zero company names)](https://vigilsite.com/data/barometre_icpe_2026_agregat.json)
-- [Base ICPE et Observatoire France métropolitaine (38 aggregated hubs: 1 master hub, 4 motifs (3 indexed), 16 rubriques, 17 departments (8 indexed with >= 8 sites))](https://vigilsite.com/fr/icpe/)
+- [Base ICPE et Observatoire France métropolitaine (109 aggregated hubs: 1 master hub, 4 motifs (3 indexed), 16 rubriques, 88 departments (56 indexed with >= 25 sites))](https://vigilsite.com/fr/icpe/)
 
 ## Target B2B Vertical Solutions
 
