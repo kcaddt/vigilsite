@@ -1,0 +1,1405 @@
+"""Internal Weekly Founder Event-Driven Outbound Digest generator for VigilSite.
+
+Run via ``PYTHONPATH=sample uv run python discovery/founder_event_digest.py ...``.
+
+Consumes gitignored Georisques enforcement streams (``digest_candidates.jsonl``,
+legacy ``manifest.jsonl``, or future daily-sync JSONL exports), applies strict
+freshness, low-WTP noise, individual-enterprise (SIRENE 1000), and public-entity
+(SIRENE 7xxx) exclusions, runs bounded DINUM corporate enrichment and zero-OCR
+native-PDF ``BE_COMMAND_REQUIRED`` regex scanning, and emits a private weekly
+Markdown + JSON founder triage brief under ``data/founder_digest/``.
+
+Hard invariants:
+- Strictly internal founder artifact (never exposed publicly, never sent directly
+  to prospects, outputs written strictly to gitignored paths).
+- Zero Vertex/Gemini OCR spend: scanned or corrupted-CMap PDFs are skipped cleanly.
+- Zero PII: strips incidental personal contact details and fails closed if an
+  email address or French phone number appears in rendered output.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import time
+import unicodedata
+import urllib.parse
+from collections import Counter, defaultdict
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import asdict, dataclass
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from typing import Any, Literal
+
+from census_2026 import DIGEST_ELIGIBLE_KINDS, DigestCandidate, _digest_candidate_from_dict
+from enrich_history import is_readable_native_text
+from extract_sample import GeminiExtractionError, _extract_native_pdf_text, strip_pii
+from probe_and_fetch import (
+    RECHERCHE_ENTREPRISES_URL,
+    PdfInspectionError,
+    PdfMetrics,
+    UpstreamApiError,
+    _http_get_json,
+    count_pii_hits,
+    download_pdf,
+    inspect_pdf,
+    safe_resolve_under,
+)
+
+OutboundAngle = Literal[
+    "ANGLE_A_MULTI_SITE_HQ",
+    "ANGLE_B_REIT_INSURANCE_1510",
+    "ANGLE_B_INSURANCE_LAW_IED",
+    "ANGLE_C_SSP_DEMAND",
+    "WATCHLIST_OTHER",
+]
+
+PdfScanStatus = Literal[
+    "NATIVE_HIT",
+    "NATIVE_NO_HIT",
+    "SCANNED_SKIPPED",
+    "CORRUPTED_CMAP_SKIPPED",
+    "NO_INSPECTION_URL",
+    "NOT_CHECKED",
+    "ERROR",
+]
+
+DEFAULT_STATE_FILE = Path("data/founder_digest/digest_state.json")
+DEFAULT_OUT_DIR = Path("data/founder_digest")
+DEFAULT_PDF_CACHE_DIR = Path("data/founder_digest/inspections_cache")
+DEFAULT_DINUM_CACHE_FILE = Path("data/founder_digest/dinum_cache.json")
+DINUM_CACHE_TTL_DAYS = 30
+
+NOISE_AGRI_PREFIX = "21"
+NOISE_QUARRY_RUBRIQUES: frozenset[str] = frozenset({"2510", "2515", "2516", "2517"})
+NOISE_VHU_RUBRIQUES: frozenset[str] = frozenset({"2712"})
+LOGISTICS_RUBRIQUES: frozenset[str] = frozenset({"1510", "1511"})
+CHEM_HAZMAT_PREFIXES: tuple[str, ...] = ("34", "41", "43", "45", "47", "48")
+
+_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_SIREN_RE = re.compile(r"^\d{9}$")
+_WHITESPACE_RE = re.compile(r"\s+")
+# Matches formatted French phone numbers (+33 or separator-delimited pairs) in full text
+# without false-positiving on 10-digit GUNenv codeAIOT IDs like "0100002660".
+_FORMATTED_FRENCH_PHONE_RE = re.compile(
+    r"(?<!\d)(?:\+33\s*[1-9](?:[\s.-]?\d{2}){4}|0[1-9](?:[\s.-]\d{2}){4})(?!\d)"
+)
+
+# Corporate executive roles eligible for parent holding resolution (excludes statutory
+# auditors such as Commissaire aux comptes and non-executive supervisory boards).
+_PARENT_EXEC_ROLES: tuple[str, ...] = ("president", "gerant", "associe indefiniment responsable")
+_PARENT_EXCLUDED_ROLES: tuple[str, ...] = ("commissaire", "conseil de surveillance")
+
+_FILENAME_SSP_RE = re.compile(
+    r"(plan.?gestion|pollut|diag.?e.?sout|eaux.?sout|sols?.?pollu|"
+    r"piezo|pfas|cessation|remise.?en.?etat|tierce.?expert|rehabilit)",
+    re.IGNORECASE,
+)
+
+# High-precision BE_COMMAND_REQUIRED patterns audited on 288 native DREAL inspection PDFs.
+# Space-collapsed ASCII text prevents pdftotext column/line-break misses while strictly
+# excluding VOC solvent plans ("plan de gestion des solvants"), boiler OTNOC plans,
+# and generic hardware-maintenance vendors ("prestataire").
+_BE_COMMAND_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "PO_OR_QUOTE_FOR_BE",
+        re.compile(
+            r"\b(?:bon de commande|devis (?:signe|valide|accepte|demande)|"
+            r"commande aupres|commande a un|justifiant (?:de )?la commande|mandater un)\b"
+            r"[^.]{0,100}"
+            r"\b(?:bureau d['’]etudes?|organisme (?:agree|accredite|habilite|de controle)|"
+            r"orgranisme habilite|cabinet)\b"
+            r"|\b(?:bureau d['’]etudes?)\b"
+            r"[^.]{0,100}"
+            r"\b(?:bon de commande|devis (?:signe|valide|accepte|est demande)|commande signee)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "SSP_PLAN_GESTION_OR_DIAG",
+        re.compile(
+            r"\b(?:plan de gestion (?:de la pollution|des? sols?|de rehabilitation|"
+            r"des mesures de rehabilitation|de depollution)"
+            r"|diagnostic (?:de )?(?:pollution|sols?|des? sols|des? eaux souterraines|"
+            r"environnemental des sols)"
+            r"|interpretation de l['’]etat des milieux"
+            r"|evaluation quantitative des risques sanitaires|\beqrs\b"
+            r"|attes[-\s]?(?:secur|memoire|travaux)"
+            r"|nf\s*x\s*31[-\s]?620)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "TIERCE_EXPERTISE",
+        re.compile(
+            r"\b(?:tierce expertise|tiers expert)\b[^.]{0,80}"
+            r"\b(?:realis|transmet|fournir|mandat|engage|delai|mois|prescri|demande)\b"
+            r"|\b(?:realis|transmet|fournir|mandat|engage|prescri|demande)\b[^.]{0,80}"
+            r"\b(?:tierce expertise|tiers expert)\b",
+            re.IGNORECASE,
+        ),
+    ),
+)
+
+# Strictly private internal GTM seed list of environmental/SSP consultancies.
+# Deliberately excludes periodic control bodies (Apave, Dekra, Veritas, Socotec, SGS)
+# and normative/public institutes (CNPP, INERIS, BRGM).
+_PRIVATE_BE_NAMES: tuple[str, ...] = (
+    "aecom",
+    "altereo",
+    "ameten",
+    "antea",
+    "anteagroup",
+    "arcadis",
+    "artelia",
+    "auddice",
+    "biotope",
+    "burgeap",
+    "cabinet merlin",
+    "calligee",
+    "cereg",
+    "ecosphere",
+    "egis",
+    "encem",
+    "envisol",
+    "eodd",
+    "erm",
+    "fondasol",
+    "geoderis",
+    "geoscop",
+    "geotec",
+    "ginger",
+    "golder",
+    "hpc envirotec",
+    "hydrogeotechnique",
+    "icf environnement",
+    "ingerop",
+    "kalies",
+    "neodyme",
+    "ramboll",
+    "safege",
+    "sapoval",
+    "serpol",
+    "setec",
+    "stantec",
+    "suez consulting",
+    "tauw",
+    "terradea",
+    "tesora",
+    "valgo",
+    "wsp",
+)
+
+_COMPILED_PRIVATE_BE: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (
+        name,
+        re.compile(
+            r"(?<![a-z])" + re.escape(name) + r"(?![a-z])",
+            0 if len(name) <= 3 else re.IGNORECASE,
+        ),
+    )
+    for name in _PRIVATE_BE_NAMES
+)
+
+_ANGLE_LABELS_FR: dict[OutboundAngle, str] = {
+    "ANGLE_A_MULTI_SITE_HQ": "Angle A : Groupes multi-sites (Direction HSE Siege)",
+    "ANGLE_C_SSP_DEMAND": "Angle C : Signaux SSP / Demande de bureau d'etudes",
+    "ANGLE_B_REIT_INSURANCE_1510": "Angle B : Logistique 1510 (Foncieres et Assureurs)",
+    "ANGLE_B_INSURANCE_LAW_IED": "Angle B : Risques majeurs Seveso / IED / Urgence",
+    "WATCHLIST_OTHER": "Veille complementaire",
+}
+
+_ANGLE_CUES_FR: dict[OutboundAngle, str] = {
+    "ANGLE_A_MULTI_SITE_HQ": (
+        "Approcher la Direction HSE / Risques du siege sur la visibilite multi-sites "
+        "et la consolidation des echeances DREAL."
+    ),
+    "ANGLE_C_SSP_DEMAND": (
+        "Exemple concret de prescription DREAL declenchant un besoin d'etude SSP / BE "
+        "(a partager en contexte public avec les dirigeants de cabinets SSP)."
+    ),
+    "ANGLE_B_REIT_INSURANCE_1510": (
+        "Utiliser strictement comme exemple public recent sur entrepots 1510 "
+        "(sauf lien proprietaire/locataire formellement verifie)."
+    ),
+    "ANGLE_B_INSURANCE_LAW_IED": (
+        "Utiliser comme exemple public recent d'arrete industriel complexe "
+        "(assureurs, courtiers, avocats environnement)."
+    ),
+    "WATCHLIST_OTHER": "A qualifier manuellement avant toute approche.",
+}
+
+
+class DigestError(Exception):
+    """Raised on invalid digest input, unsafe output path, or PII/policy violation."""
+
+
+@dataclass(frozen=True)
+class DinumCorporateProfile:
+    """Zero-PII corporate entity profile fetched from recherche-entreprises.api.gouv.fr."""
+
+    siren: str
+    nom_complet: str | None
+    nature_juridique: str | None
+    categorie_entreprise: str | None
+    nombre_etablissements_ouverts: int | None
+    activite_principale: str | None
+    etat_administratif: str | None
+    parent_company_name: str | None
+    is_individual_enterprise: bool
+    is_public_entity: bool
+
+
+@dataclass(frozen=True)
+class BeSignalResult:
+    """Zero-OCR native-PDF regex detection result for consultancy demand signals."""
+
+    flag_be_command_required: bool
+    matched_signals: tuple[str, ...]
+    source_inspection_date: str | None
+    source_inspection_url: str | None
+    sanitized_excerpt: str | None
+    private_named_consultancies: tuple[str, ...]
+    pdf_status: PdfScanStatus
+
+
+@dataclass(frozen=True)
+class DigestItem:
+    """Single scored, verified, and enriched signal emitted in the weekly digest."""
+
+    rank: int
+    score: int
+    angle: OutboundAngle
+    reasons: tuple[str, ...]
+    candidate: DigestCandidate
+    siren_distinct_sites_in_history: int
+    corporate: DinumCorporateProfile | None
+    be_signal: BeSignalResult
+    filename_ssp_signal: bool
+
+
+@dataclass(frozen=True)
+class DigestConfig:
+    """Deterministic configuration for weekly digest generation."""
+
+    run_date: date
+    window_days: int = 21
+    min_score: int = 35
+    max_items: int = 15
+    shortlist_enrichment_cap: int = 25
+    per_angle_cap: int = 6
+    enable_dinum_enrichment: bool = True
+    enable_be_pdf_scan: bool = True
+    seed_state_only: bool = False
+    dinum_interval_s: float = 0.22
+    pdf_interval_s: float = 1.05
+
+
+@dataclass(frozen=True)
+class WeeklyFounderDigest:
+    """Complete weekly digest artifact payload."""
+
+    run_date: str
+    window_start: str
+    window_days: int
+    input_total_rows: int
+    window_fresh_rows: int
+    excluded_counts: dict[str, int]
+    selected_items: tuple[DigestItem, ...]
+    angle_counts: dict[str, int]
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize the digest payload to a JSON-compatible dictionary."""
+        return {
+            "run_date": self.run_date,
+            "window_start": self.window_start,
+            "window_days": self.window_days,
+            "input_total_rows": self.input_total_rows,
+            "window_fresh_rows": self.window_fresh_rows,
+            "excluded_counts": dict(self.excluded_counts),
+            "angle_counts": dict(self.angle_counts),
+            "selected_items": [
+                {
+                    "rank": item.rank,
+                    "score": item.score,
+                    "angle": item.angle,
+                    "reasons": list(item.reasons),
+                    "siren_distinct_sites_in_history": item.siren_distinct_sites_in_history,
+                    "filename_ssp_signal": item.filename_ssp_signal,
+                    "candidate": item.candidate.to_dict(),
+                    "corporate": asdict(item.corporate) if item.corporate else None,
+                    "be_signal": {
+                        **asdict(item.be_signal),
+                        "matched_signals": list(item.be_signal.matched_signals),
+                        "private_named_consultancies": list(
+                            item.be_signal.private_named_consultancies
+                        ),
+                    },
+                }
+                for item in self.selected_items
+            ],
+        }
+
+
+def _normalize_ascii(text: str) -> str:
+    """Fold French accents to lowercase ASCII and collapse all whitespace."""
+    folded = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii").lower()
+    return _WHITESPACE_RE.sub(" ", folded).strip()
+
+
+def _parse_iso_date(raw: str | None) -> date | None:
+    """Parse a strict ``YYYY-MM-DD`` date string, returning None on malformed values."""
+    if not raw or not _ISO_DATE_RE.match(raw):
+        return None
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        return None
+
+
+def _empty_be_signal(status: PdfScanStatus = "NOT_CHECKED") -> BeSignalResult:
+    """Construct a negative ``BeSignalResult`` with the given status."""
+    return BeSignalResult(
+        flag_be_command_required=False,
+        matched_signals=(),
+        source_inspection_date=None,
+        source_inspection_url=None,
+        sanitized_excerpt=None,
+        private_named_consultancies=(),
+        pdf_status=status,
+    )
+
+
+def load_candidates(paths: Sequence[Path]) -> list[DigestCandidate]:
+    """Load and deduplicate digest candidates from one or more JSONL files.
+
+    Supports both ``digest_candidates.jsonl`` sidecars and legacy ``manifest.jsonl``
+    files. When duplicate ``(site_id, url)`` pairs appear across files, records
+    carrying richer metadata (first occurrence) take precedence.
+
+    Args:
+        paths: Ordered JSONL file paths to load.
+
+    Returns:
+        Deduplicated list of ``DigestCandidate`` records sorted deterministically.
+
+    Raises:
+        DigestError: If no input paths exist or any file contains invalid JSON.
+    """
+    existing = [p for p in paths if p.is_file()]
+    if not existing:
+        raise DigestError("No existing candidate JSONL input files provided.")
+
+    seen: set[tuple[str, str]] = set()
+    loaded: list[DigestCandidate] = []
+    for path in existing:
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except OSError as exc:
+            raise DigestError(f"Failed reading candidate file {path.name}: {exc}") from exc
+        for line in lines:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            try:
+                raw = json.loads(stripped)
+            except json.JSONDecodeError as exc:
+                raise DigestError(f"Invalid JSONL in {path.name}: {exc}") from exc
+            if not isinstance(raw, dict):
+                continue
+            cand = _digest_candidate_from_dict(raw)
+            key = (cand.site_id, cand.url)
+            if key in seen:
+                continue
+            seen.add(key)
+            loaded.append(cand)
+    return sorted(loaded, key=lambda c: (c.act_date, c.site_id, c.url))
+
+
+def build_siren_site_history(
+    candidates: Iterable[DigestCandidate],
+    as_of_date: date,
+) -> dict[str, set[str]]:
+    """Map each 9-digit SIREN to distinct ``site_id`` values observed on or before ``as_of_date``.
+
+    Enforces strict zero-lookahead semantics so historical backtests and weekly
+    production runs count only acts dated ``<= as_of_date``.
+
+    Args:
+        candidates: Stream of enforcement candidates across the rolling history.
+        as_of_date: Inclusive cutoff date.
+
+    Returns:
+        Dictionary mapping ``siren -> set[site_id]``.
+    """
+    cutoff = as_of_date.isoformat()
+    history: dict[str, set[str]] = defaultdict(set)
+    for cand in candidates:
+        if not cand.siren or not _SIREN_RE.match(cand.siren):
+            continue
+        if cand.enforcement_kind not in DIGEST_ELIGIBLE_KINDS:
+            continue
+        if cand.act_date <= cutoff:
+            history[cand.siren].add(cand.site_id)
+    return dict(history)
+
+
+def is_low_wtp_noise(candidate: DigestCandidate, siren_site_count: int) -> str | None:
+    """Return an exclusion code for mono-site low-WTP sectors, or None if eligible.
+
+    Bypassed whenever the site carries a strong multi-site or regulatory severity
+    signal (IED, Seveso, Priorite Nationale, URGENCE/SANCTION, or >= 2 sites).
+
+    Args:
+        candidate: Enforcement candidate under evaluation.
+        siren_site_count: Distinct enforcement sites observed under this SIREN.
+
+    Returns:
+        Exclusion reason string (e.g. ``"AGRI_ONLY_21XX"``) or ``None``.
+    """
+    if (
+        candidate.is_ied
+        or candidate.is_seveso
+        or candidate.priorite_nationale
+        or candidate.enforcement_kind in ("URGENCE", "SANCTION")
+        or siren_site_count >= 2
+    ):
+        return None
+    rubs = set(candidate.rubriques)
+    if not rubs:
+        return None
+    if all(code.startswith(NOISE_AGRI_PREFIX) for code in rubs):
+        return "AGRI_ONLY_21XX"
+    if rubs.issubset(NOISE_QUARRY_RUBRIQUES):
+        return "QUARRY_ONLY_251X"
+    if rubs == NOISE_VHU_RUBRIQUES:
+        return "VHU_ONLY_2712"
+    return None
+
+
+def detect_filename_ssp_signal(nom_fichier: str) -> bool:
+    """Return True when the Georisques act filename indicates SSP/PFAS/cessation."""
+    return bool(_FILENAME_SSP_RE.search(_normalize_ascii(nom_fichier)))
+
+
+def detect_be_command_signal(
+    native_text: str,
+) -> tuple[bool, tuple[str, ...], str | None, tuple[str, ...]]:
+    """Detect DREAL consultancy-order / SSP signals in readable native inspection text.
+
+    Args:
+        native_text: Native text extracted from a readable DREAL PDF (never OCR'd).
+
+    Returns:
+        Tuple of ``(flag_be_command_required, matched_signals, sanitized_excerpt,
+        private_named_consultancies)``.
+    """
+    normalized = _normalize_ascii(native_text)
+    if not normalized:
+        return False, (), None, ()
+
+    matched: list[str] = []
+    first_excerpt: str | None = None
+    for signal_name, pattern in _BE_COMMAND_PATTERNS:
+        hit = pattern.search(normalized)
+        if not hit:
+            continue
+        matched.append(signal_name)
+        if first_excerpt is None:
+            start = max(0, hit.start() - 40)
+            end = min(len(normalized), hit.end() + 55)
+            first_excerpt = strip_pii(normalized[start:end].strip())[:180]
+
+    # Case-sensitive short tokens (<= 3 chars like "erm", "wsp") are tested against
+    # original upper-cased words to prevent matching inside unrelated French words.
+    consultancies: list[str] = []
+    for name, pattern in _COMPILED_PRIVATE_BE:
+        if len(name) <= 3:
+            if re.search(r"(?<![A-Za-z])" + re.escape(name.upper()) + r"(?![A-Za-z])", native_text):
+                consultancies.append(name)
+        elif pattern.search(normalized):
+            consultancies.append(name)
+
+    return bool(matched), tuple(matched), first_excerpt, tuple(sorted(set(consultancies)))
+
+
+def scan_candidate_inspection_pdf(
+    candidate: DigestCandidate,
+    pdf_cache_dir: Path,
+    run_date: date,
+    downloader: Callable[..., Path] | None = None,
+    inspector: Callable[[Path], PdfMetrics] | None = None,
+    text_extractor: Callable[[Path], str] | None = None,
+) -> BeSignalResult:
+    """Download and regex-scan the newest eligible native DREAL inspection PDF (0 EUR OCR).
+
+    Selects at most one inspection dated within ``[act_date - 365d, run_date]``.
+    Scanned PDFs and corrupted-CMap PDFs are skipped immediately without invoking
+    any LLM or OCR engine.
+
+    Args:
+        candidate: Enforcement candidate carrying ``recent_inspections``.
+        pdf_cache_dir: Gitignored local cache directory for downloaded PDFs.
+        run_date: Digest execution date.
+        downloader: Optional injectable PDF downloader (defaults to ``download_pdf``).
+        inspector: Optional injectable PDF inspector (defaults to ``inspect_pdf``).
+        text_extractor: Optional injectable native text extractor.
+
+    Returns:
+        ``BeSignalResult`` summarizing match status and sanitized excerpt.
+    """
+    act_dt = _parse_iso_date(candidate.act_date)
+    if act_dt is None or not candidate.recent_inspections:
+        return _empty_be_signal("NO_INSPECTION_URL")
+
+    min_insp_date = (act_dt - timedelta(days=365)).isoformat()
+    max_insp_date = run_date.isoformat()
+    eligible = [
+        (d, u) for d, u in candidate.recent_inspections if min_insp_date <= d <= max_insp_date
+    ]
+    if not eligible:
+        return _empty_be_signal("NO_INSPECTION_URL")
+
+    insp_date, insp_url = sorted(eligible, key=lambda pair: pair[0], reverse=True)[0]
+    dl_fn = downloader or download_pdf
+    insp_fn = inspector or inspect_pdf
+    txt_fn = text_extractor or _extract_native_pdf_text
+
+    stem = f"insp_{hashlib.sha256(insp_url.encode('utf-8')).hexdigest()[:16]}"
+    try:
+        pdf_path = dl_fn(insp_url, pdf_cache_dir, stem, overwrite=False)
+        metrics = insp_fn(pdf_path)
+    except (UpstreamApiError, PdfInspectionError, OSError):
+        return BeSignalResult(
+            flag_be_command_required=False,
+            matched_signals=(),
+            source_inspection_date=insp_date,
+            source_inspection_url=insp_url,
+            sanitized_excerpt=None,
+            private_named_consultancies=(),
+            pdf_status="ERROR",
+        )
+
+    if metrics.is_scanned:
+        return BeSignalResult(
+            flag_be_command_required=False,
+            matched_signals=(),
+            source_inspection_date=insp_date,
+            source_inspection_url=insp_url,
+            sanitized_excerpt=None,
+            private_named_consultancies=(),
+            pdf_status="SCANNED_SKIPPED",
+        )
+
+    try:
+        native_text = txt_fn(pdf_path)
+    except (GeminiExtractionError, PdfInspectionError, OSError):
+        return BeSignalResult(
+            flag_be_command_required=False,
+            matched_signals=(),
+            source_inspection_date=insp_date,
+            source_inspection_url=insp_url,
+            sanitized_excerpt=None,
+            private_named_consultancies=(),
+            pdf_status="ERROR",
+        )
+
+    if not is_readable_native_text(native_text):
+        return BeSignalResult(
+            flag_be_command_required=False,
+            matched_signals=(),
+            source_inspection_date=insp_date,
+            source_inspection_url=insp_url,
+            sanitized_excerpt=None,
+            private_named_consultancies=(),
+            pdf_status="CORRUPTED_CMAP_SKIPPED",
+        )
+
+    hit, signals, excerpt, consultancies = detect_be_command_signal(native_text)
+    return BeSignalResult(
+        flag_be_command_required=hit,
+        matched_signals=signals,
+        source_inspection_date=insp_date,
+        source_inspection_url=insp_url,
+        sanitized_excerpt=excerpt,
+        private_named_consultancies=consultancies,
+        pdf_status="NATIVE_HIT" if hit else "NATIVE_NO_HIT",
+    )
+
+
+def _extract_corporate_parent(dirigeants: Any) -> str | None:
+    """Extract the first corporate executive parent name, ignoring personal names and auditors."""
+    if not isinstance(dirigeants, list):
+        return None
+    for entry in dirigeants:
+        if not isinstance(entry, dict):
+            continue
+        if _normalize_ascii(str(entry.get("type_dirigeant") or "")) != "personne morale":
+            continue
+        qualite = _normalize_ascii(str(entry.get("qualite") or ""))
+        if any(excl in qualite for excl in _PARENT_EXCLUDED_ROLES):
+            continue
+        if not any(role in qualite for role in _PARENT_EXEC_ROLES):
+            continue
+        denom = str(entry.get("denomination") or "").strip()
+        if denom:
+            return strip_pii(denom)
+    return None
+
+
+def enrich_corporate_siren(
+    siren: str | None,
+    fetch_json: Callable[[str], dict[str, Any]] | None = None,
+) -> DinumCorporateProfile | None:
+    """Enrich a 9-digit French SIREN via DINUM ``recherche-entreprises.api.gouv.fr``.
+
+    Extracts legal form (``nature_juridique``) to enforce EI (``1000``) and public
+    entity (``7xxx``) exclusions, company size, open establishment count, and
+    corporate parent holding without retaining any personal executive PII.
+
+    Args:
+        siren: 9-digit SIREN string or None.
+        fetch_json: Optional injectable HTTPS JSON fetcher.
+
+    Returns:
+        ``DinumCorporateProfile`` or None when unavailable or on transient error.
+    """
+    if not siren or not _SIREN_RE.match(siren):
+        return None
+    fetcher = fetch_json or _http_get_json
+    params = urllib.parse.urlencode({"q": siren, "per_page": 1})
+    try:
+        payload = fetcher(f"{RECHERCHE_ENTREPRISES_URL}?{params}")
+    except UpstreamApiError:
+        return None
+
+    results = payload.get("results") or []
+    if not isinstance(results, list) or not results or not isinstance(results[0], dict):
+        return None
+    top = results[0]
+
+    nature_raw = str(top.get("nature_juridique") or "").strip() or None
+    cat_raw = str(top.get("categorie_entreprise") or "").strip() or None
+    est_count_raw = top.get("nombre_etablissements_ouverts")
+    est_count = (
+        est_count_raw
+        if isinstance(est_count_raw, int) and not isinstance(est_count_raw, bool)
+        else None
+    )
+    nom_raw = str(top.get("nom_complet") or "").strip() or None
+    is_ei = nature_raw == "1000"
+    is_public = bool(nature_raw and nature_raw.startswith("7")) or siren.startswith(("1", "2"))
+
+    return DinumCorporateProfile(
+        siren=str(top.get("siren") or siren),
+        nom_complet=None if is_ei else (strip_pii(nom_raw) if nom_raw else None),
+        nature_juridique=nature_raw,
+        categorie_entreprise=cat_raw,
+        nombre_etablissements_ouverts=est_count,
+        activite_principale=str(top.get("activite_principale") or "").strip() or None,
+        etat_administratif=str(top.get("etat_administratif") or "").strip() or None,
+        parent_company_name=_extract_corporate_parent(top.get("dirigeants")),
+        is_individual_enterprise=is_ei,
+        is_public_entity=is_public,
+    )
+
+
+def _is_multi_site_corporate(corporate: DinumCorporateProfile | None) -> bool:
+    """Return True when DINUM indicates a multi-site GE/ETI corporate group."""
+    if corporate is None:
+        return False
+    if corporate.categorie_entreprise in ("GE", "ETI"):
+        return True
+    return (corporate.nombre_etablissements_ouverts or 0) >= 5
+
+
+def score_candidate(
+    candidate: DigestCandidate,
+    siren_site_count: int,
+    corporate: DinumCorporateProfile | None,
+    filename_ssp: bool,
+    be_signal: BeSignalResult,
+) -> tuple[int, tuple[str, ...], OutboundAngle]:
+    """Compute deterministic priority score, reason tags, and primary outbound angle.
+
+    Args:
+        candidate: Enforcement candidate.
+        siren_site_count: Distinct enforcement sites observed for the SIREN.
+        corporate: Optional DINUM corporate enrichment profile.
+        filename_ssp: Whether the act filename carries SSP/PFAS/cessation cues.
+        be_signal: Zero-OCR inspection PDF signal result.
+
+    Returns:
+        Tuple of ``(score, reason_tags, primary_angle)``.
+    """
+    score = 0
+    reasons: list[str] = []
+    rubs = set(candidate.rubriques)
+
+    if candidate.enforcement_kind in ("URGENCE", "SANCTION"):
+        score += 40
+        reasons.append(f"ACT_{candidate.enforcement_kind}")
+    elif candidate.enforcement_kind == "CONSERVATOIRE":
+        score += 30
+        reasons.append("ACT_CONSERVATOIRE")
+
+    if siren_site_count >= 3:
+        score += 35
+        reasons.append("MULTI_SITE_SIREN_3PLUS")
+    elif siren_site_count == 2:
+        score += 25
+        reasons.append("MULTI_SITE_SIREN_2")
+    elif _is_multi_site_corporate(corporate):
+        score += 15
+        reasons.append("CORPORATE_MULTI_SITE_GROUP")
+
+    if candidate.is_seveso:
+        score += 30
+        reasons.append("SEVESO")
+    if be_signal.flag_be_command_required:
+        score += 25
+        reasons.append("BE_COMMAND_REQUIRED")
+    if rubs & LOGISTICS_RUBRIQUES:
+        score += 25
+        reasons.append("LOGISTICS_1510")
+    if candidate.is_ied:
+        score += 20
+        reasons.append("IED")
+    if filename_ssp:
+        score += 20
+        reasons.append("SSP_FILENAME_SIGNAL")
+    if candidate.priorite_nationale:
+        score += 10
+        reasons.append("PRIORITE_NATIONALE")
+    if any(code.startswith(CHEM_HAZMAT_PREFIXES) for code in rubs):
+        score += 10
+        reasons.append("CHEM_HAZMAT")
+    if candidate.regime == "AUTORISATION":
+        score += 5
+        reasons.append("REGIME_A")
+
+    is_ge_eti_multi = (
+        corporate is not None
+        and corporate.categorie_entreprise in ("GE", "ETI")
+        and (corporate.nombre_etablissements_ouverts or 0) >= 5
+    )
+    if siren_site_count >= 2 or is_ge_eti_multi:
+        angle: OutboundAngle = "ANGLE_A_MULTI_SITE_HQ"
+    elif be_signal.flag_be_command_required or filename_ssp:
+        angle = "ANGLE_C_SSP_DEMAND"
+    elif rubs & LOGISTICS_RUBRIQUES:
+        angle = "ANGLE_B_REIT_INSURANCE_1510"
+    elif (
+        candidate.is_seveso
+        or candidate.is_ied
+        or candidate.enforcement_kind in ("URGENCE", "SANCTION")
+    ):
+        angle = "ANGLE_B_INSURANCE_LAW_IED"
+    else:
+        angle = "WATCHLIST_OTHER"
+
+    return score, tuple(reasons), angle
+
+
+def _item_sort_key(item: DigestItem) -> tuple[int, int, str]:
+    """Deterministic descending-score, newest-date-first, ascending-site_id sort key."""
+    return (
+        -item.score,
+        -(_parse_iso_date(item.candidate.act_date) or date.min).toordinal(),
+        item.candidate.site_id,
+    )
+
+
+def select_diverse_top_k(
+    scored: Sequence[DigestItem],
+    max_items: int,
+    per_angle_cap: int,
+) -> list[DigestItem]:
+    """Select up to ``max_items`` signals with a first-pass per-angle diversity cap.
+
+    Pass 1 caps each outbound angle at ``per_angle_cap`` so high-volume industrial
+    angles never crowd out multi-site or SSP demand signals. Pass 2 backfills any
+    remaining slots strictly by descending score.
+
+    Args:
+        scored: Pre-filtered ``DigestItem`` records meeting ``min_score``.
+        max_items: Hard maximum number of items returned.
+        per_angle_cap: First-pass cap per ``OutboundAngle``.
+
+    Returns:
+        Ranked list of ``DigestItem`` instances with 1-based ``rank`` assigned.
+    """
+    ordered = sorted(scored, key=_item_sort_key)
+
+    chosen: list[DigestItem] = []
+    deferred: list[DigestItem] = []
+    angle_counts: Counter[str] = Counter()
+
+    for item in ordered:
+        if len(chosen) >= max_items:
+            break
+        if angle_counts[item.angle] < per_angle_cap:
+            chosen.append(item)
+            angle_counts[item.angle] += 1
+        else:
+            deferred.append(item)
+
+    for item in deferred:
+        if len(chosen) >= max_items:
+            break
+        chosen.append(item)
+
+    chosen.sort(key=_item_sort_key)
+    return [
+        DigestItem(
+            rank=idx,
+            score=item.score,
+            angle=item.angle,
+            reasons=item.reasons,
+            candidate=item.candidate,
+            siren_distinct_sites_in_history=item.siren_distinct_sites_in_history,
+            corporate=item.corporate,
+            be_signal=item.be_signal,
+            filename_ssp_signal=item.filename_ssp_signal,
+        )
+        for idx, item in enumerate(chosen, start=1)
+    ]
+
+
+def _load_json_dict(path: Path) -> dict[str, Any]:
+    """Read a JSON object from disk, returning an empty dict when absent."""
+    if not path.is_file():
+        return {}
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    return payload if isinstance(payload, dict) else {}
+
+
+def _write_json_atomic(path: Path, payload: Any) -> None:
+    """Atomically write indented UTF-8 JSON to disk."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def _dinum_from_cache_entry(raw: dict[str, Any]) -> DinumCorporateProfile:
+    """Hydrate a ``DinumCorporateProfile`` from the local 30-day DINUM cache."""
+    return DinumCorporateProfile(
+        siren=str(raw["siren"]),
+        nom_complet=raw.get("nom_complet"),
+        nature_juridique=raw.get("nature_juridique"),
+        categorie_entreprise=raw.get("categorie_entreprise"),
+        nombre_etablissements_ouverts=raw.get("nombre_etablissements_ouverts"),
+        activite_principale=raw.get("activite_principale"),
+        etat_administratif=raw.get("etat_administratif"),
+        parent_company_name=raw.get("parent_company_name"),
+        is_individual_enterprise=bool(raw.get("is_individual_enterprise", False)),
+        is_public_entity=bool(raw.get("is_public_entity", False)),
+    )
+
+
+def _filter_and_shortlist(
+    candidates: Sequence[DigestCandidate],
+    siren_history: dict[str, set[str]],
+    emitted_urls: set[str],
+    win_start_iso: str,
+    run_iso: str,
+    shortlist_cap: int,
+    excluded: Counter[str],
+) -> tuple[list[tuple[int, DigestCandidate, int, bool]], int]:
+    """Filter eligible acts within the freshness window and select the enrichment shortlist."""
+    prelim: list[tuple[int, DigestCandidate, int, bool]] = []
+    window_fresh_rows = 0
+    for cand in candidates:
+        if cand.enforcement_kind not in DIGEST_ELIGIBLE_KINDS:
+            excluded["NON_ELIGIBLE_KIND"] += 1
+            continue
+        if cand.act_date < win_start_iso or cand.act_date > run_iso:
+            excluded["OUTSIDE_WINDOW"] += 1
+            continue
+        if cand.site_has_later_lifting:
+            excluded["LIFTED"] += 1
+            continue
+        if cand.url in emitted_urls:
+            excluded["ALREADY_EMITTED"] += 1
+            continue
+
+        window_fresh_rows += 1
+        siren_count = len(siren_history.get(cand.siren or "", set()))
+        noise_reason = is_low_wtp_noise(cand, siren_count)
+        if noise_reason is not None:
+            excluded[noise_reason] += 1
+            continue
+
+        fn_ssp = detect_filename_ssp_signal(cand.nom_fichier)
+        prelim_score, _, _ = score_candidate(
+            cand, siren_count, None, fn_ssp, _empty_be_signal("NOT_CHECKED")
+        )
+        prelim.append((prelim_score, cand, siren_count, fn_ssp))
+
+    prelim.sort(key=lambda row: (-row[0], row[1].act_date, row[1].site_id))
+    shortlist: list[tuple[int, DigestCandidate, int, bool]] = []
+    seen_short: set[str] = set()
+    for row in prelim:
+        _, cand, _, fn_ssp = row
+        must_keep = cand.enforcement_kind in ("URGENCE", "SANCTION") or fn_ssp
+        if (len(shortlist) < shortlist_cap or must_keep) and cand.url not in seen_short:
+            shortlist.append(row)
+            seen_short.add(cand.url)
+    return shortlist, window_fresh_rows
+
+
+def _resolve_corporate_profile(
+    siren: str | None,
+    run_date: date,
+    dinum_cache: dict[str, Any],
+    dinum_interval_s: float,
+    last_dinum_ts: float,
+    dinum_enricher: Callable[[str], DinumCorporateProfile | None] | None,
+) -> tuple[DinumCorporateProfile | None, float, bool]:
+    """Lookup a SIREN profile via the 30-day local cache or polite DINUM API call."""
+    if not siren or not _SIREN_RE.match(siren):
+        return None, last_dinum_ts, False
+
+    cached_entry = dinum_cache.get(siren)
+    cached_dt = (
+        _parse_iso_date(str(cached_entry.get("cached_at") or ""))
+        if isinstance(cached_entry, dict)
+        else None
+    )
+    if (
+        isinstance(cached_entry, dict)
+        and cached_dt is not None
+        and (run_date - cached_dt).days <= DINUM_CACHE_TTL_DAYS
+    ):
+        return _dinum_from_cache_entry(cached_entry["profile"]), last_dinum_ts, False
+
+    if dinum_enricher is None and dinum_interval_s > 0 and last_dinum_ts > 0:
+        wait = dinum_interval_s - (time.monotonic() - last_dinum_ts)
+        if wait > 0:
+            time.sleep(wait)
+
+    corporate = (
+        dinum_enricher(siren) if dinum_enricher is not None else enrich_corporate_siren(siren)
+    )
+    now_ts = time.monotonic()
+    if corporate is None:
+        return None, now_ts, False
+
+    dinum_cache[siren] = {"cached_at": run_date.isoformat(), "profile": asdict(corporate)}
+    return corporate, now_ts, True
+
+
+def build_weekly_digest(
+    candidates: Sequence[DigestCandidate],
+    state_path: Path,
+    pdf_cache_dir: Path,
+    config: DigestConfig,
+    dinum_enricher: Callable[[str], DinumCorporateProfile | None] | None = None,
+    pdf_scanner: Callable[[DigestCandidate, Path, date], BeSignalResult] | None = None,
+    dinum_cache_path: Path | None = None,
+) -> WeeklyFounderDigest:
+    """Filter, enrich, score, and persist state for one weekly founder digest run.
+
+    Args:
+        candidates: Deduplicated candidates across the available rolling history.
+        state_path: Path to ``digest_state.json`` tracking previously emitted URLs.
+        pdf_cache_dir: Local gitignored directory for inspection PDF caching.
+        config: ``DigestConfig`` controlling window, thresholds, and enrichment caps.
+        dinum_enricher: Optional injectable SIREN enricher for unit tests.
+        pdf_scanner: Optional injectable inspection PDF scanner for unit tests.
+        dinum_cache_path: Optional path to persistent 30-day DINUM cache file.
+
+    Returns:
+        Populated ``WeeklyFounderDigest`` dataclass.
+    """
+    window_start = config.run_date - timedelta(days=config.window_days)
+    win_start_iso = window_start.isoformat()
+    run_iso = config.run_date.isoformat()
+
+    state = _load_json_dict(state_path)
+    emitted_urls: set[str] = set(state.get("emitted_urls") or [])
+    excluded: Counter[str] = Counter()
+
+    if config.seed_state_only:
+        seeded = {c.url for c in candidates if c.act_date <= run_iso}
+        state["emitted_urls"] = sorted(emitted_urls | seeded)
+        state["last_run_date"] = run_iso
+        _write_json_atomic(state_path, state)
+        return WeeklyFounderDigest(
+            run_date=run_iso,
+            window_start=win_start_iso,
+            window_days=config.window_days,
+            input_total_rows=len(candidates),
+            window_fresh_rows=0,
+            excluded_counts={"SEEDED_ONLY": len(seeded)},
+            selected_items=(),
+            angle_counts={},
+        )
+
+    siren_history = build_siren_site_history(candidates, as_of_date=config.run_date)
+    shortlist, window_fresh_rows = _filter_and_shortlist(
+        candidates=candidates,
+        siren_history=siren_history,
+        emitted_urls=emitted_urls,
+        win_start_iso=win_start_iso,
+        run_iso=run_iso,
+        shortlist_cap=config.shortlist_enrichment_cap,
+        excluded=excluded,
+    )
+
+    cache_file = dinum_cache_path or (state_path.parent / "dinum_cache.json")
+    dinum_cache = _load_json_dict(cache_file) if config.enable_dinum_enrichment else {}
+    dinum_dirty = False
+    last_dinum_ts = 0.0
+    last_pdf_ts = 0.0
+
+    scored_items: list[DigestItem] = []
+    for _, cand, siren_count, fn_ssp in shortlist:
+        corporate: DinumCorporateProfile | None = None
+        if config.enable_dinum_enrichment:
+            corporate, last_dinum_ts, updated = _resolve_corporate_profile(
+                siren=cand.siren,
+                run_date=config.run_date,
+                dinum_cache=dinum_cache,
+                dinum_interval_s=config.dinum_interval_s,
+                last_dinum_ts=last_dinum_ts,
+                dinum_enricher=dinum_enricher,
+            )
+            dinum_dirty = dinum_dirty or updated
+
+        # Corporate eligibility guards (EI 1000, Public 7xxx, Closed entities).
+        if corporate is not None:
+            if corporate.is_individual_enterprise:
+                excluded["EXCLUDED_EI_1000"] += 1
+                continue
+            if corporate.is_public_entity:
+                excluded["EXCLUDED_PUBLIC_ENTITY_7XXX"] += 1
+                continue
+            if corporate.etat_administratif == "C" and not fn_ssp:
+                excluded["EXCLUDED_CLOSED_ENTITY"] += 1
+                continue
+        elif cand.siren and cand.siren.startswith(("1", "2")):
+            excluded["EXCLUDED_PUBLIC_SIREN_FALLBACK"] += 1
+            continue
+
+        be_signal = _empty_be_signal("NOT_CHECKED")
+        if config.enable_be_pdf_scan and cand.recent_inspections:
+            if pdf_scanner is None and config.pdf_interval_s > 0 and last_pdf_ts > 0:
+                wait = config.pdf_interval_s - (time.monotonic() - last_pdf_ts)
+                if wait > 0:
+                    time.sleep(wait)
+            be_signal = (
+                pdf_scanner(cand, pdf_cache_dir, config.run_date)
+                if pdf_scanner is not None
+                else scan_candidate_inspection_pdf(cand, pdf_cache_dir, config.run_date)
+            )
+            last_pdf_ts = time.monotonic()
+
+        final_score, reasons, angle = score_candidate(
+            cand, siren_count, corporate, fn_ssp, be_signal
+        )
+        if final_score < config.min_score:
+            excluded["BELOW_MIN_SCORE"] += 1
+            continue
+
+        scored_items.append(
+            DigestItem(
+                rank=0,
+                score=final_score,
+                angle=angle,
+                reasons=reasons,
+                candidate=cand,
+                siren_distinct_sites_in_history=siren_count,
+                corporate=corporate,
+                be_signal=be_signal,
+                filename_ssp_signal=fn_ssp,
+            )
+        )
+
+    if dinum_dirty:
+        _write_json_atomic(cache_file, dinum_cache)
+
+    selected = select_diverse_top_k(
+        scored_items, max_items=config.max_items, per_angle_cap=config.per_angle_cap
+    )
+
+    # Record only surfaced URLs so acts skipped due to max_items remain eligible next week
+    # while still inside the 21-day freshness window.
+    newly_seen = {item.candidate.url for item in selected}
+    state["emitted_urls"] = sorted(emitted_urls | newly_seen)
+    state["last_run_date"] = run_iso
+    _write_json_atomic(state_path, state)
+
+    angle_counts = Counter(item.angle for item in selected)
+    return WeeklyFounderDigest(
+        run_date=run_iso,
+        window_start=win_start_iso,
+        window_days=config.window_days,
+        input_total_rows=len(candidates),
+        window_fresh_rows=window_fresh_rows,
+        excluded_counts=dict(sorted(excluded.items())),
+        selected_items=tuple(selected),
+        angle_counts=dict(sorted(angle_counts.items())),
+    )
+
+
+def render_markdown_digest(digest: WeeklyFounderDigest) -> str:
+    """Render the private founder weekly triage brief in Markdown (zero em-dashes).
+
+    Args:
+        digest: Completed ``WeeklyFounderDigest`` payload.
+
+    Returns:
+        UTF-8 Markdown brief ready for founder review.
+    """
+    lines: list[str] = [
+        f"# VigilSite : Digest Evenementiel Fondateur ({digest.run_date})",
+        "",
+        f"- **Fenetre analysee :** `{digest.window_start}` -> `{digest.run_date}` "
+        f"(`{digest.window_days}` jours, actes non leves uniquement)",
+        f"- **Entrees lues / Fraiches dans la fenetre / Retenues :** "
+        f"`{digest.input_total_rows}` / `{digest.window_fresh_rows}` / "
+        f"`{len(digest.selected_items)}`",
+        f"- **Exclusions appliquees :** `{json.dumps(digest.excluded_counts, ensure_ascii=False)}`",
+        "",
+        "> **Rappels obligatoires avant envoi (usage interne strict, jamais d'envoi auto) :**",
+        "> 1. Citer le mois et l'annee explicites de `act_date` (ne jamais ecrire « hier »).",
+        "> 2. Email Touch #1 en texte brut uniquement, sans lien et sans HTML (Google Workspace).",
+        "> 3. Zero tiret cadratin ; ancrer `ICPE` et `Georisques` des la 1re phrase.",
+        "> 4. Angle B : exemple public recent sauf lien client/proprietaire verifie.",
+        "> 5. Ne jamais publier ni imputer de responsabilite aux BE mentionnes en interne.",
+        "",
+    ]
+
+    if not digest.selected_items:
+        lines.append("_Aucun nouveau signal depassant le seuil cette semaine._")
+        return "\n".join(lines) + "\n"
+
+    grouped: dict[OutboundAngle, list[DigestItem]] = defaultdict(list)
+    for item in digest.selected_items:
+        grouped[item.angle].append(item)
+
+    angle_order: tuple[OutboundAngle, ...] = (
+        "ANGLE_A_MULTI_SITE_HQ",
+        "ANGLE_C_SSP_DEMAND",
+        "ANGLE_B_REIT_INSURANCE_1510",
+        "ANGLE_B_INSURANCE_LAW_IED",
+        "WATCHLIST_OTHER",
+    )
+
+    for angle in angle_order:
+        bucket = grouped.get(angle)
+        if not bucket:
+            continue
+        lines.append(f"## {_ANGLE_LABELS_FR[angle]} ({len(bucket)})")
+        lines.append(f"_{_ANGLE_CUES_FR[angle]}_")
+        lines.append("")
+        for item in bucket:
+            cand = item.candidate
+            corp = item.corporate
+            display_name = (
+                (corp.nom_complet if corp and corp.nom_complet else None)
+                or cand.establishment_name
+                or f"Site AIOT {cand.site_id}"
+            )
+            corp_meta_parts: list[str] = []
+            if corp and corp.categorie_entreprise:
+                corp_meta_parts.append(corp.categorie_entreprise)
+            if corp and corp.nombre_etablissements_ouverts is not None:
+                corp_meta_parts.append(f"{corp.nombre_etablissements_ouverts} etab. ouverts")
+            if corp and corp.parent_company_name:
+                corp_meta_parts.append(f"Maison-mere : {corp.parent_company_name}")
+            corp_suffix = f" ({', '.join(corp_meta_parts)})" if corp_meta_parts else ""
+
+            loc = f"dpt {cand.department_code}" + (
+                f", {cand.municipality}" if cand.municipality else ""
+            )
+            rubs_str = ", ".join(cand.rubriques[:8]) or "n/a"
+
+            lines.append(f"### #{item.rank} [Score {item.score}] {display_name}{corp_suffix}")
+            lines.append(
+                f"- **Acte :** `{cand.enforcement_kind}` date du **`{cand.act_date}`** | "
+                f"**Site :** `{cand.site_id}` ({loc}) | **Regime :** `{cand.regime}`"
+            )
+            siret_label = cand.siret or "n/a"
+            siren_label = cand.siren or "n/a"
+            lines.append(
+                f"- **Identifiants :** SIRET `{siret_label}` | SIREN `{siren_label}` "
+                f"(sites en arrete sur l'historique : `{item.siren_distinct_sites_in_history}`)"
+            )
+            lines.append(
+                f"- **Signaux :** `{', '.join(item.reasons)}` | **Rubriques :** `{rubs_str}`"
+            )
+            lines.append(f"- **PDF officiel Georisques :** {cand.url}")
+            if item.be_signal.flag_be_command_required:
+                matched_str = ", ".join(item.be_signal.matched_signals)
+                lines.append(
+                    f"- **Signal BE_COMMAND_REQUIRED (`{matched_str}`) :** "
+                    f"inspection du `{item.be_signal.source_inspection_date}` -> "
+                    f"`{item.be_signal.sanitized_excerpt}`"
+                )
+            if item.be_signal.private_named_consultancies:
+                lines.append(
+                    "- **[INTERNE - NE PAS PUBLIER NI IMPUTER] BE cites dans l'inspection :** "
+                    f"`{', '.join(item.be_signal.private_named_consultancies)}`"
+                )
+            lines.append("")
+
+    # Guarantee zero em-dashes in founder copy.
+    return ("\n".join(lines) + "\n").replace("\u2014", "-")
+
+
+def _assert_zero_pii(digest: WeeklyFounderDigest, rendered_text: str, label: str) -> None:
+    """Fail closed on email addresses or phone numbers without tripping on 10-digit codeAIOT IDs."""
+    if "@" in rendered_text or _FORMATTED_FRENCH_PHONE_RE.search(rendered_text):
+        raise DigestError(f"PII leak detected in {label}.")
+    for item in digest.selected_items:
+        free_fields = (
+            item.candidate.establishment_name,
+            item.candidate.municipality,
+            item.candidate.nom_fichier,
+            item.corporate.nom_complet if item.corporate else None,
+            item.corporate.parent_company_name if item.corporate else None,
+            item.be_signal.sanitized_excerpt,
+        )
+        for field in free_fields:
+            if not field:
+                continue
+            email_hits, phone_hits = count_pii_hits(field)
+            if email_hits > 0 or phone_hits > 0:
+                raise DigestError(
+                    f"PII leak detected in {label} free-text field "
+                    f"(emails={email_hits}, phones={phone_hits})."
+                )
+
+
+def write_digest_outputs(
+    digest: WeeklyFounderDigest,
+    out_dir: Path,
+) -> tuple[Path, Path]:
+    """Validate Zero-PII invariants and atomically write Markdown and JSON digests.
+
+    Args:
+        digest: Completed ``WeeklyFounderDigest``.
+        out_dir: Gitignored destination directory (e.g. ``data/founder_digest``).
+
+    Returns:
+        Tuple of ``(markdown_path, json_path)``.
+
+    Raises:
+        DigestError: If ``run_date`` is unsafe, output path escapes ``out_dir``,
+            or incidental PII is detected in either output.
+    """
+    if not _ISO_DATE_RE.match(digest.run_date):
+        raise DigestError(f"Unsafe run_date for output filename: {digest.run_date!r}")
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        md_path = safe_resolve_under(out_dir, f"digest_{digest.run_date}.md")
+        json_path = safe_resolve_under(out_dir, f"digest_{digest.run_date}.json")
+    except PdfInspectionError as exc:
+        raise DigestError(str(exc)) from exc
+
+    md_text = render_markdown_digest(digest)
+    json_text = json.dumps(digest.to_dict(), ensure_ascii=False, indent=2) + "\n"
+
+    _assert_zero_pii(digest, md_text, md_path.name)
+    _assert_zero_pii(digest, json_text, json_path.name)
+
+    md_tmp = md_path.with_suffix(".md.tmp")
+    md_tmp.write_text(md_text, encoding="utf-8")
+    md_tmp.replace(md_path)
+
+    json_tmp = json_path.with_suffix(".json.tmp")
+    json_tmp.write_text(json_text, encoding="utf-8")
+    json_tmp.replace(json_path)
+
+    return md_path, json_path
+
+
+def build_arg_parser() -> argparse.ArgumentParser:
+    """Build CLI argument parser for ``founder_event_digest.py``."""
+    parser = argparse.ArgumentParser(
+        description="Build the private weekly VigilSite founder event-driven outbound digest."
+    )
+    parser.add_argument(
+        "--input",
+        nargs="+",
+        type=Path,
+        required=True,
+        help="One or more digest_candidates.jsonl or manifest.jsonl input files.",
+    )
+    parser.add_argument("--state-file", type=Path, default=DEFAULT_STATE_FILE)
+    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    parser.add_argument("--pdf-cache-dir", type=Path, default=DEFAULT_PDF_CACHE_DIR)
+    parser.add_argument(
+        "--run-date",
+        default=datetime.now(tz=UTC).strftime("%Y-%m-%d"),
+        help="Reference date YYYY-MM-DD (default today UTC).",
+    )
+    parser.add_argument("--window-days", type=int, default=21)
+    parser.add_argument("--min-score", type=int, default=35)
+    parser.add_argument("--max-items", type=int, default=15)
+    parser.add_argument("--per-angle-cap", type=int, default=6)
+    parser.add_argument("--shortlist-cap", type=int, default=25)
+    parser.add_argument("--no-dinum", action="store_true", help="Disable live DINUM lookups.")
+    parser.add_argument(
+        "--no-be-pdf-scan",
+        action="store_true",
+        help="Disable native inspection PDF BE_COMMAND_REQUIRED scans.",
+    )
+    parser.add_argument(
+        "--seed-state-only",
+        action="store_true",
+        help="Bootstrap state file with historical URLs without emitting backlog items.",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI entrypoint for ``founder_event_digest.py``."""
+    args = build_arg_parser().parse_args(argv)
+    run_dt = _parse_iso_date(args.run_date)
+    if run_dt is None:
+        raise DigestError(f"Invalid --run-date (expected YYYY-MM-DD): {args.run_date!r}")
+
+    candidates = load_candidates(args.input)
+    config = DigestConfig(
+        run_date=run_dt,
+        window_days=args.window_days,
+        min_score=args.min_score,
+        max_items=args.max_items,
+        shortlist_enrichment_cap=args.shortlist_cap,
+        per_angle_cap=args.per_angle_cap,
+        enable_dinum_enrichment=not args.no_dinum,
+        enable_be_pdf_scan=not args.no_be_pdf_scan,
+        seed_state_only=args.seed_state_only,
+    )
+    digest = build_weekly_digest(
+        candidates=candidates,
+        state_path=args.state_file,
+        pdf_cache_dir=args.pdf_cache_dir,
+        config=config,
+    )
+    md_path, json_path = write_digest_outputs(digest, args.out_dir)
+    print(
+        json.dumps(
+            {
+                "run_date": digest.run_date,
+                "selected_count": len(digest.selected_items),
+                "angle_counts": digest.angle_counts,
+                "markdown_path": str(md_path),
+                "json_path": str(json_path),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

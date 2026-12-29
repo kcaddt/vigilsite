@@ -100,6 +100,7 @@ ENFORCEMENT_KINDS: tuple[str, ...] = (
     "URGENCE",
     "CONSERVATOIRE",
 )
+DIGEST_ELIGIBLE_KINDS: frozenset[str] = frozenset({"APMD", "URGENCE", "SANCTION", "CONSERVATOIRE"})
 
 # Exact 10-enum parity with sandbox/data/datagouv/barometre_icpe_2026_categories_nc.csv.
 CATEGORY_LABELS_FR: dict[str, tuple[str, str]] = {
@@ -174,6 +175,43 @@ class CensusDocument:
         """Serialize document to a JSON-compatible dictionary."""
         data = asdict(self)
         data["rubriques"] = list(self.rubriques)
+        return data
+
+
+@dataclass(frozen=True)
+class DigestCandidate:
+    """Internal gitignored enforcement record for weekly founder outreach triage."""
+
+    site_id: str
+    regime: str
+    siret: str | None
+    siren: str | None
+    establishment_name: str | None
+    municipality: str | None
+    department_code: str
+    is_metropolitan: bool
+    is_seveso: bool
+    seveso_status: str
+    is_ied: bool
+    priorite_nationale: bool
+    rubriques: tuple[str, ...]
+    document_id: str
+    nom_fichier: str
+    type_fichier: str
+    enforcement_kind: str
+    act_type: str
+    act_date: str
+    url: str
+    georisques_date_maj: str | None
+    site_has_later_lifting: bool
+    site_has_later_sanction: bool
+    recent_inspections: tuple[tuple[str, str], ...] = ()
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize candidate to a JSON-compatible dictionary."""
+        data = asdict(self)
+        data["rubriques"] = list(self.rubriques)
+        data["recent_inspections"] = [list(pair) for pair in self.recent_inspections]
         return data
 
 
@@ -428,6 +466,193 @@ def collect_site_enforcement_docs(
     return apmds, dict(counts)
 
 
+def _extract_recent_inspections(
+    site: dict[str, Any],
+    max_items: int = 2,
+) -> tuple[tuple[str, str], ...]:
+    """Return up to ``max_items`` newest valid ``(date, url)`` DREAL inspection pairs."""
+    pairs: list[tuple[str, str]] = []
+    seen_urls: set[str] = set()
+    for entry in site.get("inspections") or []:
+        if not isinstance(entry, dict):
+            continue
+        insp_date = parse_georisques_date(entry.get("dateInspection"))
+        file_obj = entry.get("fichierInspection")
+        raw_url = (
+            str(file_obj.get("urlFichier") or "").strip() if isinstance(file_obj, dict) else ""
+        )
+        if not insp_date or not raw_url:
+            continue
+        try:
+            valid_url = validate_pdf_url(raw_url)
+        except UpstreamApiError:
+            continue
+        if valid_url in seen_urls:
+            continue
+        seen_urls.add(valid_url)
+        pairs.append((insp_date, valid_url))
+    pairs.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    return tuple(pairs[: max(0, max_items)])
+
+
+def collect_site_digest_candidates(
+    site: dict[str, Any],
+    year: int,
+    regime_hint: str = "",
+    max_recent_inspections: int = 2,
+) -> list[DigestCandidate]:
+    """Extract in-year enforcement acts eligible for the internal founder digest.
+
+    Captures ``APMD``, ``URGENCE``, ``SANCTION``, and ``CONSERVATOIRE`` acts along
+    with corporate establishment metadata and recent DREAL inspection URLs so the
+    weekly digest can scan native inspection PDFs without re-crawling Georisques.
+
+    Args:
+        site: Raw API Georisques v1 site object.
+        year: Target calendar year.
+        regime_hint: Query regime fallback (``"A"`` or ``"E"``) when absent on site.
+        max_recent_inspections: Maximum newest inspection PDF links attached per site.
+
+    Returns:
+        List of ``DigestCandidate`` records for the site.
+    """
+    site_id = str(site.get("codeAIOT") or "").strip()
+    if not site_id:
+        return []
+
+    raw_docs = site.get("documentsHorsInspection") or []
+    parsed_docs: list[tuple[dict[str, Any], str, str | None, str]] = []
+    lifting_dates: list[str] = []
+    sanction_dates: list[str] = []
+
+    for doc in raw_docs:
+        if not isinstance(doc, dict):
+            continue
+        raw_url = str(doc.get("urlFichier") or "").strip()
+        if not raw_url:
+            continue
+        try:
+            url = validate_pdf_url(raw_url)
+        except UpstreamApiError:
+            continue
+        doc_type = str(doc.get("typeFichier") or "")
+        filename = str(doc.get("nomFichier") or "")
+        kind = classify_enforcement_kind(doc_type, filename)
+        act_date = parse_georisques_date(doc.get("dateFichier"))
+        if kind == "LEVEE" and act_date:
+            lifting_dates.append(act_date)
+        elif kind == "SANCTION" and act_date:
+            sanction_dates.append(act_date)
+        parsed_docs.append((doc, kind, act_date, url))
+
+    siret = _valid_siret(site.get("siret"))
+    siren = siret[:9] if siret else None
+    dept_code, is_metro = extract_department_code(site)
+    is_seveso, seveso_status = _normalize_seveso(site.get("statutSeveso"))
+    regime_norm = _normalize_regime(str(site.get("regime") or "")) or (
+        "AUTORISATION" if regime_hint.upper() == "A" else "ENREGISTREMENT"
+    )
+    rubriques = _extract_rubrique_codes(site)
+    date_maj = parse_georisques_date(site.get("date_maj"))
+    est_name = str(site.get("raisonSociale") or "").strip() or None
+    municipality = str(site.get("commune") or "").strip() or None
+    recent_inspections = _extract_recent_inspections(site, max_items=max_recent_inspections)
+
+    candidates: list[DigestCandidate] = []
+    for doc, kind, act_date, url in parsed_docs:
+        if (
+            kind not in DIGEST_ELIGIBLE_KINDS
+            or not act_date
+            or not is_in_calendar_year(act_date, year)
+        ):
+            continue
+        doc_type = str(doc.get("typeFichier") or "")
+        filename = str(doc.get("nomFichier") or "")
+        raw_ident = str(doc.get("identifiantFichier") or "").strip()
+        doc_id = raw_ident or f"url-{hashlib.sha256(url.encode('utf-8')).hexdigest()[:12]}"
+        has_lifting = any(ld >= act_date for ld in lifting_dates)
+        has_sanction = any(sd >= act_date for sd in sanction_dates)
+        candidates.append(
+            DigestCandidate(
+                site_id=site_id,
+                regime=regime_norm,
+                siret=siret,
+                siren=siren,
+                establishment_name=est_name,
+                municipality=municipality,
+                department_code=dept_code,
+                is_metropolitan=is_metro,
+                is_seveso=is_seveso,
+                seveso_status=seveso_status,
+                is_ied=bool(site.get("ied")),
+                priorite_nationale=bool(site.get("prioriteNationale")),
+                rubriques=rubriques,
+                document_id=doc_id,
+                nom_fichier=filename,
+                type_fichier=doc_type,
+                enforcement_kind=kind,
+                act_type=classify_act_type(doc_type, filename),
+                act_date=act_date,
+                url=url,
+                georisques_date_maj=date_maj,
+                site_has_later_lifting=has_lifting,
+                site_has_later_sanction=has_sanction,
+                recent_inspections=recent_inspections,
+            )
+        )
+    return candidates
+
+
+def deduplicate_digest_candidates(docs: Iterable[DigestCandidate]) -> list[DigestCandidate]:
+    """Deduplicate digest candidates by ``(site_id, url)`` preserving first occurrence."""
+    seen: set[tuple[str, str]] = set()
+    unique: list[DigestCandidate] = []
+    for doc in docs:
+        key = (doc.site_id, doc.url)
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(doc)
+    return sorted(unique, key=lambda d: (d.act_date, d.site_id, d.url))
+
+
+def _digest_candidate_from_dict(raw: dict[str, Any]) -> DigestCandidate:
+    """Reconstruct a ``DigestCandidate`` from sidecar or legacy manifest JSONL rows."""
+    raw_insp = raw.get("recent_inspections") or []
+    insp_pairs: list[tuple[str, str]] = []
+    for pair in raw_insp:
+        if isinstance(pair, (list, tuple)) and len(pair) == 2:
+            insp_pairs.append((str(pair[0]), str(pair[1])))
+    est_raw = raw.get("establishment_name")
+    mun_raw = raw.get("municipality")
+    return DigestCandidate(
+        site_id=str(raw["site_id"]),
+        regime=str(raw["regime"]),
+        siret=raw.get("siret"),
+        siren=raw.get("siren"),
+        establishment_name=str(est_raw).strip() if est_raw else None,
+        municipality=str(mun_raw).strip() if mun_raw else None,
+        department_code=str(raw["department_code"]),
+        is_metropolitan=bool(raw["is_metropolitan"]),
+        is_seveso=bool(raw["is_seveso"]),
+        seveso_status=str(raw["seveso_status"]),
+        is_ied=bool(raw["is_ied"]),
+        priorite_nationale=bool(raw["priorite_nationale"]),
+        rubriques=tuple(str(r) for r in raw.get("rubriques") or []),
+        document_id=str(raw["document_id"]),
+        nom_fichier=str(raw["nom_fichier"]),
+        type_fichier=str(raw["type_fichier"]),
+        enforcement_kind=str(raw["enforcement_kind"]),
+        act_type=str(raw["act_type"]),
+        act_date=str(raw["act_date"]),
+        url=str(raw["url"]),
+        georisques_date_maj=raw.get("georisques_date_maj"),
+        site_has_later_lifting=bool(raw.get("site_has_later_lifting", False)),
+        site_has_later_sanction=bool(raw.get("site_has_later_sanction", False)),
+        recent_inspections=tuple(insp_pairs),
+    )
+
+
 def deduplicate_documents(docs: Iterable[CensusDocument]) -> list[CensusDocument]:
     """Deduplicate census documents by ``(site_id, url)`` preserving first occurrence."""
     seen: set[tuple[str, str]] = set()
@@ -593,6 +818,7 @@ def run_dry_run(
     snapshot_date: str | None = None,
     max_page_retries: int = 3,
     retry_sleep_s: float = 1.5,
+    emit_digest_candidates: bool = False,
 ) -> DryRunSummary:
     """Crawl API Georisques v1 metadata, checkpointing progress, without downloading PDFs.
 
@@ -615,6 +841,7 @@ def run_dry_run(
     data_dir.mkdir(parents=True, exist_ok=True)
     state_path = data_dir / "crawl_state.json"
     manifest_path = data_dir / "manifest.jsonl"
+    digest_path = data_dir / "digest_candidates.jsonl"
     summary_path = data_dir / "dry_run_summary.json"
     fetcher = fetch_json or _http_get_json
     known_cached = cached_urls or set()
@@ -638,6 +865,11 @@ def run_dry_run(
     seen_sites: set[str] = set(state.get("seen_site_ids") or [])
     enforcement_counts: Counter[str] = Counter(state.get("enforcement_counts") or {})
     collected: list[CensusDocument] = [_doc_from_dict(r) for r in _read_jsonl(manifest_path)]
+    digest_collected: list[DigestCandidate] = (
+        [_digest_candidate_from_dict(r) for r in _read_jsonl(digest_path)]
+        if emit_digest_candidates
+        else []
+    )
     last_req_ts = 0.0
 
     def _save_checkpoint() -> None:
@@ -645,6 +877,11 @@ def run_dry_run(
         state["enforcement_counts"] = dict(enforcement_counts)
         _write_json_atomic(state_path, state)
         _write_jsonl(manifest_path, (d.to_dict() for d in deduplicate_documents(collected)))
+        if emit_digest_candidates:
+            _write_jsonl(
+                digest_path,
+                (d.to_dict() for d in deduplicate_digest_candidates(digest_collected)),
+            )
 
     for regime in regimes:
         done_pages: set[int] = set(state.setdefault("completed_pages", {}).setdefault(regime, []))
@@ -686,6 +923,10 @@ def run_dry_run(
                     )
                     collected.extend(apmds)
                     enforcement_counts.update(site_counts)
+                    if emit_digest_candidates:
+                        digest_collected.extend(
+                            collect_site_digest_candidates(site, year=year, regime_hint=regime)
+                        )
                 done_pages.add(page)
                 state["completed_pages"][regime] = sorted(done_pages)
                 pages_since_save += 1
@@ -701,6 +942,11 @@ def run_dry_run(
 
     deduped = deduplicate_documents(collected)
     _write_jsonl(manifest_path, (d.to_dict() for d in deduped))
+    if emit_digest_candidates:
+        _write_jsonl(
+            digest_path,
+            (d.to_dict() for d in deduplicate_digest_candidates(digest_collected)),
+        )
     apmd_cached = sum(1 for d in deduped if d.url in known_cached)
     net_new, od_usd, batch_usd = estimate_ocr_cost(len(deduped), apmd_cached)
 
@@ -748,7 +994,12 @@ def _fetch_arretify_html_ids(code_aiot: str, token: str, timeout: float = 15.0) 
     except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
         raise UpstreamApiError(f"API v2 Arretify check failed for {code_aiot}") from exc
 
-    items = payload.get("data", payload) if isinstance(payload, dict) else payload
+    # API Georisques v2 returns Spring Data pagination under "content".
+    items = (
+        payload.get("content", payload.get("data", payload))
+        if isinstance(payload, dict)
+        else payload
+    )
     if not isinstance(items, list):
         return set()
     ids: set[str] = set()
@@ -1501,6 +1752,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--max-cost-usd", type=float, default=40.0, help="Hard USD cap for extract."
     )
     parser.add_argument("--check-arretify-v2", action="store_true")
+    parser.add_argument(
+        "--emit-digest-candidates",
+        action="store_true",
+        help="Also write gitignored digest_candidates.jsonl during --dry-run.",
+    )
     parser.add_argument("--model", default=DEFAULT_GEMINI_MODEL)
     parser.add_argument("--endpoint", default=DEFAULT_GEMINI_ENDPOINT)
     parser.add_argument("--thinking-budget", type=int, default=DEFAULT_THINKING_BUDGET)
@@ -1520,6 +1776,7 @@ def main(argv: list[str] | None = None) -> int:
             page_size=args.page_size,
             max_pages=args.max_pages,
             cached_urls=set(sample_cache.keys()),
+            emit_digest_candidates=args.emit_digest_candidates,
         )
         print(json.dumps(summary.to_dict(), ensure_ascii=False, indent=2))
         return 0

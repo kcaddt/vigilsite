@@ -85,3 +85,12 @@ Isolated from live production (`sample/sandbox/**` remains untouched until `app.
 1. **Passwordless Magic-Link Auth:** `256-bit` CSPRNG token stored as SHA-256 hash (`15 min` TTL, read-only `GET /auth/verify` anti-Safe-Links, atomic single-use `POST /auth/verify`) issuing `__Host-session` (`HttpOnly; Secure; SameSite=Lax`) cookie + same-origin & cryptographic CSRF protection on every state-changing `POST`.
 2. **Strict Tenant Isolation (`workspace_id`):** Client SIRET watchlists (insured portfolios, M&A targets) are commercially confidential; attach watchlists and subscriptions strictly to `workspaces` (`workspace_members`), never auto-join by email domain, immediately revoke sessions on member removal or suspension, enforce server-side `session.workspace_id == watchlist.workspace_id` on every read/write, and structurally exclude tenant SIRET lists from `/admin`.
 3. **Zero User-Triggered OCR:** All UI searches, batch CSV previews, and API calls read strictly from the pre-indexed SQLite FTS5 catalog; no user or bot can trigger Vertex/Gemini OCR calls.
+
+---
+
+## 4. Internal Weekly Founder Event-Driven Outbound Digest (`discovery/founder_event_digest.py`)
+
+Strictly internal founder GTM triage tooling (outputs confined to gitignored `data/founder_digest/`, never exposed on `vigilsite.com` or `app.vigilsite.com`, zero automated prospect emailing, zero Vertex/Gemini OCR spend):
+
+- **Zero-Extra-Crawl Census Sidecar:** Passing `--emit-digest-candidates` to [`sample/census_2026.py`](../sample/census_2026.py) `--dry-run` writes gitignored `digest_candidates.jsonl` (`APMD`, `URGENCE`, `SANCTION`, `CONSERVATOIRE` + up to 2 newest DREAL inspection PDF URLs + corporate establishment metadata) alongside the strictly anonymized public census outputs.
+- **Triage & Hygiene Pipeline (`PYTHONPATH=sample uv run python discovery/founder_event_digest.py`):** Enforces a rolling 21-day freshness window (`act_date`), idempotent `digest_state.json` URL deduplication (`--seed-state-only` cold-start bootstrap), low-WTP mono-site noise exclusions (`21xx`, `251x`, `2712`), bounded DINUM corporate enrichment (`<= 25` calls/run, cached `30d`, hard-excluding `nature_juridique == "1000"` EIs and `7xxx` public entities), zero-OCR native-PDF `BE_COMMAND_REQUIRED` regex detection on DREAL inspections (skipping scanned/corrupted-CMap PDFs and rejecting solvent/OTNOC false positives), deterministic scoring across 4 outbound angles (`max_items = 15`, `per_angle_cap = 6`), and fail-closed Zero-PII output assertions.

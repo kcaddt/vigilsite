@@ -632,3 +632,165 @@ class TestAggregationAndTidyExports:
         assert sum(int(r["nc_count"]) for r in agg["categories_nc"]) == 1
         other_row = next(r for r in agg["categories_nc"] if r["category_code"] == "OTHER")
         assert other_row["nc_count"] == 1
+
+
+class TestDigestSidecarAndArretifyV2Fix:
+    """Verify opt-in digest candidate capture and API v2 Spring content pagination."""
+
+    def test_collect_site_digest_candidates_captures_urgence_sanction_and_inspections(self) -> None:
+        from census_2026 import collect_site_digest_candidates
+
+        site = _make_site(
+            code_aiot="0009998888",
+            siret="54201442800149",
+            ied=True,
+            rubriques=["1510", "2921"],
+            docs=[
+                {
+                    "identifiantFichier": "u1",
+                    "nomFichier": "20260910_urgence.pdf",
+                    "typeFichier": "AP mesures d'urgence",
+                    "dateFichier": "2026-09-10",
+                    "urlFichier": "https://georisques.gouv.fr/webappReport/ws/installations/document/u1",
+                },
+                {
+                    "identifiantFichier": "l1",
+                    "nomFichier": "20260912_levee.pdf",
+                    "typeFichier": "AP levée de mise en demeure",
+                    "dateFichier": "2026-09-12",
+                    "urlFichier": "https://georisques.gouv.fr/webappReport/ws/installations/document/l1",
+                },
+                {
+                    "identifiantFichier": "s1",
+                    "nomFichier": "20260915_amende.pdf",
+                    "typeFichier": "AP amende administrative",
+                    "dateFichier": "2026-09-15",
+                    "urlFichier": "https://georisques.gouv.fr/webappReport/ws/installations/document/s1",
+                },
+            ],
+        )
+        site["raisonSociale"] = "ACME LOGISTIQUE SAS"
+        site["commune"] = "Meaux"
+        site["inspections"] = [
+            {
+                "dateInspection": "2024-05-01",
+                "fichierInspection": {
+                    "urlFichier": "https://georisques.gouv.fr/webappReport/ws/installations/inspection/old"
+                },
+            },
+            {
+                "dateInspection": "2026-09-01",
+                "fichierInspection": {
+                    "urlFichier": "https://georisques.gouv.fr/webappReport/ws/installations/inspection/new1"
+                },
+            },
+            {
+                "dateInspection": "2026-03-15",
+                "fichierInspection": {
+                    "urlFichier": "https://georisques.gouv.fr/webappReport/ws/installations/inspection/new2"
+                },
+            },
+        ]
+
+        candidates = collect_site_digest_candidates(site, year=2026)
+        assert [c.enforcement_kind for c in candidates] == ["URGENCE", "SANCTION"]
+        assert candidates[0].establishment_name == "ACME LOGISTIQUE SAS"
+        assert candidates[0].municipality == "Meaux"
+        # Keeps at most 2 newest inspections sorted descending.
+        assert candidates[0].recent_inspections == (
+            (
+                "2026-09-01",
+                "https://georisques.gouv.fr/webappReport/ws/installations/inspection/new1",
+            ),
+            (
+                "2026-03-15",
+                "https://georisques.gouv.fr/webappReport/ws/installations/inspection/new2",
+            ),
+        )
+
+    def test_run_dry_run_emit_digest_candidates_keeps_manifest_apmd_only(
+        self, tmp_path: Path
+    ) -> None:
+        site = _make_site(
+            code_aiot="0001112223",
+            docs=[
+                {
+                    "identifiantFichier": "apmd1",
+                    "nomFichier": "apmd.pdf",
+                    "typeFichier": "AP mise en demeure",
+                    "dateFichier": "2026-06-01",
+                    "urlFichier": "https://georisques.gouv.fr/webappReport/ws/installations/document/a1",
+                },
+                {
+                    "identifiantFichier": "urg1",
+                    "nomFichier": "urgence.pdf",
+                    "typeFichier": "AP mesures d'urgence",
+                    "dateFichier": "2026-06-05",
+                    "urlFichier": "https://georisques.gouv.fr/webappReport/ws/installations/document/u1",
+                },
+            ],
+        )
+        site["raisonSociale"] = "ACME SAS"
+
+        def fake_fetch(_url: str) -> dict[str, Any]:
+            return {"total_pages": 1, "data": [site]}
+
+        # Default (emit_digest_candidates=False) must NOT create digest_candidates.jsonl.
+        dir_default = tmp_path / "default"
+        run_dry_run(
+            year=2026,
+            data_dir=dir_default,
+            regimes=("A",),
+            min_interval_s=0.0,
+            fetch_json=fake_fetch,
+        )
+        assert not (dir_default / "digest_candidates.jsonl").exists()
+
+        # Opt-in emit_digest_candidates=True writes both APMD and URGENCE to sidecar,
+        # while manifest.jsonl remains strictly APMD-only.
+        dir_optin = tmp_path / "optin"
+        run_dry_run(
+            year=2026,
+            data_dir=dir_optin,
+            regimes=("A",),
+            min_interval_s=0.0,
+            fetch_json=fake_fetch,
+            emit_digest_candidates=True,
+        )
+        manifest_rows = [
+            json.loads(line)
+            for line in (dir_optin / "manifest.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        sidecar_rows = [
+            json.loads(line)
+            for line in (dir_optin / "digest_candidates.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()
+            if line.strip()
+        ]
+        assert [r["enforcement_kind"] for r in manifest_rows] == ["APMD"]
+        assert {r["enforcement_kind"] for r in sidecar_rows} == {"APMD", "URGENCE"}
+
+    def test_fetch_arretify_html_ids_parses_spring_content_pagination(self) -> None:
+        from census_2026 import _fetch_arretify_html_ids
+
+        class _FakeResp:
+            def __enter__(self) -> _FakeResp:
+                return self
+
+            def __exit__(self, *_a: Any) -> None:
+                return None
+
+            def read(self) -> bytes:
+                return json.dumps(
+                    {
+                        "totalElements": 1,
+                        "content": [{"identifiantFichier": "8ac510ca61d7524b0161d75dd1360007"}],
+                    }
+                ).encode("utf-8")
+
+        bearer_fixture = "unit-test-bearer"
+        with patch("census_2026.urllib.request.urlopen", return_value=_FakeResp()):
+            ids = _fetch_arretify_html_ids("0003201386", bearer_fixture)
+        assert ids == {"8ac510ca61d7524b0161d75dd1360007"}
