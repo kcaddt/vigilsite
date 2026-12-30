@@ -923,6 +923,10 @@ def test_diagnostic_icpe_page_enforces_strict_csp_deeplink_and_faq_parity() -> N
     assert 'class="diag-intro-context"' in html
     assert "Évaluez l'exposition ICPE de votre portefeuille" in normalized
     assert "Un bilan en moins d'une minute" in normalized
+    assert '<span class="diag-step-pill-num">2</span> Analyse</button>' in re.sub(
+        r"\s+", " ", html
+    ).replace(" </button>", "</button>")
+    assert "Analyse 56 886 sites" not in normalized
     assert "Siège ou établissement" in normalized
     assert "Vue d'ensemble immédiate" in normalized
     assert "0 octet stocké" not in normalized
