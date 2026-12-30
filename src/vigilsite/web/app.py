@@ -60,6 +60,7 @@ from vigilsite.services.email_sender import (
     MemoryEmailSender,
     ResendEmailSender,
 )
+from vigilsite.services.telemetry_service import TelemetryService
 from vigilsite.web import (
     routes_admin,
     routes_auth,
@@ -718,6 +719,7 @@ def create_app(
         resolved_rate_limiter,
     )
     admin_service = AdminService(resolved_tenant_repo, resolved_settings)
+    telemetry_service = TelemetryService(resolved_tenant_repo)
 
     services = AppServices(
         settings=resolved_settings,
@@ -731,6 +733,7 @@ def create_app(
         csv_import_service=None,
         digest_service=None,
         admin_service=admin_service,
+        telemetry_service=telemetry_service,
         templates=templates,
         owns_catalog_repo=False,
         pdf_storage_client=pdf_storage_client,

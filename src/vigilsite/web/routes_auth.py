@@ -176,6 +176,11 @@ async def get_connexion(
         auth_source=clean_source,
         auth_next=clean_next,
     )
+    services.telemetry_service.record(
+        event_name="auth_login_viewed",
+        route_template="/connexion",
+        source=clean_source or None,
+    )
     return _render_auth(
         request,
         ctx,
@@ -210,6 +215,12 @@ async def post_connexion(
         )
     except BlockedEmailDomainError as exc:
         if exc.kind == "restricted":
+            services.telemetry_service.record(
+                event_name="auth_blocked_freemail",
+                route_template="/connexion",
+                source=clean_source or None,
+                reason="restricted",
+            )
             return _render_auth(
                 request,
                 _auth_context(
@@ -237,6 +248,12 @@ async def post_connexion(
                 "Les adresses personnelles grand public ne sont pas acceptées. "
                 "Utilisez votre adresse professionnelle."
             )
+        services.telemetry_service.record(
+            event_name="auth_blocked_freemail",
+            route_template="/connexion",
+            source=clean_source or None,
+            reason="disposable" if exc.kind == "disposable" else "freemail",
+        )
         return _render_auth(
             request,
             _auth_context(
@@ -252,6 +269,12 @@ async def post_connexion(
             set_csrf_token=csrf_to_set,
         )
     except DomainWorkspaceCapError as exc:
+        services.telemetry_service.record(
+            event_name="auth_domain_cap_hit",
+            route_template="/connexion",
+            source=clean_source or None,
+            reason="domain_cap",
+        )
         return _render_auth(
             request,
             _auth_context(
@@ -332,6 +355,11 @@ async def post_connexion(
             set_csrf_token=csrf_to_set,
         )
 
+    services.telemetry_service.record(
+        event_name="auth_magic_requested",
+        route_template="/connexion",
+        source=clean_source or None,
+    )
     return _render_auth(
         request,
         _auth_context(
@@ -445,6 +473,10 @@ async def post_independent_access_request(
             set_csrf_token=anon_token if must_set else None,
         )
 
+    services.telemetry_service.record(
+        event_name="indep_access_requested",
+        route_template="/connexion/demande-independant",
+    )
     if wants_json:
         return JSONResponse({"ok": True, "message": success_msg})
     return RedirectResponse(url="/connexion?notice=indep_req_ok", status_code=303)
@@ -523,6 +555,11 @@ async def post_auth_verify(
         )
     except BlockedEmailDomainError as exc:
         if exc.kind == "restricted":
+            services.telemetry_service.record(
+                event_name="auth_blocked_freemail",
+                route_template="/auth/verify",
+                reason="restricted",
+            )
             return _render_auth(
                 request,
                 _auth_context(
@@ -573,6 +610,14 @@ async def post_auth_verify(
             set_csrf_token=csrf_to_set,
         )
 
+    services.telemetry_service.record(
+        event_name="auth_login_succeeded",
+        route_template="/auth/verify",
+        workspace_id=auth_ctx.workspace.workspace_id,
+        tier=auth_ctx.workspace.tier,
+        is_founder=auth_ctx.is_founder_admin,
+        source=auth_ctx.login_source,
+    )
     redirect_target = "/diagnostic" if auth_ctx.post_login_action == "diagnostic" else "/"
     response = RedirectResponse(url=redirect_target, status_code=303)
     set_session_cookie(response, raw_session_id, services.settings)

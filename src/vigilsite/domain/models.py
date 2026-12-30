@@ -28,8 +28,79 @@ PDF_GCS_OBJECT_PATTERN: Final[re.Pattern[str]] = re.compile(
 SIRET_PATTERN: Final[re.Pattern[str]] = re.compile(r"^\d{14}$")
 SIREN_PATTERN: Final[re.Pattern[str]] = re.compile(r"^\d{9}$")
 DIAGNOSTIC_RUN_ID_PATTERN: Final[re.Pattern[str]] = re.compile(r"^diag_[0-9a-f]{16}$")
+PRODUCT_EVENT_ID_PATTERN: Final[re.Pattern[str]] = re.compile(r"^evt_[0-9a-f]{16}$")
 AUTH_SOURCE_PATTERN: Final[re.Pattern[str]] = re.compile(r"^[a-z0-9_-]{1,48}$")
 ALLOWED_AUTH_NEXT_ACTIONS: Final[frozenset[str]] = frozenset({"diagnostic"})
+
+ProductEventName = Literal[
+    "auth_login_viewed",
+    "auth_magic_requested",
+    "auth_blocked_freemail",
+    "auth_domain_cap_hit",
+    "auth_login_succeeded",
+    "indep_access_requested",
+    "catalog_searched",
+    "site_added",
+    "site_removed",
+    "dossier_viewed",
+    "pdf_opened",
+    "csv_exported",
+    "diagnostic_completed",
+    "digest_settings_updated",
+    "extension_viewed",
+    "connectors_viewed",
+    "upgrade_request_submitted",
+    "quota_limit_hit",
+    "swap_cap_hit",
+]
+ProductRouteTemplate = Literal[
+    "/connexion",
+    "/connexion/demande-independant",
+    "/auth/verify",
+    "/",
+    "/api/catalog/search",
+    "/watchlist/add",
+    "/api/watchlist/add-batch",
+    "/watchlist/remove",
+    "/dossier/{site_id}",
+    "/dossier/{site_id}/pdf/{doc_id}",
+    "/echeances",
+    "/exports/sites.csv",
+    "/exports/echeances.csv",
+    "/diagnostic",
+    "/api/csv/diagnostic",
+    "/api/csv/confirm",
+    "/alertes",
+    "/connecteurs",
+    "/offres",
+    "/membres",
+]
+ProductEventReason = Literal[
+    "quota",
+    "swap_cap",
+    "csv_batch",
+    "daily_digest",
+    "daily_alerts",
+    "connectors",
+    "members",
+    "domain_cap",
+    "oem",
+    "sites",
+    "deadlines",
+    "single",
+    "batch",
+    "typo_grace",
+    "weekly",
+    "daily",
+    "paused",
+    "api",
+    "team",
+    "pilot_60d",
+    "disposable",
+    "freemail",
+    "restricted",
+]
+CountBucket = Literal["0", "1", "2_5", "6_25", "26_100", "101_plus"]
 
 WorkspaceStatus = Literal["active", "suspended"]
 DigestFrequency = Literal["weekly", "daily"]
@@ -76,6 +147,14 @@ def _validate_diagnostic_run_id(value: str) -> str:
     """Validate safe diagnostic run identifier format."""
     if not DIAGNOSTIC_RUN_ID_PATTERN.fullmatch(value):
         msg = "run_id must match ^diag_[0-9a-f]{16}$."
+        raise ValueError(msg)
+    return value
+
+
+def _validate_product_event_id(value: str) -> str:
+    """Validate safe first-party product telemetry event identifier format."""
+    if not PRODUCT_EVENT_ID_PATTERN.fullmatch(value):
+        msg = "event_id must match ^evt_[0-9a-f]{16}$."
         raise ValueError(msg)
     return value
 
@@ -404,6 +483,7 @@ class AuthenticatedContext(BaseModel):
     session: SessionRecord
     is_founder_admin: bool = False
     post_login_action: AuthNextAction | None = None
+    login_source: AuthSourceStr = None
 
 
 # ---------------------------------------------------------------------------
@@ -709,3 +789,27 @@ class DiagnosticRunRecord(BaseModel):
                 )
                 raise ValueError(msg)
         return self
+
+
+class ProductEvent(BaseModel):
+    """Strictly sanitized server-side product telemetry event (zero SIRET/PII).
+
+    Forbids arbitrary fields (``extra="forbid"``) and locks ``event_name``,
+    ``route_template``, ``reason``, and ``count_bucket`` to closed allowlists so
+    client SIRETs, ``site_id`` values, search strings, filenames, and emails
+    can never be persisted in telemetry storage.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    event_id: Annotated[str, AfterValidator(_validate_product_event_id)]
+    event_name: ProductEventName
+    route_template: ProductRouteTemplate
+    workspace_id: str | None = Field(default=None, min_length=1, max_length=128)
+    tier: TierCode | Literal["anon"] = "anon"
+    is_founder: bool = False
+    source: AuthSourceStr = None
+    reason: ProductEventReason | None = None
+    count_bucket: CountBucket | None = None
+    created_at: UtcDateTime
+    expires_at: UtcDateTime

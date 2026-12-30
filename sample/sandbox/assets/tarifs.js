@@ -10,6 +10,26 @@
 
 const CONTACT_EMAIL = "lucien@vigilsite.com";
 const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
+
+/**
+ * Emit a cookieless Umami custom event when loaded (closed enum values only; zero PII/SIRET).
+ * @param {string} eventName
+ * @param {Record<string, string>} [props]
+ */
+function trackEvent(eventName, props) {
+  if (typeof window === "undefined" || !window.umami || typeof window.umami.track !== "function") {
+    return;
+  }
+  try {
+    if (props && Object.keys(props).length > 0) {
+      window.umami.track(eventName, props);
+    } else {
+      window.umami.track(eventName);
+    }
+  } catch {
+    // Non-blocking analytics guard.
+  }
+}
 // Public Web3Forms form identifier (client-side safe, bound server-side to lucien@vigilsite.com).
 const WEB3FORMS_ACCESS_KEY = "be99c3fb-d6d0-4349-86a9-faa4eb5f2aa5";
 
@@ -306,6 +326,7 @@ async function handleQuoteSubmit(event) {
     return;
   }
 
+  const tierCode = tierSelect ? tierSelect.value || "portfolio_100" : "portfolio_100";
   const tierLabel = tierSelect ? tierSelect.options[tierSelect.selectedIndex]?.textContent || "" : "";
   const engLabel = engSelect ? engSelect.options[engSelect.selectedIndex]?.textContent || "" : "";
   const volLabel = volSelect ? volSelect.options[volSelect.selectedIndex]?.textContent || "" : "";
@@ -354,6 +375,7 @@ async function handleQuoteSubmit(event) {
     if (formEl) {
       formEl.reset();
     }
+    trackEvent("pricing_quote_submitted", { tier: tierCode, period: state.billingMode });
     renderBillingMode(false);
     setFeedback(
       "Merci, votre demande de devis a bien été transmise. Nous revenons vers vous sous 24 h ouvrées."
@@ -432,7 +454,11 @@ function init() {
   const billingBtns = Array.from(document.querySelectorAll("[data-billing]"));
   billingBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      state.billingMode = btn.getAttribute("data-billing") || "annual";
+      const nextPeriod = btn.getAttribute("data-billing") || "annual";
+      if (state.billingMode !== nextPeriod) {
+        trackEvent("pricing_billing_toggle", { period: nextPeriod });
+      }
+      state.billingMode = nextPeriod;
       renderBillingMode(true);
     });
   });
@@ -461,7 +487,9 @@ function init() {
 
   document.querySelectorAll("[data-select-tier]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      selectTier(btn.getAttribute("data-select-tier") || "portfolio_100", true);
+      const tierCode = btn.getAttribute("data-select-tier") || "portfolio_100";
+      trackEvent("pricing_tier_select", { tier: tierCode });
+      selectTier(tierCode, true);
     });
   });
 

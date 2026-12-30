@@ -32,6 +32,11 @@ from vigilsite.domain.tiers import TIER_ORDER, TIER_SPECS
 from vigilsite.services.admin_service import AdminOverview, AdminWorkspaceSummary
 from vigilsite.services.digest_service import DigestPreview, DigestSettingsView
 from vigilsite.services.portfolio_service import PortfolioKpis, PortfolioView, SwapStatus
+from vigilsite.services.telemetry_service import (
+    EventCountRow,
+    FunnelStep,
+    UsageSummary,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES_DIR = REPO_ROOT / "src" / "vigilsite" / "web" / "templates"
@@ -52,6 +57,7 @@ EXPECTED_TEMPLATES = (
     "admin/overview.html",
     "admin/requests.html",
     "admin/workspaces.html",
+    "admin/usage.html",
 )
 
 EXTERNAL_CDN_PATTERNS = (
@@ -376,6 +382,31 @@ def _sample_context(*, is_paid: bool = False, xss: bool = False) -> dict[str, ob
         recent_workspaces=(ws_summary,),
     )
     catalog_meta = CatalogMeta(synced_at=now, synced_at_raw="27/12/2026", source_count=250)
+    usage_summary = UsageSummary(
+        window_days=30,
+        include_founder=False,
+        total_events=12,
+        successful_logins=3,
+        active_workspaces=2,
+        core_actions=6,
+        conversion_signals=2,
+        freemail_blocks=1,
+        quota_hits=1,
+        swap_cap_hits=0,
+        founder_events_excluded=4,
+        funnel_steps=(
+            FunnelStep(key="logged_in", label="Connectés", workspaces_count=2, share_pct=100),
+            FunnelStep(
+                key="site_added",
+                label="1er SIRET ajouté",
+                workspaces_count=2,
+                share_pct=100,
+            ),
+        ),
+        top_events=(EventCountRow(key="dossier_viewed", label="Fiche DREAL consultée", count=4),),
+        top_sources=(EventCountRow(key="home_hero", label="home_hero", count=2),),
+        top_reasons=(EventCountRow(key="quota", label="quota", count=1),),
+    )
 
     return {
         "ctx": ctx,
@@ -411,6 +442,9 @@ def _sample_context(*, is_paid: bool = False, xss: bool = False) -> dict[str, ob
         "context_reason": "quota",
         "recommended_tier": "portfolio",
         "overview": overview,
+        "usage_summary": usage_summary,
+        "days": 30,
+        "include_founder": False,
         "requests": [req],
         "type_filter": "ALL",
         "workspaces": [ws_summary],
@@ -549,6 +583,7 @@ def test_portal_css_has_zero_external_cdns_or_imports() -> None:
         ("admin/overview.html", {}),
         ("admin/requests.html", {}),
         ("admin/workspaces.html", {}),
+        ("admin/usage.html", {}),
     ],
 )
 def test_rendered_templates_escape_xss_hide_raw_pii_and_have_zero_ampersands(

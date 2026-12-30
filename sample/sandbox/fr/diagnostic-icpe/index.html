@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none';"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://cloud.umami.is; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com https://cloud.umami.is https://gateway.umami.is https://api-gateway.umami.dev; object-src 'none'; base-uri 'none'; form-action 'none';"
     />
     <meta
       name="description"
@@ -105,6 +105,13 @@
         ]
       }
     </script>
+    <script
+      defer
+      src="https://cloud.umami.is/script.js"
+      data-website-id="04e5e74c-c86b-47b5-b70d-4ce83862ff82"
+      data-domains="vigilsite.com"
+      data-do-not-track="true"
+    ></script>
   </head>
   <body id="top" class="seo-page">
     <a class="skip-link" href="#main-content">Aller au contenu principal</a>
@@ -152,6 +159,7 @@
           <a
             class="btn-primary topbar-cta"
             href="https://app.vigilsite.com/connexion?next=diagnostic"
+            data-umami-event="cta_platform_diagnostic"
             >Accéder à la plateforme</a
           >
         </div>
@@ -181,6 +189,7 @@
               <a
                 class="btn-diag-on-dark"
                 href="https://app.vigilsite.com/connexion?next=diagnostic"
+                data-umami-event="cta_platform_diagnostic"
                 >Lancer mon diagnostic gratuit →</a
               >
             </div>

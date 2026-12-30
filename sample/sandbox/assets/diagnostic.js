@@ -6,6 +6,21 @@
     return document.getElementById(id);
   }
 
+  function trackEvent(eventName, props) {
+    if (typeof window === "undefined" || !window.umami || typeof window.umami.track !== "function") {
+      return;
+    }
+    try {
+      if (props) {
+        window.umami.track(eventName, props);
+      } else {
+        window.umami.track(eventName);
+      }
+    } catch (_err) {
+      // Non-blocking analytics guard.
+    }
+  }
+
   var stepButtons = document.querySelectorAll("[data-anim-step]");
   var toggleBtn = $("diag-anim-toggle");
   var progressFill = $("diag-anim-progress-fill");
@@ -152,13 +167,16 @@
       btn.addEventListener("click", function () {
         animPaused = true;
         setToggleLabel(true);
-        showStep(parseInt(btn.getAttribute("data-anim-step") || "1", 10), false);
+        var stepNum = parseInt(btn.getAttribute("data-anim-step") || "1", 10);
+        trackEvent("diagnostic_anim_step", { step: String(stepNum) });
+        showStep(stepNum, false);
       });
     })(stepButtons[s]);
   }
 
   if (toggleBtn) {
     toggleBtn.addEventListener("click", function () {
+      trackEvent("diagnostic_anim_toggle");
       if (animPaused) {
         animPaused = false;
         setToggleLabel(false);

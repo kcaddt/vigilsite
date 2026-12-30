@@ -29,6 +29,7 @@ from vigilsite.services.admin_service import (
     ALLOWED_CANARY_TYPES,
     ALLOWED_WORKSPACE_STATUSES,
 )
+from vigilsite.services.telemetry_service import ALLOWED_USAGE_WINDOW_DAYS
 from vigilsite.web.dependencies import (
     get_services,
     require_csrf,
@@ -289,3 +290,49 @@ async def post_admin_update_workspace(
         return RedirectResponse(url="/admin/espaces?flash=ws_update_error", status_code=303)
 
     return RedirectResponse(url="/admin/espaces?flash=ws_updated", status_code=303)
+
+
+@router.get("/usage")
+async def get_admin_usage(
+    request: Request,
+    ctx: Annotated[AuthenticatedContext, Depends(require_founder_admin)],
+    days: Annotated[int, Query()] = 30,
+    include_founder: Annotated[str, Query()] = "0",
+    flash: Annotated[str | None, Query()] = None,
+) -> Response:
+    """Render first-party server-side product telemetry and activation funnel."""
+    if days not in ALLOWED_USAGE_WINDOW_DAYS:
+        raise ValidationError(
+            "Fenêtre d'analyse invalide (valeurs autorisées : 7, 30 ou 90 jours)."
+        )
+
+    services = get_services(request)
+    include_founder_flag = _parse_bool_flag(include_founder)
+    overview = services.admin_service.get_overview(ctx)
+    usage_summary = services.telemetry_service.get_usage_summary(
+        window_days=days,
+        include_founder=include_founder_flag,
+    )
+    catalog_meta = (
+        services.catalog_repo.get_meta() if services.catalog_repo is not None else CatalogMeta()
+    )
+    csrf_token = generate_csrf_token(ctx.session.csrf_secret, services.settings.csrf_secret)
+    flash_msg, flash_tone = resolve_flash_message(flash)
+
+    return services.templates.TemplateResponse(
+        request=request,
+        name="admin/usage.html",
+        context={
+            "ctx": ctx,
+            "csrf_token": csrf_token,
+            "active_admin_nav": "usage",
+            "page_title": "Usage produit — Administration",
+            "overview": overview,
+            "usage_summary": usage_summary,
+            "days": days,
+            "include_founder": include_founder_flag,
+            "catalog_meta": catalog_meta,
+            "flash_message": flash_msg,
+            "flash_tone": flash_tone,
+        },
+    )

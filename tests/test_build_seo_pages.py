@@ -1039,7 +1039,14 @@ def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invarian
         assert "unsafe-eval" not in html
         assert not re.search(r"\sstyle\s*=", html, flags=re.IGNORECASE)
         assert not re.search(r"\son[a-z]+\s*=", html, flags=re.IGNORECASE)
-        assert not re.search(r'<script[^>]+src="https?://', html, flags=re.IGNORECASE)
+        remote_scripts = re.findall(
+            r'<script[^>]+src="(https?://[^"]+)"', html, flags=re.IGNORECASE
+        )
+        assert remote_scripts == ["https://cloud.umami.is/script.js"]
+        assert 'data-website-id="04e5e74c-c86b-47b5-b70d-4ce83862ff82"' in html
+        assert 'data-domains="vigilsite.com"' in html
+        assert 'data-do-not-track="true"' in html
+        assert 'data-umami-event="cta_platform_seo"' in html
         assert not re.search(
             r'<link[^>]+rel="stylesheet"[^>]+href="https?://', html, flags=re.IGNORECASE
         )

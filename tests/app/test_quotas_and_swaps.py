@@ -22,6 +22,7 @@ from vigilsite.domain.models import (
     MagicTokenRecord,
     MemberSpec,
     NonConformity,
+    ProductEvent,
     SessionRecord,
     SiteDossier,
     SiteSummary,
@@ -454,6 +455,17 @@ class FakeTenantRepository:
         if run is None or run.workspace_id != workspace_id:
             raise NotFoundError("Diagnostic run not found.")
         del runs[run_id]
+
+    def append_product_event(self, event: ProductEvent) -> None:
+        return None
+
+    def list_product_events_since(
+        self, *, since: datetime, limit: int = 5000
+    ) -> list[ProductEvent]:
+        return []
+
+    def delete_workspace_product_events(self, workspace_id: str) -> int:
+        return 0
 
     def claim_digest_delivery(
         self,

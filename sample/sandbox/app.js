@@ -9,6 +9,26 @@
 
 const CONTACT_EMAIL = "lucien@vigilsite.com";
 const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
+
+/**
+ * Emit a cookieless Umami custom event when loaded (closed enum values only; zero PII/SIRET).
+ * @param {string} eventName
+ * @param {Record<string, string>} [props]
+ */
+function trackEvent(eventName, props) {
+  if (typeof window === "undefined" || !window.umami || typeof window.umami.track !== "function") {
+    return;
+  }
+  try {
+    if (props && Object.keys(props).length > 0) {
+      window.umami.track(eventName, props);
+    } else {
+      window.umami.track(eventName);
+    }
+  } catch {
+    // Non-blocking analytics guard.
+  }
+}
 // Public Web3Forms form identifier (client-side safe, bound server-side to lucien@vigilsite.com).
 const WEB3FORMS_ACCESS_KEY = "be99c3fb-d6d0-4349-86a9-faa4eb5f2aa5";
 const DATA_URL = "./data/sample_250.json";
@@ -1227,6 +1247,9 @@ function formatCompactRubriqueLabel(rub) {
 }
 
 function dismissTourOverlay() {
+  if (!tourStarted) {
+    trackEvent("tour_start");
+  }
   tourStarted = true;
   const overlay = document.getElementById("tour-start-overlay");
   if (overlay) {
@@ -1299,6 +1322,9 @@ function selectTourStep(stepId, fromAutoplay = false) {
   }
   if (!fromAutoplay && tourPlaying) {
     stopTourAutoplay();
+  }
+  if (!fromAutoplay && tourActiveStep !== stepId) {
+    trackEvent("tour_step_view", { step: stepId });
   }
   tourActiveStep = stepId;
 
@@ -1770,6 +1796,7 @@ async function handleContactSubmit(event) {
         formEl.reset();
       }
       state.requestedSiret = "";
+      trackEvent("contact_form_submitted", { profile: lead.profile, need: lead.need });
       setFormFeedback("Merci, votre demande a bien été transmise.");
     } catch {
       setFormFeedback(
@@ -1913,6 +1940,7 @@ function renderSiteList() {
     btn.append(top, sub, badges);
     btn.addEventListener("click", () => {
       state.selectedSiteId = rec.site_id;
+      trackEvent("map_site_select", { category: resolveMarkerCategory(rec) });
       renderAllViews();
     });
     li.append(btn);
@@ -2931,6 +2959,7 @@ function renderFranceMap() {
         return;
       }
       state.selectedSiteId = rec.site_id;
+      trackEvent("map_site_select", { category: resolveMarkerCategory(rec) });
       renderAllViews();
     };
     g.addEventListener("click", activate);
@@ -3463,7 +3492,11 @@ function wireEventListeners() {
 
   document.querySelectorAll(".tab-btn").forEach((tab) => {
     tab.addEventListener("click", () => {
-      switchView(tab.dataset.view || "risk");
+      const targetView = tab.dataset.view || "risk";
+      if (state.activeView !== targetView) {
+        trackEvent("sandbox_tab_switch", { tab: targetView });
+      }
+      switchView(targetView);
     });
   });
 

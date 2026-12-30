@@ -40,6 +40,7 @@ from vigilsite.services.csv_import_service import CsvImportService
 from vigilsite.services.digest_service import DigestService
 from vigilsite.services.email_sender import EmailSender
 from vigilsite.services.portfolio_service import PortfolioService, PortfolioView
+from vigilsite.services.telemetry_service import TelemetryService
 
 SESSION_COOKIE_NAME_PROD: Final[str] = "__Host-session"
 SESSION_COOKIE_NAME_DEV: Final[str] = "vigilsite_session"
@@ -146,6 +147,7 @@ class AppServices:
     csv_import_service: CsvImportService | None
     digest_service: DigestService | None
     admin_service: AdminService
+    telemetry_service: TelemetryService
     templates: Jinja2Templates
     owns_catalog_repo: bool = False
     pdf_storage_client: Any | None = None

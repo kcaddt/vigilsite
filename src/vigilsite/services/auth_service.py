@@ -491,6 +491,7 @@ class AuthService:
             session=session,
             is_founder_admin=self._settings.is_founder_admin(user.email_canonical),
             post_login_action=token_record.next_action,
+            login_source=token_record.source,
         )
         logger.info(
             "Authenticated session established for %s (workspace_id=%s, new_workspace=%s).",

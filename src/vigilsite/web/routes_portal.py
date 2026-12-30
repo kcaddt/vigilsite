@@ -19,7 +19,12 @@ from fastapi import APIRouter, Depends, Form, Query, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from vigilsite.domain.models import AuthenticatedContext, DiagnosticRunRecord, DigestFrequency
+from vigilsite.domain.models import (
+    AuthenticatedContext,
+    DiagnosticRunRecord,
+    DigestFrequency,
+    ProductEventReason,
+)
 from vigilsite.domain.tiers import TIER_ORDER, TIER_SPECS, TierCode
 from vigilsite.exceptions import (
     ForbiddenError,
@@ -314,6 +319,15 @@ async def api_catalog_search(
     )
     portfolio_service = get_portfolio_service(request)
     result = portfolio_service.search_catalog_for_workspace(ctx, q, limit=limit)
+    if q.strip():
+        get_services(request).telemetry_service.record(
+            event_name="catalog_searched",
+            route_template="/api/catalog/search",
+            workspace_id=ctx.workspace.workspace_id,
+            tier=ctx.workspace.tier,
+            is_founder=ctx.is_founder_admin,
+            count=len(result.results),
+        )
     return JSONResponse(result.model_dump(mode="json"))
 
 
@@ -340,9 +354,30 @@ async def api_watchlist_add_batch(
         window_seconds=60,
     )
     portfolio_service = get_portfolio_service(request)
-    added_entries, total_watched = portfolio_service.add_sites_batch(
-        ctx,
-        payload.site_ids,
+    telemetry = get_services(request).telemetry_service
+    try:
+        added_entries, total_watched = portfolio_service.add_sites_batch(
+            ctx,
+            payload.site_ids,
+        )
+    except QuotaExceededError:
+        telemetry.record(
+            event_name="quota_limit_hit",
+            route_template="/api/watchlist/add-batch",
+            workspace_id=ctx.workspace.workspace_id,
+            tier=ctx.workspace.tier,
+            is_founder=ctx.is_founder_admin,
+            reason="quota",
+        )
+        raise
+    telemetry.record(
+        event_name="site_added",
+        route_template="/api/watchlist/add-batch",
+        workspace_id=ctx.workspace.workspace_id,
+        tier=ctx.workspace.tier,
+        is_founder=ctx.is_founder_admin,
+        reason="batch",
+        count=len(added_entries),
     )
     return JSONResponse(
         {
@@ -369,13 +404,31 @@ async def post_watchlist_add(
         window_seconds=60,
     )
     portfolio_service = get_portfolio_service(request)
+    telemetry = get_services(request).telemetry_service
     safe_next = _resolve_safe_next_url(next_url)
 
     try:
         portfolio_service.add_site(ctx, site_id)
     except QuotaExceededError:
+        telemetry.record(
+            event_name="quota_limit_hit",
+            route_template="/watchlist/add",
+            workspace_id=ctx.workspace.workspace_id,
+            tier=ctx.workspace.tier,
+            is_founder=ctx.is_founder_admin,
+            reason="quota",
+        )
         return RedirectResponse(url="/offres?reason=quota", status_code=303)
 
+    telemetry.record(
+        event_name="site_added",
+        route_template="/watchlist/add",
+        workspace_id=ctx.workspace.workspace_id,
+        tier=ctx.workspace.tier,
+        is_founder=ctx.is_founder_admin,
+        reason="single",
+        count=1,
+    )
     return RedirectResponse(url=f"{safe_next}?flash=site_added", status_code=303)
 
 
@@ -394,11 +447,29 @@ async def post_watchlist_remove(
         window_seconds=60,
     )
     portfolio_service = get_portfolio_service(request)
+    telemetry = get_services(request).telemetry_service
     try:
         swap_event = portfolio_service.remove_site(ctx, site_id)
     except SwapCapExceededError:
+        telemetry.record(
+            event_name="swap_cap_hit",
+            route_template="/watchlist/remove",
+            workspace_id=ctx.workspace.workspace_id,
+            tier=ctx.workspace.tier,
+            is_founder=ctx.is_founder_admin,
+            reason="swap_cap",
+        )
         return RedirectResponse(url="/offres?reason=swap_cap", status_code=303)
 
+    telemetry.record(
+        event_name="site_removed",
+        route_template="/watchlist/remove",
+        workspace_id=ctx.workspace.workspace_id,
+        tier=ctx.workspace.tier,
+        is_founder=ctx.is_founder_admin,
+        reason="typo_grace" if swap_event.is_typo_grace else "single",
+        count=1,
+    )
     flash_key = "site_removed_grace" if swap_event.is_typo_grace else "site_removed"
     return RedirectResponse(url=f"/?flash={flash_key}", status_code=303)
 
@@ -420,6 +491,13 @@ async def get_site_dossier(
         # P0-7: prevent Free-tier 5-SIRET bypass via direct /dossier/{site_id} URL access.
         return RedirectResponse(url="/?flash=dossier_watch_required", status_code=303)
 
+    services.telemetry_service.record(
+        event_name="dossier_viewed",
+        route_template="/dossier/{site_id}",
+        workspace_id=ctx.workspace.workspace_id,
+        tier=ctx.workspace.tier,
+        is_founder=ctx.is_founder_admin,
+    )
     safe_return_to = _resolve_safe_next_url(return_to)
     flash_msg, flash_tone = resolve_flash_message(flash)
 
@@ -490,6 +568,13 @@ async def get_mirrored_pdf(
         services.settings.catalog_gcs_bucket,
         gcs_object,
         storage_client=services.pdf_storage_client,
+    )
+    services.telemetry_service.record(
+        event_name="pdf_opened",
+        route_template="/dossier/{site_id}/pdf/{doc_id}",
+        workspace_id=ctx.workspace.workspace_id,
+        tier=ctx.workspace.tier,
+        is_founder=ctx.is_founder_admin,
     )
 
     # TODO(security): Serving inline (rather than Content-Disposition: attachment)
@@ -580,6 +665,15 @@ async def export_sites_csv(
         dept_filter=dept,
         sort_by=sort,
     )
+    get_services(request).telemetry_service.record(
+        event_name="csv_exported",
+        route_template="/exports/sites.csv",
+        workspace_id=ctx.workspace.workspace_id,
+        tier=ctx.workspace.tier,
+        is_founder=ctx.is_founder_admin,
+        reason="sites",
+        count=max(0, len(csv_text.splitlines()) - 1),
+    )
     return Response(
         content=csv_text,
         media_type="text/csv; charset=utf-8",
@@ -609,6 +703,15 @@ async def export_deadlines_csv(
         horizon=horizon,
         dept=dept,
         query=q,
+    )
+    get_services(request).telemetry_service.record(
+        event_name="csv_exported",
+        route_template="/exports/echeances.csv",
+        workspace_id=ctx.workspace.workspace_id,
+        tier=ctx.workspace.tier,
+        is_founder=ctx.is_founder_admin,
+        reason="deadlines",
+        count=max(0, len(csv_text.splitlines()) - 1),
     )
     return Response(
         content=csv_text,
@@ -707,6 +810,17 @@ async def post_alerts(
         digest_enabled=enabled,
         digest_freq=cast(DigestFrequency, freq_clean),
     )
+    digest_reason: ProductEventReason = (
+        "paused" if not enabled else ("daily" if freq_clean == "daily" else "weekly")
+    )
+    get_services(request).telemetry_service.record(
+        event_name="digest_settings_updated",
+        route_template="/alertes",
+        workspace_id=ctx.workspace.workspace_id,
+        tier=ctx.workspace.tier,
+        is_founder=ctx.is_founder_admin,
+        reason=digest_reason,
+    )
     return RedirectResponse(url="/alertes?flash=digest_saved", status_code=303)
 
 
@@ -732,6 +846,14 @@ async def get_connectors(
     context["api_preview_json"] = _STATIC_API_PREVIEW_JSON
     context["form_error"] = None
     context["form_values"] = {}
+    services.telemetry_service.record(
+        event_name="connectors_viewed",
+        route_template="/connecteurs",
+        workspace_id=ctx.workspace.workspace_id,
+        tier=ctx.workspace.tier,
+        is_founder=ctx.is_founder_admin,
+        reason="connectors",
+    )
     return services.templates.TemplateResponse(
         request=request,
         name="connectors.html",
@@ -808,6 +930,14 @@ async def post_connectors(
         ctx,
         event_type="API_ACCESS_REQUEST",
         summary=summary,
+    )
+    services.telemetry_service.record(
+        event_name="upgrade_request_submitted",
+        route_template="/connecteurs",
+        workspace_id=ctx.workspace.workspace_id,
+        tier=ctx.workspace.tier,
+        is_founder=ctx.is_founder_admin,
+        reason="oem" if suggested == "oem" else "api",
     )
     return RedirectResponse(url="/connecteurs?flash=connector_req_ok", status_code=303)
 
@@ -1005,6 +1135,15 @@ async def get_extension(
             "form_values": {},
         }
     )
+    ext_reason = cast(ProductEventReason, clean_reason) if clean_reason else None
+    services.telemetry_service.record(
+        event_name="extension_viewed",
+        route_template="/offres",
+        workspace_id=ctx.workspace.workspace_id,
+        tier=ctx.workspace.tier,
+        is_founder=ctx.is_founder_admin,
+        reason=ext_reason,
+    )
     return services.templates.TemplateResponse(
         request=request,
         name="extension.html",
@@ -1116,6 +1255,17 @@ async def post_extension(
         ctx,
         event_type="UPGRADE_REQUEST",
         summary=summary,
+    )
+    submit_reason: ProductEventReason | None = (
+        "pilot_60d" if tier_clean == "pilot_60d" else ("oem" if suggested_tier == "oem" else None)
+    )
+    services.telemetry_service.record(
+        event_name="upgrade_request_submitted",
+        route_template="/offres",
+        workspace_id=ctx.workspace.workspace_id,
+        tier=ctx.workspace.tier,
+        is_founder=ctx.is_founder_admin,
+        reason=submit_reason,
     )
     return RedirectResponse(url="/offres?flash=upgrade_req_ok", status_code=303)
 

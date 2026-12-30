@@ -100,7 +100,7 @@ def test_index_html_has_strict_csp_and_no_inline_handlers() -> None:
     assert "unsafe-inline" not in html
     assert "unsafe-eval" not in html
     assert "fonts.googleapis.com" not in html
-    # Strictly allow-list CARTO tiles, Web3Forms, and Cloudflare Web Analytics in CSP
+    # Strictly allow-list CARTO tiles, Web3Forms, Cloudflare Web Analytics, and Umami Cloud EU
     csp_match = re.search(
         r'http-equiv="Content-Security-Policy"\s+content="([^"]+)"',
         html,
@@ -116,9 +116,13 @@ def test_index_html_has_strict_csp_and_no_inline_handlers() -> None:
         "api.web3forms.com",
         "static.cloudflareinsights.com",
         "cloudflareinsights.com",
+        "cloud.umami.is",
+        "gateway.umami.is",
+        "api-gateway.umami.dev",
     }
-    # Zero third-party remote <script src> or <link rel="stylesheet"> tags
-    assert not re.search(r'<script[^>]+src="https?://', html, flags=re.IGNORECASE)
+    # Remote <script src> restricted strictly to Umami Cloud cookieless tracker; zero remote CSS
+    remote_scripts = re.findall(r'<script[^>]+src="(https?://[^"]+)"', html, flags=re.IGNORECASE)
+    assert remote_scripts == ["https://cloud.umami.is/script.js"]
     assert not re.search(
         r'<link[^>]+rel="stylesheet"[^>]+href="https?://', html, flags=re.IGNORECASE
     )
@@ -860,7 +864,8 @@ def test_tarifs_page_enforces_strict_csp_scenario_r_pricing_and_faq_parity() -> 
     assert "unsafe-eval" not in html
     assert "frame-ancestors" not in html
     assert "gstatic.com" not in html.lower()
-    assert not re.search(r'<script[^>]+src="https?://', html, flags=re.IGNORECASE)
+    remote_scripts = re.findall(r'<script[^>]+src="(https?://[^"]+)"', html, flags=re.IGNORECASE)
+    assert remote_scripts == ["https://cloud.umami.is/script.js"]
     assert not re.search(
         r'<link[^>]+rel="stylesheet"[^>]+href="https?://', html, flags=re.IGNORECASE
     )
@@ -888,6 +893,9 @@ def test_tarifs_page_enforces_strict_csp_scenario_r_pricing_and_faq_parity() -> 
         "api.web3forms.com",
         "static.cloudflareinsights.com",
         "cloudflareinsights.com",
+        "cloud.umami.is",
+        "gateway.umami.is",
+        "api-gateway.umami.dev",
     }
 
     for token in (
@@ -1164,10 +1172,12 @@ def test_robots_txt_explicitly_allows_search_and_ai_crawlers() -> None:
 
 
 def test_404_page_enforces_strict_csp_noindex_and_recovery_links() -> None:
-    """404.html is zero-JS, strict-CSP, noindex/follow, zero PII, and provides recovery links."""
+    """404.html enforces strict-CSP, Umami-only script, noindex/follow, zero PII, recovery."""
     assert NOT_FOUND_HTML.is_file(), f"Missing custom 404 page: {NOT_FOUND_HTML}"
     html = NOT_FOUND_HTML.read_text(encoding="utf-8")
-    assert "<script" not in html.lower()
+    script_tags = re.findall(r"<script\b[^>]*>", html, flags=re.IGNORECASE)
+    assert len(script_tags) == 1
+    assert 'src="https://cloud.umami.is/script.js"' in script_tags[0]
     assert 'http-equiv="Content-Security-Policy"' in html
     assert "default-src 'self'" in html
     assert "frame-ancestors" not in html
@@ -1440,3 +1450,101 @@ def test_homepage_seo_snippet_isolation_and_programmatic_discovery() -> None:
     switch_view_end = js.index("function downloadFilteredCsv(", switch_view_start)
     switch_view_body = js[switch_view_start:switch_view_end]
     assert "renderActiveView();" in switch_view_body
+
+
+def test_storefront_umami_eu_cookieless_tracking_and_cnil_opt_out() -> None:
+    """All storefront pages wire Umami Cloud EU + Cloudflare CSP, declarative CTAs, and opt-out."""
+    expected_website_id = "04e5e74c-c86b-47b5-b70d-4ce83862ff82"
+    expected_umami_hosts = {
+        "cloud.umami.is",
+        "gateway.umami.is",
+        "api-gateway.umami.dev",
+        "static.cloudflareinsights.com",
+        "cloudflareinsights.com",
+    }
+
+    hand_authored_pages = (
+        INDEX_HTML,
+        TARIFS_HTML,
+        DIAGNOSTIC_HTML,
+        CONFIDENTIALITE_HTML,
+        MENTIONS_HTML,
+        CONDITIONS_HTML,
+        SOURCES_HTML,
+        NOT_FOUND_HTML,
+    )
+    for page_path in hand_authored_pages:
+        html = page_path.read_text(encoding="utf-8")
+        assert 'src="https://cloud.umami.is/script.js"' in html, (
+            f"Missing Umami Cloud script on {page_path}"
+        )
+        assert f'data-website-id="{expected_website_id}"' in html, (
+            f"Missing Umami website ID on {page_path}"
+        )
+        assert 'data-domains="vigilsite.com"' in html, f"Missing data-domains on {page_path}"
+        assert 'data-do-not-track="true"' in html, f"Missing DNT flag on {page_path}"
+
+        csp_match = re.search(
+            r'http-equiv="Content-Security-Policy"\s+content="([^"]+)"',
+            html,
+            flags=re.DOTALL,
+        )
+        assert csp_match is not None
+        csp_hosts = set(re.findall(r"https://([^/\s;'\"]+)", csp_match.group(1)))
+        assert expected_umami_hosts.issubset(csp_hosts), (
+            f"Missing Umami/Cloudflare hosts in CSP of {page_path}: {csp_hosts}"
+        )
+
+    # Declarative CTA events on primary landing, pricing, and diagnostic pages.
+    index_html = INDEX_HTML.read_text(encoding="utf-8")
+    for event_name in (
+        "cta_platform_nav",
+        "cta_platform_hero",
+        "cta_platform_sandbox",
+        "cta_platform_pricing",
+        "cta_diagnostic_hero",
+        "cta_diagnostic_tour",
+    ):
+        assert f'data-umami-event="{event_name}"' in index_html, (
+            f"Missing declarative Umami event {event_name!r} in index.html"
+        )
+
+    assert 'data-umami-event="cta_platform_diagnostic"' in DIAGNOSTIC_HTML.read_text(
+        encoding="utf-8"
+    )
+    assert 'data-umami-event="cta_platform_pricing"' in TARIFS_HTML.read_text(encoding="utf-8")
+
+    # Programmatic safe trackers in existing JS controllers (still zero localStorage/cookies).
+    assert "trackEvent(" in APP_JS.read_text(encoding="utf-8")
+    assert "trackEvent(" in TARIFS_JS.read_text(encoding="utf-8")
+    assert "trackEvent(" in (SANDBOX_DIR / "assets" / "diagnostic.js").read_text(encoding="utf-8")
+
+    # Dedicated CNIL opt-out controller (assets/privacy.js) strictly scoped to "umami.disabled".
+    privacy_js_path = SANDBOX_DIR / "assets" / "privacy.js"
+    assert privacy_js_path.is_file(), f"Missing CNIL opt-out script: {privacy_js_path}"
+    privacy_js = privacy_js_path.read_text(encoding="utf-8")
+    for sink in _FORBIDDEN_DOM_SINKS:
+        assert sink not in privacy_js, f"Forbidden DOM sink in privacy.js: {sink}"
+    assert ".style." not in privacy_js
+    assert "document.cookie" not in privacy_js
+    assert "sessionStorage" not in privacy_js
+    assert '"umami.disabled"' in privacy_js
+    # Ensure localStorage calls only target the literal OPT_OUT_KEY ("umami.disabled").
+    storage_keys = re.findall(
+        r"localStorage\.(?:getItem|setItem|removeItem)\(([^,)]+)",
+        privacy_js,
+    )
+    assert storage_keys, "privacy.js must manage the umami.disabled opt-out flag"
+    assert all(arg.strip() in {"OPT_OUT_KEY", '"umami.disabled"'} for arg in storage_keys)
+
+    privacy_html = CONFIDENTIALITE_HTML.read_text(encoding="utf-8")
+    for token in (
+        "Umami",
+        "Cloudflare Web Analytics",
+        "Allemagne",
+        "Do Not Track",
+        'id="analytics-optout-btn"',
+        'id="analytics-optout-status"',
+        'src="/assets/privacy.js"',
+    ):
+        assert token in privacy_html, f"Missing privacy opt-out element {token!r}"

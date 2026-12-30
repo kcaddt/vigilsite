@@ -1169,6 +1169,8 @@ class PortfolioService:
 
         now_utc = _utc_now(now)
         revoked_count = self._tenant_repo.delete_free_workspace_atomic(workspace_id, now=now_utc)
+        # Purge workspace product events outside the atomic transaction in bounded batches.
+        self._tenant_repo.delete_workspace_product_events(workspace_id)
         audit = AuditLogEntry(
             entry_id=f"aud-{secrets.token_hex(8)}",
             actor_user_id=user_id,

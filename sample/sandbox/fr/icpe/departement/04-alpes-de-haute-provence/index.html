@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none';"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://cloud.umami.is; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com https://cloud.umami.is https://gateway.umami.is https://api-gateway.umami.dev; object-src 'none'; base-uri 'none'; form-action 'none';"
     />
     <meta
       name="description"
@@ -111,6 +111,7 @@
   ]
 }
     </script>
+    <script defer src="https://cloud.umami.is/script.js" data-website-id="04e5e74c-c86b-47b5-b70d-4ce83862ff82" data-domains="vigilsite.com" data-do-not-track="true"></script>
   </head>
   <body class="seo-page">
     <header class="topbar">
@@ -149,6 +150,7 @@
           <a
             class="btn-primary topbar-cta"
             href="https://app.vigilsite.com/connexion?source=seo_nav_cta"
+            data-umami-event="cta_platform_seo"
           >Accéder à la plateforme</a>
         </div>
       </div>
@@ -317,7 +319,7 @@
               <p>Ouvrez un espace gratuit jusqu'à 5 SIRET pour suivre les arrêtés préfectoraux (instructions DREAL Provence-Alpes-Côte d'Azur), échéances et levées sur vos établissements.</p>
             </div>
             <div class="seo-cta-actions">
-              <a class="btn-primary" href="https://app.vigilsite.com/connexion?source=obs-dept-04">Ouvrir un espace gratuit (5 SIRET)</a>
+              <a class="btn-primary" href="https://app.vigilsite.com/connexion?source=obs-dept-04" data-umami-event="cta_platform_seo">Ouvrir un espace gratuit (5 SIRET)</a>
               <a class="btn-secondary" href="/?from=obs-dept-04#audit-request-box">Demander un cadrage sur lot</a>
             </div>
           </div>

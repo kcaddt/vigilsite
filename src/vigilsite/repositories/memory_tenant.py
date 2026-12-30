@@ -23,6 +23,7 @@ from vigilsite.domain.models import (
     DigestFrequency,
     MagicTokenRecord,
     MemberSpec,
+    ProductEvent,
     SessionRecord,
     SwapEvent,
     User,
@@ -91,6 +92,7 @@ class MemoryTenantRepository:
         self._canary_requests: dict[str, CanaryRequest] = {}
         self._audit_logs: list[AuditLogEntry] = []
         self._diagnostic_runs: dict[str, DiagnosticRunRecord] = {}
+        self._product_events: dict[str, ProductEvent] = {}
         self._digest_deliveries: dict[str, DigestDeliveryRecord] = {}
 
     # --- Magic Link Tokens ---
@@ -907,6 +909,39 @@ class MemoryTenantRepository:
             if run is None or run.workspace_id != workspace_id:
                 raise NotFoundError("Diagnostic run not found.")
             del self._diagnostic_runs[run_id]
+
+    # --- First-Party Server-Side Product Telemetry ---
+
+    def append_product_event(self, event: ProductEvent) -> None:
+        """Persist one sanitized product telemetry event in memory."""
+        with self._lock:
+            self._product_events[event.event_id] = event
+
+    def list_product_events_since(
+        self,
+        *,
+        since: datetime,
+        limit: int = 5000,
+    ) -> list[ProductEvent]:
+        """List product telemetry events with ``created_at >= since``, newest first."""
+        cutoff = _ensure_utc(since)
+        capped = max(1, min(limit, 10_000))
+        with self._lock:
+            matched = [ev for ev in self._product_events.values() if ev.created_at >= cutoff]
+        matched.sort(key=lambda ev: (ev.created_at, ev.event_id), reverse=True)
+        return matched[:capped]
+
+    def delete_workspace_product_events(self, workspace_id: str) -> int:
+        """Delete all product telemetry events belonging to ``workspace_id``."""
+        with self._lock:
+            to_remove = [
+                ev_id
+                for ev_id, ev in self._product_events.items()
+                if ev.workspace_id == workspace_id
+            ]
+            for ev_id in to_remove:
+                del self._product_events[ev_id]
+            return len(to_remove)
 
     # --- Scheduled Digest Delivery Idempotency ---
 

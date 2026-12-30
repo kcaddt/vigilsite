@@ -28,6 +28,7 @@ from vigilsite.domain.models import (
     EnforcementStatusCode,
     MagicTokenRecord,
     MemberSpec,
+    ProductEvent,
     SessionRecord,
     SiteDossier,
     SiteSummary,
@@ -728,6 +729,48 @@ class TenantRepository(Protocol):
 
         Raises:
             NotFoundError: If ``run_id`` does not exist or belongs to another workspace.
+        """
+        ...
+
+    # --- First-Party Server-Side Product Telemetry (Zero SIRET / Zero PII) ---
+
+    def append_product_event(self, event: ProductEvent) -> None:
+        """Persist one strictly sanitized product telemetry event.
+
+        Args:
+            event: Frozen :class:`ProductEvent` containing closed-enum metadata only.
+        """
+        ...
+
+    def list_product_events_since(
+        self,
+        *,
+        since: datetime,
+        limit: int = 5000,
+    ) -> list[ProductEvent]:
+        """List product telemetry events with ``created_at >= since``, newest first.
+
+        Args:
+            since: Inclusive UTC lower bound on ``created_at``.
+            limit: Maximum number of records to return.
+
+        Returns:
+            List of :class:`ProductEvent` ordered newest first.
+        """
+        ...
+
+    def delete_workspace_product_events(self, workspace_id: str) -> int:
+        """Delete all product telemetry events associated with ``workspace_id``.
+
+        Executed outside the atomic free-workspace deletion transaction in
+        bounded batches so large event histories never hit Firestore's 500-op
+        transaction ceiling.
+
+        Args:
+            workspace_id: Target workspace identifier being purged.
+
+        Returns:
+            Number of telemetry event documents deleted.
         """
         ...
 

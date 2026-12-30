@@ -117,13 +117,25 @@ def _datagouv_tidy_csv_specs(metrics: ObservatoryMetrics) -> tuple[tuple[str, st
 
 # frame-ancestors is enforced strictly via Cloudflare HTTP _headers + X-Frame-Options: DENY;
 # omitting it from <meta http-equiv="Content-Security-Policy"> avoids browser console errors.
+# TODO(security): SRI is omitted on rolling managed cloud.umami.is/script.js; confined strictly
+# to the static public storefront (zero authenticated sessions or confidential client SIRETs).
+UMAMI_SCRIPT_SRC = "https://cloud.umami.is/script.js"
+UMAMI_WEBSITE_ID = "04e5e74c-c86b-47b5-b70d-4ce83862ff82"
+UMAMI_SCRIPT_TAG = (
+    f'    <script defer src="{UMAMI_SCRIPT_SRC}" '
+    f'data-website-id="{UMAMI_WEBSITE_ID}" '
+    'data-domains="vigilsite.com" '
+    'data-do-not-track="true"></script>'
+)
+
 SUBPAGE_CSP = (
     "default-src 'self'; "
-    "script-src 'self' https://static.cloudflareinsights.com; "
+    "script-src 'self' https://static.cloudflareinsights.com https://cloud.umami.is; "
     "style-src 'self'; "
     "img-src 'self' data:; "
     "font-src 'self'; "
-    "connect-src 'self' https://cloudflareinsights.com; "
+    "connect-src 'self' https://cloudflareinsights.com https://cloud.umami.is "
+    "https://gateway.umami.is https://api-gateway.umami.dev; "
     "object-src 'none'; "
     "base-uri 'none'; "
     "form-action 'none';"
@@ -4152,6 +4164,11 @@ def _render_cta(cta: CtaBlock) -> str:
     eyebrow_html = (
         f'              <p class="eyebrow">{_esc_text(cta.eyebrow)}</p>\n' if cta.eyebrow else ""
     )
+    cta_event_attr = (
+        ' data-umami-event="cta_platform_seo"'
+        if cta.primary_href.startswith(APP_CONNEXION_URL)
+        else ""
+    )
     return (
         '      <section class="seo-cta-band" aria-labelledby="cta-heading">\n'
         '        <div class="container">\n'
@@ -4163,7 +4180,8 @@ def _render_cta(cta: CtaBlock) -> str:
         f"              <p>{_esc_text(cta.copy)}</p>\n"
         "            </div>\n"
         '            <div class="seo-cta-actions">\n'
-        f'              <a class="btn-primary" href="{_esc_attr(cta.primary_href)}">'
+        f'              <a class="btn-primary" href="{_esc_attr(cta.primary_href)}"'
+        f"{cta_event_attr}>"
         f"{_esc_text(cta.primary_label)}</a>"
         f"{secondary_html}\n"
         "            </div>\n"
@@ -4267,6 +4285,7 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
     <script type="application/ld+json">
 {ld_json}
     </script>
+{UMAMI_SCRIPT_TAG}
   </head>
   <body class="seo-page">
     <header class="topbar">
@@ -4305,6 +4324,7 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
           <a
             class="btn-primary topbar-cta"
             href="{APP_CONNEXION_URL}?source=seo_nav_cta"
+            data-umami-event="cta_platform_seo"
           >Accéder à la plateforme</a>
         </div>
       </div>

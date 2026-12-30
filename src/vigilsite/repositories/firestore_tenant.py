@@ -27,6 +27,7 @@ from vigilsite.domain.models import (
     DigestFrequency,
     MagicTokenRecord,
     MemberSpec,
+    ProductEvent,
     SessionRecord,
     SwapEvent,
     User,
@@ -63,11 +64,13 @@ COL_SESSIONS: Final[str] = "sessions"
 COL_CANARY_REQUESTS: Final[str] = "canary_requests"
 COL_AUDIT_LOG: Final[str] = "audit_log"
 COL_DIAGNOSTIC_RUNS: Final[str] = "diagnostic_runs"
+COL_PRODUCT_EVENTS: Final[str] = "product_events"
 COL_DIGEST_DELIVERIES: Final[str] = "digest_deliveries"
 
 RGPD_REDACTED_LABEL: Final[str] = "[supprimé RGPD]"
 MAX_DELIVERY_KEY_LENGTH: Final[int] = 200
 DIGEST_DELIVERY_TTL_DAYS: Final[int] = 90
+FIRESTORE_DELETE_BATCH_SIZE: Final[int] = 400
 
 
 def _validate_delivery_key(delivery_key: str) -> str:
@@ -1427,6 +1430,65 @@ class FirestoreTenantRepository:
             transaction.delete(doc_ref)
 
         self._run_transaction(_txn)
+
+    # --- First-Party Server-Side Product Telemetry ---
+
+    def append_product_event(self, event: ProductEvent) -> None:
+        """Persist one strictly sanitized product telemetry event in Firestore."""
+        try:
+            self._col(COL_PRODUCT_EVENTS).document(event.event_id).set(
+                event.model_dump(mode="python")
+            )
+        except Exception as exc:
+            logger.warning("Failed to append product event '%s' in Firestore.", event.event_name)
+            msg = "Unable to store product telemetry event."
+            raise VigilSiteError(msg) from exc
+
+    def list_product_events_since(
+        self,
+        *,
+        since: datetime,
+        limit: int = 5000,
+    ) -> list[ProductEvent]:
+        """List product telemetry events with ``created_at >= since``, newest first."""
+        cutoff = _ensure_utc(since)
+        capped = max(1, min(limit, 10_000))
+        try:
+            snaps = (
+                self._col(COL_PRODUCT_EVENTS)
+                .where(filter=FieldFilter("created_at", ">=", cutoff))
+                .limit(capped)
+                .stream()
+            )
+            events = [ProductEvent.model_validate(s.to_dict()) for s in snaps]
+            events.sort(key=lambda ev: (ev.created_at, ev.event_id), reverse=True)
+            return events[:capped]
+        except Exception as exc:
+            logger.exception("Failed to list product events from Firestore.")
+            msg = "Unable to read product telemetry."
+            raise VigilSiteError(msg) from exc
+
+    def delete_workspace_product_events(self, workspace_id: str) -> int:
+        """Delete workspace product events in bounded WriteBatch chunks (<= 400/batch)."""
+        try:
+            snaps = list(
+                self._col(COL_PRODUCT_EVENTS)
+                .where(filter=FieldFilter("workspace_id", "==", workspace_id))
+                .stream()
+            )
+            deleted = 0
+            for offset in range(0, len(snaps), FIRESTORE_DELETE_BATCH_SIZE):
+                chunk = snaps[offset : offset + FIRESTORE_DELETE_BATCH_SIZE]
+                batch = self._client.batch()
+                for snap in chunk:
+                    batch.delete(snap.reference)
+                batch.commit()
+                deleted += len(chunk)
+            return deleted
+        except Exception as exc:
+            logger.exception("Failed to purge workspace product events from Firestore.")
+            msg = "Unable to purge workspace telemetry."
+            raise VigilSiteError(msg) from exc
 
     # --- Scheduled Digest Delivery Idempotency ---
 

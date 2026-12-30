@@ -211,6 +211,15 @@ async def post_csv_confirm(
 
     csv_service = get_csv_import_service(request)
     added_entries, total_watched = csv_service.confirm_import(ctx, site_ids=payload.site_ids)
+    services.telemetry_service.record(
+        event_name="site_added",
+        route_template="/api/csv/confirm",
+        workspace_id=ctx.workspace.workspace_id,
+        tier=ctx.workspace.tier,
+        is_founder=ctx.is_founder_admin,
+        reason="csv_batch",
+        count=len(added_entries),
+    )
     return JSONResponse(
         {
             "added_count": len(added_entries),
@@ -293,6 +302,14 @@ async def post_csv_diagnostic(
             raw_bytes=raw_bytes,
             label=label,
         )
+        services.telemetry_service.record(
+            event_name="diagnostic_completed",
+            route_template="/api/csv/diagnostic",
+            workspace_id=ctx.workspace.workspace_id,
+            tier=ctx.workspace.tier,
+            is_founder=ctx.is_founder_admin,
+            count=report.total_rows,
+        )
         return JSONResponse(report.model_dump(mode="json"))
 
     raw_text_item = form.get("raw_text")
@@ -313,6 +330,14 @@ async def post_csv_diagnostic(
             text=raw_text_item,
             filename=filename,
             label=label,
+        )
+        services.telemetry_service.record(
+            event_name="diagnostic_completed",
+            route_template="/api/csv/diagnostic",
+            workspace_id=ctx.workspace.workspace_id,
+            tier=ctx.workspace.tier,
+            is_founder=ctx.is_founder_admin,
+            count=report.total_rows,
         )
         return JSONResponse(report.model_dump(mode="json"))
 

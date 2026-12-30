@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: https://a.basemaps.cartocdn.com https://b.basemaps.cartocdn.com https://c.basemaps.cartocdn.com https://d.basemaps.cartocdn.com; font-src 'self'; connect-src 'self' https://api.web3forms.com https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none';"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://cloud.umami.is; style-src 'self'; img-src 'self' data: https://a.basemaps.cartocdn.com https://b.basemaps.cartocdn.com https://c.basemaps.cartocdn.com https://d.basemaps.cartocdn.com; font-src 'self'; connect-src 'self' https://api.web3forms.com https://cloudflareinsights.com https://cloud.umami.is https://gateway.umami.is https://api-gateway.umami.dev; object-src 'none'; base-uri 'none'; form-action 'none';"
     />
     <meta
       name="description"
@@ -119,6 +119,13 @@
       }
     </script>
     <script type="module" src="./app.js"></script>
+    <script
+      defer
+      src="https://cloud.umami.is/script.js"
+      data-website-id="04e5e74c-c86b-47b5-b70d-4ce83862ff82"
+      data-domains="vigilsite.com"
+      data-do-not-track="true"
+    ></script>
   </head>
   <body id="top" class="page-home">
     <a class="skip-link" href="#main-content">Aller au contenu principal</a>
@@ -162,6 +169,7 @@
           <a
             class="btn-primary topbar-cta"
             href="https://app.vigilsite.com/connexion?source=nav_cta"
+            data-umami-event="cta_platform_nav"
             >Accéder à la plateforme</a
           >
         </div>
@@ -170,6 +178,7 @@
           <a
             class="btn-primary topbar-mobile-cta"
             href="https://app.vigilsite.com/connexion?source=nav_mobile_cta"
+            data-umami-event="cta_platform_nav"
             >Plateforme</a
           >
           <button
@@ -250,6 +259,7 @@
         <a
           class="btn-primary"
           href="https://app.vigilsite.com/connexion?source=mobile_drawer_cta"
+          data-umami-event="cta_platform_nav"
           >Accéder à la plateforme</a
         >
       </div>
@@ -268,7 +278,10 @@
               établissement.
             </p>
             <div class="hero-actions">
-              <a class="btn-primary" href="https://app.vigilsite.com/connexion?source=home_hero"
+              <a
+                class="btn-primary"
+                href="https://app.vigilsite.com/connexion?source=home_hero"
+                data-umami-event="cta_platform_hero"
                 >Accéder à la plateforme</a
               >
               <a class="btn-secondary" href="#sandbox">Explorer l'observatoire ↓</a>
@@ -549,7 +562,12 @@
                 <span>2 L.171-8 II</span>
               </div>
             </div>
-            <a class="btn-primary" href="/fr/diagnostic-icpe/">Diagnostiquer mon parc →</a>
+            <a
+              class="btn-primary"
+              href="/fr/diagnostic-icpe/"
+              data-umami-event="cta_diagnostic_hero"
+              >Diagnostiquer mon parc →</a
+            >
           </div>
 
           <div class="home-baro-sublink">
@@ -818,6 +836,7 @@
               <a
                 class="legal-inline-link"
                 href="https://app.vigilsite.com/connexion?source=home_sandbox"
+                data-umami-event="cta_platform_sandbox"
                 >Ouvrir un espace gratuit (5 SIRET) →</a
               >
             </div>
@@ -1109,7 +1128,12 @@
           </div>
 
           <div class="tour-footer-actions">
-            <a class="btn-primary" href="/fr/diagnostic-icpe/">Diagnostic gratuit →</a>
+            <a
+              class="btn-primary"
+              href="/fr/diagnostic-icpe/"
+              data-umami-event="cta_diagnostic_tour"
+              >Diagnostic gratuit →</a
+            >
           </div>
         </div>
       </section>
@@ -1140,6 +1164,7 @@
               <a
                 class="usecase-link"
                 href="https://app.vigilsite.com/connexion?source=home_pricing_free"
+                data-umami-event="cta_platform_pricing"
                 >Ouvrir gratuitement →</a
               >
             </article>

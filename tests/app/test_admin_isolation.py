@@ -19,6 +19,7 @@ from vigilsite.domain.models import (
     DigestFrequency,
     MagicTokenRecord,
     MemberSpec,
+    ProductEvent,
     SessionRecord,
     SwapEvent,
     User,
@@ -383,6 +384,17 @@ class PoisonedAdminTenantRepo:
 
     def delete_diagnostic_run(self, workspace_id: str, run_id: str) -> None:
         raise NotImplementedError
+
+    def append_product_event(self, event: ProductEvent) -> None:
+        return None
+
+    def list_product_events_since(
+        self, *, since: datetime, limit: int = 5000
+    ) -> list[ProductEvent]:
+        return []
+
+    def delete_workspace_product_events(self, workspace_id: str) -> int:
+        return 0
 
     def claim_digest_delivery(
         self,

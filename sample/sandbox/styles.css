@@ -6548,6 +6548,30 @@ body.page-home .site-footer {
   }
 }
 
+.privacy-optout-box {
+  margin: 16px 0 20px;
+  padding: 16px 20px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.privacy-optout-status {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-secondary);
+}
+
+.privacy-optout-btn.is-opted-out {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-tint);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .diagram-wire-lines::after,
   .connector-stem::after,

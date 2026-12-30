@@ -1,0 +1,156 @@
+{% extends "admin/base_admin.html" %}
+
+{% block admin_doc_title %}Usage produit · Admin{% endblock %}
+{% block admin_heading %}Usage produit{% endblock %}
+{% block admin_subtitle %}Télémétrie serveur first-party sans cookies ni SIRET (conservation 90 jours){% endblock %}
+
+{% block admin_content %}
+  <!-- Window & Founder Traffic Filter Bar -->
+  <section class="vs-card vs-card-pad vs-row-between">
+    <div class="vs-toolbar-controls">
+      <div class="vs-row" role="group" aria-label="Période d'analyse">
+        {% for window_opt in (7, 30, 90) %}
+        <a
+          href="/admin/usage?days={{ window_opt }}&amp;include_founder={{ '1' if include_founder else '0' }}"
+          class="vs-btn vs-btn-sm {% if days == window_opt %}vs-btn-primary{% else %}vs-btn-secondary{% endif %} vs-focus"
+        >{{ window_opt }} jours</a>
+        {% endfor %}
+      </div>
+
+      <div class="vs-row" role="group" aria-label="Filtre trafic fondateur">
+        <a
+          href="/admin/usage?days={{ days }}&amp;include_founder=0"
+          class="vs-btn vs-btn-sm {% if not include_founder %}vs-btn-primary{% else %}vs-btn-secondary{% endif %} vs-focus"
+        >Clients uniquement</a>
+        <a
+          href="/admin/usage?days={{ days }}&amp;include_founder=1"
+          class="vs-btn vs-btn-sm {% if include_founder %}vs-btn-primary{% else %}vs-btn-secondary{% endif %} vs-focus"
+        >Inclure tests fondateur</a>
+      </div>
+    </div>
+
+    <div class="vs-text-xs vs-text-muted tabular-nums">
+      {% if not include_founder and usage_summary.founder_events_excluded > 0 %}
+        {{ usage_summary.founder_events_excluded }} événement{% if usage_summary.founder_events_excluded > 1 %}s{% endif %} fondateur exclu{% if usage_summary.founder_events_excluded > 1 %}s{% endif %}
+      {% else %}
+        {{ usage_summary.total_events }} événement{% if usage_summary.total_events > 1 %}s{% endif %} sur {{ usage_summary.window_days }} jours
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- 4 Core Product Usage KPI Cards -->
+  <div class="vs-kpi-grid" role="group" aria-label="Indicateurs d'usage produit">
+    <div class="vs-kpi-tile">
+      <div class="vs-kpi-label">Connexions réussies</div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val tabular-nums">{{ usage_summary.successful_logins }}</span>
+        <span class="vs-kpi-sub tabular-nums">{{ usage_summary.freemail_blocks }} blocage{% if usage_summary.freemail_blocks > 1 %}s{% endif %} freemail</span>
+      </div>
+    </div>
+
+    <div class="vs-kpi-tile">
+      <div class="vs-kpi-label">Espaces actifs</div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val tabular-nums">{{ usage_summary.active_workspaces }}</span>
+        <span class="vs-kpi-sub">sur {{ usage_summary.window_days }} jours</span>
+      </div>
+    </div>
+
+    <div class="vs-kpi-tile">
+      <div class="vs-kpi-label">Actions cœur produit</div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val tabular-nums">{{ usage_summary.core_actions }}</span>
+        <span class="vs-kpi-sub">recherches, dossiers, PDF, CSV</span>
+      </div>
+    </div>
+
+    <div class="vs-kpi-tile">
+      <div class="vs-kpi-label">Signaux conversion</div>
+      <div class="vs-kpi-val-row">
+        <span class="vs-kpi-val vs-text-forest tabular-nums">{{ usage_summary.conversion_signals }}</span>
+        <span class="vs-kpi-sub tabular-nums">{{ usage_summary.quota_hits }} plafond{% if usage_summary.quota_hits > 1 %}s{% endif %} SIRET · {{ usage_summary.swap_cap_hits }} swap</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Activation Funnel by Workspace -->
+  <section class="vs-card">
+    <div class="vs-card-header">
+      <h2 class="vs-h2">Funnel d'activation par espace ({{ usage_summary.window_days }} jours)</h2>
+      <span class="vs-text-xs vs-text-muted">Zéro SIRET · Zéro requête texte · Zéro script tiers</span>
+    </div>
+
+    <div class="vs-divide">
+      {% for step in usage_summary.funnel_steps %}
+      <div class="vs-modal-row">
+        <div class="vs-stack-xs min-w-0">
+          <div class="vs-row">
+            <strong class="vs-text-sm">{{ step.label }}</strong>
+          </div>
+          <progress class="vs-progress" value="{{ step.share_pct }}" max="100" aria-label="{{ step.label }}"></progress>
+        </div>
+        <div class="vs-row shrink-0 tabular-nums">
+          <strong>{{ step.workspaces_count }}</strong>
+          <span class="vs-text-xs vs-text-muted">espace{% if step.workspaces_count > 1 %}s{% endif %} ({{ step.share_pct }} %)</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Event Breakdown & Attribution Sources -->
+  <section class="vs-card">
+    <div class="vs-card-header">
+      <h2 class="vs-h2">Interactions les plus fréquentes</h2>
+      <span class="vs-text-xs vs-text-muted tabular-nums">{{ usage_summary.total_events }} au total</span>
+    </div>
+
+    {% if usage_summary.top_events %}
+    <div class="vs-divide">
+      {% for row in usage_summary.top_events %}
+      <div class="vs-modal-row">
+        <div class="vs-row min-w-0">
+          <strong class="vs-text-sm">{{ row.label }}</strong>
+          <span class="font-mono vs-text-xs vs-text-dim">{{ row.key }}</span>
+        </div>
+        <strong class="tabular-nums">{{ row.count }}</strong>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="vs-empty-box">Aucun événement enregistré sur cette période.</div>
+    {% endif %}
+  </section>
+
+  <section class="vs-card">
+    <div class="vs-card-header">
+      <h2 class="vs-h2">Provenances d'acquisition et contextes d'extension</h2>
+      <span class="vs-text-xs vs-text-muted">Paramètres techniques sans cookies</span>
+    </div>
+
+    {% if usage_summary.top_sources or usage_summary.top_reasons %}
+    <div class="vs-divide">
+      {% for row in usage_summary.top_sources %}
+      <div class="vs-modal-row">
+        <div class="vs-row">
+          <span class="vs-badge vs-badge-info">Source</span>
+          <span class="font-mono vs-text-sm">{{ row.label }}</span>
+        </div>
+        <strong class="tabular-nums">{{ row.count }}</strong>
+      </div>
+      {% endfor %}
+      {% for row in usage_summary.top_reasons %}
+      <div class="vs-modal-row">
+        <div class="vs-row">
+          <span class="vs-badge vs-badge-neutral">Contexte</span>
+          <span class="font-mono vs-text-sm">{{ row.label }}</span>
+        </div>
+        <strong class="tabular-nums">{{ row.count }}</strong>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="vs-empty-box">Aucune provenance ou motif enregistré sur cette période.</div>
+    {% endif %}
+  </section>
+{% endblock %}
