@@ -1150,7 +1150,7 @@ def test_build_all_generates_53_pages_and_enforces_all_seo_and_security_invarian
         "ne constituent pas un classement national",
         "Autres prescriptions techniques",
         "0 arrêté de sanction distinct",
-        "sans OCR en v1",
+        "indexés par date avec lien vers le PDF officiel Géorisques",
         "L.171-8",
         "R.171-1",
         "https://app.vigilsite.com/connexion?source=barometre",

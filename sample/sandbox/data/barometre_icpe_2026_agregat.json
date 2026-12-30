@@ -1,7 +1,7 @@
 {
   "dataset_title": "Baromètre national des mises en demeure ICPE (2025-2026) — Agrégats anonymisés sur 3 544 établissements",
   "snapshot_date": "2026-12-29",
-  "published_date": "2026-12-29",
+  "published_date": "2026-12-30",
   "act_date_range": {
     "min": "2025-01-02",
     "max": "2026-12-24"
@@ -54,7 +54,7 @@
     "overdue_caveat": "Le statut OVERDUE (2438 établissements, 68,8 %) constate uniquement une échéance échue sans arrêté de levée publié sur Géorisques, et non une preuve d'infraction persistante.",
     "fine_vs_sanction_note": "59 APMD prononcent directement une amende ou astreinte dans leur texte ; 268 dossiers comportent un arrêté de sanction distinct postérieur à l'APMD.",
     "deadline_buckets_note": "Les tranches mensuelles (LE_1M à GT_12M) couvrent les 8956 prescriptions assorties d'un délai exprimé en mois. La tranche UNSPECIFIED (460 constats) regroupe 181 dates calendaires fixes (dont 58 à 92 jours ou moins) et 279 prescriptions sans délai chiffré.",
-    "ocr_scope_note": "OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques (sans OCR en v1).",
+    "ocr_scope_note": "OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques.",
     "privacy_threshold_note": "Seuls les 88 départements comptant au moins 6 établissements sont détaillés individuellement (8 départements regroupés dans AUTRES). Les croisements rubrique x département dans ce JSON sont filtrés au seuil >= 3 établissements."
   },
   "global_metrics": {

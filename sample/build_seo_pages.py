@@ -5025,7 +5025,7 @@ def _render_national_barometre_page(
                 "indexé, puis tous les arrêtés préfectoraux d'exécution publiés en 2025-2026 "
                 "(mises en demeure, levées, sanctions, mesures d'urgence) sont structurés par "
                 "OCR ; les rapports d'inspection DREAL sont indexés par date avec lien vers le "
-                "PDF officiel Géorisques (sans OCR en v1). Les tables ouvertes ci-dessous "
+                "PDF officiel Géorisques. Les tables ouvertes ci-dessous "
                 "contiennent exclusivement des agrégats "
                 "anonymisés sans nom d'entreprise, sans SIRET et sans donnée personnelle."
                 "</p>\n"
@@ -5472,9 +5472,9 @@ def render_barometre_page(
                 "</p>\n"
                 f"{pool_table}\n"
                 '          <aside class="callout-rail"><p>'
-                "Périmètre d'extraction v1 : OCR structuré sur les arrêtés de police 2025-2026 "
+                "Périmètre d'extraction : OCR structuré sur les arrêtés de police 2025-2026 "
                 "(mises en demeure, levées, sanctions) ; rapports d'inspection DREAL indexés par "
-                "date avec lien vers le PDF officiel Géorisques (sans OCR en v1)."
+                "date avec lien vers le PDF officiel Géorisques."
                 "</p></aside>\n"
                 "        </section>\n\n"
                 '        <section class="seo-section">\n'
@@ -7861,7 +7861,7 @@ def export_datagouv_tidy_csvs(
             "snapshot_date": snap,
             "scope_note": (
                 "Arrêtés de police complémentaires 2025-2026 (levées et sanctions) ; "
-                "rapports d'inspection DREAL indexés par date sans OCR en v1"
+                "rapports d'inspection DREAL indexés par date avec lien PDF officiel"
             ),
         },
         {
@@ -8602,7 +8602,7 @@ def export_datagouv_aggregates(
                 "ocr_scope_note": (
                     "OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, "
                     "sanctions) ; rapports d'inspection DREAL indexés par date avec lien vers le "
-                    "PDF officiel Géorisques (sans OCR en v1)."
+                    "PDF officiel Géorisques."
                 ),
                 "privacy_threshold_note": (
                     f"Seuls les {len(metrics.top_departments)} départements comptant au moins "
@@ -8645,7 +8645,7 @@ def export_datagouv_aggregates(
                 "ocr_scope_note": (
                     "OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, "
                     "sanctions) ; rapports d'inspection DREAL indexés par date avec lien vers le "
-                    "PDF officiel Géorisques (sans OCR en v1)."
+                    "PDF officiel Géorisques."
                 ),
                 "admin_hub_composition_note": (
                     "La catégorie OTHER (96 non-conformités sur 62 établissements : POI, ESP, "
@@ -8984,7 +8984,7 @@ def write_llms_txt(
             "3. **Reverse-chronological timeline and enforcement-act OCR** "
             '(`"Historique des contrôles et arrêtés"`): structured OCR on 2025-2026 enforcement '
             "orders (APMD, lifting orders, sanctions); DREAL inspection reports date-indexed "
-            "with direct links to official Géorisques HTTPS PDFs (no inspection OCR in v1)."
+            "with direct links to official Géorisques HTTPS PDFs."
         ),
         (
             "4. **Authorized ICPE rubriques and quantified capacities** "
@@ -9070,8 +9070,8 @@ def write_llms_txt(
             f"{metrics.open_count:,} OPEN ({metrics.open_pct:.1f}%), "
             f"{metrics.lifted_count:,} LIFTED ({metrics.lifted_pct:.1f}%), "
             f"{metrics.sanctioned_count:,} SANCTIONED. "
-            "Scope v1: structured OCR on 2025-2026 enforcement orders (APMD, lifting, sanctions); "
-            "DREAL inspection reports date-indexed with official Géorisques PDF links (no OCR)."
+            "Scope: structured OCR on 2025-2026 enforcement orders (APMD, lifting, sanctions); "
+            "DREAL inspection reports date-indexed with official Géorisques PDF links."
             if metrics.is_exhaustive_census
             else (
                 f"- **Structured findings:** {metrics.total_non_conformities:,} extracted "

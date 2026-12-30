@@ -927,6 +927,12 @@ def test_diagnostic_icpe_page_enforces_strict_csp_deeplink_and_faq_parity() -> N
         r"\s+", " ", html
     ).replace(" </button>", "</button>")
     assert "Analyse 56 886 sites" not in normalized
+    assert "Étape 1 · Diagnostic gratuit</div>" in html
+    assert "Étape 1 · Diagnostic gratuit (0 €)" not in normalized
+    assert "Étape 2 · Espace VigilSite</div>" in html
+    assert "Étape 2 · Espace VigilSite (dès 0 €" not in normalized
+    assert "En mémoire vive" not in normalized
+    assert "en mémoire vive" not in normalized
     assert "Siège ou établissement" in normalized
     assert "Vue d'ensemble immédiate" in normalized
     assert "0 octet stocké" not in normalized
@@ -994,6 +1000,27 @@ def test_zero_stale_stats_forbidden_cdns_or_parquet_across_storefront_and_mockup
     assert "6,8 %" not in mockup
     assert "125 € HT" not in mockup
     assert "1 500 € HT" not in mockup
+
+    # Zero VigilSite product-version v0/v1 phrasing anywhere across served storefront assets
+    product_version_leak_re = re.compile(
+        r"(?:sans\s+OCR(?:\s+des\s+inspections)?\s+en\s+v1|\ben\s+v[01]\b|"
+        r"p[ée]rim[èe]tre(?:\s+d'extraction)?\s+v[01]\b|\bscope\s+v[01]\b|"
+        r"no\s+inspection\s+OCR\s+in\s+v1|\bVigilSite\s+v[01]\b)",
+        flags=re.IGNORECASE,
+    )
+    served_paths = list(SANDBOX_DIR.rglob("*.html")) + [
+        SANDBOX_DIR / "llms.txt",
+        SANDBOX_DIR / "schemas" / "mcp-tools.json",
+        SANDBOX_DIR / "data" / "barometre_icpe_2026_agregat.json",
+        SANDBOX_DIR / "data" / "datagouv" / "barometre_icpe_2026_indicateurs_globaux.csv",
+        APP_JS,
+        STYLES_CSS,
+    ]
+    for asset_path in served_paths:
+        text = asset_path.read_text(encoding="utf-8")
+        assert product_version_leak_re.search(text) is None, (
+            f"VigilSite v0/v1 product-version wording leaked in {asset_path}"
+        )
 
 
 def _parse_headers_blocks(text: str) -> dict[str, list[str]]:

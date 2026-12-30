@@ -1,5 +1,5 @@
 /**
- * VigilSite V0 Static Sandbox — Pure Vanilla ES Module.
+ * VigilSite Static Sandbox — Pure Vanilla ES Module.
  *
  * Security invariants enforced throughout this file:
  * - Zero unsafe DOM sinks (strictly createElement / textContent / replaceChildren).

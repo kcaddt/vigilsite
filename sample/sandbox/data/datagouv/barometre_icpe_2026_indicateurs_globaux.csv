@@ -24,7 +24,7 @@ PROBE_PDF_MEAN_MB,Poids moyen des PDF sur le sondage volumétrique préalable,0.
 TIMELINE_EVENTS_TOTAL,Événements documentaires reconstitués sur les 3544 établissements,39531,evenements,recensement_3544,2026-12-29,Historique public cumulé (inspections DREAL et actes administratifs)
 TIMELINE_INSPECTIONS_TOTAL,Rapports d'inspection DREAL recensés dans l'historique,14189,inspections,recensement_3544,2026-12-29,"Moyenne de 4,0 inspections/site"
 TIMELINE_ACTS_TOTAL,Actes administratifs recensés dans l'historique,25342,actes,recensement_3544,2026-12-29,"APC, APMD, autorisations, arrêtés de levée et sanctions publiés"
-COMPLEMENTARY_OCR_DOCS,Documents complémentaires traités par extraction OCR,0,documents_pdf,recensement_3544,2026-12-29,Arrêtés de police complémentaires 2025-2026 (levées et sanctions) ; rapports d'inspection DREAL indexés par date sans OCR en v1
+COMPLEMENTARY_OCR_DOCS,Documents complémentaires traités par extraction OCR,0,documents_pdf,recensement_3544,2026-12-29,Arrêtés de police complémentaires 2025-2026 (levées et sanctions) ; rapports d'inspection DREAL indexés par date avec lien PDF officiel
 COMPLEMENTARY_OCR_SITES,Établissements couverts par au moins un document complémentaire OCR,0,etablissements,recensement_3544,2026-12-29,0 des 3544 sites
 NON_CONFORMITIES_TOTAL,Total des non-conformités distinctes extraites,9416,non_conformites,recensement_3544,2026-12-29,Extraits structurés issus des 3544 APMD principaux
 NON_CONFORMITIES_PER_SITE,Nombre moyen de non-conformités par établissement,2.66,non_conformites_par_site,recensement_3544,2026-12-29,Moyenne sur les 3544 établissements sous APMD 2025-2026

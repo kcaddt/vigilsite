@@ -7,7 +7,7 @@
       "title": "Audit passif ICPE par SIRET pour bureaux SSP · VIGILSITE",
       "meta_description": "Pré-qualifiez le passif ICPE en Phase 1 SSP par SIRET : 90,8 % d'APMD scannés extraits par OCR, motifs eau, rétention, déchets et PFAS cités à la page.",
       "h1": "Pré-qualifier le passif ICPE en Phase 1 SSP par SIRET",
-      "lead": "VigilSite applique un OCR structuré sur les arrêtés de police ICPE 2025-2026 (mises en demeure, levées, sanctions), indexe par date les rapports d'inspection DREAL avec lien vers le PDF officiel Géorisques (sans OCR en v1) et consolide les rubriques par SIRET, cités à la page.",
+      "lead": "VigilSite applique un OCR structuré sur les arrêtés de police ICPE 2025-2026 (mises en demeure, levées, sanctions), indexe par date les rapports d'inspection DREAL avec lien vers le PDF officiel Géorisques et consolide les rubriques par SIRET, cités à la page.",
       "breadcrumb_parent": {
         "label": "Solutions",
         "href": "/#use-cases"
@@ -90,7 +90,7 @@
         {
           "heading": "Lecture longitudinale des inspections DREAL et des arrêtés de levée",
           "paragraphs": [
-            "Une mise en demeure isolée ne suffit pas à apprécier la matérialité actuelle d'un passif environnemental. VigilSite consolide pour chaque SIRET la chronologie complète publiée sur Géorisques : 39 531 événements recensés sur les 3 544 sites sous APMD 2025-2026 (14 189 rapports d'inspection DREAL et services déconcentrés assimilés indexés par date avec lien PDF officiel, sans OCR en v1, et 25 342 actes administratifs), complétés par l'OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées et sanctions).",
+            "Une mise en demeure isolée ne suffit pas à apprécier la matérialité actuelle d'un passif environnemental. VigilSite consolide pour chaque SIRET la chronologie complète publiée sur Géorisques : 39 531 événements recensés sur les 3 544 sites sous APMD 2025-2026 (14 189 rapports d'inspection DREAL et services déconcentrés assimilés indexés par date avec lien PDF officiel et 25 342 actes administratifs), complétés par l'OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées et sanctions).",
             "Cette approche évite de confondre une prescription levée après travaux vérifiés (378 sites sur 3 544, soit 10,7 %) ou un dossier sanctionné (268 sites, soit 7,6 %) avec une mise en demeure dont l'échéance est dépassée sans arrêté de levée publié (2 438 sites, soit 68,8 % du recensement)."
           ],
           "bullets": [
@@ -253,7 +253,7 @@
           "heading": "Pourquoi l'API Géorisques brute ne suffit pas pour la veille portefeuille",
           "paragraphs": [
             "L'API publique Géorisques expose les rubriques et les liens vers les arrêtés préfectoraux, mais 90,8 % des mises en demeure analysées (3 219 sur 3 544, 4,0 pages en moyenne) sont publiées sous forme de PDF scannés. Sur ces 3 219 PDF scannés, un traitement sans OCR ne détecte ni les griefs de sprinklage, ni les échéances, ni les mentions L.171-8.",
-            "Périmètre v1 : OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) pour extraire les 10 catégories de motifs, échéances, articles cités et mentions L.171-8 ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques (sans OCR en v1)."
+            "Périmètre d'extraction : OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) pour extraire les 10 catégories de motifs, échéances, articles cités et mentions L.171-8 ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques."
           ],
           "callout": "Chaque alerte et chaque ligne d'export indique le numéro de page exact du PDF officiel et renvoie directement vers georisques.gouv.fr, permettant au souscripteur ou à l'ingénieur prévention de vérifier le texte source avant tout échange avec le client."
         },
@@ -558,7 +558,7 @@
               [
                 "Trajectoire DREAL",
                 "site_stats, timeline[] (14 189 inspections indexées par date et 25 342 actes recensés)",
-                "Appréciation de la récurrence des contrôles avec lien direct vers chaque rapport PDF Géorisques (sans OCR des inspections en v1) et OCR structuré sur les arrêtés de police 2025-2026."
+                "Appréciation de la récurrence des contrôles avec lien direct vers chaque rapport PDF Géorisques et OCR structuré sur les arrêtés de police 2025-2026."
               ]
             ]
           }
@@ -658,7 +658,7 @@
           ],
           "bullets": [
             "Des arrêtés presque tous scannés : 90,8 % des mises en demeure nationales 2025-2026 (3 219 sur 3 544, environ 4 pages en moyenne) sont des images scannées sans couche texte. Sans OCR dédié, on ne récupère qu'un lien PDF.",
-            "Périmètre OCR ciblé et transparent en v1 : VigilSite applique un OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) et indexe les rapports d'inspection DREAL par date avec lien vers le PDF officiel Géorisques (sans OCR en v1).",
+            "Périmètre OCR ciblé et transparent : VigilSite applique un OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) et indexe les rapports d'inspection DREAL par date avec lien vers le PDF officiel Géorisques.",
             "Une collecte amont instable et sans historique : l'API Géorisques coupe ponctuellement les transferts volumineux (`IncompleteRead`) et écrase `date_maj` à chaque mise à jour sans conserver la première date de parution. Détecter un nouvel arrêté demande donc un polling régulier et une déduplication propre.",
             "Aucun statut consolidé : les inspections, mises en demeure, levées et sanctions sont publiées comme fichiers indépendants, sans calcul de l'état courant du site (en cours, échéance dépassée sans levée publiée, levé ou sanctionné)."
           ]
@@ -688,7 +688,7 @@
               [
                 "Rapports d'inspection DREAL",
                 "Lien PDF isolé sans frise consolidée",
-                "Indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques (sans OCR en v1)"
+                "Indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques"
               ],
               [
                 "Statut administratif",
@@ -749,7 +749,7 @@
         },
         {
           "question": "Comment gérez-vous les PDF scannés et les rapports d'inspection DREAL ?",
-          "answer": "En v1, VigilSite applique un OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions — dont 90,8 % d'APMD scannés image) afin d'extraire catégories, délais, articles réglementaires et numéros de page. Les rapports d'inspection DREAL sont indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques (sans OCR en v1)."
+          "answer": "VigilSite applique un OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions — dont 90,8 % d'APMD scannés image) afin d'extraire catégories, délais, articles réglementaires et numéros de page. Les rapports d'inspection DREAL sont indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques."
         },
         {
           "question": "Le format est-il prêt pour d'autres pays européens ?",
@@ -803,7 +803,7 @@
           "heading": "Accès API et fichiers de spécification",
           "paragraphs": [
             "L'accès à l'API REST, aux webhooks et au serveur MCP est activé uniquement sur cadrage (il n'existe pas d'endpoint public en libre-service ni de génération autonome de clé API). Les exemples de requêtes vers `https://api.vigilsite.com/...` ci-dessous illustrent le contrat JSON cible provisionné sur demande. Pour évaluer le portail web sans attendre, un espace gratuit jusqu'à 5 SIRET est accessible sur `app.vigilsite.com`.",
-            "Périmètre d'extraction v1 : OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques (sans OCR en v1). Les endpoints REST, les événements Webhook et les outils MCP partagent les mêmes identifiants (`siret`, `siren`, `site_id`) ainsi que les mêmes statuts et catégories de non-conformité."
+            "Périmètre d'extraction : OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques. Les endpoints REST, les événements Webhook et les outils MCP partagent les mêmes identifiants (`siret`, `siren`, `site_id`) ainsi que les mêmes statuts et catégories de non-conformité."
           ],
           "links": [
             {
@@ -965,7 +965,7 @@
           "heading": "Pourquoi un wrapper MCP direct sur Géorisques ne suffit pas",
           "paragraphs": [
             "Des connecteurs MCP open-source interrogent déjà directement l'API publique Géorisques pour récupérer les métadonnées d'une installation (coordonnées, régime, rubriques, liste d'URL de documents). C'est pratique pour localiser un site, mais insuffisant dès qu'un agent doit qualifier un risque ICPE pour un audit SSP, une souscription incendie ou une revue juridique.",
-            "La limite vient des pièces publiées : 90,8 % des mises en demeure ICPE nationales 2025-2026 (3 219 sur 3 544) sont des PDF scannés sans texte exploitable et aucun statut consolidé n'indique si une échéance est dépassée ou levée. Avec VigilSite, le modèle interroge directement des arrêtés de police structurés par OCR (mises en demeure, levées, sanctions) et une chronologie d'inspections DREAL indexée par date avec lien vers le PDF officiel Géorisques (sans OCR des inspections en v1)."
+            "La limite vient des pièces publiées : 90,8 % des mises en demeure ICPE nationales 2025-2026 (3 219 sur 3 544) sont des PDF scannés sans texte exploitable et aucun statut consolidé n'indique si une échéance est dépassée ou levée. Avec VigilSite, le modèle interroge directement des arrêtés de police structurés par OCR (mises en demeure, levées, sanctions) et une chronologie d'inspections DREAL indexée par date avec lien vers le PDF officiel Géorisques."
           ],
           "table": {
             "headers": [
@@ -982,7 +982,7 @@
               [
                 "Rapports d'inspection DREAL",
                 "Lien PDF isolé sans chronologie consolidée",
-                "Indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques (sans OCR en v1)"
+                "Indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques"
               ],
               [
                 "Statut administratif du site",

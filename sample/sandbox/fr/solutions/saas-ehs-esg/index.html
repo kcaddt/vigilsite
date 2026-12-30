@@ -115,7 +115,7 @@
           "name": "Comment gérez-vous les PDF scannés et les rapports d'inspection DREAL ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "En v1, VigilSite applique un OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions — dont 90,8 % d'APMD scannés image) afin d'extraire catégories, délais, articles réglementaires et numéros de page. Les rapports d'inspection DREAL sont indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques (sans OCR en v1)."
+            "text": "VigilSite applique un OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions — dont 90,8 % d'APMD scannés image) afin d'extraire catégories, délais, articles réglementaires et numéros de page. Les rapports d'inspection DREAL sont indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques."
           }
         },
         {
@@ -208,7 +208,7 @@
           <p>En pratique, quatre contraintes reviennent systématiquement dès que l'on industrialise la collecte sur le référentiel français :</p>
           <ul class="prose-list">
             <li>Des arrêtés presque tous scannés : 90,8 % des mises en demeure nationales 2025-2026 (3 219 sur 3 544, environ 4 pages en moyenne) sont des images scannées sans couche texte. Sans OCR dédié, on ne récupère qu'un lien PDF.</li>
-            <li>Périmètre OCR ciblé et transparent en v1 : VigilSite applique un OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) et indexe les rapports d'inspection DREAL par date avec lien vers le PDF officiel Géorisques (sans OCR en v1).</li>
+            <li>Périmètre OCR ciblé et transparent : VigilSite applique un OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) et indexe les rapports d'inspection DREAL par date avec lien vers le PDF officiel Géorisques.</li>
             <li>Une collecte amont instable et sans historique : l'API Géorisques coupe ponctuellement les transferts volumineux (<code>IncompleteRead</code>) et écrase <code>date_maj</code> à chaque mise à jour sans conserver la première date de parution. Détecter un nouvel arrêté demande donc un polling régulier et une déduplication propre.</li>
             <li>Aucun statut consolidé : les inspections, mises en demeure, levées et sanctions sont publiées comme fichiers indépendants, sans calcul de l'état courant du site (en cours, échéance dépassée sans levée publiée, levé ou sanctionné).</li>
           </ul>
@@ -222,7 +222,7 @@
             <tbody>
             <tr><td>Clé d'entrée SIRET</td><td>Présent sur 92,86 % des 56 886 sites A et E, pas de contrôle batch dédié</td><td>Consultation par SIRET et audit batch jusqu'à 500 SIRET par requête</td></tr>
             <tr><td>Mises en demeure scannées (90,8 %)</td><td>Lien PDF image non indexé</td><td>10 catégories structurées, sévérité, délai, article visé et page PDF</td></tr>
-            <tr><td>Rapports d'inspection DREAL</td><td>Lien PDF isolé sans frise consolidée</td><td>Indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques (sans OCR en v1)</td></tr>
+            <tr><td>Rapports d'inspection DREAL</td><td>Lien PDF isolé sans frise consolidée</td><td>Indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques</td></tr>
             <tr><td>Statut administratif</td><td>Non calculé</td><td>Statut calculé d'après les arrêtés et levées publiés (<code>OPEN</code>, <code>OVERDUE</code>, <code>LIFTED</code>, <code>SANCTIONED</code>)</td></tr>
             <tr><td>Alertes sur portefeuille</td><td>Aucun webhook (polling requis)</td><td>Webhook <code>icpe.apmd.detected</code> signé HMAC-SHA256 dès détection</td></tr>
             <tr><td>Évolution européenne</td><td>Spécifique France</td><td>Modèle conçu pour s'étendre en Europe (<code>country_code</code>, <code>regime_framework</code>)</td></tr>
@@ -279,7 +279,7 @@
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Comment gérez-vous les PDF scannés et les rapports d'inspection DREAL ?</summary>
-            <div class="faq-answer"><p>En v1, VigilSite applique un OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions — dont 90,8 % d'APMD scannés image) afin d'extraire catégories, délais, articles réglementaires et numéros de page. Les rapports d'inspection DREAL sont indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques (sans OCR en v1).</p></div>
+            <div class="faq-answer"><p>VigilSite applique un OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions — dont 90,8 % d'APMD scannés image) afin d'extraire catégories, délais, articles réglementaires et numéros de page. Les rapports d'inspection DREAL sont indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques.</p></div>
           </details>
           <details class="faq-item">
             <summary class="faq-summary">Le format est-il prêt pour d'autres pays européens ?</summary>

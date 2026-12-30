@@ -209,13 +209,13 @@
         <section class="seo-section">
           <h2 class="seo-section-heading">Pourquoi un wrapper MCP direct sur Géorisques ne suffit pas</h2>
           <p>Des connecteurs MCP open-source interrogent déjà directement l'API publique Géorisques pour récupérer les métadonnées d'une installation (coordonnées, régime, rubriques, liste d'URL de documents). C'est pratique pour localiser un site, mais insuffisant dès qu'un agent doit qualifier un risque ICPE pour un audit SSP, une souscription incendie ou une revue juridique.</p>
-          <p>La limite vient des pièces publiées : 90,8 % des mises en demeure ICPE nationales 2025-2026 (3 219 sur 3 544) sont des PDF scannés sans texte exploitable et aucun statut consolidé n'indique si une échéance est dépassée ou levée. Avec VigilSite, le modèle interroge directement des arrêtés de police structurés par OCR (mises en demeure, levées, sanctions) et une chronologie d'inspections DREAL indexée par date avec lien vers le PDF officiel Géorisques (sans OCR des inspections en v1).</p>
+          <p>La limite vient des pièces publiées : 90,8 % des mises en demeure ICPE nationales 2025-2026 (3 219 sur 3 544) sont des PDF scannés sans texte exploitable et aucun statut consolidé n'indique si une échéance est dépassée ou levée. Avec VigilSite, le modèle interroge directement des arrêtés de police structurés par OCR (mises en demeure, levées, sanctions) et une chronologie d'inspections DREAL indexée par date avec lien vers le PDF officiel Géorisques.</p>
         <div class="table-wrap">
           <table class="data-table">
             <thead><tr><th>Critère côté agent IA</th><th>Wrapper MCP Géorisques brut</th><th>Serveur MCP VigilSite</th></tr></thead>
             <tbody>
             <tr><td>Mises en demeure scannées (90,8 %)</td><td>Lien PDF image uniquement</td><td>OCR structuré sur les arrêtés de police 2025-2026 : 10 catégories, sévérité, échéance et article visé</td></tr>
-            <tr><td>Rapports d'inspection DREAL</td><td>Lien PDF isolé sans chronologie consolidée</td><td>Indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques (sans OCR en v1)</td></tr>
+            <tr><td>Rapports d'inspection DREAL</td><td>Lien PDF isolé sans chronologie consolidée</td><td>Indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques</td></tr>
             <tr><td>Statut administratif du site</td><td>Non calculé</td><td>Statut calculé d'après les actes publiés (<code>OPEN</code>, <code>OVERDUE</code>, <code>LIFTED</code>, <code>SANCTIONED</code>)</td></tr>
             <tr><td>Traçabilité anti-hallucination</td><td>Aucune citation de page</td><td>Numéro de page PDF exact et lien HTTPS officiel georisques.gouv.fr</td></tr>
             <tr><td>Contrôle multi-SIRET</td><td>Boucle site par site côté agent</td><td>Un seul appel <code>check_portfolio_sirets</code> (1 à 100 SIRET avec compteurs)</td></tr>

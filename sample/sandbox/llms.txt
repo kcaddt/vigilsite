@@ -6,7 +6,7 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 
 1. **Longitudinal counters and publication-grounded compliance status** (`"Compteurs et statut du site"`): total DREAL inspections (and 2025-2026 activity), published ICPE acts, OCR document count, and verified status (`"En cours"`, `"Échéance dépassée (sans levée publiée)"`, `"Levée publiée"`, or `"Sanction / Astreinte"`).
 2. **Extracted formal notice grounds** (`"Motifs extraits"`): non-conformity categories, referenced articles, compliance deadlines, and suspension risk signals (Article L.171-8 of the French Environmental Code) with exact PDF page citations.
-3. **Reverse-chronological timeline and enforcement-act OCR** (`"Historique des contrôles et arrêtés"`): structured OCR on 2025-2026 enforcement orders (APMD, lifting orders, sanctions); DREAL inspection reports date-indexed with direct links to official Géorisques HTTPS PDFs (no inspection OCR in v1).
+3. **Reverse-chronological timeline and enforcement-act OCR** (`"Historique des contrôles et arrêtés"`): structured OCR on 2025-2026 enforcement orders (APMD, lifting orders, sanctions); DREAL inspection reports date-indexed with direct links to official Géorisques HTTPS PDFs.
 4. **Authorized ICPE rubriques and quantified capacities** (`"Rubriques et capacités autorisées"`): regime, Seveso tier, national priority flag, and authorized capacities.
 
 ## Empirical Snapshot Metrics (Snapshot: 2026-12-29; APMDs: 2025-01-02 to 2026-12-24)
@@ -14,7 +14,7 @@ VigilSite transforms unstructured or scanned ICPE regulatory PDFs published on G
 - **National ICPE census:** 56,886 metropolitan Autorisation and Enregistrement sites indexed from API Géorisques (92.86% with valid 14-digit SIRET; 58,160 total catalog sites including DROM-COM). MTE national baselines: 3,821 APMD/year (2024) and 25,920 DREAL inspections (2025).
 - **Exhaustive 2025-2026 APMD cohort:** 3,544 APMD-filtered ICPE establishments (3,370 unique SIRETs, 78 shared SIRET pairs, 84 without SIRET; 2,008 Autorisation, 1,536 Enregistrement; 297 Seveso, 774 IED, 1,217 Priorité nationale) across 96 metropolitan departments.
 - **Scanned PDF barrier:** 3,219/3,544 (90.8%) primary APMD PDFs are scanned images (4.02 mean pages).
-- **Structured findings:** 9,416 extracted non-conformities (2.66/site; 64.3% deadlines <= 3 months), 187/3,544 (5.3%) citing L.171-8 II suspension risk, 2,438 OVERDUE (68.8%, earliest deadline passed with no lifting order published on Géorisques — not proof of ongoing violation), 460 OPEN (13.0%), 378 LIFTED (10.7%), 268 SANCTIONED. Scope v1: structured OCR on 2025-2026 enforcement orders (APMD, lifting, sanctions); DREAL inspection reports date-indexed with official Géorisques PDF links (no OCR).
+- **Structured findings:** 9,416 extracted non-conformities (2.66/site; 64.3% deadlines <= 3 months), 187/3,544 (5.3%) citing L.171-8 II suspension risk, 2,438 OVERDUE (68.8%, earliest deadline passed with no lifting order published on Géorisques — not proof of ongoing violation), 460 OPEN (13.0%), 378 LIFTED (10.7%), 268 SANCTIONED. Scope: structured OCR on 2025-2026 enforcement orders (APMD, lifting, sanctions); DREAL inspection reports date-indexed with official Géorisques PDF links.
 
 ## Public Sources and Licensing
 

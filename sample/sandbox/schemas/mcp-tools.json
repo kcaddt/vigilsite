@@ -5,7 +5,7 @@
   "server": {
     "name": "vigilsite-mcp",
     "display_name": "VIGILSITE ICPE MCP Server",
-    "description": "Serveur MCP en lecture seule exposant les dossiers ICPE structurés par SIRET : OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions, échéances, articles cités à la page et risque de suspension L.171-8) ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques (sans OCR en v1).",
+    "description": "Serveur MCP en lecture seule exposant les dossiers ICPE structurés par SIRET : OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions, échéances, articles cités à la page et risque de suspension L.171-8) ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques.",
     "availability": "Espace web gratuit jusqu'à 5 SIRET disponible en libre-service sur https://app.vigilsite.com/connexion (alertes hebdomadaires, exports CSV et diagnostic CSV agrégé gratuit). L'accès à l'API REST, aux webhooks et au serveur MCP (sans clé API libre-service) est activé sur cadrage via https://vigilsite.com/fr/tarifs/ ou https://vigilsite.com/#audit-request-box.",
     "transport_modes": ["stdio", "streamable-http"],
     "documentation_url": "https://vigilsite.com/fr/mcp/",
@@ -16,7 +16,7 @@
     "contact_url": "https://vigilsite.com/#audit-request-box"
   },
   "differentiation_vs_raw_georisques_wrappers": {
-    "summary": "Les connecteurs MCP branchés directement sur l'API Géorisques ne restituent que les métadonnées d'établissement et des liens PDF bruts. Sur le recensement national métropolitain 2025-2026 analysé par VigilSite (56 886 établissements Autorisation et Enregistrement hors DROM-COM, 92,86 % avec SIRET renseigné ; 58 160 installations au catalogue incluant DROM-COM ; 3 544 sites sous APMD), 90,8 % des mises en demeure (3 219/3 544) sont des scans image sans couche texte. Périmètre v1 : OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques (sans OCR en v1).",
+    "summary": "Les connecteurs MCP branchés directement sur l'API Géorisques ne restituent que les métadonnées d'établissement et des liens PDF bruts. Sur le recensement national métropolitain 2025-2026 analysé par VigilSite (56 886 établissements Autorisation et Enregistrement hors DROM-COM, 92,86 % avec SIRET renseigné ; 58 160 installations au catalogue incluant DROM-COM ; 3 544 sites sous APMD), 90,8 % des mises en demeure (3 219/3 544) sont des scans image sans couche texte. Périmètre d'extraction : OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques.",
     "empirical_benchmarks": {
       "national_ae_sites_metropolitan": 56886,
       "catalog_sites_total_with_drom_com": 58160,
@@ -34,7 +34,7 @@
       "suspension_risk_l171_8_ratio": "187/3544",
       "mte_national_apmd_2024": 3821,
       "mte_national_inspections_2025": 25920,
-      "ocr_scope_v1": "OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques (sans OCR en v1)."
+      "ocr_scope": "OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) ; rapports d'inspection DREAL indexés par date avec lien vers le PDF officiel Géorisques."
     },
     "raw_georisques_wrapper_capabilities": [
       "Métadonnées d'établissement (nom, commune, coordonnées, rubriques brutes)",
@@ -47,7 +47,7 @@
       "OCR structuré sur les arrêtés de police 2025-2026 (mises en demeure, levées, sanctions) : 10 catégories de non-conformités avec sévérité, échéance et article réglementaire",
       "Citation exacte de la page PDF (base 1) et lien direct vers l'arrêté officiel georisques.gouv.fr",
       "Statut administratif déterministe (OPEN, OVERDUE, LIFTED, SANCTIONED) issu des actes publiés",
-      "Rapports d'inspection DREAL indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques (sans OCR en v1)",
+      "Rapports d'inspection DREAL indexés par date dans la chronologie avec lien vers le PDF officiel Géorisques",
       "Contrôle batch multi-SIRET conçu pour les processus métier d'audit SSP, souscription assurance, foncières 1510 et juristes"
     ]
   },
@@ -61,7 +61,7 @@
     {
       "name": "lookup_icpe_by_siret",
       "title": "Consulter le dossier ICPE complet d'un SIRET",
-      "description": "Récupère la fiche réglementaire ICPE complète d'un établissement français par son numéro SIRET à 14 chiffres : statut administratif vérifié (OPEN, OVERDUE, LIFTED, SANCTIONED), non-conformités extraites par OCR des arrêtés de police 2025-2026 (mises en demeure, levées, sanctions : catégorie, sévérité, échéance, article visé, page PDF), mention d'un risque de suspension L.171-8, rubriques ICPE quantifiées et frise chronologique des inspections DREAL indexées par date avec lien PDF officiel (sans OCR en v1).",
+      "description": "Récupère la fiche réglementaire ICPE complète d'un établissement français par son numéro SIRET à 14 chiffres : statut administratif vérifié (OPEN, OVERDUE, LIFTED, SANCTIONED), non-conformités extraites par OCR des arrêtés de police 2025-2026 (mises en demeure, levées, sanctions : catégorie, sévérité, échéance, article visé, page PDF), mention d'un risque de suspension L.171-8, rubriques ICPE quantifiées et frise chronologique des inspections DREAL indexées par date avec lien PDF officiel.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
