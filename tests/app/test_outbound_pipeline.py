@@ -1403,3 +1403,39 @@ class TestDigestDispatcherFounderOutbound:
             )
         assert rc == 0
         assert download_calls == 1
+
+
+@pytest.mark.parametrize(
+    "entrypoint_module",
+    [
+        "vigilsite.repositories.outbound_repo",
+        "vigilsite.web.app",
+        "vigilsite.pipeline.digest_dispatcher",
+        "vigilsite.services.email_sender",
+        "vigilsite.outbound.cli",
+        "vigilsite.web.routes_outbound_admin",
+    ],
+)
+def test_production_entrypoints_import_cleanly_from_cold_module_state(
+    entrypoint_module: str,
+) -> None:
+    """Every production entrypoint must import without circular ImportError from cold state."""
+    import importlib
+    import sys
+
+    saved_modules = {
+        name: mod
+        for name, mod in sys.modules.items()
+        if name == "vigilsite" or name.startswith("vigilsite.")
+    }
+    try:
+        for name in list(saved_modules):
+            sys.modules.pop(name, None)
+        imported = importlib.import_module(entrypoint_module)
+        assert imported is not None
+    finally:
+        for name in [
+            k for k in list(sys.modules) if k == "vigilsite" or k.startswith("vigilsite.")
+        ]:
+            sys.modules.pop(name, None)
+        sys.modules.update(saved_modules)

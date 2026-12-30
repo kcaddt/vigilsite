@@ -48,11 +48,11 @@ from vigilsite.outbound.signal_engine import (
     extract_outbound_signals,
     is_domain_suppressed,
 )
-from vigilsite.repositories.interfaces import TenantRepository
-from vigilsite.repositories.outbound_repo import OutboundRepository
 from vigilsite.security.email_policy import is_freemail_domain
 
 if TYPE_CHECKING:
+    from vigilsite.repositories.interfaces import TenantRepository
+    from vigilsite.repositories.outbound_repo import OutboundRepository
     from vigilsite.services.email_sender import EmailSender
 
 logger = logging.getLogger(__name__)
