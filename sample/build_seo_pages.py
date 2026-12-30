@@ -4300,7 +4300,6 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
           <a class="topbar-nav-link" href="/#siret-overview">Aperçu</a>
           <a class="topbar-nav-link" href="/fr/diagnostic-icpe/">Diagnostic</a>
           <a class="topbar-nav-link" href="/fr/tarifs/">Tarifs</a>
-          <a class="topbar-nav-link"{api_current} href="/fr/api/">Intégration</a>
         </nav>
         <div class="topbar-actions">
           <a
@@ -4345,19 +4344,19 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
             class="footer-directory"
             aria-label="Navigation et informations réglementaires"
           >
-            <a href="/fr/tarifs/">Tarifs</a>
-            <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/icpe/">Observatoire</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/diagnostic-icpe/">Diagnostic gratuit</a>
+            <span class="footer-sep" aria-hidden="true">·</span>
+            <a href="/fr/tarifs/">Tarifs</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/etudes/barometre-apmd-icpe-2026/">Étude 2026</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/guides/mise-en-demeure-icpe-l171-8/">Guide L.171-8</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/solutions/bureaux-etudes-ssp/">Solutions SSP</a>
+            <a href="/fr/solutions/saas-ehs-esg/">SaaS EHS</a>
             <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/solutions/assureurs-courtiers/">Assureurs</a>
-            <span class="footer-sep" aria-hidden="true">·</span>
-            <a href="/fr/api/">API</a>
+            <a{api_current} href="/fr/api/">Intégration</a>
             <span class="footer-sep" aria-hidden="true">·</span>
             <a href="/fr/mcp/">MCP</a>
             <span class="footer-sep" aria-hidden="true">·</span>

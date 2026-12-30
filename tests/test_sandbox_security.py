@@ -566,9 +566,24 @@ def test_siret_overview_band_contract_and_static_fallback() -> None:
     tour_footer_html = html[tour_footer_start:tour_footer_end]
     assert "Diagnostic gratuit →" in tour_footer_html
     assert "Voir les tarifs" not in tour_footer_html
-    # Topbar nav follows reading order: Observatoire before Aperçu across ALL storefront pages
-    expected_nav_labels = ["Observatoire", "Aperçu", "Diagnostic", "Tarifs", "Intégration"]
+    # Topbar nav follows reading order (without Intégration, moved to footer) across ALL pages
+    expected_nav_labels = ["Observatoire", "Aperçu", "Diagnostic", "Tarifs"]
+    expected_footer_links = [
+        ("/fr/icpe/", "Observatoire"),
+        ("/fr/diagnostic-icpe/", "Diagnostic gratuit"),
+        ("/fr/tarifs/", "Tarifs"),
+        ("/fr/etudes/barometre-apmd-icpe-2026/", "Étude 2026"),
+        ("/fr/guides/mise-en-demeure-icpe-l171-8/", "Guide L.171-8"),
+        ("/fr/solutions/saas-ehs-esg/", "SaaS EHS"),
+        ("/fr/api/", "Intégration"),
+        ("/fr/mcp/", "MCP"),
+        ("/mentions-legales", "Mentions légales"),
+        ("/conditions", "Conditions"),
+        ("/confidentialite", "Confidentialité"),
+        ("/sources", "Sources et licence"),
+    ]
     nav_pages_checked = 0
+    footer_pages_checked = 0
     for page_path in sorted(SANDBOX_DIR.rglob("*.html")):
         page_html = page_path.read_text(encoding="utf-8")
         nav_match = re.search(
@@ -584,7 +599,26 @@ def test_siret_overview_band_contract_and_static_fallback() -> None:
                 f"Inconsistent topbar-nav order/items in {page_path}: {labels}"
             )
             nav_pages_checked += 1
+        footer_match = re.search(
+            r'<nav[^>]*class="footer-directory"[^>]*>(.*?)</nav>',
+            page_html,
+            flags=re.DOTALL,
+        )
+        assert footer_match is not None, f"Missing unified .footer-directory in {page_path}"
+        footer_links = [
+            (href, " ".join(lbl.split()))
+            for href, lbl in re.findall(
+                r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>',
+                footer_match.group(1),
+                flags=re.DOTALL,
+            )
+        ]
+        assert footer_links == expected_footer_links, (
+            f"Inconsistent footer links in {page_path}: {footer_links}"
+        )
+        footer_pages_checked += 1
     assert nav_pages_checked >= 130
+    assert footer_pages_checked >= 131
 
     # Guided 4-step real-screenshot demo IDs, white Play overlay, haloed cursor, and portal URLs
     for elem_id in (
