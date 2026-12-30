@@ -1025,53 +1025,6 @@
                 </svg>
               </div>
 
-              <!-- Option 1: Compact floating dark translucent caption card + inline controls -->
-              <div
-                id="tour-caption-overlay"
-                class="tour-caption-overlay"
-                role="region"
-                aria-live="polite"
-                hidden
-              >
-                <div class="tour-caption-copy">
-                  <div class="tour-caption-kicker">
-                    <span class="tour-caption-dot" aria-hidden="true"></span>
-                    <span id="tour-caption-kicker">01 · Portefeuille</span>
-                  </div>
-                  <p class="tour-caption-text" id="tour-caption-text">
-                    Suivez vos sites à risque en un coup d'œil : échéances dépassées, mises en
-                    demeure en cours et mentions de suspension L.171-8 II.
-                  </p>
-                </div>
-                <div class="tour-caption-controls">
-                  <button
-                    id="tour-prev-btn"
-                    type="button"
-                    class="tour-ov-btn"
-                    aria-label="Écran précédent"
-                  >
-                    ‹
-                  </button>
-                  <button
-                    id="tour-play-toggle"
-                    type="button"
-                    class="tour-ov-btn"
-                    aria-pressed="false"
-                    aria-label="Lancer la visite guidée des 4 écrans de la plateforme"
-                  >
-                    ▶
-                  </button>
-                  <button
-                    id="tour-next-btn"
-                    type="button"
-                    class="tour-ov-btn"
-                    aria-label="Écran suivant"
-                  >
-                    ›
-                  </button>
-                </div>
-              </div>
-
               <!-- White translucent Play overlay (user-triggered start) -->
               <div
                 id="tour-start-overlay"
@@ -1104,6 +1057,53 @@
                     Explorer librement par écran
                   </button>
                 </div>
+              </div>
+            </div>
+
+            <!-- Option 1: Compact floating dark translucent caption card (docked below stage on mobile) -->
+            <div
+              id="tour-caption-overlay"
+              class="tour-caption-overlay"
+              role="region"
+              aria-live="polite"
+              hidden
+            >
+              <div class="tour-caption-copy">
+                <div class="tour-caption-kicker">
+                  <span class="tour-caption-dot" aria-hidden="true"></span>
+                  <span id="tour-caption-kicker">01 · Portefeuille</span>
+                </div>
+                <p class="tour-caption-text" id="tour-caption-text">
+                  Suivez vos sites à risque en un coup d'œil : échéances dépassées, mises en
+                  demeure en cours et mentions de suspension L.171-8 II.
+                </p>
+              </div>
+              <div class="tour-caption-controls">
+                <button
+                  id="tour-prev-btn"
+                  type="button"
+                  class="tour-ov-btn"
+                  aria-label="Écran précédent"
+                >
+                  ‹
+                </button>
+                <button
+                  id="tour-play-toggle"
+                  type="button"
+                  class="tour-ov-btn"
+                  aria-pressed="false"
+                  aria-label="Lancer la visite guidée des 4 écrans de la plateforme"
+                >
+                  ▶
+                </button>
+                <button
+                  id="tour-next-btn"
+                  type="button"
+                  class="tour-ov-btn"
+                  aria-label="Écran suivant"
+                >
+                  ›
+                </button>
               </div>
             </div>
           </div>

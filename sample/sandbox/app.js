@@ -307,7 +307,6 @@ const TOUR_STEP_META = {
 let tourActiveStep = "portfolio";
 let tourPlaying = false;
 let tourStarted = false;
-let tourPausedByHover = false;
 let tourAutoplayTimer = null;
 let mobileDrawerOpen = false;
 let mobileDrawerOpener = null;
@@ -1273,10 +1272,6 @@ function stopTourAutoplay() {
 
 function startTourAutoplay() {
   dismissTourOverlay();
-  if (prefersReducedMotion()) {
-    updateTourPlayButton();
-    return;
-  }
   if (tourAutoplayTimer !== null) {
     window.clearInterval(tourAutoplayTimer);
   }
@@ -1284,7 +1279,7 @@ function startTourAutoplay() {
   selectTourStep(tourActiveStep, true);
   updateTourPlayButton();
   tourAutoplayTimer = window.setInterval(() => {
-    if (!tourPlaying || tourPausedByHover || document.hidden) {
+    if (!tourPlaying || document.hidden) {
       return;
     }
     const idx = TOUR_STEPS.indexOf(tourActiveStep);
@@ -1439,17 +1434,6 @@ function initPortalTour() {
       const idx = TOUR_STEPS.indexOf(tourActiveStep);
       const nextStep = TOUR_STEPS[(idx + 1) % TOUR_STEPS.length];
       selectTourStep(nextStep, false);
-    });
-  }
-
-  const stage = document.getElementById("tour-stage");
-  if (stage && stage.dataset.tourHoverBound !== "true") {
-    stage.dataset.tourHoverBound = "true";
-    stage.addEventListener("mouseenter", () => {
-      tourPausedByHover = true;
-    });
-    stage.addEventListener("mouseleave", () => {
-      tourPausedByHover = false;
     });
   }
 
@@ -3514,6 +3498,7 @@ async function init() {
   state.urlContext = readUrlContext();
   applyUrlContextToForm(state.urlContext);
   initMobileDrawer();
+  initPortalTour();
   wireEventListeners();
   applyUrlContextToSandbox(state.urlContext);
   try {
@@ -3528,7 +3513,6 @@ async function init() {
     state.heroIndex = 0;
     renderHeroProof(state.heroRecords[0] || null);
     startHeroRotation();
-    initPortalTour();
     renderAllViews();
     if (state.activeView === "map") {
       if (state.query && state.filtered.length === 1) {

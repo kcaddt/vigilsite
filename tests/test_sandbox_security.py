@@ -647,6 +647,15 @@ def test_siret_overview_band_contract_and_static_fallback() -> None:
     assert "app.vigilsite.com/dossier/0003802000" in js
     assert "app.vigilsite.com/sites/" not in js
     assert "app.vigilsite.com/portefeuille" not in js
+    # Mobile regression guards: caption lives outside clipped .tour-stage and no hover-freeze
+    assert "tourPausedByHover" not in js
+    stage_start = html.index('id="tour-stage"')
+    start_overlay_end = html.index('id="tour-start-overlay"', stage_start)
+    caption_pos = html.index('id="tour-caption-overlay"')
+    assert caption_pos > start_overlay_end, (
+        "#tour-caption-overlay must sit outside #tour-stage so mobile dock is never clipped"
+    )
+    assert "position: relative;" in _extract_rule_body(css, ".tour-window")
 
     # Authentic real-portal WebP screenshots exist on disk and pass RIFF/WEBP lossless validation
     tour_dir = SANDBOX_DIR / "assets" / "tour"

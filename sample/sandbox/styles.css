@@ -820,6 +820,7 @@ pre code {
 }
 
 .tour-window {
+  position: relative;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   background: var(--bg-canvas);
@@ -5910,14 +5911,25 @@ body.page-home .site-footer {
 
   .tour-caption-overlay {
     position: static;
+    left: auto;
+    bottom: auto;
     transform: none;
     width: 100%;
     border-radius: 0;
     border-left: 0;
     border-right: 0;
     border-bottom: 0;
+    background: #141918;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     padding: 12px 14px;
     gap: 10px;
+  }
+
+  .tour-ov-btn {
+    width: 34px;
+    height: 34px;
   }
 
   .tour-demo-cursor {
