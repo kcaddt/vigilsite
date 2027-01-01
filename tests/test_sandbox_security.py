@@ -818,6 +818,8 @@ def test_legal_subpages_enforce_strict_csp_and_zero_personal_identity() -> None:
         "Cloudflare Workers Static Assets",
         "europe-west1",
         "eur3",
+        "Web3Forms",
+        "Umami Software, Inc.",
         "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
     ):
         assert token in mentions, f"Missing required LCEN token {token!r} in mentions-legales.html"
