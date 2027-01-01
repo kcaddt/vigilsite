@@ -812,4 +812,6 @@ class ProductEvent(BaseModel):
     reason: ProductEventReason | None = None
     count_bucket: CountBucket | None = None
     created_at: UtcDateTime
-    expires_at: UtcDateTime
+    # Kept optional strictly for backward compatibility with pre-existing docs;
+    # new events never set an expiration TTL.
+    expires_at: UtcDateTime | None = None

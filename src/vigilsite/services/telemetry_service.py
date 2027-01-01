@@ -1,9 +1,10 @@
 """First-party server-side product telemetry service (zero cookies, zero SIRET).
 
 Records strictly allow-listed portal lifecycle events in ``TenantRepository``
-with a 90-day native TTL and builds founder-only activation funnel and usage
-aggregates for ``/admin/usage``. Recording is strictly fail-open so a transient
-telemetry storage failure never disrupts a user-facing portal request.
+(without automatic TTL expiration; purged on RGPD workspace deletion) and
+builds founder-only activation funnel and usage aggregates for ``/admin/usage``.
+Recording is strictly fail-open so a transient telemetry storage failure never
+disrupts a user-facing portal request.
 """
 
 from __future__ import annotations
@@ -31,7 +32,6 @@ from vigilsite.repositories.interfaces import TenantRepository
 
 logger = logging.getLogger(__name__)
 
-PRODUCT_EVENT_TTL_DAYS: Final[int] = 90
 ALLOWED_USAGE_WINDOW_DAYS: Final[frozenset[int]] = frozenset({7, 30, 90})
 
 _EVENT_LABELS_FR: Final[dict[ProductEventName, str]] = {
@@ -206,7 +206,6 @@ class TelemetryService:
             reason=reason,
             count_bucket=bucket,
             created_at=ts,
-            expires_at=ts + timedelta(days=PRODUCT_EVENT_TTL_DAYS),
         )
         try:
             self._tenant_repo.append_product_event(event)

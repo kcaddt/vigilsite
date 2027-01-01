@@ -2,7 +2,8 @@
 
 Covers:
 - Strict ``ProductEvent`` domain contract (closed enums, ``extra="forbid"``,
-  structural rejection of SIRET/site_id/search/email fields, 90-day TTL).
+  structural rejection of SIRET/site_id/search/email fields, no automatic TTL
+  with backward compatibility for legacy ``expires_at`` documents).
 - ``MemoryTenantRepository`` and ``FirestoreTenantRepository`` parity for
   ``append_product_event``, ``list_product_events_since``, and chunked
   ``delete_workspace_product_events`` (exercising >400-event batch purge).
@@ -262,9 +263,19 @@ class TestProductEventContractAndBucketing:
             reason=None,
             count_bucket="1",
             created_at=BASE_NOW,
-            expires_at=BASE_NOW + timedelta(days=90),
         )
         assert ev.route_template == "/dossier/{site_id}"
+        assert ev.expires_at is None
+
+        # Legacy Firestore documents written with expires_at still validate cleanly.
+        legacy_ev = ProductEvent(
+            event_id="evt_0123456789abcdef",
+            event_name="dossier_viewed",
+            route_template="/dossier/{site_id}",
+            created_at=BASE_NOW,
+            expires_at=BASE_NOW + timedelta(days=90),
+        )
+        assert legacy_ev.expires_at is not None
 
         with pytest.raises(pydantic.ValidationError):
             ProductEvent(
@@ -594,6 +605,7 @@ class TestPortalTelemetryInstrumentationAndAdminUsage:
             since=datetime.now(UTC) - timedelta(hours=1),
             limit=500,
         )
+        assert all(ev.expires_at is None for ev in events)
         names = {ev.event_name for ev in events}
         for expected_name in (
             "auth_login_viewed",

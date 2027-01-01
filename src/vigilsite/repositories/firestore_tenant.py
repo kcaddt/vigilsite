@@ -1437,7 +1437,7 @@ class FirestoreTenantRepository:
         """Persist one strictly sanitized product telemetry event in Firestore."""
         try:
             self._col(COL_PRODUCT_EVENTS).document(event.event_id).set(
-                event.model_dump(mode="python")
+                event.model_dump(mode="python", exclude_none=True)
             )
         except Exception as exc:
             logger.warning("Failed to append product event '%s' in Firestore.", event.event_name)

@@ -96,7 +96,7 @@ gcloud firestore databases create \
 Enable native TTL policies and deletion protection so expired tokens, sessions, and rolling 30-day swap records purge automatically while protecting production tenant data from accidental database deletion:
 
 ```bash
-for collection in magic_tokens sessions swap_events product_events; do
+for collection in magic_tokens sessions swap_events; do
   gcloud firestore fields ttls update expires_at \
     --collection-group="${collection}" \
     --enable-ttl \
