@@ -4247,6 +4247,63 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
     )
     api_current = ' aria-current="page"' if meta.slug in {"fr/api", "fr/mcp"} else ""
 
+    drawer_primary_links: tuple[tuple[str, str, str], ...] = (
+        ("Accueil", "/", ""),
+        ("Observatoire ICPE", "/fr/icpe/", "fr/icpe"),
+        ("Aperçu du portail", "/#siret-overview", ""),
+        ("Diagnostic ICPE gratuit", "/fr/diagnostic-icpe/", "fr/diagnostic-icpe"),
+        ("Tarifs et offres", "/fr/tarifs/", "fr/tarifs"),
+        (
+            "Baromètre national 2026",
+            "/fr/etudes/barometre-apmd-icpe-2026/",
+            "fr/etudes/barometre-apmd-icpe-2026",
+        ),
+    )
+    drawer_solution_links: tuple[tuple[str, str, str], ...] = (
+        (
+            "Assureurs et courtiers",
+            "/fr/solutions/assureurs-courtiers/",
+            "fr/solutions/assureurs-courtiers",
+        ),
+        (
+            "Foncières et logistique 1510",
+            "/fr/solutions/foncieres-logistique/",
+            "fr/solutions/foncieres-logistique",
+        ),
+        (
+            "Bureaux d'études SSP",
+            "/fr/solutions/bureaux-etudes-ssp/",
+            "fr/solutions/bureaux-etudes-ssp",
+        ),
+        (
+            "Avocats en environnement",
+            "/fr/solutions/avocats-environnement/",
+            "fr/solutions/avocats-environnement",
+        ),
+        (
+            "Éditeurs SaaS EHS et ESG",
+            "/fr/solutions/saas-ehs-esg/",
+            "fr/solutions/saas-ehs-esg",
+        ),
+    )
+
+    def _drawer_link_html(label: str, href: str, match_slug: str) -> str:
+        is_current = bool(match_slug) and (
+            meta.slug == match_slug
+            or (match_slug == "fr/icpe" and meta.slug.startswith("fr/icpe/"))
+        )
+        cls = "mobile-drawer-link is-current" if is_current else "mobile-drawer-link"
+        cur_attr = ' aria-current="page"' if is_current else ""
+        return f'        <a class="{cls}" href="{href}"{cur_attr}>{label}</a>'
+
+    drawer_links_html = "\n".join(
+        [
+            *(_drawer_link_html(label, href, slug) for label, href, slug in drawer_primary_links),
+            '        <div class="mobile-drawer-group-title">Solutions par métier</div>',
+            *(_drawer_link_html(label, href, slug) for label, href, slug in drawer_solution_links),
+        ]
+    )
+
     cta_section = f"\n{cta_html}\n" if cta_html else ""
     full_html = f"""<!DOCTYPE html>
 <html lang="fr">
@@ -4285,10 +4342,11 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
     <script type="application/ld+json">
 {ld_json}
     </script>
+    <script defer src="/assets/nav.js"></script>
 {UMAMI_SCRIPT_TAG}
   </head>
   <body class="seo-page">
-    <header class="topbar">
+    <header class="topbar topbar-has-drawer">
       <div class="container topbar-inner">
         <div class="topbar-brand">
           <a class="brand-wordmark" href="/">
@@ -4327,8 +4385,70 @@ def render_page_shell(meta: PageMeta, body_html: str, *, cta_html: str = "") -> 
             data-umami-event="cta_platform_seo"
           >Accéder à la plateforme</a>
         </div>
+        <div class="topbar-mobile-controls">
+          <a
+            class="btn-primary topbar-mobile-cta"
+            href="{APP_CONNEXION_URL}?source=seo_mobile_cta"
+            data-umami-event="cta_platform_seo"
+          >Plateforme</a>
+          <button
+            id="mobile-menu-open"
+            type="button"
+            class="topbar-burger"
+            aria-controls="mobile-nav-drawer"
+            aria-expanded="false"
+            aria-label="Ouvrir le menu de navigation"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 18 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <line x1="2.5" y1="4.5" x2="15.5" y2="4.5" />
+              <line x1="2.5" y1="9" x2="15.5" y2="9" />
+              <line x1="2.5" y1="13.5" x2="15.5" y2="13.5" />
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
+
+    <div id="mobile-drawer-backdrop" class="mobile-drawer-backdrop" hidden></div>
+    <aside
+      id="mobile-nav-drawer"
+      class="mobile-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mobile-drawer-title"
+      hidden
+    >
+      <div class="mobile-drawer-head">
+        <span id="mobile-drawer-title" class="mobile-drawer-title">Navigation VigilSite</span>
+        <button
+          id="mobile-menu-close"
+          type="button"
+          class="mobile-drawer-close"
+          aria-label="Fermer le menu de navigation"
+        >
+          ✕
+        </button>
+      </div>
+      <nav class="mobile-drawer-nav" aria-label="Menu mobile">
+{drawer_links_html}
+      </nav>
+      <div class="mobile-drawer-footer">
+        <a
+          class="btn-primary"
+          href="{APP_CONNEXION_URL}?source=seo_drawer_cta"
+          data-umami-event="cta_platform_seo"
+        >Accéder à la plateforme</a>
+      </div>
+    </aside>
 
     <main>
       <div class="seo-main">
@@ -9136,7 +9256,7 @@ def write_llms_txt(
             "email required)."
         ),
         (
-            f"- [Diagnostic CSV ICPE gratuit (jusqu'à 500 SIRET)]"
+            f"- [Diagnostic CSV ICPE gratuit (jusqu'à 5 000 SIRET)]"
             f"({SITE_BASE_URL}/fr/diagnostic-icpe/): Aggregated in-memory portfolio exposure "
             "diagnostic (recognized ICPE sites, SIREN headquarters fallback, active APMDs, "
             "overdue deadlines, and L.171-8 II suspension signals; zero SIRET stored)."

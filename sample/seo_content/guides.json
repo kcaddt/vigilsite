@@ -435,7 +435,7 @@
       "title": "Audit ICPE : due diligence, BASIAS, BASOL · VIGILSITE",
       "meta_description": "Méthodologie d'audit ICPE par SIRET en due diligence SSP : croiser Base ICPE, BASIAS (CASIAS), BASOL, rapports DREAL, rapport IED et garantie de passif.",
       "h1": "Audit ICPE en due diligence : croiser Base ICPE, BASIAS, BASOL et arrêtés DREAL",
-      "lead": "En Phase 1 SSP comme en due diligence d'acquisition industrielle, les bases sols historiques ne suffisent plus à cerner le passif en formation. Voici comment croiser, en quatre étapes à partir d'un SIRET, Code AIOT, rubriques quantifiées, rapports DREAL et arrêtés scannés. La méthode s'appuie sur 3 544 dossiers nationaux et 14 189 rapports analysés.",
+      "lead": "En Phase 1 SSP comme en due diligence d'acquisition industrielle, les bases sols historiques ne suffisent plus à cerner le passif en formation. Voici comment croiser, en quatre étapes à partir d'un SIRET, Code AIOT, rubriques quantifiées, rapports DREAL et arrêtés scannés. La méthode s'appuie sur 3 544 dossiers nationaux et 14 189 rapports d'inspection indexés.",
       "breadcrumb_parent": {
         "label": "Observatoire ICPE",
         "href": "/fr/icpe/"
@@ -515,7 +515,7 @@
               ],
               [
                 "3. Extraction OCR des PDF",
-                "APMD scannés (90,8 %) et rapports récents",
+                "APMD scannés (90,8 %) et arrêtés de police",
                 "Piézomètres, rapport de base R.515-59, lixiviats, rétentions, PFAS",
                 "Ciblage immédiat des zones à investiguer en diagnostic sols Phase 2"
               ],
@@ -612,7 +612,7 @@
       "cta": {
         "eyebrow": "DUE DILIGENCE ET PHASE 1 SSP",
         "heading": "Pré-qualifier un portefeuille de SIRET avant visite terrain",
-        "copy": "Envoyez jusqu'à 10 SIRET pour obtenir un aperçu structuré de l'historique DREAL, des mises en demeure extraites de PDF scannés et des liens directs vers chaque arrêté officiel.",
+        "copy": "Évaluez gratuitement jusqu'à 5 000 SIRET en diagnostic ou suivez vos 5 premiers établissements dans un espace gratuit : historique DREAL, mises en demeure extraites de PDF scannés et liens directs vers chaque arrêté officiel.",
         "primary_label": "Tester sur vos SIRET cibles",
         "primary_href": "/?from=guide-due-diligence#audit-request-box",
         "secondary_label": "Filtrer les motifs eau, air et PFAS",
@@ -779,9 +779,9 @@
       "cta": {
         "eyebrow": "AUDIT SOLS ET BASE ICPE",
         "heading": "Croiser automatiquement vos SIRET cibles avec les arrêtés DREAL",
-        "copy": "Transmettez jusqu'à 10 SIRET pour obtenir une pré-qualification structurée des rubriques ICPE, inspections DREAL et mises en demeure extraites de PDF scannés.",
+        "copy": "Évaluez gratuitement jusqu'à 5 000 SIRET en diagnostic ou suivez vos 5 premiers sites dans un espace gratuit : rubriques ICPE, inspections DREAL et mises en demeure extraites de PDF scannés.",
         "primary_label": "Tester sur vos SIRET cibles",
-        "primary_href": "/?from=guide-due-diligence#audit-request-box",
+        "primary_href": "/?from=guide-basias-basol#audit-request-box",
         "secondary_label": "Explorer la carte (250 sites)",
         "secondary_href": "/#sandbox"
       }
@@ -937,7 +937,7 @@
         "heading": "Détecter les mises en demeure et arrêtés complémentaires sur vos sites",
         "copy": "Testez la veille VigilSite sur une liste de SIRET pour suivre automatiquement les APMD, arrêtés complémentaires et historiques d'inspections DREAL.",
         "primary_label": "Tester sur votre liste de SIRET",
-        "primary_href": "/?from=guide-l171-8#audit-request-box",
+        "primary_href": "/?from=guide-porter-a-connaissance#audit-request-box",
         "secondary_label": "Explorer la Base ICPE",
         "secondary_href": "/fr/icpe/"
       }
@@ -1098,7 +1098,7 @@
         "heading": "Suivre les rapports d'inspection et APMD par SIRET",
         "copy": "Centralisez la chronologie DREAL, les motifs extraits des arrêtés scannés et les échéances sur votre portefeuille d'établissements.",
         "primary_label": "Demander un test sur vos SIRET",
-        "primary_href": "/?from=guide-l171-8#audit-request-box",
+        "primary_href": "/?from=guide-inspection-dreal#audit-request-box",
         "secondary_label": "Voir le Baromètre 2025-2026",
         "secondary_href": "/fr/etudes/barometre-apmd-icpe-2026/"
       }
@@ -1264,7 +1264,7 @@
         "heading": "Surveiller les sites Seveso et ICPE de votre portefeuille",
         "copy": "Identifiez par SIRET les établissements Seveso, IED ou sous mise en demeure DREAL avec extraction des motifs et échéances depuis les PDF officiels.",
         "primary_label": "Tester sur vos SIRET cibles",
-        "primary_href": "/?from=guide-due-diligence#audit-request-box",
+        "primary_href": "/?from=guide-garanties-financieres#audit-request-box",
         "secondary_label": "Explorer la Base ICPE",
         "secondary_href": "/fr/icpe/"
       }

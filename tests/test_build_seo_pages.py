@@ -1958,6 +1958,8 @@ def test_live_sandbox_generated_assets_pass_all_seo_and_security_invariants(
     assert "Level 2 OCR" not in llms_text
     assert "ToUnicode" not in llms_text
     assert "21/308" not in llms_text
+    assert "jusqu'à 500 SIRET" not in llms_text
+    assert "jusqu'à 5 000 SIRET" in llms_text
     assert "125 EUR/mo" not in llms_text
     assert "1,500 EUR/yr" not in llms_text
     assert "Essentiel 75 EUR/mo annual / 900 EUR/yr" in llms_text

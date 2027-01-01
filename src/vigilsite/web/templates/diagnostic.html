@@ -120,10 +120,16 @@
         <div class="vs-section-heading">Couverture dans le catalogue Géorisques</div>
         <div class="vs-kpi-grid">
           <div class="vs-kpi-tile vs-diag-tile-forest">
-            <div class="vs-kpi-label">Reconnus ICPE</div>
+            <div class="vs-kpi-label">Sites ICPE reconnus</div>
             <div class="vs-kpi-val-row">
               <span class="vs-kpi-val vs-text-forest tabular-nums">{{ run.matched_icpe_count }}</span>
-              <span class="vs-kpi-sub tabular-nums">{{ selected_diag.matched_pct }}</span>
+              <span class="vs-kpi-sub tabular-nums">
+                {%- if selected_diag.expanded_via_siren_sites > 0 -%}
+                  {{ selected_diag.matched_pct }} des SIRET (dont {{ selected_diag.expanded_via_siren_sites }} via SIREN)
+                {%- else -%}
+                  {{ selected_diag.matched_pct }}
+                {%- endif -%}
+              </span>
             </div>
           </div>
           <div class="vs-kpi-tile">
@@ -154,8 +160,8 @@
             <rect x="{{ selected_diag.bar.x_inv }}" y="0" width="{{ selected_diag.bar.w_inv }}" height="8" class="vs-cov-seg-inv"></rect>
           </svg>
           <div class="vs-cov-legend tabular-nums">
-            <span><span class="vs-cov-dot vs-cov-dot-icpe" aria-hidden="true"></span>Reconnus ICPE ({{ run.matched_icpe_count }})</span>
-            <span><span class="vs-cov-dot vs-cov-dot-hq" aria-hidden="true"></span>Rattachés via SIREN ({{ run.hq_siren_detected_count }})</span>
+            <span><span class="vs-cov-dot vs-cov-dot-icpe" aria-hidden="true"></span>SIRET ICPE directs ({{ selected_diag.direct_icpe_sirets }})</span>
+            <span><span class="vs-cov-dot vs-cov-dot-hq" aria-hidden="true"></span>Sièges SIREN résolus ({{ run.hq_siren_detected_count }})</span>
             <span><span class="vs-cov-dot vs-cov-dot-unk" aria-hidden="true"></span>Hors ICPE ({{ run.unknown_count }})</span>
             <span><span class="vs-cov-dot vs-cov-dot-inv" aria-hidden="true"></span>Invalides ({{ run.invalid_count }})</span>
           </div>

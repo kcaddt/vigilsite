@@ -143,10 +143,11 @@
   ]
 }
     </script>
+    <script defer src="/assets/nav.js"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="04e5e74c-c86b-47b5-b70d-4ce83862ff82" data-domains="vigilsite.com" data-do-not-track="true"></script>
   </head>
   <body class="seo-page">
-    <header class="topbar">
+    <header class="topbar topbar-has-drawer">
       <div class="container topbar-inner">
         <div class="topbar-brand">
           <a class="brand-wordmark" href="/">
@@ -185,8 +186,81 @@
             data-umami-event="cta_platform_seo"
           >Accéder à la plateforme</a>
         </div>
+        <div class="topbar-mobile-controls">
+          <a
+            class="btn-primary topbar-mobile-cta"
+            href="https://app.vigilsite.com/connexion?source=seo_mobile_cta"
+            data-umami-event="cta_platform_seo"
+          >Plateforme</a>
+          <button
+            id="mobile-menu-open"
+            type="button"
+            class="topbar-burger"
+            aria-controls="mobile-nav-drawer"
+            aria-expanded="false"
+            aria-label="Ouvrir le menu de navigation"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 18 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <line x1="2.5" y1="4.5" x2="15.5" y2="4.5" />
+              <line x1="2.5" y1="9" x2="15.5" y2="9" />
+              <line x1="2.5" y1="13.5" x2="15.5" y2="13.5" />
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
+
+    <div id="mobile-drawer-backdrop" class="mobile-drawer-backdrop" hidden></div>
+    <aside
+      id="mobile-nav-drawer"
+      class="mobile-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mobile-drawer-title"
+      hidden
+    >
+      <div class="mobile-drawer-head">
+        <span id="mobile-drawer-title" class="mobile-drawer-title">Navigation VigilSite</span>
+        <button
+          id="mobile-menu-close"
+          type="button"
+          class="mobile-drawer-close"
+          aria-label="Fermer le menu de navigation"
+        >
+          ✕
+        </button>
+      </div>
+      <nav class="mobile-drawer-nav" aria-label="Menu mobile">
+        <a class="mobile-drawer-link" href="/">Accueil</a>
+        <a class="mobile-drawer-link" href="/fr/icpe/">Observatoire ICPE</a>
+        <a class="mobile-drawer-link" href="/#siret-overview">Aperçu du portail</a>
+        <a class="mobile-drawer-link" href="/fr/diagnostic-icpe/">Diagnostic ICPE gratuit</a>
+        <a class="mobile-drawer-link" href="/fr/tarifs/">Tarifs et offres</a>
+        <a class="mobile-drawer-link" href="/fr/etudes/barometre-apmd-icpe-2026/">Baromètre national 2026</a>
+        <div class="mobile-drawer-group-title">Solutions par métier</div>
+        <a class="mobile-drawer-link" href="/fr/solutions/assureurs-courtiers/">Assureurs et courtiers</a>
+        <a class="mobile-drawer-link" href="/fr/solutions/foncieres-logistique/">Foncières et logistique 1510</a>
+        <a class="mobile-drawer-link" href="/fr/solutions/bureaux-etudes-ssp/">Bureaux d'études SSP</a>
+        <a class="mobile-drawer-link" href="/fr/solutions/avocats-environnement/">Avocats en environnement</a>
+        <a class="mobile-drawer-link" href="/fr/solutions/saas-ehs-esg/">Éditeurs SaaS EHS et ESG</a>
+      </nav>
+      <div class="mobile-drawer-footer">
+        <a
+          class="btn-primary"
+          href="https://app.vigilsite.com/connexion?source=seo_drawer_cta"
+          data-umami-event="cta_platform_seo"
+        >Accéder à la plateforme</a>
+      </div>
+    </aside>
 
     <main>
       <div class="seo-main">
@@ -205,7 +279,7 @@
       <header class="seo-hero">
         <p class="eyebrow">GUIDE MÉTHODOLOGIQUE · OBSERVATOIRE VIGILSITE</p>
         <h1 class="seo-title">Audit ICPE en due diligence : croiser Base ICPE, BASIAS, BASOL et arrêtés DREAL</h1>
-        <p class="seo-lead">En Phase 1 SSP comme en due diligence d'acquisition industrielle, les bases sols historiques ne suffisent plus à cerner le passif en formation. Voici comment croiser, en quatre étapes à partir d'un SIRET, Code AIOT, rubriques quantifiées, rapports DREAL et arrêtés scannés. La méthode s'appuie sur 3 544 dossiers nationaux et 14 189 rapports analysés.</p>
+        <p class="seo-lead">En Phase 1 SSP comme en due diligence d'acquisition industrielle, les bases sols historiques ne suffisent plus à cerner le passif en formation. Voici comment croiser, en quatre étapes à partir d'un SIRET, Code AIOT, rubriques quantifiées, rapports DREAL et arrêtés scannés. La méthode s'appuie sur 3 544 dossiers nationaux et 14 189 rapports d'inspection indexés.</p>
         <div class="seo-meta-row">
           <span>Observatoire VigilSite</span>
           <span aria-hidden="true">·</span>
@@ -264,7 +338,7 @@
             <tbody>
             <tr><td>1. Périmètre SIRET et AIOT</td><td>API Géorisques, DINUM et cadastre</td><td>Écart entre rubriques autorisées et activité réelle, statut IED ou Seveso</td><td>Détection d'exploitation hors titre (L.171-7) ou de modification notable (R.181-46 / R.512-46-23)</td></tr>
             <tr><td>2. Chronologie DREAL</td><td>Rapports d'inspection, APMD, APC et levées</td><td>Récidive de non-conformités majeures, échéance dépassée sans levée</td><td>Évaluation de la discipline réglementaire du site avant visite terrain</td></tr>
-            <tr><td>3. Extraction OCR des PDF</td><td>APMD scannés (90,8 %) et rapports récents</td><td>Piézomètres, rapport de base R.515-59, lixiviats, rétentions, PFAS</td><td>Ciblage immédiat des zones à investiguer en diagnostic sols Phase 2</td></tr>
+            <tr><td>3. Extraction OCR des PDF</td><td>APMD scannés (90,8 %) et arrêtés de police</td><td>Piézomètres, rapport de base R.515-59, lixiviats, rétentions, PFAS</td><td>Ciblage immédiat des zones à investiguer en diagnostic sols Phase 2</td></tr>
             <tr><td>4. Chiffrage et clauses</td><td>Arrêtés PDF officiels et pièces data room</td><td>Délais courts (1 à 3 mois), risque suspension L.171-8, travaux lourds</td><td>Calibration du budget travaux, des conditions suspensives et de la garantie de passif</td></tr>
             </tbody>
           </table>
@@ -346,7 +420,7 @@
             <div class="seo-cta-copy">
               <p class="eyebrow">DUE DILIGENCE ET PHASE 1 SSP</p>
               <h2 id="cta-heading" class="seo-section-heading">Pré-qualifier un portefeuille de SIRET avant visite terrain</h2>
-              <p>Envoyez jusqu'à 10 SIRET pour obtenir un aperçu structuré de l'historique DREAL, des mises en demeure extraites de PDF scannés et des liens directs vers chaque arrêté officiel.</p>
+              <p>Évaluez gratuitement jusqu'à 5 000 SIRET en diagnostic ou suivez vos 5 premiers établissements dans un espace gratuit : historique DREAL, mises en demeure extraites de PDF scannés et liens directs vers chaque arrêté officiel.</p>
             </div>
             <div class="seo-cta-actions">
               <a class="btn-primary" href="https://app.vigilsite.com/connexion?source=guide-audit-icpe-due-diligence-ssp-ma" data-umami-event="cta_platform_seo">Ouvrir un espace gratuit (5 SIRET)</a>

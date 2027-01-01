@@ -251,6 +251,22 @@ const FROM_SLUG_PRESETS = {
     profile: "Bureau d'études SSP / ICPE",
     need: "Recherche ponctuelle par SIRET",
   },
+  "guide-basias-basol": {
+    profile: "Bureau d'études SSP / ICPE",
+    need: "Recherche ponctuelle par SIRET",
+  },
+  "guide-porter-a-connaissance": {
+    profile: "Avocat / Conseil",
+    need: "Veille et alertes sur portefeuille",
+  },
+  "guide-inspection-dreal": {
+    profile: "Assureur / Courtier",
+    need: "Veille et alertes sur portefeuille",
+  },
+  "guide-garanties-financieres": {
+    profile: "Assureur / Courtier",
+    need: "Veille et alertes sur portefeuille",
+  },
   "independent-access": {
     profile: "Autre",
     need: "Veille et alertes sur portefeuille",

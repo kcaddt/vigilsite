@@ -1288,15 +1288,60 @@ def _format_paris_stamp(dt: datetime) -> str:
     return local_dt.strftime("%d/%m/%Y · %Hh%M")
 
 
+def _compute_direct_icpe_sirets(run: DiagnosticRunRecord) -> int:
+    """Count unique valid input SIRETs that matched an ICPE establishment directly.
+
+    Every unique valid SIRET in ``_parse_and_diagnose`` falls into exactly one
+    disjoint bucket: direct ICPE match, HQ SIREN fallback, or unknown. Deriving
+    the direct count from persisted run fields guarantees backward compatibility
+    with existing Firestore snapshots without any schema migration.
+    """
+    return max(0, run.valid_sirets_count - run.hq_siren_detected_count - run.unknown_count)
+
+
 def _compute_coverage_segments(run: DiagnosticRunRecord) -> dict[str, int]:
-    """Compute non-overlapping SVG bar offsets (0..100) with zero inline styles."""
-    total = max(run.total_rows, 1)
-    direct_hits = max(0, run.matched_icpe_count - run.hq_siren_detected_count)
-    w_icpe = min(100, round((direct_hits * 100) / total))
-    w_hq = min(100 - w_icpe, round((run.hq_siren_detected_count * 100) / total))
-    raw_inv = round((run.invalid_count * 100) / total)
-    w_inv = min(100 - w_icpe - w_hq, max(2 if run.invalid_count > 0 else 0, raw_inv))
-    w_unk = max(0, 100 - w_icpe - w_hq - w_inv)
+    """Compute non-overlapping SVG bar offsets (0..100) from disjoint input buckets."""
+    direct_hits = _compute_direct_icpe_sirets(run)
+    hq_hits = max(0, run.hq_siren_detected_count)
+    unknown_hits = max(0, run.unknown_count)
+    invalid_hits = max(0, run.invalid_count)
+    denom = direct_hits + hq_hits + unknown_hits + invalid_hits
+    if denom <= 0:
+        return {
+            "x_icpe": 0,
+            "w_icpe": 0,
+            "x_hq": 0,
+            "w_hq": 0,
+            "x_unk": 0,
+            "w_unk": 0,
+            "x_inv": 0,
+            "w_inv": 0,
+        }
+
+    raw_counts = [direct_hits, hq_hits, unknown_hits, invalid_hits]
+    widths = [round((count * 100) / denom) if count > 0 else 0 for count in raw_counts]
+    for idx, count in enumerate(raw_counts):
+        if count > 0 and widths[idx] < 2:
+            widths[idx] = 2
+
+    # Rebalance rounding drift against the largest segment so sum(widths) == 100
+    # while preserving a 2% minimum sliver for every non-zero input bucket.
+    drift = sum(widths) - 100
+    if drift != 0:
+        order = sorted(range(4), key=lambda i: widths[i], reverse=True)
+        for idx in order:
+            if drift == 0:
+                break
+            if drift > 0:
+                min_w = 2 if raw_counts[idx] > 0 else 0
+                take = min(drift, max(0, widths[idx] - min_w))
+                widths[idx] -= take
+                drift -= take
+            else:
+                widths[idx] -= drift
+                drift = 0
+
+    w_icpe, w_hq, w_unk, w_inv = widths
     return {
         "x_icpe": 0,
         "w_icpe": w_icpe,
@@ -1344,12 +1389,25 @@ async def get_diagnostic_page(
 
     selected_view: dict[str, Any] | None = None
     if selected_run is not None:
+        direct_icpe_sirets = _compute_direct_icpe_sirets(selected_run)
+        covered_sirets = min(
+            selected_run.valid_sirets_count,
+            direct_icpe_sirets + max(0, selected_run.hq_siren_detected_count),
+        )
+        expanded_via_siren_sites = (
+            max(0, selected_run.matched_icpe_count - direct_icpe_sirets)
+            if selected_run.hq_siren_detected_count > 0
+            else 0
+        )
         selected_view = {
             "run": selected_run,
             "created_fr": _format_paris_stamp(selected_run.created_at),
             "is_stale": (now_utc - selected_run.created_at) >= timedelta(hours=24),
+            "direct_icpe_sirets": direct_icpe_sirets,
+            "covered_sirets_count": covered_sirets,
+            "expanded_via_siren_sites": expanded_via_siren_sites,
             "matched_pct": _format_pct_fr(
-                selected_run.matched_icpe_count,
+                covered_sirets,
                 selected_run.valid_sirets_count,
             ),
             "apmd_pct": _format_pct_fr(

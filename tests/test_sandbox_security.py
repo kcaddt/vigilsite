@@ -348,14 +348,14 @@ def test_index_html_and_app_js_implement_streamlined_architecture() -> None:
         "45 000 € d'amende",
         "5,3 %",
         "187 sur 3 544",
-        "15 % en 1510",
-        "23 % en Seveso",
+        "touchant 15 % des entrepôts 1510 et 23 % des sites Seveso",
         (
             "Obtenez gratuitement le bilan d'exposition de votre parc "
             "(sites ICPE, APMD, délais dépassés)."
         ),
     ):
         assert stat_token in normalized_html, f"Missing national census figure: {stat_token!r}"
+    assert "15 % en 1510" not in normalized_html
     assert "45 000 € · 4 500 €/j" not in normalized_html
     # Pricing summary (#pricing-summary) with Scenario R and clickable OEM banner
     assert 'id="pricing-summary"' in html
@@ -1548,3 +1548,77 @@ def test_storefront_umami_eu_cookieless_tracking_and_cnil_opt_out() -> None:
         'src="/assets/privacy.js"',
     ):
         assert token in privacy_html, f"Missing privacy opt-out element {token!r}"
+
+
+def test_mobile_drawer_coverage_and_prelaunch_p1_hygiene() -> None:
+    """Enforce mobile burger drawer on all non-404 pages and P1-6/7/9/10 invariants."""
+    nav_js_path = SANDBOX_DIR / "assets" / "nav.js"
+    assert nav_js_path.is_file(), f"Missing shared mobile drawer controller: {nav_js_path}"
+    nav_js = nav_js_path.read_text(encoding="utf-8")
+    for sink in _FORBIDDEN_DOM_SINKS:
+        assert sink not in nav_js, f"Forbidden DOM sink in nav.js: {sink}"
+    assert ".style." not in nav_js
+    assert "localStorage" not in nav_js
+    assert "sessionStorage" not in nav_js
+    assert "document.cookie" not in nav_js
+
+    # P1-3: Every storefront page (except 404.html) exposes the accessible mobile burger drawer.
+    all_pages = sorted(p for p in SANDBOX_DIR.rglob("*.html") if p.name != "404.html")
+    assert len(all_pages) >= 131
+    for page_path in all_pages:
+        html = page_path.read_text(encoding="utf-8")
+        rel = page_path.relative_to(SANDBOX_DIR).as_posix()
+        assert 'class="topbar topbar-has-drawer"' in html, f"Missing topbar-has-drawer in {rel}"
+        assert 'id="mobile-menu-open"' in html, f"Missing #mobile-menu-open in {rel}"
+        assert 'id="mobile-nav-drawer"' in html, f"Missing #mobile-nav-drawer in {rel}"
+        assert 'id="mobile-drawer-backdrop"' in html, f"Missing #mobile-drawer-backdrop in {rel}"
+        assert 'id="mobile-menu-close"' in html, f"Missing #mobile-menu-close in {rel}"
+        has_drawer_script = (
+            'src="./app.js"' in html
+            or 'src="/assets/tarifs.js"' in html
+            or 'src="/assets/nav.js"' in html
+        )
+        assert has_drawer_script, f"Missing mobile drawer script binding in {rel}"
+
+    # P1-6: llms.txt reflects actual 5 000 SIRET diagnostic limit.
+    llms_text = LLMS_TXT.read_text(encoding="utf-8")
+    assert "Diagnostic CSV ICPE gratuit (jusqu'à 5 000 SIRET)" in llms_text
+    assert "jusqu'à 500 SIRET" not in llms_text
+
+    # P1-10: Production JSON Schema has zero 'Mock Schema' title residue.
+    src_schema = json.loads(Path("sample/schema.json").read_text(encoding="utf-8"))
+    pub_schema = json.loads(
+        (SANDBOX_DIR / "schemas" / "v1" / "industrial-regulatory-act.schema.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert src_schema["title"] == "VigilSite Industrial Regulatory Act (v1)"
+    assert pub_schema == src_schema
+    assert "Mock" not in pub_schema["title"]
+
+    # P1-9: OpenAPI webhook example shows APMD OCR (not inspection report OCR).
+    openapi_path = SANDBOX_DIR / "schemas" / "openapi.json"
+    openapi_data = json.loads(openapi_path.read_text(encoding="utf-8"))
+    webhook_example = openapi_data["webhooks"]["icpe.apmd.detected"]["post"]["requestBody"][
+        "content"
+    ]["application/json"]["example"]
+    assert webhook_example["latest_ocr_event"]["act_type"] == "APMD_FORMAL_NOTICE"
+    assert webhook_example["site_stats"]["ocr_documents_count"] == 1
+
+    # P1-7 & P1-9: Guides have zero stale '10 SIRET' or false inspection OCR claims, and
+    # every guide CTA uses a unique ?from= slug registered in app.js FROM_SLUG_PRESETS.
+    guides_raw = Path("sample/seo_content/guides.json").read_text(encoding="utf-8")
+    assert "10 SIRET" not in guides_raw
+    assert "14 189 rapports analysés" not in guides_raw
+    assert "APMD scannés (90,8 %) et rapports récents" not in guides_raw
+    guides_data = json.loads(guides_raw)
+    from_slugs: list[str] = []
+    app_js_src = APP_JS.read_text(encoding="utf-8")
+    for page in guides_data["pages"]:
+        href = page["cta"]["primary_href"]
+        m = re.search(r"\?from=([a-z0-9-]+)", href)
+        assert m is not None, f"Missing ?from= slug in guide {page['slug']}"
+        slug = m.group(1)
+        from_slugs.append(slug)
+        assert f'"{slug}":' in app_js_src, f"Unregistered ?from= preset {slug!r} in app.js"
+    assert len(from_slugs) == len(set(from_slugs)), f"Duplicate guide ?from= slugs: {from_slugs}"

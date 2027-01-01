@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://vigilsite.com/schemas/v1/industrial-regulatory-act.schema.json",
-  "title": "VigilSite Industrial Regulatory Act (v1 Mock Schema)",
+  "title": "VigilSite Industrial Regulatory Act (v1)",
   "description": "Europe-ready normalized schema for industrial environmental permits, inspection reports, formal notices (APMD), and administrative sanctions.",
   "type": "object",
   "required": [

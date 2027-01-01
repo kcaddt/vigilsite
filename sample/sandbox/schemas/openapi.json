@@ -465,8 +465,8 @@
                   "apc_total": 2,
                   "last_inspection_date": "2026-09-10",
                   "first_record_date": "2021-06-14",
-                  "ocr_documents_count": 2,
-                  "latest_inspection_major_nc": 2
+                  "ocr_documents_count": 1,
+                  "latest_inspection_major_nc": null
                 },
                 "risk_summary": {
                   "act_type": "APMD_FORMAL_NOTICE",
@@ -477,10 +477,9 @@
                   "source_pdf_url": "https://www.georisques.gouv.fr/webappReport/ws/installations/document/EXEMPLE_PDF_DOCUMENT_ID"
                 },
                 "latest_ocr_event": {
-                  "date": "2026-09-10",
-                  "act_type": "INSPECTION_REPORT",
-                  "summary": "Visite DREAL constatant deux non-conformités majeures sur la défense incendie et proposant une mise en demeure.",
-                  "inspector_followup": "PROPOSED_APMD",
+                  "date": "2026-10-15",
+                  "act_type": "APMD_FORMAL_NOTICE",
+                  "summary": "Mise en demeure préfectorale prescrivant la mise en conformité du système d'extinction automatique et du débit des poteaux incendie sous 3 mois.",
                   "source_pdf_page": 2
                 },
                 "non_conformities": [

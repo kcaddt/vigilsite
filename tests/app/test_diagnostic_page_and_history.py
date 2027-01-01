@@ -397,3 +397,184 @@ def test_dedicated_diagnostic_page_persistence_csp_xss_idor_and_deeplink(
     assert ok_del.status_code == 303
     assert ok_del.headers["location"] == "/diagnostic?flash=diag_deleted"
     assert tenant.list_diagnostic_runs(mem_a.workspace_id) == []
+
+
+def test_diagnostic_hq_siren_expansion_coverage_never_exceeds_100_percent(
+    tmp_path: Path,
+) -> None:
+    """HQ SIREN expansion must never produce >100 % coverage or crush SVG bar segments (P1-4)."""
+    from vigilsite.web.routes_portal import _compute_coverage_segments
+
+    # 1. Unit math: 17 valid SIRETs (15 direct + 1 HQ expanding to 10 sites -> 25 matched + 1 unk)
+    expanded_run = DiagnosticRunRecord(
+        run_id="diag_aaaa000000000001",
+        workspace_id="ws_cov",
+        created_by_user_id="usr_cov",
+        created_at=BASE_NOW,
+        label="HQ Expansion",
+        filename="hq.csv",
+        total_rows=17,
+        valid_sirets_count=17,
+        matched_icpe_count=25,
+        hq_siren_detected_count=1,
+        invalid_count=0,
+        unknown_count=1,
+        risk_suppressed_below_min_batch=False,
+        apmd_active_count=4,
+        overdue_count=2,
+        suspension_risk_count=1,
+        lifted_count=0,
+    )
+    seg = _compute_coverage_segments(expanded_run)
+    assert seg["w_icpe"] + seg["w_hq"] + seg["w_unk"] + seg["w_inv"] == 100
+    assert 0 < seg["w_icpe"] < 100
+    assert seg["w_hq"] > 0
+    assert seg["w_unk"] > 0
+    assert seg["w_inv"] == 0
+
+    # 2. Pure HQ input (0 direct + 1 HQ expanding to 10 sites) -> 100% amber HQ, 0% direct.
+    pure_hq_run = DiagnosticRunRecord(
+        run_id="diag_aaaa000000000002",
+        workspace_id="ws_cov",
+        created_by_user_id="usr_cov",
+        created_at=BASE_NOW,
+        label="Pure HQ",
+        filename="pure_hq.csv",
+        total_rows=1,
+        valid_sirets_count=1,
+        matched_icpe_count=10,
+        hq_siren_detected_count=1,
+        invalid_count=0,
+        unknown_count=0,
+        risk_suppressed_below_min_batch=False,
+        apmd_active_count=2,
+        overdue_count=1,
+        suspension_risk_count=0,
+        lifted_count=0,
+    )
+    seg_hq = _compute_coverage_segments(pure_hq_run)
+    assert seg_hq["w_icpe"] == 0
+    assert seg_hq["w_hq"] == 100
+    assert seg_hq["w_unk"] == 0
+    assert seg_hq["w_inv"] == 0
+
+    # 3. Minority slivers stay visible (>= 2%) and total bar width remains strictly 100.
+    skewed_run = DiagnosticRunRecord(
+        run_id="diag_aaaa000000000003",
+        workspace_id="ws_cov",
+        created_by_user_id="usr_cov",
+        created_at=BASE_NOW,
+        label="Skewed",
+        filename="skewed.csv",
+        total_rows=1001,
+        valid_sirets_count=1000,
+        matched_icpe_count=1020,
+        hq_siren_detected_count=1,
+        invalid_count=1,
+        unknown_count=1,
+        risk_suppressed_below_min_batch=False,
+        apmd_active_count=10,
+        overdue_count=5,
+        suspension_risk_count=1,
+        lifted_count=1,
+    )
+    seg_skew = _compute_coverage_segments(skewed_run)
+    assert seg_skew["w_icpe"] + seg_skew["w_hq"] + seg_skew["w_unk"] + seg_skew["w_inv"] == 100
+    assert seg_skew["w_hq"] >= 2
+    assert seg_skew["w_unk"] >= 2
+    assert seg_skew["w_inv"] >= 2
+
+    # 4. E2E HTTP render: 2 direct + 1 HQ SIREN (expanding to 10 sites) + 1 unknown + 1 invalid.
+    records = _make_catalog_records(2)
+    for sub in range(10):
+        records.append(
+            {
+                "site_id": f"000999{sub:04d}",
+                "siret": f"55500000000{sub + 10:03d}",
+                "siren": "555000000",
+                "establishment_name": f"FILIALE HQ {sub}",
+                "location": {"municipality": "Lyon", "department": "69"},
+                "classification": {
+                    "regime": "AUTORISATION",
+                    "seveso_status": "NON_SEVESO",
+                    "is_ied": False,
+                },
+                "act_date": "2026-04-01",
+                "enforcement_status": {
+                    "code": "OVERDUE" if sub < 4 else "NONE",
+                    "label_fr": "OVERDUE" if sub < 4 else "NONE",
+                    "earliest_deadline_date": "2026-06-01" if sub < 4 else None,
+                },
+                "financial_exposure": {"suspension_risk": sub == 0},
+                "source_pdf_url": f"{PDF_PREFIX}/hq-{sub}",
+                "non_conformities": [],
+                "timeline": [],
+            }
+        )
+
+    db_path = tmp_path / "hq_cov_catalog.sqlite"
+    build_catalog_from_records(records, db_path, synced_at_raw="2026-12-30T08:00:00Z")
+    catalog = SqliteCatalogRepository(db_path)
+    tenant = MemoryTenantRepository()
+    sender = MemoryEmailSender()
+    settings = Settings(
+        env="test",
+        app_base_url=DEFAULT_BASE_URL,
+        catalog_sqlite_path=str(db_path),
+        dev_insecure_cookie=True,
+        rate_limit_enabled=True,
+        founder_admin_emails="founder@vigilsite.com",
+    )
+    app = create_app(
+        settings,
+        tenant_repo=tenant,
+        catalog_repo=catalog,
+        email_sender=sender,
+    )
+    try:
+        client = TestClient(app, base_url=DEFAULT_BASE_URL)
+        csrf, _ = _login_user(client, sender, "audit@hq-test.fr")
+        # 5 lines: 2 exact ICPE, 1 HQ SIRET (55500000000001 not exact -> expands to 10),
+        # 1 unknown valid SIRET, 1 invalid line.
+        csv_body = "\n".join(
+            [
+                "10000000000015;Direct 1",
+                "10000000100015;Direct 2",
+                "55500000000001;Siege Social",
+                "88888888800011;Hors ICPE",
+                "NOT_A_SIRET;Invalide",
+            ]
+        )
+        r_post = client.post(
+            "/api/csv/diagnostic",
+            headers={"X-CSRF-Token": csrf, "Origin": DEFAULT_BASE_URL},
+            data={"raw_text": csv_body, "filename": "hq_mix.csv", "label": "Mix HQ"},
+        )
+        assert r_post.status_code == 200
+        body = r_post.json()
+        assert body["matched_icpe_count"] == 12
+        assert body["hq_siren_detected_count"] == 1
+        assert body["valid_sirets_count"] == 4
+        assert body["unknown_count"] == 1
+        assert body["invalid_count"] == 1
+
+        page = client.get(f"/diagnostic?run={body['run_id']}")
+        assert page.status_code == 200
+        assert "300,0 %" not in page.text
+        assert "75,0 % des SIRET (dont 10 via SIREN)" in page.text
+        assert "SIRET ICPE directs (2)" in page.text
+        assert "Sièges SIREN résolus (1)" in page.text
+        rect_widths = [
+            int(m)
+            for m in re.findall(
+                r'<rect\b[^>]*width="(\d+)"[^>]*class="vs-cov-seg-(?:icpe|hq|unk|inv)"',
+                page.text,
+            )
+        ]
+        assert len(rect_widths) == 4
+        assert sum(rect_widths) == 100
+        assert all(w > 0 for w in rect_widths), (
+            f"Expected all 4 non-zero segments, got {rect_widths}"
+        )
+    finally:
+        catalog.close()
